@@ -1370,7 +1370,28 @@
       "ANY_RESEARCHER": "Mọi nhà nghiên cứu"
     },
     "loadMore": "Tải thêm",
-    "chooseRevision": "Chọn phiên bản đã phát hành"
+    "chooseRevision": "Chọn phiên bản đã phát hành",
+    "discovery": {
+      "pageTitle": "Nhóm nghiên cứu",
+      "tabAll": "Nhóm nghiên cứu",
+      "tabMine": "Nhóm của tôi",
+      "showGroupsIn": "Hiển thị nhóm trong",
+      "matchesInterests": "Nhóm gợi ý dựa trên mối quan tâm của bạn",
+      "yourGroup": "Nhóm của bạn",
+      "asideTitle": "Tìm nhóm nghiên cứu của bạn",
+      "asideDescription": "Các nhóm có hướng nghiên cứu khớp với mối quan tâm nghiên cứu của bạn được xếp lên đầu.",
+      "loadError": "Không tải được danh sách nhóm",
+      "empty": "Chưa có nhóm nào để hiển thị",
+      "emptyHint": "Hãy quay lại sau, hoặc tạo nhóm nghiên cứu của riêng bạn.",
+      "emptyMine": "Bạn chưa thuộc nhóm nghiên cứu nào",
+      "emptyMineHint": "Các nhóm bạn làm trưởng hoặc tham gia sẽ xuất hiện ở đây.",
+      "searchLabel": "Tìm kiếm nhóm nghiên cứu",
+      "searchPlaceholder": "Tìm nhóm theo tên, mô tả hoặc trưởng nhóm…",
+      "submitSearch": "Tìm kiếm",
+      "searchTooShort": "Nhập ít nhất {count} ký tự.",
+      "clearSearch": "Xóa tìm kiếm",
+      "emptySearch": "Không có nhóm nào khớp với tìm kiếm này. Hãy thử từ khóa khác."
+    }
   },
   "follow": {
     "follow": "Theo dõi",

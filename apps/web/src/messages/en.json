@@ -1370,7 +1370,28 @@
       "ANY_RESEARCHER": "Any researcher"
     },
     "loadMore": "Load more",
-    "chooseRevision": "Choose a released revision"
+    "chooseRevision": "Choose a released revision",
+    "discovery": {
+      "pageTitle": "Research groups",
+      "tabAll": "Groups",
+      "tabMine": "My groups",
+      "showGroupsIn": "Show groups in",
+      "matchesInterests": "Suggested group based on your interests",
+      "yourGroup": "Your group",
+      "asideTitle": "Find your research group",
+      "asideDescription": "Groups whose research directions match your research interests are listed first.",
+      "loadError": "Could not load the groups",
+      "empty": "No groups to show yet",
+      "emptyHint": "Check back later, or create a research group of your own.",
+      "emptyMine": "You do not belong to any research group yet",
+      "emptyMineHint": "Groups you lead or join appear here.",
+      "searchLabel": "Search research groups",
+      "searchPlaceholder": "Search groups by name, description or leader…",
+      "submitSearch": "Search",
+      "searchTooShort": "Enter at least {count} characters.",
+      "clearSearch": "Clear search",
+      "emptySearch": "No group matches this search. Try another term."
+    }
   },
   "follow": {
     "follow": "Follow",

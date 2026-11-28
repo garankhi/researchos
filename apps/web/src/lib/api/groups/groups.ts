@@ -29,7 +29,9 @@ import type {
   GroupMemberResponseDtoEnvelope,
   GroupMembersControllerFindAllParams,
   GroupPreviewResponseDtoEnvelope,
+  GroupsControllerDiscoverParams,
   GroupsControllerFindAllParams,
+  PaginatedDiscoverableResearchGroupsResponseDtoEnvelope,
   PaginatedResearchGroupsResponseDtoEnvelope,
   ResearchGroupResponseDtoEnvelope,
   UpdateGroupMemberDto,
@@ -312,6 +314,170 @@ export function useGroupsControllerFindAll<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGroupsControllerFindAllQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Returns the discoverable research groups. The `all` scope puts the groups whose published research directions match the caller’s own research interests first, followed by the remaining groups in a random order. The `mine` scope returns the groups the caller leads or is an active member of. A `q` term searches the group name, description and leader name through the search index and ranks the matches by text relevance.
+ * @summary List the research groups a caller can browse
+ */
+export const groupsControllerDiscover = (
+  params: GroupsControllerDiscoverParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<PaginatedDiscoverableResearchGroupsResponseDtoEnvelope>(
+    { url: `/research-groups/discover`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getGroupsControllerDiscoverQueryKey = (
+  params?: GroupsControllerDiscoverParams,
+) => {
+  return [`/research-groups/discover`, ...(params ? [params] : [])] as const;
+};
+
+export const getGroupsControllerDiscoverQueryOptions = <
+  TData = Awaited<ReturnType<typeof groupsControllerDiscover>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: GroupsControllerDiscoverParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupsControllerDiscover>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGroupsControllerDiscoverQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof groupsControllerDiscover>>
+  > = ({ signal }) => groupsControllerDiscover(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof groupsControllerDiscover>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GroupsControllerDiscoverQueryResult = NonNullable<
+  Awaited<ReturnType<typeof groupsControllerDiscover>>
+>;
+export type GroupsControllerDiscoverQueryError = ApiErrorResponseDto;
+
+export function useGroupsControllerDiscover<
+  TData = Awaited<ReturnType<typeof groupsControllerDiscover>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: GroupsControllerDiscoverParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupsControllerDiscover>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof groupsControllerDiscover>>,
+          TError,
+          Awaited<ReturnType<typeof groupsControllerDiscover>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGroupsControllerDiscover<
+  TData = Awaited<ReturnType<typeof groupsControllerDiscover>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: GroupsControllerDiscoverParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupsControllerDiscover>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof groupsControllerDiscover>>,
+          TError,
+          Awaited<ReturnType<typeof groupsControllerDiscover>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGroupsControllerDiscover<
+  TData = Awaited<ReturnType<typeof groupsControllerDiscover>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: GroupsControllerDiscoverParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupsControllerDiscover>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the research groups a caller can browse
+ */
+
+export function useGroupsControllerDiscover<
+  TData = Awaited<ReturnType<typeof groupsControllerDiscover>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: GroupsControllerDiscoverParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupsControllerDiscover>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGroupsControllerDiscoverQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
