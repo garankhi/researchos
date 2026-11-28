@@ -44,13 +44,16 @@ const revision = (revisionId, title, number, workId = outputId) => ({
   releasedAt: now,
   createdAt: now,
 });
-const work = (workId, rev) => ({
+const work = (workId, rev, overrides = {}) => ({
   id: workId,
   doi: null,
   ownerId: leadId,
   sharingStatus: 'SHARED',
   scopeType: 'PERSONAL',
+  scopeGroupId: null,
+  scopeProjectId: null,
   audience: 'FPTU_COMMUNITY',
+  canChangeVisibility: false,
   accessGroupId: null,
   importState: 'NONE',
   currentReleaseId: rev.id,
@@ -58,6 +61,8 @@ const work = (workId, rev) => ({
   currentRevision: rev,
   authors: [],
   topics: [],
+  group: null,
+  ...overrides,
 });
 const link = (workId, revId, status) => ({
   groupId,
@@ -190,6 +195,27 @@ try {
             ? [link(pendingId, newRevision, 'PENDING')]
             : []),
         ];
+    // The showcase holds the works that name the group: one posted into
+    // the group's scope, one carrying the group's banner.
+    const showcaseWorks = [
+      () =>
+        work(outputId, revision(newRevision, 'Scoped group work', 2), {
+          scopeType: 'GROUP',
+          scopeGroupId: groupId,
+          audience: 'CONTAINER',
+          group: { id: groupId, name: 'Research Group Hub' },
+        }),
+      () =>
+        work(
+          pendingId,
+          revision(newRevision, 'Banner group work', 2, pendingId),
+          {
+            scopeType: 'PERSONAL',
+            accessGroupId: groupId,
+            group: { id: groupId, name: 'Research Group Hub' },
+          },
+        ),
+    ];
     let fail = failMembers;
     const members = [
       {
@@ -401,18 +427,25 @@ try {
             membership: { groupId, userId: outsiderId, role: 'MEMBER' },
           };
         }
-      } else if (path === '/outputs')
-        data = pageOf([
-          work(outputId, revision(newRevision, 'Latest release title', 2)),
-          {
-            ...work(
-              id(14),
-              revision(id(15), 'Other researcher work', 1, id(14)),
-            ),
-            ownerId: outsiderId,
-          },
-        ]);
-      else if (path === `/outputs/${id(14)}`)
+      } else if (path === '/outputs') {
+        // The showcase asks for the group's outputs; the link editor asks
+        // for every visible output. The showcase answers with the works
+        // that name the group.
+        const groupFilter = url.searchParams.get('groupId');
+        if (groupFilter === groupId)
+          data = pageOf(empty ? [] : showcaseWorks.map((row) => row()));
+        else
+          data = pageOf([
+            work(outputId, revision(newRevision, 'Latest release title', 2)),
+            {
+              ...work(
+                id(14),
+                revision(id(15), 'Other researcher work', 1, id(14)),
+              ),
+              ownerId: outsiderId,
+            },
+          ]);
+      } else if (path === `/outputs/${id(14)}`)
         data = {
           ...work(id(14), revision(id(15), 'Other researcher work', 1, id(14))),
           ownerId: outsiderId,
@@ -587,8 +620,13 @@ try {
   }
 
   const readonly = await scenario('outsider');
+  // The showcase lists the works that name the group: the one posted into
+  // its scope and the one carrying its banner.
   await readonly.page
-    .getByRole('heading', { name: 'Pinned accepted title' })
+    .getByRole('heading', { name: 'Scoped group work' })
+    .waitFor();
+  await readonly.page
+    .getByRole('heading', { name: 'Banner group work' })
     .waitFor();
   assert.equal(
     await readonly.page
@@ -655,9 +693,7 @@ try {
   );
 
   const lead = await scenario('lead');
-  await lead.page
-    .getByRole('heading', { name: 'Pending requested title' })
-    .waitFor();
+  await lead.page.getByRole('heading', { name: 'Scoped group work' }).waitFor();
   await menuAction(lead.page, 'Research Group Hub', 'Edit group information');
   await lead.page
     .getByRole('dialog', { name: 'Edit group information', exact: true })
@@ -677,7 +713,6 @@ try {
   await lead.page
     .getByRole('heading', { name: 'Updated Research Group', exact: true })
     .waitFor();
-  await menuAction(lead.page, 'Pending requested title', 'Accept');
   await menuAction(
     lead.page,
     'Research collaboration',
@@ -711,27 +746,20 @@ try {
         request.data.decision === 'DECLINED',
     ),
   );
-  await lead.page
-    .getByRole('button', { name: 'Request an output link', exact: true })
-    .click();
-  await lead.page
-    .getByRole('combobox', { name: 'Research output', exact: true })
-    .selectOption(id(14));
-  await lead.page
-    .getByRole('combobox', { name: 'Choose a released revision', exact: true })
-    .selectOption(id(15));
-  await lead.page.getByRole('button', { name: 'Save', exact: true }).click();
-  await lead.page
-    .getByRole('heading', { name: 'Other researcher work', exact: true })
-    .waitFor();
+  // The showcase lists the works that name the group; it never asks for a
+  // link to be curated.
   assert(
-    lead.writes.some(
+    lead.requests.some(
       (request) =>
-        request.method === 'POST' &&
-        request.path.endsWith('/outputs') &&
-        request.data.outputId === id(14) &&
-        request.data.revisionId === id(15),
+        request.path === '/outputs' &&
+        request.search.includes(`groupId=${groupId}`),
     ),
+  );
+  assert.equal(
+    lead.requests.some((request) =>
+      request.path.startsWith(`/research-groups/${groupId}/outputs`),
+    ),
+    false,
   );
   await menuAction(lead.page, 'Research Member', 'Archive membership');
   await lead.page
@@ -763,29 +791,23 @@ try {
   assert.deepEqual(lead.errors, []);
   await lead.context.close();
   results.push(
-    'lead edit, output acceptance, opportunity open, application response, archive confirmation',
+    'lead edit, group showcase, opportunity open, application response, archive confirmation',
   );
 
   const leader = await scenario('leader');
   await leader.page
     .getByRole('button', { name: 'Publish direction', exact: true })
     .waitFor();
+  // The showcase does not curate, so no link request is offered to anyone.
   assert.equal(
     await leader.page
       .getByRole('button', { name: 'Request an output link', exact: true })
       .count(),
-    1,
+    0,
   );
   await menuAction(leader.page, 'Research Group Hub', 'Edit group information');
   await leader.page
     .getByRole('dialog', { name: 'Edit group information', exact: true })
-    .waitFor();
-  await leader.page
-    .getByRole('button', { name: 'Cancel', exact: true })
-    .click();
-  await menuAction(leader.page, 'Pending requested title', 'Reject');
-  await leader.page
-    .getByRole('alertdialog', { name: 'Reject', exact: true })
     .waitFor();
   await leader.page
     .getByRole('button', { name: 'Cancel', exact: true })
@@ -857,9 +879,7 @@ try {
   await vi.page
     .getByRole('heading', { name: 'Kết quả nghiên cứu', exact: true })
     .waitFor();
-  await vi.page
-    .getByRole('heading', { name: 'Pinned accepted title' })
-    .waitFor();
+  await vi.page.getByRole('heading', { name: 'Scoped group work' }).waitFor();
   assert(
     await vi.page.evaluate(() =>
       document.documentElement.classList.contains('dark'),

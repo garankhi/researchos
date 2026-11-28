@@ -16,7 +16,8 @@ export class ListOutputsQueryDto extends PaginationQueryDto {
   userId?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter outputs linked to a specific research group (UUID).',
+    description:
+      "Filter outputs that name a research group (UUID): the works posted into the group's scope and the works carrying the group's affiliation banner.",
     example: '22222222-2222-4222-8222-222222222222',
     format: 'uuid',
   })

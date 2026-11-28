@@ -212,12 +212,7 @@ export function GroupShell({
         >
           <Box minW="0">
             <Tabs.Content value="outputs" pt="0">
-              <GroupOutputs
-                groupId={groupId}
-                canManage={permissions.manageOutputs}
-                query={hub.outputs}
-                pendingQuery={hub.pendingOutputs}
-              />
+              <GroupOutputs query={hub.outputs} />
             </Tabs.Content>
 
             <Tabs.Content value="members" pt="0">

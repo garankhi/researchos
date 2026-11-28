@@ -14,12 +14,13 @@ import {
   groupsControllerFindOne,
   groupMembersControllerFindAll,
   groupDirectionsControllerList,
-  groupOutputLinksControllerList,
+  outputsControllerFindAll,
   opportunitiesControllerFindAll,
   applicationsControllerForGroup,
   getDiscoveryControllerSearchQueryKey,
   getDiscoveryControllerCountsQueryKey,
 } from '@/lib/api';
+import type { OutputResponseDto } from '@/lib/api/models';
 import { groupPermissions, type GroupTab } from '../types';
 
 export function useHubCollection<T>(
@@ -165,27 +166,14 @@ export function useGroupHub(groupId: string) {
         signal,
       ),
   );
-  const outputs = useHubCollection(
-    [...key, 'outputs', 'ACCEPTED'],
+  // The showcase is the group's shelf of works: the ones posted into its
+  // scope and the ones carrying its banner. The backend answers the
+  // `groupId` filter with both, so the frontend does not curate anything.
+  const outputs = useHubCollection<OutputResponseDto>(
+    [...key, 'outputs'],
     enabled,
     (page, signal) =>
-      groupOutputLinksControllerList(
-        groupId,
-        { page, limit: 20, status: 'ACCEPTED' },
-        undefined,
-        signal,
-      ),
-  );
-  const pendingOutputs = useHubCollection(
-    [...key, 'outputs', 'PENDING'],
-    enabled && Boolean(permissions?.manageOutputs),
-    (page, signal) =>
-      groupOutputLinksControllerList(
-        groupId,
-        { page, limit: 20, status: 'PENDING' },
-        undefined,
-        signal,
-      ),
+      outputsControllerFindAll({ groupId, limit: 20, page }, undefined, signal),
   );
   const manageOpportunities = Boolean(permissions?.manageOpportunities);
   const opportunities = useHubCollection(
@@ -220,7 +208,6 @@ export function useGroupHub(groupId: string) {
     members,
     directions,
     outputs,
-    pendingOutputs,
     opportunities,
     applications,
     permissions,

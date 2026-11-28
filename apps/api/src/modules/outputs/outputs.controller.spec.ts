@@ -416,7 +416,7 @@ describe('OutputsController & OutputsService', () => {
       ).not.toContain('output_authors');
     });
 
-    it('filters a group feed by the scope, not by the affiliation banner', async () => {
+    it('lists a group showcase by scope or affiliation banner', async () => {
       const prismaMock = createPrismaMock();
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 0n }])
@@ -430,16 +430,13 @@ describe('OutputsController & OutputsService', () => {
       } as ListOutputsQueryDto);
 
       const sql = JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]);
-      // A group's feed lists the works whose scope names that group, plus
-      // the ones the group explicitly accepted.
+      // A group's showcase holds every work that names the group: the ones
+      // posted into its scope, and the ones carrying its banner.
       expect(sql).toContain('o.scope_group_id');
-      // The affiliation banner is not ownership: a personal work that
-      // merely carries the banner was never posted into the group, and it
-      // must not appear in the group's feed.
-      expect(sql).not.toContain('o.access_group_id');
+      expect(sql).toContain('o.access_group_id');
     });
 
-    it('keeps the accepted-links branch of the group feed', async () => {
+    it('does not read the curation links for the group showcase', async () => {
       const prismaMock = createPrismaMock();
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 0n }])
@@ -453,8 +450,9 @@ describe('OutputsController & OutputsService', () => {
       } as ListOutputsQueryDto);
 
       const sql = JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]);
-      expect(sql).toContain('group_output_links gol');
-      expect(sql).toContain("gol.status = 'ACCEPTED'");
+      // The showcase no longer curates: a work appears because it names
+      // the group, not because a manager pinned it.
+      expect(sql).not.toContain('group_output_links');
     });
   });
 

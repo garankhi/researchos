@@ -27,7 +27,7 @@ export type OutputsControllerFindAllParams = {
    */
   userId?: string;
   /**
-   * Filter outputs linked to a specific research group (UUID).
+   * Filter outputs that name a research group (UUID): the works posted into the group's scope and the works carrying the group's affiliation banner.
    */
   groupId?: string;
   /**
