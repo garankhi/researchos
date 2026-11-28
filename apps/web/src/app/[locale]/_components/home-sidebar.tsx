@@ -14,6 +14,7 @@ import { FolderKanban, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EmptyState } from '@/components/ui/feedback';
+import { useRouter } from '@/i18n/navigation';
 import { EntityLink } from '@/features/discovery';
 import { useGroups } from '@/features/groups';
 import { useOpportunities } from '@/features/opportunities';
@@ -83,6 +84,7 @@ function SidebarPanel({
  */
 export function HomeSidebar() {
   const t = useTranslations('home.sidebar');
+  const router = useRouter();
   const opportunities = useOpportunities({
     status: 'OPEN',
     limit: listLimit,
@@ -100,7 +102,7 @@ export function HomeSidebar() {
       <SidebarPanel
         title={t('opportunitiesTitle')}
         onViewAll={() => {
-          window.location.href = '/';
+          router.push('/');
         }}
       >
         {opportunities.isFailed ? (
@@ -140,7 +142,7 @@ export function HomeSidebar() {
       <SidebarPanel
         title={t('groupsTitle')}
         onViewAll={() => {
-          window.location.href = '/';
+          router.push('/');
         }}
       >
         {groups.isFailed ? (

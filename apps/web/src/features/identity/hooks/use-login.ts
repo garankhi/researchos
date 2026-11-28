@@ -32,6 +32,22 @@ import type { CurrentUser, LoginCredentials } from '../types';
  * what `useMe` reads and maps. The domain type is a read model, not
  * something the query cache holds.
  *
+ * ## Why the rest of the cache is cleared too
+ *
+ * The cache is keyed by URL, not by account. `/profiles/me`, `/outputs`
+ * and the home feed all describe *whoever is signed in*, so an answer
+ * that was right for a previous account is wrong for this one — and it
+ * is still considered fresh, because the queries carry a `staleTime` of a
+ * minute.
+ *
+ * Signing in as somebody else would therefore show the last account's
+ * profile until the stale time ran out. Clearing the cache removes that
+ * window: the next screen asks the API again, and the answer belongs to
+ * the account that just signed in.
+ *
+ * The `GET /me` entry is *set* after the clear, so the session the login
+ * just established is the one the cache holds.
+ *
  * ## Why the store is written too
  *
  * The query cache is empty on a hard reload, so a component that reads it
@@ -46,6 +62,9 @@ export function useLogin() {
   const mutation = useAuthControllerLogin({
     mutation: {
       onSuccess: (payload) => {
+        // Everything cached describes the previous account. The session
+        // the login just established is the only thing that survives.
+        queryClient.clear();
         queryClient.setQueryData(getAuthControllerMeQueryKey(), payload);
         setUser(toCurrentUser(payload));
       },
