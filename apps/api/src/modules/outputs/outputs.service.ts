@@ -2,7 +2,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
 import {
   DataProvenanceType,
+  OutputAudience,
   OutputFileVisibility,
+  OutputScopeType,
   OutputSharingStatus,
   OutputType,
   Prisma,
@@ -52,6 +54,9 @@ import {
   PaginatedOutputsResponseDto,
 } from './dto/output-response.dto.js';
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
+import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
+import { diffRevisions } from './output-revision-history.js';
+import type { OutputScopeDto } from './dto/output-scope.dto.js';
 import { OutputTopicResponseDto } from './dto/output-topic-response.dto.js';
 import { PublishOutputDto } from './dto/publish-output.dto.js';
 import type { UpdateArticleAbstractDto } from './dto/update-article-abstract.dto.js';
@@ -134,6 +139,151 @@ export class OutputsService {
     private readonly articleUploads: ArticleCreationUploadService,
   ) {}
 
+  /**
+   * Resolves where a work is posted and who may read it.
+   *
+   * The scope is fixed at creation, because moving a work to another
+   * container would silently change who may edit it. The audience follows
+   * it: a personal work starts private - the owner-only draft - and a
+   * container work inherits the default audience of its group.
+   *
+   * The caller has to be a member of the group they post into. For a
+   * project, the parent group is read from the project itself, so a
+   * project post belongs to the whole group and the group leads manage
+   * it too.
+   *
+   * `published` picks the personal audience: an unpublished personal work
+   * is the owner-only draft, and a published one reaches the community.
+   */
+  private async resolveOutputScope(
+    tx: Prisma.TransactionClient,
+    callerId: string,
+    scope: OutputScopeDto | undefined,
+    published = false,
+  ): Promise<{
+    scopeType: OutputScopeType;
+    scopeGroupId: string | null;
+    scopeProjectId: string | null;
+    audience: OutputAudience;
+  }> {
+    const scopeType = scope?.scopeType ?? OutputScopeType.PERSONAL;
+
+    if (scopeType === OutputScopeType.PERSONAL) {
+      return {
+        scopeType,
+        scopeGroupId: null,
+        scopeProjectId: null,
+        audience: published
+          ? OutputAudience.FPTU_COMMUNITY
+          : OutputAudience.PRIVATE,
+      };
+    }
+
+    if (scopeType === OutputScopeType.GROUP) {
+      if (!scope?.scopeGroupId) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputScopeInvalid,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      const [member] = await tx.$queryRaw<{ allowed: boolean }[]>`
+        SELECT is_group_member(${callerId}::uuid, ${scope.scopeGroupId}::uuid) AS allowed
+      `;
+      if (!member?.allowed) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputScopeInvalid,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      const [row] = await tx.$queryRaw<{ audience: OutputAudience }[]>`
+        SELECT group_default_audience(${scope.scopeGroupId}::uuid) AS audience
+      `;
+      return {
+        scopeType,
+        scopeGroupId: scope.scopeGroupId,
+        scopeProjectId: null,
+        audience: this.containerAudience(row?.audience),
+      };
+    }
+
+    if (!scope?.scopeProjectId) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputScopeInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    // The project carries its parent group. Reading it here keeps the
+    // scope honest: a project post is readable by the whole group, so the
+    // scope names that group and the group leads manage the post too.
+    const [project] = await tx.$queryRaw<
+      { lead_id: string; group_id: string | null }[]
+    >`
+      SELECT lead_id, group_id
+      FROM research_projects
+      WHERE id = ${scope.scopeProjectId}::uuid
+        AND archived_at IS NULL
+    `;
+    if (!project) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputScopeInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const [member] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT is_researcher(${callerId}::uuid) AND (
+        EXISTS (
+          SELECT 1 FROM research_projects p
+          WHERE p.id = ${scope.scopeProjectId}::uuid AND p.lead_id = ${callerId}::uuid
+        )
+        OR EXISTS (
+          SELECT 1 FROM project_members pm
+          WHERE pm.project_id = ${scope.scopeProjectId}::uuid AND pm.user_id = ${callerId}::uuid
+        )
+        OR (
+          ${project.group_id}::uuid IS NOT NULL
+          AND is_group_member(${callerId}::uuid, ${project.group_id}::uuid)
+        )
+      ) AS allowed
+    `;
+    if (!member?.allowed) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputScopeInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const scopeGroupId = project.group_id ?? null;
+    const [row] = await tx.$queryRaw<{ audience: OutputAudience }[]>`
+      SELECT CASE
+        WHEN ${scopeGroupId}::uuid IS NULL THEN 'CONTAINER'::output_audience
+        ELSE group_default_audience(${scopeGroupId}::uuid)
+      END AS audience
+    `;
+    return {
+      scopeType,
+      scopeGroupId,
+      scopeProjectId: scope.scopeProjectId,
+      audience: this.containerAudience(row?.audience),
+    };
+  }
+
+  /**
+   * A container work has two audiences: its container and the community.
+   *
+   * A group default of PRIVATE would leave a post nobody but its author
+   * can read inside a group that is supposed to share it, so it falls
+   * back to the container.
+   */
+  private containerAudience(
+    wanted: OutputAudience | undefined,
+  ): OutputAudience {
+    return wanted === OutputAudience.FPTU_COMMUNITY
+      ? OutputAudience.FPTU_COMMUNITY
+      : OutputAudience.CONTAINER;
+  }
+
   async createArticle(
     callerId: string,
     dto: CreateArticleDto,
@@ -204,12 +354,22 @@ export class OutputsService {
           }
 
           await this.validateArticleReferences(tx, article);
+          const resolvedScope = await this.resolveOutputScope(
+            tx,
+            callerId,
+            dto.scope,
+            true,
+          );
           const output = await tx.research_outputs.create({
             data: {
               doi: article.doi,
               owner_id: callerId,
               created_by: callerId,
               provenance_tag: DataProvenanceType.HUMAN,
+              scope_type: resolvedScope.scopeType,
+              scope_group_id: resolvedScope.scopeGroupId,
+              scope_project_id: resolvedScope.scopeProjectId,
+              audience: resolvedScope.audience,
               create_idempotency_key: requestKey,
               create_request_hash: hash,
             },
@@ -274,7 +434,7 @@ export class OutputsService {
             revisionId: revision.id,
             callerId,
             sharing: {
-              visibility: OutputFileVisibility.FPTU_COMMUNITY,
+              audience: resolvedScope.audience,
               accessGroupId: null,
             },
           });
@@ -362,8 +522,16 @@ export class OutputsService {
     }
 
     if (query.groupId) {
+      // A group's feed lists the works that group owns - the works whose
+      // scope names it - and the works it has explicitly accepted.
+      //
+      // The affiliation banner is not ownership. A personal work that
+      // merely carries a group's banner was never posted into that group,
+      // and a group does not speak for it: the filter used to match the
+      // banner, which put every banner-carrying personal work into the
+      // group's feed, where every member could read it.
       conditions.push(
-        Prisma.sql`(o.access_group_id = ${query.groupId}::uuid OR EXISTS (
+        Prisma.sql`(o.scope_group_id = ${query.groupId}::uuid OR EXISTS (
           SELECT 1 FROM group_output_links gol
           WHERE gol.output_id = o.id AND gol.group_id = ${query.groupId}::uuid AND gol.status = 'ACCEPTED'
         ))`,
@@ -416,7 +584,7 @@ export class OutputsService {
         `);
 
         const outputIds = ids.map((row) => row.id);
-        const items = await this.loadOutputPage(tx, outputIds);
+        const items = await this.loadOutputPage(tx, outputIds, callerId);
         return {
           items,
           meta: buildPaginationMeta({ page, limit }, items.length, total),
@@ -474,6 +642,7 @@ export class OutputsService {
           tx,
           pageRows.map(({ id }) => id),
           callerId,
+          { withPdfs: true },
         );
         return { items, meta: { total, nextCursor } };
       },
@@ -496,7 +665,8 @@ export class OutputsService {
   private async loadOutputPage(
     tx: Prisma.TransactionClient,
     outputIds: string[],
-    homeReaderId?: string,
+    callerId: string,
+    options: { withPdfs?: boolean } = {},
   ): Promise<OutputResponseDto[]> {
     if (outputIds.length === 0) return [];
 
@@ -523,7 +693,7 @@ export class OutputsService {
       .filter((o) => !o.current_release_id)
       .map((o) => o.id);
 
-    const [pinnedRevisions, draftRevisions, outputTopics, pdfs] =
+    const [pinnedRevisions, draftRevisions, outputTopics, pdfs, capabilityMap] =
       await Promise.all([
         pinnedRevisionIds.length > 0
           ? tx.output_revisions.findMany({
@@ -560,9 +730,10 @@ export class OutputsService {
             },
           },
         }),
-        homeReaderId
-          ? this.findFeedPdfs(tx, outputIds, homeReaderId)
+        options.withPdfs
+          ? this.findFeedPdfs(tx, outputIds, callerId)
           : new Map<string, DownloadablePdfDto>(),
+        this.findVisibilityCapabilities(tx, outputIds, callerId),
       ]);
 
     const revisionMap = new Map<string, (typeof pinnedRevisions)[number]>();
@@ -603,10 +774,42 @@ export class OutputsService {
         pinnedRev ?? null,
         o.output_authors,
         (pinnedRev && topicMap.get(pinnedRev.id)) ?? [],
+        capabilityMap.get(o.id) ?? false,
       );
       const downloadablePdf = pdfs.get(o.id);
       return downloadablePdf ? { ...output, downloadablePdf } : output;
     });
+  }
+
+  /**
+   * Resolves, for a whole page of outputs at once, whether the caller may
+   * change each one's audience.
+   *
+   * The rule belongs to the database (`can_change_output_visibility`), so
+   * the server is the only place that can answer it. The detail endpoint
+   * already asked; the list did not, and reported `false` for every work —
+   * which greyed out the audience action on the profile cards of the very
+   * owner who may use it. Asking once for the whole page keeps the answer
+   * in a single round trip, so a page of a hundred works costs one query
+   * rather than a hundred.
+   */
+  private async findVisibilityCapabilities(
+    tx: Prisma.TransactionClient,
+    outputIds: string[],
+    callerId: string,
+  ): Promise<Map<string, boolean>> {
+    if (outputIds.length === 0) return new Map();
+
+    const ids = Prisma.join(outputIds.map((id) => Prisma.sql`${id}::uuid`));
+    const rows = await tx.$queryRaw<{ id: string; allowed: boolean }[]>(
+      Prisma.sql`
+        SELECT o.id, can_change_output_visibility(${callerId}::uuid, o.id) AS allowed
+        FROM research_outputs o
+        WHERE o.id IN (${ids})
+      `,
+    );
+
+    return new Map(rows.map((row) => [row.id, row.allowed]));
   }
 
   private async findFeedPdfs(
@@ -673,6 +876,12 @@ export class OutputsService {
       );
     }
 
+    // The database decides who may change the audience, so the client does
+    // not have to re-implement the scope rules.
+    const [capability] = await this.prisma.$queryRaw<{ allowed: boolean }[]>`
+      SELECT can_change_output_visibility(${callerId}::uuid, ${outputId}::uuid) AS allowed
+    `;
+
     let revision = exists.current_release_id
       ? await this.prisma.output_revisions.findUnique({
           where: { id: exists.current_release_id },
@@ -712,28 +921,58 @@ export class OutputsService {
       revision,
       exists.output_authors,
       topics,
+      capability?.allowed ?? false,
     );
     if (!exists.current_release_id || exists.owner_id === callerId)
       return output;
 
-    const [pdf] = await this.prisma.$queryRaw<{ restricted: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1
-        FROM research_outputs o
-        JOIN output_revision_files rf
-          ON rf.output_id = o.id AND rf.revision_id = o.current_release_id
-        JOIN output_files f ON f.id = rf.file_id AND f.output_id = o.id
-        WHERE o.id = ${outputId}::uuid
-          AND o.current_release_id = ${exists.current_release_id}::uuid
-          AND o.sharing_status = 'SHARED'
-          AND can_view_output(${callerId}::uuid, o.id)
-          AND lower(f.mime_type) = 'application/pdf'
-          AND f.visibility = 'PRIVATE'
-          AND f.is_available
-          AND NOT can_view_output_file(${callerId}::uuid, f.id)
-      ) AS restricted
+    // Private files of the current release the caller may ask for (RES-176),
+    // with the caller's latest request for each.
+    const restricted = await this.prisma.$queryRaw<
+      {
+        id: string;
+        file_name: string;
+        mime_type: string;
+        size_bytes: bigint;
+        request_id: string | null;
+        request_status: string | null;
+      }[]
+    >`
+      SELECT f.id, f.file_name, f.mime_type, f.size_bytes,
+             r.id AS request_id, r.status::text AS request_status
+      FROM research_outputs o
+      JOIN output_revision_files rf
+        ON rf.output_id = o.id AND rf.revision_id = o.current_release_id
+      JOIN output_files f ON f.id = rf.file_id AND f.output_id = o.id
+      LEFT JOIN LATERAL (
+        SELECT id, status FROM file_access_requests
+        WHERE file_id = f.id AND requester_id = ${callerId}::uuid
+        ORDER BY created_at DESC, id DESC LIMIT 1
+      ) r ON true
+      WHERE o.id = ${outputId}::uuid
+        AND o.current_release_id = ${exists.current_release_id}::uuid
+        AND o.sharing_status = 'SHARED'
+        AND can_view_output(${callerId}::uuid, o.id)
+        AND f.visibility = 'PRIVATE'
+        AND f.is_available
+        AND NOT can_view_output_file(${callerId}::uuid, f.id)
+      ORDER BY f.uploaded_at, f.id
     `;
-    return { ...output, hasRestrictedPdf: pdf?.restricted ?? false };
+    return {
+      ...output,
+      hasRestrictedPdf: restricted.some(
+        (file) => file.mime_type.toLowerCase() === 'application/pdf',
+      ),
+      requestableFiles: restricted.map((file) => ({
+        id: file.id,
+        fileName: file.file_name,
+        mimeType: file.mime_type,
+        sizeBytes: Number(file.size_bytes),
+        myRequest: file.request_id
+          ? { id: file.request_id, status: file.request_status! }
+          : null,
+      })),
+    };
   }
 
   /**
@@ -751,6 +990,81 @@ export class OutputsService {
     });
 
     return revisions.map((r) => this.mapToRevisionResponse(r));
+  }
+
+  /**
+   * Lists the edit history of a visible research output.
+   *
+   * Every revision of the work is kept — a released one and the owner's
+   * working copy alike — so the history is read straight from the revision
+   * table. Each entry names the account that wrote it and the account that
+   * released it, and lists the metadata fields it changed against the
+   * revision before it.
+   *
+   * The comparison walks the revision numbers rather than the pinned
+   * release, because a work that was edited twice and then pinned must
+   * still show what the first edit changed.
+   */
+  async findRevisionHistory(
+    outputId: string,
+    callerId: string,
+  ): Promise<OutputRevisionHistoryResponseDto[]> {
+    await this.assertCanViewOutput(outputId, callerId);
+
+    const output = await this.prisma.research_outputs.findUnique({
+      where: { id: outputId },
+      select: { current_release_id: true },
+    });
+
+    const revisions = await this.prisma.output_revisions.findMany({
+      where: { output_id: outputId },
+      orderBy: { revision_no: 'desc' },
+      include: {
+        users_output_revisions_created_byTousers: {
+          select: { id: true, full_name: true },
+        },
+        users_output_revisions_released_byTousers: {
+          select: { id: true, full_name: true },
+        },
+      },
+    });
+
+    const byRevisionNo = new Map(revisions.map((r) => [r.revision_no, r]));
+
+    return revisions.map((revision) => {
+      const previous = byRevisionNo.get(revision.revision_no - 1) ?? null;
+      return {
+        id: revision.id,
+        revisionNo: revision.revision_no,
+        title: revision.title,
+        abstract: revision.abstract ?? null,
+        venue: revision.venue ?? null,
+        publisher: revision.publisher ?? null,
+        publicationYear: revision.publication_year ?? null,
+        publicationDate:
+          revision.publication_date ??
+          revision.publication_year?.toString() ??
+          null,
+        publicationStatus: revision.publication_status,
+        outputType: revision.output_type,
+        externalUrl: revision.external_url ?? null,
+        isCurrent: output?.current_release_id === revision.id,
+        createdAt: revision.created_at.toISOString(),
+        releasedAt: revision.released_at?.toISOString() ?? null,
+        createdBy: {
+          id: revision.users_output_revisions_created_byTousers.id,
+          fullName: revision.users_output_revisions_created_byTousers.full_name,
+        },
+        releasedBy: revision.users_output_revisions_released_byTousers
+          ? {
+              id: revision.users_output_revisions_released_byTousers.id,
+              fullName:
+                revision.users_output_revisions_released_byTousers.full_name,
+            }
+          : null,
+        changes: previous ? diffRevisions(previous, revision) : [],
+      };
+    });
   }
 
   /**
@@ -1122,10 +1436,28 @@ export class OutputsService {
     return this.prisma.$transaction(async (tx) => {
       const release = await this.lockArticleRelease(tx, outputId, callerId);
       this.assertCurrentArticlePdf(release, fileId.toLowerCase());
+      const [previous] = await tx.$queryRaw<{ visibility: string }[]>`
+        SELECT visibility::text AS visibility FROM output_files
+        WHERE id = ${fileId}::uuid FOR UPDATE
+      `;
       const file = await tx.output_files.update({
         where: { id: fileId },
         data: { visibility: dto.fileVisibility, access_group_id: null },
       });
+      if (
+        previous?.visibility === 'PRIVATE' &&
+        dto.fileVisibility !== 'PRIVATE'
+      ) {
+        // Access granted while the file was Private must not come back if
+        // the owner makes it Private again later.
+        await this.closeFileAccess(tx, {
+          fileId: file.id,
+          outputId: release.output_id,
+          callerId,
+          reason: 'FILE_NOT_PRIVATE',
+          action: 'output_file.left_private',
+        });
+      }
       return this.mapToFileResponse({
         ...file,
         is_current_release_attachment: true,
@@ -1245,6 +1577,56 @@ export class OutputsService {
     }
   }
 
+  /**
+   * Ends file access requests and grants for a file that can no longer be
+   * requested (RES-176): pending requests are cancelled, active grants are
+   * revoked, and one audit entry records the change even when nothing was
+   * pending. Runs inside the caller's transaction, after the Article lock.
+   */
+  private async closeFileAccess(
+    tx: Prisma.TransactionClient,
+    {
+      fileId,
+      outputId,
+      callerId,
+      reason,
+      action,
+    }: {
+      fileId: string;
+      outputId: string;
+      callerId: string;
+      reason: 'FILE_UNAVAILABLE' | 'FILE_NOT_PRIVATE';
+      action: 'output_file.unavailable' | 'output_file.left_private';
+    },
+  ): Promise<void> {
+    const cancelled = await tx.$queryRaw<{ id: string }[]>`
+      UPDATE file_access_requests
+      SET status = 'CANCELLED', cancel_reason = ${reason},
+          decided_by = ${callerId}::uuid, decided_at = clock_timestamp()
+      WHERE file_id = ${fileId}::uuid AND status = 'PENDING'
+      RETURNING id
+    `;
+    const revoked = await tx.$queryRaw<{ id: string }[]>`
+      UPDATE file_access_grants
+      SET revoked_by = ${callerId}::uuid, revoked_at = clock_timestamp()
+      WHERE file_id = ${fileId}::uuid AND revoked_at IS NULL
+      RETURNING id
+    `;
+    await tx.auditLog.create({
+      data: {
+        actorId: callerId,
+        action,
+        entity: 'output_file',
+        entityId: fileId,
+        payload: {
+          outputId,
+          cancelledRequestIds: cancelled.map(({ id }) => id),
+          revokedGrantIds: revoked.map(({ id }) => id),
+        },
+      },
+    });
+  }
+
   private async copyArticleRevision(
     tx: Prisma.TransactionClient,
     release: ArticleRelease,
@@ -1352,10 +1734,20 @@ export class OutputsService {
     if (removedFileId) {
       // Old revision links remain intact. The shared download policy checks
       // file availability, including when a group points to an older release.
-      await tx.output_files.update({
-        where: { id: removedFileId },
-        data: { is_available: false },
-      });
+      const [file] = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE output_files SET is_available = false
+        WHERE id = ${removedFileId}::uuid AND is_available
+        RETURNING id
+      `;
+      if (file) {
+        await this.closeFileAccess(tx, {
+          fileId: removedFileId,
+          outputId: release.output_id,
+          callerId,
+          reason: 'FILE_UNAVAILABLE',
+          action: 'output_file.unavailable',
+        });
+      }
     }
     return revision.id;
   }
@@ -1504,7 +1896,7 @@ export class OutputsService {
   /**
    * Publishes a work: releases its draft revision and shares it.
    *
-   * This is the single visibility action, whether the draft came from an
+   * This is the single publish action, whether the draft came from an
    * OpenAlex pull or from a work created inside the platform. The
    * endpoint is origin-blind on purpose — `import_state` records where
    * the work came from, `sharing_status` records whether it is shared.
@@ -1519,33 +1911,31 @@ export class OutputsService {
    * `publication_status` is untouched too: a preprint shared internally
    * is still unpublished in its journal.
    *
-   * The visibility decision is the caller's, but the affiliation is
-   * checked: the caller has to be a member of the group the work carries,
-   * so a work cannot be pointed at a group the caller does not
-   * belong to. Affiliation no longer decides who may read: a
-   * FPTU_COMMUNITY work may keep its group and stays public.
+   * The audience follows the scope of the work. A personal work is
+   * published to the community. A container work is published to its
+   * container, or to the community - but only the container leads may
+   * widen it, so the publish of a container work is the owner's request
+   * and the leads settle it afterwards.
+   *
+   * The affiliation is checked separately: the caller has to be a member
+   * of the group the work carries, so a work cannot be pointed at a group
+   * the caller does not belong to. Affiliation grants no authority.
    */
   async publish(
     outputId: string,
     callerId: string,
     dto: PublishOutputDto,
   ): Promise<OutputResponseDto> {
-    const isGroupScope = dto.visibility === OutputFileVisibility.RESEARCH_GROUP;
-
-    if (isGroupScope && !dto.accessGroupId) {
-      throw new CodedHttpException(
-        domainErrorCodes.outputs.outputVisibilityInvalid,
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
     return this.prisma.$transaction(async (tx) => {
       // Serialize publication with OpenAlex acceptance so the byline includes
       // author links confirmed before we release the draft.
       const [output] = await tx.$queryRaw<
-        Pick<ResearchOutput, 'owner_id' | 'sharing_status'>[]
+        Pick<
+          ResearchOutput,
+          'owner_id' | 'sharing_status' | 'scope_type' | 'scope_group_id'
+        >[]
       >`
-        SELECT owner_id, sharing_status
+        SELECT owner_id, sharing_status, scope_type, scope_group_id
         FROM research_outputs
         WHERE id = ${outputId}::uuid
         FOR NO KEY UPDATE
@@ -1611,13 +2001,34 @@ export class OutputsService {
         revisionId: draft.id,
         callerId,
         sharing: {
-          visibility: dto.visibility,
+          audience: this.publishAudience(output.scope_type, dto.audience),
           accessGroupId: dto.accessGroupId ?? null,
         },
         authorsSnapshot,
       });
       return this.loadResponse(tx, outputId);
     });
+  }
+
+  /**
+   * The audience a publish actually writes.
+   *
+   * A personal work has no container, so it publishes to the community.
+   * A container work keeps its container unless the caller asked for the
+   * community - and then only if the caller may widen it. The database
+   * enforces the same rule through `can_set_output_audience`, so this
+   * only narrows what a caller can ask for up front.
+   */
+  private publishAudience(
+    scopeType: OutputScopeType,
+    requested: OutputAudience,
+  ): OutputAudience {
+    if (scopeType === OutputScopeType.PERSONAL) {
+      return OutputAudience.FPTU_COMMUNITY;
+    }
+    return requested === OutputAudience.FPTU_COMMUNITY
+      ? OutputAudience.FPTU_COMMUNITY
+      : OutputAudience.CONTAINER;
   }
 
   private async releaseRevision(
@@ -1652,7 +2063,7 @@ export class OutputsService {
        * `sharing` deliberately.
        */
       sharing?: {
-        visibility: OutputFileVisibility;
+        audience: OutputAudience;
         accessGroupId: string | null;
       };
       authorsSnapshot?: Prisma.InputJsonArray;
@@ -1677,7 +2088,7 @@ export class OutputsService {
         ...(sharing && {
           sharing_status: OutputSharingStatus.SHARED,
           first_shared_at: now,
-          visibility: sharing.visibility,
+          audience: sharing.audience,
           access_group_id: sharing.accessGroupId,
         }),
       },
@@ -1685,27 +2096,28 @@ export class OutputsService {
   }
 
   /**
-   * Changes the visibility (and optionally the affiliation) of a shared work.
+   * Changes the audience of a shared work.
    *
-   * The owner may always change it. The lead of the affiliated group may
-   * too, so a group keeps control of works carrying its banner. The check
-   * reads the stored affiliation, so a lead keeps control even when
-   * switching the work between public and group-only.
+   * The authority follows the scope, and the database decides it: the
+   * owner of a personal work, the leads of the group of a group work, or
+   * the project lead and the parent group leads of a project work. The
+   * poster of a container work may not - the container owns the post.
+   *
+   * The scope is fixed, so the affiliation stays where it is. Only the
+   * audience moves, and only to a layer that the scope allows.
    */
   async updateVisibility(
     outputId: string,
     callerId: string,
     dto: UpdateOutputVisibilityDto,
   ): Promise<OutputResponseDto> {
-    const isGroupScope = dto.visibility === OutputFileVisibility.RESEARCH_GROUP;
-
     return this.prisma.$transaction(async (tx) => {
       const output = await tx.research_outputs.findUnique({
         where: { id: outputId },
         select: {
           id: true,
           sharing_status: true,
-          access_group_id: true,
+          scope_type: true,
         },
       });
 
@@ -1723,20 +2135,12 @@ export class OutputsService {
         );
       }
 
-      const effectiveGroupId =
-        dto.accessGroupId !== undefined
-          ? dto.accessGroupId
-          : output.access_group_id;
-
-      if (isGroupScope && !effectiveGroupId) {
-        throw new CodedHttpException(
-          domainErrorCodes.outputs.outputVisibilityInvalid,
-          HttpStatus.BAD_REQUEST,
-        );
-      }
-
       const [allowed] = await tx.$queryRaw<{ allowed: boolean }[]>`
-        SELECT can_change_output_visibility(${callerId}::uuid, ${outputId}::uuid) AS allowed
+        SELECT can_set_output_audience(
+          ${callerId}::uuid,
+          ${outputId}::uuid,
+          ${dto.audience}::output_audience
+        ) AS allowed
       `;
       if (!allowed?.allowed) {
         throw new CodedHttpException(
@@ -1745,26 +2149,10 @@ export class OutputsService {
         );
       }
 
-      if (dto.accessGroupId) {
-        const [member] = await tx.$queryRaw<{ allowed: boolean }[]>`
-          SELECT is_group_member(${callerId}::uuid, ${dto.accessGroupId}::uuid) AS allowed
-        `;
-        if (!member?.allowed) {
-          throw new CodedHttpException(
-            domainErrorCodes.outputs.outputAccessGroupInvalid,
-            HttpStatus.BAD_REQUEST,
-          );
-        }
-      }
-
       await tx.research_outputs.update({
         where: { id: outputId },
         data: {
-          visibility: dto.visibility,
-          access_group_id:
-            dto.accessGroupId !== undefined
-              ? dto.accessGroupId
-              : output.access_group_id,
+          audience: dto.audience,
         },
       });
 
@@ -1930,6 +2318,7 @@ export class OutputsService {
     revision: OutputRevision | null,
     authors: OutputAuthor[],
     topics: OutputTopicResponseDto[],
+    canChangeVisibility = false,
   ): OutputResponseDto {
     // Older releases may have no byline snapshot. Keep their authors readable.
     const byline =
@@ -1941,7 +2330,11 @@ export class OutputsService {
       doi: output.doi ?? null,
       ownerId: output.owner_id ?? null,
       sharingStatus: output.sharing_status,
-      visibility: output.visibility,
+      scopeType: output.scope_type,
+      scopeGroupId: output.scope_group_id ?? null,
+      scopeProjectId: output.scope_project_id ?? null,
+      audience: output.audience,
+      canChangeVisibility,
       accessGroupId: output.access_group_id ?? null,
       importState: output.import_state,
       currentReleaseId: output.current_release_id ?? null,

@@ -116,6 +116,10 @@ export const domainErrorCodes = {
     noteRequired: 'application_note_required',
     noteTooLong: 'application_note_too_long',
   },
+  projects: {
+    projectNotFound: 'project_not_found',
+    projectAccessDenied: 'project_access_denied',
+  },
   outputs: {
     outputNotFound: 'output_not_found',
     outputAccessDenied: 'output_access_denied',
@@ -126,6 +130,7 @@ export const domainErrorCodes = {
     outputRevisionLocked: 'output_revision_locked',
     outputRevisionNotFound: 'output_revision_not_found',
     outputVisibilityInvalid: 'output_visibility_invalid',
+    outputScopeInvalid: 'output_scope_invalid',
     outputAccessGroupInvalid: 'output_access_group_invalid',
     outputIdempotencyKeyInvalid: 'output_idempotency_key_invalid',
     outputIdempotencyKeyConflict: 'output_idempotency_key_conflict',
@@ -149,9 +154,28 @@ export const domainErrorCodes = {
     articlePdfMetadataTimeout: 'article_pdf_metadata_timeout',
     articlePdfMetadataUnavailable: 'article_pdf_metadata_unavailable',
   },
+  fileAccess: {
+    requestNotFound: 'file_access_request_not_found',
+    grantNotFound: 'file_access_grant_not_found',
+    notRequestable: 'file_access_not_requestable',
+    selfRequest: 'file_access_self_request',
+    alreadyGranted: 'file_access_already_granted',
+    requestNotPending: 'file_access_request_not_pending',
+    decisionDenied: 'file_access_decision_denied',
+    requesterIneligible: 'file_access_requester_ineligible',
+    requestLimited: 'file_access_request_limited',
+  },
   profiles: {
     profileNotFound: 'profile_not_found',
     profileAccessDenied: 'profile_access_denied',
+    onboardingRequiresInterest: 'onboarding_requires_interest',
+    orcidAlreadyClaimed: 'orcid_already_claimed',
+    onboardingAffiliationYearsInvalid: 'onboarding_affiliation_years_invalid',
+  },
+  interests: {
+    topicNotFound: 'interest_topic_not_found',
+    topicInactive: 'interest_topic_inactive',
+    interestsRequired: 'interests_required',
   },
   provenance: {
     fieldLocked: 'provenance_field_locked',

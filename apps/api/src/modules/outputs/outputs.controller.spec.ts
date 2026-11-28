@@ -2,8 +2,10 @@ import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { Test } from '@nestjs/testing';
 import {
+  OutputAudience,
   OutputFileVisibility,
   OutputImportState,
+  OutputScopeType,
   OutputSharingStatus,
   PrismaService,
   PublicationStatusEnum,
@@ -30,7 +32,10 @@ describe('OutputsController & OutputsService', () => {
     created_by: otherUserId,
     sharing_status: OutputSharingStatus.SHARED,
     current_release_id: pinnedRevId,
-    visibility: OutputFileVisibility.FPTU_COMMUNITY,
+    scope_type: OutputScopeType.PERSONAL,
+    scope_group_id: null,
+    scope_project_id: null,
+    audience: OutputAudience.FPTU_COMMUNITY,
     access_group_id: null,
     provenance_tag: 'PAPER',
     import_state: OutputImportState.ACCEPTED,
@@ -145,7 +150,8 @@ describe('OutputsController & OutputsService', () => {
       const prismaMock = createPrismaMock();
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 1n }])
-        .mockResolvedValueOnce([{ id: outputId }]);
+        .mockResolvedValueOnce([{ id: outputId }])
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
       prismaMock.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -196,6 +202,48 @@ describe('OutputsController & OutputsService', () => {
       });
     });
 
+    it('reports whether the caller may change the audience of each listed work', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ total: 1n }])
+        .mockResolvedValueOnce([{ id: outputId }])
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
+      prismaMock.research_outputs.findMany.mockResolvedValue([
+        mockSharedOutput,
+      ]);
+      prismaMock.output_revisions.findMany.mockResolvedValue([
+        mockPinnedRevision,
+      ]);
+      prismaMock.output_topics.findMany.mockResolvedValue([]);
+
+      const { controller } = await setupController(prismaMock);
+      const result = await controller.findAll(callerId, { page: 1, limit: 10 });
+
+      // The database decides, so the list asks it once for the whole page
+      // instead of assuming the capability is off.
+      expect(result.items[0].canChangeVisibility).toBe(true);
+    });
+
+    it('reports a work whose audience the caller may not change', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ total: 1n }])
+        .mockResolvedValueOnce([{ id: outputId }])
+        .mockResolvedValueOnce([{ id: outputId, allowed: false }]);
+      prismaMock.research_outputs.findMany.mockResolvedValue([
+        mockSharedOutput,
+      ]);
+      prismaMock.output_revisions.findMany.mockResolvedValue([
+        mockPinnedRevision,
+      ]);
+      prismaMock.output_topics.findMany.mockResolvedValue([]);
+
+      const { controller } = await setupController(prismaMock);
+      const result = await controller.findAll(callerId, { page: 1, limit: 10 });
+
+      expect(result.items[0].canChangeVisibility).toBe(false);
+    });
+
     it('filters shared releases before paginating Home and fetches only authorized release PDFs', async () => {
       const sharedAt = '2026-11-11T00:00:00.123456Z';
       const olderOutputId = '33333333-3333-4333-8333-333333333332';
@@ -208,7 +256,8 @@ describe('OutputsController & OutputsService', () => {
         ])
         .mockResolvedValueOnce([
           { output_id: outputId, id: fileId, file_name: 'paper.pdf' },
-        ]);
+        ])
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
       prismaMock.tx.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -251,7 +300,8 @@ describe('OutputsController & OutputsService', () => {
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([{ id: outputId, sharedAt }])
-        .mockResolvedValueOnce([]);
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
       prismaMock.tx.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -355,6 +405,47 @@ describe('OutputsController & OutputsService', () => {
         JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]),
       ).not.toContain('output_authors');
     });
+
+    it('filters a group feed by the scope, not by the affiliation banner', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ total: 0n }])
+        .mockResolvedValueOnce([]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.findAll(callerId, {
+        page: 1,
+        limit: 20,
+        groupId,
+      } as ListOutputsQueryDto);
+
+      const sql = JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]);
+      // A group's feed lists the works whose scope names that group, plus
+      // the ones the group explicitly accepted.
+      expect(sql).toContain('o.scope_group_id');
+      // The affiliation banner is not ownership: a personal work that
+      // merely carries the banner was never posted into the group, and it
+      // must not appear in the group's feed.
+      expect(sql).not.toContain('o.access_group_id');
+    });
+
+    it('keeps the accepted-links branch of the group feed', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ total: 0n }])
+        .mockResolvedValueOnce([]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.findAll(callerId, {
+        page: 1,
+        limit: 20,
+        groupId,
+      } as ListOutputsQueryDto);
+
+      const sql = JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]);
+      expect(sql).toContain('group_output_links gol');
+      expect(sql).toContain("gol.status = 'ACCEPTED'");
+    });
   });
 
   describe('findOne', () => {
@@ -395,8 +486,26 @@ describe('OutputsController & OutputsService', () => {
         mockSharedOutput,
       );
       prismaMock.$queryRaw
-        .mockResolvedValueOnce([{ allowed: true }])
-        .mockResolvedValueOnce([{ restricted: true }]);
+        .mockResolvedValueOnce([{ allowed: true }]) // can_view_output
+        .mockResolvedValueOnce([{ allowed: false }]) // can_change_output_visibility
+        .mockResolvedValueOnce([
+          {
+            id: 'f1',
+            file_name: 'paper.pdf',
+            mime_type: 'Application/PDF',
+            size_bytes: 42n,
+            request_id: 'r1',
+            request_status: 'PENDING',
+          },
+          {
+            id: 'f2',
+            file_name: 'data.zip',
+            mime_type: 'application/zip',
+            size_bytes: 7n,
+            request_id: null,
+            request_status: null,
+          },
+        ]);
       prismaMock.output_revisions.findUnique.mockResolvedValue(
         mockPinnedRevision,
       );
@@ -410,9 +519,25 @@ describe('OutputsController & OutputsService', () => {
       expect(result.currentRevision?.title).toBe('Pinned Research Publication');
       expect(result.topics).toHaveLength(1);
       expect(result.hasRestrictedPdf).toBe(true);
-      expect(prismaMock.$queryRaw.mock.calls[1][0].join('')).toContain(
-        "lower(f.mime_type) = 'application/pdf'",
-      );
+      expect(result.requestableFiles).toEqual([
+        {
+          id: 'f1',
+          fileName: 'paper.pdf',
+          mimeType: 'Application/PDF',
+          sizeBytes: 42,
+          myRequest: { id: 'r1', status: 'PENDING' },
+        },
+        {
+          id: 'f2',
+          fileName: 'data.zip',
+          mimeType: 'application/zip',
+          sizeBytes: 7,
+          myRequest: null,
+        },
+      ]);
+      const sql = prismaMock.$queryRaw.mock.calls[2][0].join('');
+      expect(sql).toContain("f.visibility = 'PRIVATE'");
+      expect(sql).toContain('NOT can_view_output_file(');
     });
 
     it('resolves owner working copy draft revision when owner views their own unpublished DRAFT output', async () => {
