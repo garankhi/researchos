@@ -9,14 +9,8 @@
 export interface OutputRevisionChangeDto {
   /** Stable key of the changed field: `title`, `abstract`, `venue`, `publisher`, `publicationDate`, `volume`, `issue`, `pages`, `peerReviewed`, `externalUrl` or `authors`. */
   field: string;
-  /**
-   * Value before the edit. Null when the field carried no value yet.
-   * @nullable
-   */
-  previousValue: string | null;
-  /**
-   * Value after the edit. Null when the edit cleared the field.
-   * @nullable
-   */
-  currentValue: string | null;
+  /** Value before the edit. Null when the field carried no value yet. A boolean field carries a real boolean, so the client can render it as a word rather than as a database value. */
+  previousValue: string | boolean | null;
+  /** Value after the edit. Null when the edit cleared the field. A boolean field carries a real boolean, so the client can render it as a word rather than as a database value. */
+  currentValue: string | boolean | null;
 }

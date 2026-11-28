@@ -16151,15 +16151,29 @@
             "example": "title"
           },
           "previousValue": {
-            "type": "string",
-            "description": "Value before the edit. Null when the field carried no value yet.",
+            "description": "Value before the edit. Null when the field carried no value yet. A boolean field carries a real boolean, so the client can render it as a word rather than as a database value.",
             "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
             "example": "Deep Learning for Medical Image Classification"
           },
           "currentValue": {
-            "type": "string",
-            "description": "Value after the edit. Null when the edit cleared the field.",
+            "description": "Value after the edit. Null when the edit cleared the field. A boolean field carries a real boolean, so the client can render it as a word rather than as a database value.",
             "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
             "example": "Deep Learning for Medical Image Segmentation"
           }
         },

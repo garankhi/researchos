@@ -99,4 +99,35 @@ describe('diffRevisions', () => {
       { field: 'publicationDate', previousValue: '2026', currentValue: '2027' },
     ]);
   });
+
+  it('keeps a boolean field a boolean, so the client can word it', () => {
+    const changes = diffRevisions(
+      revision({ peer_reviewed: null }),
+      revision({ peer_reviewed: true }),
+    );
+
+    expect(changes).toEqual([
+      { field: 'peerReviewed', previousValue: null, currentValue: true },
+    ]);
+  });
+
+  it('reports a boolean field that was turned off', () => {
+    const changes = diffRevisions(
+      revision({ peer_reviewed: true }),
+      revision({ peer_reviewed: false }),
+    );
+
+    expect(changes).toEqual([
+      { field: 'peerReviewed', previousValue: true, currentValue: false },
+    ]);
+  });
+
+  it('does not report a boolean field that kept its value', () => {
+    const changes = diffRevisions(
+      revision({ peer_reviewed: true }),
+      revision({ peer_reviewed: true }),
+    );
+
+    expect(changes).toEqual([]);
+  });
 });

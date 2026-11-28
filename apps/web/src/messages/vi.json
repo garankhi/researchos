@@ -708,13 +708,13 @@
       "historyFields": {
         "title": "Tiêu đề",
         "abstract": "Tóm tắt",
-        "venue": "Tạp chí / Hội nghị",
+        "venue": "Tên tạp chí",
         "publisher": "Nhà xuất bản",
         "publicationDate": "Ngày xuất bản",
         "volume": "Tập",
         "issue": "Số",
-        "pages": "Trang",
-        "peerReviewed": "Phản biện",
+        "pages": "Trang hoặc mã bài báo",
+        "peerReviewed": "Đã qua bình duyệt",
         "externalUrl": "Liên kết nhà xuất bản",
         "authors": "Tác giả"
       },

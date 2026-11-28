@@ -22,8 +22,10 @@ const TRACKED_FIELDS = [
   { key: 'pages', read: (r: OutputRevision) => r.pages ?? null },
   {
     key: 'peerReviewed',
-    read: (r: OutputRevision) =>
-      r.peer_reviewed === null ? null : String(r.peer_reviewed),
+    // A boolean stays a boolean on the wire. The client renders it with
+    // the wording the article form uses, so it never has to guess what
+    // "true" was meant to say.
+    read: (r: OutputRevision) => r.peer_reviewed,
   },
   { key: 'externalUrl', read: (r: OutputRevision) => r.external_url ?? null },
 ] as const;

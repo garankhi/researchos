@@ -40,20 +40,27 @@ export class OutputRevisionChangeDto {
 
   @ApiProperty({
     description:
-      'Value before the edit. Null when the field carried no value yet.',
+      'Value before the edit. Null when the field carried no value yet. ' +
+      'A boolean field carries a real boolean, so the client can render it ' +
+      'as a word rather than as a database value.',
     type: String,
     nullable: true,
+    oneOf: [{ type: 'string' }, { type: 'boolean' }],
     example: 'Deep Learning for Medical Image Classification',
   })
-  previousValue: string | null;
+  previousValue: string | boolean | null;
 
   @ApiProperty({
-    description: 'Value after the edit. Null when the edit cleared the field.',
+    description:
+      'Value after the edit. Null when the edit cleared the field. ' +
+      'A boolean field carries a real boolean, so the client can render it ' +
+      'as a word rather than as a database value.',
     type: String,
     nullable: true,
+    oneOf: [{ type: 'string' }, { type: 'boolean' }],
     example: 'Deep Learning for Medical Image Segmentation',
   })
-  currentValue: string | null;
+  currentValue: string | boolean | null;
 }
 
 /**

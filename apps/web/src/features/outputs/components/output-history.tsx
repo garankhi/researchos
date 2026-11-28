@@ -32,6 +32,15 @@ const KNOWN_CHANGE_FIELDS = new Set([
 ]);
 
 /**
+ * The fields whose value is a yes-or-no answer.
+ *
+ * The article form asks the researcher the same question, so the history
+ * answers it in the same words: the reader has already met this field on
+ * the form and should not have to learn a second vocabulary for it.
+ */
+const BOOLEAN_CHANGE_FIELDS = new Set(['peerReviewed']);
+
+/**
  * The edit history of a work.
  *
  * Every revision of a work is kept, and each one records who wrote it and
@@ -146,9 +155,24 @@ function HistoryEntry({ entry }: { entry: OutputRevisionHistoryEntry }) {
 
 function ChangeRow({ change }: { change: OutputRevisionChange }) {
   const t = useTranslations('outputs.detail');
+  const article = useTranslations('articleDetails');
   const label = KNOWN_CHANGE_FIELDS.has(change.field)
     ? t(`historyFields.${change.field}`)
     : change.field;
+
+  const renderValue = (value: string | boolean | null) => {
+    if (value === null || value === '') {
+      // A yes-or-no field has three answers on the form: yes, no and
+      // "unspecified". An empty one is the third, not a blank.
+      return BOOLEAN_CHANGE_FIELDS.has(change.field)
+        ? article('unspecified')
+        : t('historyEmptyValue');
+    }
+    if (typeof value === 'boolean') {
+      return article(value ? 'yes' : 'no');
+    }
+    return value;
+  };
 
   return (
     <Box
@@ -162,23 +186,23 @@ function ChangeRow({ change }: { change: OutputRevisionChange }) {
         {label}
       </Text>
       <Flex gap="2" mt="1" align="baseline" wrap="wrap">
-        {change.previousValue ? (
+        {change.previousValue !== null && change.previousValue !== '' ? (
           <Text textStyle="sm" color="fg.muted" textDecoration="line-through">
-            {change.previousValue}
+            {renderValue(change.previousValue)}
           </Text>
         ) : (
           <Text textStyle="sm" color="fg.muted">
-            {t('historyEmptyValue')}
+            {renderValue(null)}
           </Text>
         )}
         <Text textStyle="sm" color="fg.muted" aria-hidden>
           →
         </Text>
-        {change.currentValue ? (
-          <Text textStyle="sm">{change.currentValue}</Text>
+        {change.currentValue !== null && change.currentValue !== '' ? (
+          <Text textStyle="sm">{renderValue(change.currentValue)}</Text>
         ) : (
           <Text textStyle="sm" color="fg.muted">
-            {t('historyEmptyValue')}
+            {renderValue(null)}
           </Text>
         )}
       </Flex>

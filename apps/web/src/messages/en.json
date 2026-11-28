@@ -708,13 +708,13 @@
       "historyFields": {
         "title": "Title",
         "abstract": "Abstract",
-        "venue": "Venue",
+        "venue": "Journal name",
         "publisher": "Publisher",
         "publicationDate": "Publication date",
         "volume": "Volume",
         "issue": "Issue",
-        "pages": "Pages",
-        "peerReviewed": "Peer reviewed",
+        "pages": "Pages or article number",
+        "peerReviewed": "Peer-reviewed",
         "externalUrl": "Publisher link",
         "authors": "Authors"
       },

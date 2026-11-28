@@ -21,6 +21,19 @@ function asNumber(value: unknown): number | null {
   return typeof value === 'number' ? value : null;
 }
 
+/**
+ * A changed value keeps its type.
+ *
+ * A boolean field stays a boolean, so the screen can render it with the
+ * wording the article form uses. Turning it into a string here would lose
+ * the only thing that tells "true" apart from the word "true".
+ */
+function asChangeValue(value: unknown): string | boolean | null {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return value;
+  return null;
+}
+
 export interface OutputAuthor {
   id: string;
   authorNameString: string;
@@ -99,12 +112,14 @@ export interface OutputRevisionActor {
  * One metadata field that a revision changed.
  *
  * The field is named by a stable key so the label can be resolved from the
- * message catalog instead of being shown raw.
+ * message catalog instead of being shown raw. A boolean field keeps its
+ * boolean, so the screen can render it with the wording the article form
+ * uses rather than as a database value.
  */
 export interface OutputRevisionChange {
   field: string;
-  previousValue: string | null;
-  currentValue: string | null;
+  previousValue: string | boolean | null;
+  currentValue: string | boolean | null;
 }
 
 /**
@@ -200,8 +215,8 @@ export function mapOutputRevisionChange(
 ): OutputRevisionChange {
   return {
     field: dto.field,
-    previousValue: asString(dto.previousValue),
-    currentValue: asString(dto.currentValue),
+    previousValue: asChangeValue(dto.previousValue),
+    currentValue: asChangeValue(dto.currentValue),
   };
 }
 
