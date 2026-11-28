@@ -6,6 +6,7 @@ import type {
   OutputRevisionHistoryResponseDto,
   OutputTopicResponseDto,
 } from '@/lib/api/models';
+import { toOutputGroup, type OutputGroup } from './utils/output-group';
 
 /**
  * Outputs feature — public entry point.
@@ -77,7 +78,12 @@ export interface OutputDetail {
   scopeType: OutputResponseDto['scopeType'];
   /** Who may read the work. */
   audience: OutputResponseDto['audience'];
-  accessGroupId: string | null;
+  /**
+   * The research group the work is affiliated with, or null for an
+   * independent work. The API names it, so the screen never has to ask
+   * the groups endpoint for a name it already has.
+   */
+  group: OutputGroup | null;
   firstSharedAt: string | null;
   hasRestrictedPdf: boolean;
   /** Private files of the current release the reader may ask for. */
@@ -182,7 +188,7 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
     sharingStatus: dto.sharingStatus,
     scopeType: dto.scopeType,
     audience: dto.audience,
-    accessGroupId: asString(dto.accessGroupId),
+    group: toOutputGroup(dto.group) ?? null,
     firstSharedAt: asString(dto.firstSharedAt),
     hasRestrictedPdf: dto.hasRestrictedPdf === true,
     requestableFiles: (dto.requestableFiles ?? []).map((file) => ({

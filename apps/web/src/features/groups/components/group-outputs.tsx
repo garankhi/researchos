@@ -110,6 +110,7 @@ function GroupOutputCard({
             topics: output.data?.topics,
             downloadablePdf: output.data?.downloadablePdf,
             requestablePdf: toRequestablePdf(output.data?.requestableFiles),
+            group: output.data?.group,
           })}
           showBottomBorder={false}
           flush

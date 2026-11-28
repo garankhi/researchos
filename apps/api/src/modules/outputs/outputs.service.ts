@@ -50,6 +50,7 @@ import { OutputAuthorResponseDto } from './dto/output-author-response.dto.js';
 import { OutputFileResponseDto } from './dto/output-file-response.dto.js';
 import {
   DownloadablePdfDto,
+  OutputGroupResponseDto,
   OutputResponseDto,
   PaginatedOutputsResponseDto,
   RequestableFileDto,
@@ -109,6 +110,15 @@ interface FeedPdfRow {
   output_id: string;
   id: string;
   file_name: string;
+}
+
+/**
+ * The research group a work is affiliated with.
+ */
+interface OutputGroupRow {
+  output_id: string;
+  id: string;
+  name: string;
 }
 
 /**
@@ -730,48 +740,50 @@ export class OutputsService {
       pdfs,
       capabilityMap,
       restrictedFiles,
+      groupMap,
     ] = await Promise.all([
-        pinnedRevisionIds.length > 0
-          ? tx.output_revisions.findMany({
-              where: { id: { in: pinnedRevisionIds } },
-            })
-          : [],
-        draftOutputIds.length > 0
-          ? tx.output_revisions.findMany({
-              where: {
-                output_id: { in: draftOutputIds },
-                released_at: null,
-              },
-            })
-          : [],
-        tx.output_topics.findMany({
-          where: {
-            OR: [
-              { revision_id: { in: pinnedRevisionIds } },
-              {
-                output_id: { in: draftOutputIds },
-                output_revisions: { released_at: null },
-              },
-            ],
-          },
-          include: {
-            research_topics: {
-              include: {
-                research_subfields: {
-                  include: {
-                    research_fields: true,
-                  },
+      pinnedRevisionIds.length > 0
+        ? tx.output_revisions.findMany({
+            where: { id: { in: pinnedRevisionIds } },
+          })
+        : [],
+      draftOutputIds.length > 0
+        ? tx.output_revisions.findMany({
+            where: {
+              output_id: { in: draftOutputIds },
+              released_at: null,
+            },
+          })
+        : [],
+      tx.output_topics.findMany({
+        where: {
+          OR: [
+            { revision_id: { in: pinnedRevisionIds } },
+            {
+              output_id: { in: draftOutputIds },
+              output_revisions: { released_at: null },
+            },
+          ],
+        },
+        include: {
+          research_topics: {
+            include: {
+              research_subfields: {
+                include: {
+                  research_fields: true,
                 },
               },
             },
           },
-        }),
-        options.withPdfs
-          ? this.findFeedPdfs(tx, outputIds, callerId)
-          : new Map<string, DownloadablePdfDto>(),
-        this.findVisibilityCapabilities(tx, outputIds, callerId),
-        this.findRestrictedFiles(tx, outputIds, callerId),
-      ]);
+        },
+      }),
+      options.withPdfs
+        ? this.findFeedPdfs(tx, outputIds, callerId)
+        : new Map<string, DownloadablePdfDto>(),
+      this.findVisibilityCapabilities(tx, outputIds, callerId),
+      this.findRestrictedFiles(tx, outputIds, callerId),
+      this.findOutputGroups(tx, outputIds, callerId),
+    ]);
 
     const revisionMap = new Map<string, (typeof pinnedRevisions)[number]>();
     for (const r of pinnedRevisions) {
@@ -817,10 +829,13 @@ export class OutputsService {
       const restricted = this.toRestrictedFileFields(
         restrictedFiles.get(o.id) ?? [],
       );
+      const group = groupMap.get(o.id) ?? null;
       if (downloadablePdf) {
-        return Object.assign(output, { downloadablePdf }, restricted);
+        return Object.assign(output, { downloadablePdf }, restricted, {
+          group,
+        });
       }
-      return Object.assign(output, restricted);
+      return Object.assign(output, restricted, { group });
     });
   }
 
@@ -878,6 +893,50 @@ export class OutputsService {
         file.output_id,
         { id: file.id, fileName: file.file_name },
       ]),
+    );
+  }
+
+  /**
+   * Finds, for a whole page of works at once, the research group each work
+   * is affiliated with.
+   *
+   * A work names a group twice: the affiliated group whose banner it
+   * carries (`access_group_id`) and the group that owns the posting
+   * (`scope_group_id`). The affiliated group wins; the scope group is the
+   * fallback. Either way the reader has to be allowed to see the group,
+   * so an archived group the reader is not part of is left out rather
+   * than named.
+   *
+   * The result is grouped by output id, so a page of works costs one query
+   * rather than one per work.
+   */
+  private async findOutputGroups(
+    tx: Prisma.TransactionClient,
+    outputIds: string[],
+    callerId: string,
+  ): Promise<Map<string, OutputGroupResponseDto>> {
+    if (outputIds.length === 0) return new Map();
+
+    const ids = Prisma.join(outputIds.map((id) => Prisma.sql`${id}::uuid`));
+    const rows = await tx.$queryRaw<OutputGroupRow[]>(Prisma.sql`
+      SELECT o.id AS output_id, g.id, g.name
+      FROM research_outputs o
+      JOIN research_groups g
+        ON g.id = COALESCE(o.access_group_id, o.scope_group_id)
+      WHERE o.id IN (${ids})
+        AND (
+          g.is_active
+          AND g.archived_at IS NULL
+          OR g.lead_id = ${callerId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id AND m.user_id = ${callerId}::uuid
+          )
+        )
+    `);
+
+    return new Map(
+      rows.map((row) => [row.output_id, { id: row.id, name: row.name }]),
     );
   }
 
@@ -1042,8 +1101,18 @@ export class OutputsService {
       topics,
       capability?.allowed ?? false,
     );
+
+    // The research group the work is affiliated with, so the client can
+    // name it without a second round trip.
+    const groupMap = await this.findOutputGroups(
+      this.prisma,
+      [outputId],
+      callerId,
+    );
+    const group = groupMap.get(outputId) ?? null;
+
     if (!exists.current_release_id || exists.owner_id === callerId)
-      return output;
+      return Object.assign(output, { group });
 
     // Private files of the current release the caller may ask for (RES-176),
     // with the caller's latest request for each.
@@ -1055,6 +1124,7 @@ export class OutputsService {
     return Object.assign(
       output,
       this.toRestrictedFileFields(restricted.get(outputId) ?? []),
+      { group },
     );
   }
 

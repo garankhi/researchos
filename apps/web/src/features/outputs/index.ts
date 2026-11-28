@@ -7,7 +7,6 @@
 export { useOutput } from './hooks/use-output';
 export { useOutputCapability } from './hooks/use-output-capability';
 export { useOutputFiles } from './hooks/use-output-files';
-export { useOutputGroup } from './hooks/use-output-group';
 export { useOutputRevisionHistory } from './hooks/use-output-revision-history';
 export { useOutputVisibility } from './hooks/use-output-visibility';
 export { ArticleCreationFlow } from './components/article-creation-flow';
@@ -27,6 +26,7 @@ export {
   type OutputCardDownload,
   type OutputCardRequest,
 } from './components/output-card';
+export { toOutputGroup, type OutputGroup } from './utils/output-group';
 export {
   OutputDownloadPrimaryButton,
   OutputFiles,

@@ -14,7 +14,13 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { BookOpen, ExternalLink, ImageIcon, UserRound } from 'lucide-react';
+import {
+  BookOpen,
+  ExternalLink,
+  ImageIcon,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EntityLink } from '@/features/discovery';
@@ -29,6 +35,7 @@ import {
   OutputDraftBadge,
   OutputTypeBadge,
 } from './output-badges';
+import { toOutputGroup, type OutputGroup } from '../utils/output-group';
 
 const textActionProps = {
   variant: 'plain',
@@ -219,6 +226,8 @@ export interface OutputCardData {
   isDraft: boolean;
   /** Who may read the work, or `null` when the work is a draft. */
   audience: string | null;
+  /** The research group the work is affiliated with, when it has one. */
+  group?: OutputGroup;
   authors: OutputCardAuthor[];
   topics: OutputCardTopic[];
   /** The figure strip, when the caller has figures to show. */
@@ -261,6 +270,7 @@ export function toOutputCardData({
   figureSourceUrl,
   downloadablePdf,
   requestablePdf,
+  group,
 }: {
   id: string;
   title: string;
@@ -286,6 +296,7 @@ export function toOutputCardData({
   figureSourceUrl?: string;
   downloadablePdf?: OutputCardDownload;
   requestablePdf?: OutputCardRequest;
+  group?: { id?: unknown; name?: unknown } | null;
 }): OutputCardData {
   const abstractStr = asTrimmedString(abstract);
   const venueStr = asTrimmedString(venue);
@@ -321,6 +332,7 @@ export function toOutputCardData({
     externalUrl: externalUrlStr,
     isDraft: sharingStatus ? sharingStatus !== 'SHARED' : false,
     audience: audience ?? null,
+    group: toOutputGroup(group),
     authors: orderedAuthors,
     topics: (topics ?? []).map((topic) => ({
       topicId: topic.topicId,
@@ -446,7 +458,7 @@ export function OutputCard({
           </Flex>
         ) : null}
 
-        {data.authors.length > 0 ? (
+        {data.authors.length > 0 || data.group ? (
           <Flex
             as="ul"
             listStyle="none"
@@ -454,6 +466,7 @@ export function OutputCard({
             gapY="1"
             wrap="wrap"
             textStyle="sm"
+            align="center"
           >
             {data.authors.map((author) => (
               <Flex as="li" key={author.id} align="center" gap="1.5">
@@ -476,6 +489,18 @@ export function OutputCard({
                 )}
               </Flex>
             ))}
+            {data.group ? (
+              <Flex as="li" align="center" gap="1.5" minW="0">
+                <Icon as={Users} boxSize="3.5" color="fg.muted" aria-hidden />
+                <EntityLink
+                  entityType="GROUP"
+                  entityId={data.group.id}
+                  href={`/groups/${data.group.id}`}
+                >
+                  {data.group.name}
+                </EntityLink>
+              </Flex>
+            ) : null}
           </Flex>
         ) : null}
 

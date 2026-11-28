@@ -19,15 +19,7 @@ import { formatOutputPublicationDate } from './output-header';
 import { useOutputAudienceLabel } from './output-badges';
 import { EntityLink } from '@/features/discovery';
 
-export function OutputSidebar({
-  output,
-  groupName,
-  groupLoading,
-}: {
-  output: OutputDetail;
-  groupName?: string;
-  groupLoading?: boolean;
-}) {
+export function OutputSidebar({ output }: { output: OutputDetail }) {
   const t = useTranslations('outputs');
   const article = useTranslations('articleDetails');
   const format = useFormatter();
@@ -37,10 +29,8 @@ export function OutputSidebar({
 
   const visibilityLabel = useOutputAudienceLabel()(output.audience);
 
-  const groupId = output.accessGroupId;
-  const groupLabel = groupLoading
-    ? t('detail.groupLoading')
-    : (groupName ?? null);
+  const groupId = output.group?.id ?? null;
+  const groupLabel = output.group?.name ?? null;
 
   return (
     <Stack as="aside" gap="4" minW="0">

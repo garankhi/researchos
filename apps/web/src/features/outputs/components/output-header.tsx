@@ -76,14 +76,10 @@ export function formatOutputPublicationDate(
 
 export function OutputHeader({
   output,
-  groupName,
-  groupLoading,
   hasFullText,
   followSlot,
 }: {
   output: OutputDetail;
-  groupName?: string;
-  groupLoading?: boolean;
   hasFullText?: boolean;
   followSlot?: ReactNode;
 }) {
@@ -109,16 +105,17 @@ export function OutputHeader({
       ? authors
       : authors.slice(0, VISIBLE_AUTHORS);
 
-  const groupId = output.accessGroupId;
   /*
    * The group block renders only for affiliated works. A work with no
-   * `accessGroupId` shows no eyebrow and no group row — an "independent
-   * work" label would state a fact nobody asked for on every unaffiliated
-   * page.
+   * group shows no eyebrow and no group row — an "independent work"
+   * label would state a fact nobody asked for on every unaffiliated page.
+   *
+   * The API names the group, so the screen never has to ask the groups
+   * endpoint for a name it already has.
    */
-  const groupLabel = groupLoading
-    ? t('detail.groupLoading')
-    : (groupName ?? null);
+  const group = output.group;
+  const groupId = group?.id ?? null;
+  const groupLabel = group?.name ?? null;
   const hasGroupLabel = groupLabel !== null;
 
   return (

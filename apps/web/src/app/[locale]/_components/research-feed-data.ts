@@ -43,6 +43,7 @@ export function toHomeOutputCard(
     topics: output.topics,
     downloadablePdf: output.downloadablePdf,
     requestablePdf: toRequestablePdf(output.requestableFiles),
+    group: output.group,
   });
 }
 
