@@ -25,10 +25,12 @@ export {
   type OutputCardTopic,
   type OutputCardFigure,
   type OutputCardDownload,
+  type OutputCardRequest,
 } from './components/output-card';
 export {
   OutputDownloadPrimaryButton,
   OutputFiles,
+  OutputRequestFullTextButton,
   OutputShareButton,
 } from './components/output-actions';
 export {
@@ -44,6 +46,7 @@ export {
   normalizeOutputType,
   type KnownOutputType,
 } from './utils/output-type';
+export { toRequestablePdf } from './utils/requestable-file';
 export { OutputDetailSkeleton } from './components/output-skeletons';
 export { OutputHistorySkeleton } from './components/output-skeletons';
 export {

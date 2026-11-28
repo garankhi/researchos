@@ -80,6 +80,8 @@ export interface OutputDetail {
   accessGroupId: string | null;
   firstSharedAt: string | null;
   hasRestrictedPdf: boolean;
+  /** Private files of the current release the reader may ask for. */
+  requestableFiles: OutputRequestableFile[];
   /** Whether the signed-in viewer may change the audience. */
   canChangeVisibility: boolean;
   revision: OutputRevisionSummary | null;
@@ -95,6 +97,18 @@ export interface OutputFile {
   sizeBytes: number;
   visibility?: OutputFileResponseDto['visibility'];
   isCurrentReleaseAttachment?: boolean;
+}
+
+/**
+ * A private file of the current release the reader may ask for.
+ */
+export interface OutputRequestableFile {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** Whether the reader already has a request pending for this file. */
+  isRequested: boolean;
 }
 
 /**
@@ -171,6 +185,13 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
     accessGroupId: asString(dto.accessGroupId),
     firstSharedAt: asString(dto.firstSharedAt),
     hasRestrictedPdf: dto.hasRestrictedPdf === true,
+    requestableFiles: (dto.requestableFiles ?? []).map((file) => ({
+      id: file.id,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      isRequested: file.myRequest?.status === 'PENDING',
+    })),
     canChangeVisibility: dto.canChangeVisibility === true,
     revision: rev
       ? {

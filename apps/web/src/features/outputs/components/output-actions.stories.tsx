@@ -33,7 +33,9 @@ export const PrivatePdf: Story = {
         'This PDF is private. File requests are not available yet.',
       ),
     ).toBeVisible();
-    const requestButton = canvas.getByRole('button', { name: 'Request file' });
+    const requestButton = canvas.getByRole('button', {
+      name: 'Request full text',
+    });
     await expect(requestButton).toBeVisible();
     await expect(requestButton).toBeDisabled();
   },

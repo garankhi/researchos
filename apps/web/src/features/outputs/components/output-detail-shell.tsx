@@ -34,12 +34,6 @@ import { OutputReferences } from './output-references';
 import { OutputSidebar } from './output-sidebar';
 import { OutputDetailSkeleton } from './output-skeletons';
 
-const sourceButtonProps = {
-  variant: 'outline',
-  size: 'xs',
-  layerStyle: 'researchAccess',
-} as const;
-
 export function OutputDetailShell({ outputId }: { outputId?: string }) {
   const t = useTranslations('outputs');
   const common = useTranslations('common');
@@ -132,9 +126,6 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
             file.mimeType.toLowerCase() === 'application/pdf',
         ) ?? files?.[0])
       : files?.[0];
-  const sourceUrl = output.doi
-    ? `https://doi.org/${output.doi}`
-    : (output.revision?.externalUrl ?? null);
 
   return (
     <Tabs.Root
@@ -199,16 +190,6 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
               >
                 {primaryFile ? (
                   <OutputDownloadPrimaryButton file={primaryFile} />
-                ) : sourceUrl ? (
-                  <Button asChild {...sourceButtonProps}>
-                    <a
-                      href={sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t('detail.viewSource')}
-                    </a>
-                  </Button>
                 ) : null}
                 <OutputShareButton />
                 {capability.role !== 'reader' ? (

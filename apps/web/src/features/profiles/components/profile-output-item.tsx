@@ -1,6 +1,10 @@
 'use client';
 
-import { OutputCard, toOutputCardData } from '@/features/outputs';
+import {
+  OutputCard,
+  toOutputCardData,
+  toRequestablePdf,
+} from '@/features/outputs';
 import { useProfileOutputCapability } from '../hooks/use-profile-output-capability';
 import type { OutputResponseDto } from '../types';
 import { ProfileOutputActionsMenu } from './profile-output-actions-menu';
@@ -39,6 +43,8 @@ export function ProfileOutputItem({
     audience: output.audience,
     authors: output.authors,
     topics: output.topics,
+    downloadablePdf: output.downloadablePdf,
+    requestablePdf: toRequestablePdf(output.requestableFiles),
   });
 
   return (

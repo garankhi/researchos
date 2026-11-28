@@ -1,6 +1,10 @@
 'use client';
 
-import { toOutputCardData, type OutputCardData } from '@/features/outputs';
+import {
+  toOutputCardData,
+  toRequestablePdf,
+  type OutputCardData,
+} from '@/features/outputs';
 import type { OutputResponseDto } from '@/lib/api/models';
 
 /**
@@ -38,6 +42,7 @@ export function toHomeOutputCard(
     authors: output.authors,
     topics: output.topics,
     downloadablePdf: output.downloadablePdf,
+    requestablePdf: toRequestablePdf(output.requestableFiles),
   });
 }
 

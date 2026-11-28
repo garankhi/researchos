@@ -20,18 +20,15 @@ import NextLink from '@/components/ui/link';
 import { EntityLink } from '@/features/discovery';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { doiUrl } from '@/lib/doi-url';
-import { OutputDownloadPrimaryButton } from './output-actions';
+import {
+  OutputDownloadPrimaryButton,
+  OutputRequestFullTextButton,
+} from './output-actions';
 import {
   OutputAudienceBadge,
   OutputDraftBadge,
   OutputTypeBadge,
 } from './output-badges';
-
-const accessButtonProps = {
-  variant: 'outline',
-  size: 'xs',
-  layerStyle: 'researchAccess',
-} as const;
 
 const textActionProps = {
   variant: 'plain',
@@ -184,6 +181,20 @@ export interface OutputCardDownload {
   fileName: string;
 }
 
+/**
+ * A full text the reader may not download yet.
+ *
+ * The file is private, so the card cannot offer a download — but the
+ * reader has to learn that a full text exists, and be pointed at the way
+ * to ask for it.
+ */
+export interface OutputCardRequest {
+  id: string;
+  fileName: string;
+  /** Whether the reader already has a request pending for this file. */
+  isRequested: boolean;
+}
+
 export interface OutputCardData {
   /** The work id — used for the link to the detail page. */
   id: string;
@@ -216,6 +227,8 @@ export interface OutputCardData {
   figureSourceUrl?: string;
   /** A PDF the reader may download, when the caller has one. */
   downloadablePdf?: OutputCardDownload;
+  /** A private full text the reader may ask for, when the caller has one. */
+  requestablePdf?: OutputCardRequest;
 }
 
 function asTrimmedString(value: unknown): string | null {
@@ -247,6 +260,7 @@ export function toOutputCardData({
   figures,
   figureSourceUrl,
   downloadablePdf,
+  requestablePdf,
 }: {
   id: string;
   title: string;
@@ -271,6 +285,7 @@ export function toOutputCardData({
   figures?: OutputCardFigure[];
   figureSourceUrl?: string;
   downloadablePdf?: OutputCardDownload;
+  requestablePdf?: OutputCardRequest;
 }): OutputCardData {
   const abstractStr = asTrimmedString(abstract);
   const venueStr = asTrimmedString(venue);
@@ -314,6 +329,7 @@ export function toOutputCardData({
     figures: figures?.length ? figures : undefined,
     figureSourceUrl: figureSourceUrl ?? undefined,
     downloadablePdf: downloadablePdf ?? undefined,
+    requestablePdf: requestablePdf ?? undefined,
   };
 }
 
@@ -352,8 +368,6 @@ export function OutputCard({
   const { showSnackbar } = useSnackbar();
   const [copyFailed, setCopyFailed] = useState(false);
   const copyErrorId = useId();
-
-  const sourceUrl = data.doi ? doiUrl(data.doi) : data.externalUrl;
 
   const dateSource = data.releasedAt ?? data.firstSharedAt;
   const formattedDate = dateSource
@@ -495,24 +509,13 @@ export function OutputCard({
         >
           <Flex gap="2.5" align="center" wrap="wrap">
             {data.downloadablePdf ? (
-              <OutputDownloadPrimaryButton
-                file={data.downloadablePdf}
-                label={t('download')}
-                buttonProps={accessButtonProps}
+              <OutputDownloadPrimaryButton file={data.downloadablePdf} />
+            ) : data.requestablePdf ? (
+              <OutputRequestFullTextButton
+                fileName={data.requestablePdf.fileName}
+                requested={data.requestablePdf.isRequested}
               />
             ) : null}
-            {sourceUrl ? (
-              <Button asChild {...accessButtonProps}>
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
-                  {t('viewPublication')}
-                </a>
-              </Button>
-            ) : null}
-            <Link asChild textStyle="sm" layerStyle="researchTextLink">
-              <NextLink href={`/outputs/${data.id}`}>
-                {t('viewDetails')}
-              </NextLink>
-            </Link>
             {data.doi ? (
               <Link
                 href={doiUrl(data.doi)}
