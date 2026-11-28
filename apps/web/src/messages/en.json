@@ -723,8 +723,6 @@
       "filesLoadError": "Could not load the files. Please try again.",
       "retryAction": "Try again",
       "noFilesMessage": "No files are attached to this output yet.",
-      "requestFile": "Request file",
-      "requestFileUnavailable": "This PDF is private. File requests are not available yet.",
       "downloadStarted": "Download started.",
       "downloadError": "Could not download the file. Please try again.",
       "downloadFile": "Download",
@@ -834,6 +832,7 @@
       "not_implemented": "This action is not available yet.",
       "service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
       "fields": {
+        "file_access_message_too_long": "Use 1,000 characters or fewer.",
         "title_required": "Title is required.",
         "title_invalid": "Title must be a string.",
         "title_too_long": "Title must not exceed 200 characters.",
@@ -1478,5 +1477,25 @@
     "projectOption": "A research project",
     "containerNote": "The group or project owns this post. Its leads decide who may read it.",
     "fixedNote": "The posting context is fixed once the work is created."
+  },
+  "fileAccess": {
+    "requestFile": "Request file",
+    "requestFileNamed": "Request file {fileName}",
+    "myRequests": "My Requests",
+    "requestSent": "Your request was sent.",
+    "requestError": "Could not send the request. Please try again.",
+    "state": {
+      "none": "Private file. Ask the owner for access.",
+      "pending": "Request sent. Waiting for the owner.",
+      "declined": "Your request was declined. You can ask again.",
+      "revoked": "Your access was revoked. You can ask again."
+    },
+    "dialog": {
+      "title": "Request this file",
+      "description": "The owner will review your request for {fileName}.",
+      "messageLabel": "Message to the owner",
+      "messageHelp": "Optional. Up to 1,000 characters.",
+      "submit": "Send request"
+    }
   }
 }

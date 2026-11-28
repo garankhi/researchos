@@ -14,6 +14,10 @@ import { LockKeyhole, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { ErrorState, RouteFeedback } from '@/components/ui/feedback';
+import {
+  useRefreshFileAccess,
+  useRequestFileAccess,
+} from '@/features/file-access';
 import { FollowButton } from '@/features/follow';
 import { useOutput } from '../hooks/use-output';
 import { useOutputCapability } from '../hooks/use-output-capability';
@@ -54,6 +58,8 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
   } = useOutput({ outputId });
   const filesQuery = useOutputFiles({ outputId });
   const updateAbstract = useUpdateArticleAbstract();
+  const refreshFileAccess = useRefreshFileAccess(outputId ?? '');
+  const requestFileAccess = useRequestFileAccess(outputId ?? '');
   const groupQuery = useOutputGroup({ groupId: output?.accessGroupId });
   const capability = useOutputCapability({
     ownerId: output?.ownerId,
@@ -198,7 +204,10 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                 pb={{ base: '3', sm: '0' }}
               >
                 {primaryFile ? (
-                  <OutputDownloadPrimaryButton file={primaryFile} />
+                  <OutputDownloadPrimaryButton
+                    file={primaryFile}
+                    onDownloadError={() => void refreshFileAccess()}
+                  />
                 ) : sourceUrl ? (
                   <Button asChild {...sourceButtonProps}>
                     <a
@@ -279,7 +288,11 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                     <Box p={{ base: '4', md: '6' }}>
                       <OutputFiles
                         files={files}
-                        hasRestrictedPdf={output.hasRestrictedPdf}
+                        access={{
+                          requestableFiles: output.requestableFiles,
+                          onRequest: requestFileAccess,
+                        }}
+                        onDownloadError={() => void refreshFileAccess()}
                         isLoading={filesQuery.isLoading}
                         isFailed={filesQuery.isFailed}
                         onRetry={() => void filesQuery.refetch()}

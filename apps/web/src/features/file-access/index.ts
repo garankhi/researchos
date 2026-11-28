@@ -1,0 +1,10 @@
+/**
+ * File access feature — public entry point.
+ *
+ * This barrel is the only import surface other modules should use.
+ */
+
+export { RequestableFiles } from './components/requestable-files';
+export { useRefreshFileAccess } from './hooks/use-refresh-file-access';
+export { useRequestFileAccess } from './hooks/use-request-file-access';
+export { mapRequestableFile, type RequestableFile } from './types';

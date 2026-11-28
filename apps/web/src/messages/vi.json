@@ -723,8 +723,6 @@
       "filesLoadError": "Không tải được tệp. Vui lòng thử lại.",
       "retryAction": "Thử lại",
       "noFilesMessage": "Công trình này chưa có tệp đính kèm.",
-      "requestFile": "Yêu cầu file",
-      "requestFileUnavailable": "PDF này được chia sẻ riêng tư. Tính năng yêu cầu file chưa khả dụng.",
       "downloadStarted": "Đã bắt đầu tải xuống.",
       "downloadError": "Không thể tải tệp. Vui lòng thử lại.",
       "downloadFile": "Tải xuống",
@@ -834,6 +832,7 @@
       "not_implemented": "Tính năng này chưa được hỗ trợ.",
       "service_unavailable": "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.",
       "fields": {
+        "file_access_message_too_long": "Nhập tối đa 1.000 ký tự.",
         "entity_type_invalid": "Hãy chọn một loại đối tượng hợp lệ.",
         "entity_id_uuid": "ID đối tượng phải là UUID hợp lệ.",
         "title_required": "Tiêu đề là bắt buộc.",
@@ -1478,5 +1477,25 @@
     "projectOption": "Một dự án nghiên cứu",
     "containerNote": "Nhóm hoặc dự án sở hữu bài đăng này. Trưởng nhóm hoặc dự án quyết định ai có thể đọc.",
     "fixedNote": "Nơi đăng được cố định sau khi tác phẩm được tạo."
+  },
+  "fileAccess": {
+    "requestFile": "Yêu cầu file",
+    "requestFileNamed": "Yêu cầu file {fileName}",
+    "myRequests": "Yêu cầu của tôi",
+    "requestSent": "Đã gửi yêu cầu của bạn.",
+    "requestError": "Không thể gửi yêu cầu. Vui lòng thử lại.",
+    "state": {
+      "none": "File riêng tư. Hãy xin chủ sở hữu cấp quyền.",
+      "pending": "Đã gửi yêu cầu. Đang chờ chủ sở hữu.",
+      "declined": "Yêu cầu của bạn bị từ chối. Bạn có thể xin lại.",
+      "revoked": "Quyền truy cập của bạn đã bị thu hồi. Bạn có thể xin lại."
+    },
+    "dialog": {
+      "title": "Yêu cầu file này",
+      "description": "Chủ sở hữu sẽ xem xét yêu cầu của bạn với {fileName}.",
+      "messageLabel": "Lời nhắn cho chủ sở hữu",
+      "messageHelp": "Không bắt buộc. Tối đa 1.000 ký tự.",
+      "submit": "Gửi yêu cầu"
+    }
   }
 }

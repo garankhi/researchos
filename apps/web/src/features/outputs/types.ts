@@ -6,6 +6,10 @@ import type {
   OutputRevisionHistoryResponseDto,
   OutputTopicResponseDto,
 } from '@/lib/api/models';
+import {
+  mapRequestableFile,
+  type RequestableFile,
+} from '@/features/file-access';
 
 /**
  * Outputs feature — public entry point.
@@ -79,7 +83,8 @@ export interface OutputDetail {
   audience: OutputResponseDto['audience'];
   accessGroupId: string | null;
   firstSharedAt: string | null;
-  hasRestrictedPdf: boolean;
+  /** Private files the viewer cannot download yet and may ask for. */
+  requestableFiles: RequestableFile[];
   /** Whether the signed-in viewer may change the audience. */
   canChangeVisibility: boolean;
   revision: OutputRevisionSummary | null;
@@ -170,7 +175,7 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
     audience: dto.audience,
     accessGroupId: asString(dto.accessGroupId),
     firstSharedAt: asString(dto.firstSharedAt),
-    hasRestrictedPdf: dto.hasRestrictedPdf === true,
+    requestableFiles: (dto.requestableFiles ?? []).map(mapRequestableFile),
     canChangeVisibility: dto.canChangeVisibility === true,
     revision: rev
       ? {

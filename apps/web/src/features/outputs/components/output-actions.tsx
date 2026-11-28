@@ -8,6 +8,7 @@ import { outputDownloadControllerDownloadFile } from '@/lib/api';
 import { apiErrorCode } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
+import { RequestableFiles, type RequestableFile } from '@/features/file-access';
 import type { OutputFile } from '../types';
 
 function fileSizeLabel(bytes: number): string {
@@ -30,21 +31,23 @@ function downloadBlob(blob: Blob, fileName: string) {
 
 export function OutputFiles({
   files,
-  hasRestrictedPdf,
   isLoading,
   isFailed,
   onRetry,
+  access,
+  onDownloadError,
 }: {
   files?: OutputFile[];
-  /**
-   * The current release has a PDF the caller may not download. The
-   * request-file action stays visible but disabled, so the reader knows
-   * the file exists and that access has to be asked for.
-   */
-  hasRestrictedPdf?: boolean;
+  /** Private files the reader cannot download yet, and how to ask for one. */
+  access?: {
+    requestableFiles: RequestableFile[];
+    onRequest: (fileId: string, message: string) => Promise<void>;
+  };
   isLoading: boolean;
   isFailed: boolean;
   onRetry: () => void;
+  /** A refused download can mean the access shown here is out of date. */
+  onDownloadError?: () => void;
 }) {
   const t = useTranslations('outputs');
   const tError = useTranslations('errors');
@@ -78,14 +81,6 @@ export function OutputFiles({
     );
   }
 
-  if (!files?.length && !hasRestrictedPdf) {
-    return (
-      <Text textStyle="sm" color="fg.muted">
-        {t('detail.noFilesMessage')}
-      </Text>
-    );
-  }
-
   async function handleDownload(file: OutputFile) {
     setDownloadingId(file.id);
     setDownloadError(null);
@@ -104,6 +99,7 @@ export function OutputFiles({
           t('detail.downloadError'),
         ),
       );
+      onDownloadError?.();
     } finally {
       setDownloadingId(null);
     }
@@ -111,6 +107,11 @@ export function OutputFiles({
 
   return (
     <Flex direction="column" gap="2">
+      {!files?.length && !access?.requestableFiles.length ? (
+        <Text textStyle="sm" color="fg.muted">
+          {t('detail.noFilesMessage')}
+        </Text>
+      ) : null}
       {files?.map((file) => (
         <Flex
           key={file.id}
@@ -142,20 +143,11 @@ export function OutputFiles({
           </Button>
         </Flex>
       ))}
-      {hasRestrictedPdf ? (
-        <Flex direction="column" gap="2" align="start">
-          <Text textStyle="sm" color="fg.muted">
-            {t('detail.requestFileUnavailable')}
-          </Text>
-          <Button
-            size="xs"
-            variant="outline"
-            layerStyle="researchAccess"
-            disabled
-          >
-            {t('detail.requestFile')}
-          </Button>
-        </Flex>
+      {access ? (
+        <RequestableFiles
+          files={access.requestableFiles}
+          onRequest={access.onRequest}
+        />
       ) : null}
       {downloadError ? (
         <Text textStyle="sm" color="fg.error" role="alert">
@@ -170,6 +162,7 @@ export function OutputDownloadPrimaryButton({
   file,
   label,
   buttonProps,
+  onDownloadError,
 }: {
   /**
    * The file to download. The download endpoint only needs the id and the
@@ -179,6 +172,7 @@ export function OutputDownloadPrimaryButton({
   file?: Pick<OutputFile, 'id' | 'fileName'>;
   label?: string;
   buttonProps?: Pick<ButtonProps, 'variant' | 'size' | 'layerStyle'>;
+  onDownloadError?: () => void;
 }) {
   const t = useTranslations('outputs');
   const tError = useTranslations('errors');
@@ -210,6 +204,7 @@ export function OutputDownloadPrimaryButton({
           t('detail.downloadError'),
         ),
       });
+      onDownloadError?.();
     } finally {
       setDownloading(false);
     }
