@@ -205,32 +205,6 @@ export function OutputHeader({
           </Flex>
         ) : null}
 
-        {/* Row 5: Group affiliation row */}
-        {groupId && hasGroupLabel ? (
-          <Flex
-            direction={{ base: 'column', sm: 'row' }}
-            gap={{ base: '0', sm: '3' }}
-          >
-            <Text
-              textStyle="sm"
-              color="fg.muted"
-              w={{ sm: '24' }}
-              flexShrink={0}
-            >
-              {t('detail.groupRowLabel')}
-            </Text>
-            <Box minW="0">
-              <EntityLink
-                entityType="GROUP"
-                entityId={groupId}
-                href={`/groups/${groupId}`}
-              >
-                {groupLabel}
-              </EntityLink>
-            </Box>
-          </Flex>
-        ) : null}
-
         {/* Row 6: Horizontal Author Avatars & Profile Links */}
         {authors.length > 0 ? (
           <Flex gap="4" align="center" flexWrap="wrap" pt="1">
