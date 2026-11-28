@@ -18,7 +18,6 @@ import { FollowButton } from '@/features/follow';
 import { useOutput } from '../hooks/use-output';
 import { useOutputCapability } from '../hooks/use-output-capability';
 import { useOutputFiles } from '../hooks/use-output-files';
-import { useOutputGroup } from '../hooks/use-output-group';
 import { useUpdateArticleAbstract } from '../hooks/use-update-article-abstract';
 import { OutputAbstract } from './output-abstract';
 import { ArticlePdfSection } from './article-pdf-section';
@@ -34,12 +33,6 @@ import { OutputReferences } from './output-references';
 import { OutputSidebar } from './output-sidebar';
 import { OutputDetailSkeleton } from './output-skeletons';
 
-const sourceButtonProps = {
-  variant: 'outline',
-  size: 'xs',
-  layerStyle: 'researchAccess',
-} as const;
-
 export function OutputDetailShell({ outputId }: { outputId?: string }) {
   const t = useTranslations('outputs');
   const common = useTranslations('common');
@@ -54,7 +47,6 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
   } = useOutput({ outputId });
   const filesQuery = useOutputFiles({ outputId });
   const updateAbstract = useUpdateArticleAbstract();
-  const groupQuery = useOutputGroup({ groupId: output?.accessGroupId });
   const capability = useOutputCapability({
     ownerId: output?.ownerId,
     authorUserIds: output?.authors
@@ -132,9 +124,6 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
             file.mimeType.toLowerCase() === 'application/pdf',
         ) ?? files?.[0])
       : files?.[0];
-  const sourceUrl = output.doi
-    ? `https://doi.org/${output.doi}`
-    : (output.revision?.externalUrl ?? null);
 
   return (
     <Tabs.Root
@@ -155,15 +144,10 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
           <Stack gap="5" minW="0">
             <OutputHeader
               output={output}
-              groupName={groupQuery.groupName}
-              groupLoading={groupQuery.isLoading}
               hasFullText={Boolean(files && files.length > 0)}
               followSlot={
-                output.accessGroupId ? (
-                  <FollowButton
-                    entityType="GROUP"
-                    entityId={output.accessGroupId}
-                  />
+                output.group ? (
+                  <FollowButton entityType="GROUP" entityId={output.group.id} />
                 ) : null
               }
             />
@@ -199,16 +183,6 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
               >
                 {primaryFile ? (
                   <OutputDownloadPrimaryButton file={primaryFile} />
-                ) : sourceUrl ? (
-                  <Button asChild {...sourceButtonProps}>
-                    <a
-                      href={sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t('detail.viewSource')}
-                    </a>
-                  </Button>
                 ) : null}
                 <OutputShareButton />
                 {capability.role !== 'reader' ? (
@@ -301,11 +275,7 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
             </Tabs.Content>
           </Box>
 
-          <OutputSidebar
-            output={output}
-            groupName={groupQuery.groupName}
-            groupLoading={groupQuery.isLoading}
-          />
+          <OutputSidebar output={output} />
         </Grid>
       </Container>
     </Tabs.Root>

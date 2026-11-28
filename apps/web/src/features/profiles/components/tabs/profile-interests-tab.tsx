@@ -8,21 +8,17 @@ import {
   Flex,
   Heading,
   IconButton,
-  Input,
-  Stack,
   Text,
 } from '@chakra-ui/react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
-import { DelayedSkeleton } from '@/components/ui/delayed-skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
-import { useTaxonomyControllerFindAllTopics } from '@/lib/api';
-import type { TopicResponseDto } from '@/lib/api/models';
+import { TopicCombobox } from '@/features/taxonomy';
 import { useProfileInterests } from '../../hooks/use-profile-interests';
 import type { ProfileInterestResponseDto } from '../../types';
-import { ProfileTabSkeleton, topicOptions } from '../profile-skeletons';
+import { ProfileTabSkeleton } from '../profile-skeletons';
 
 export function ProfileInterestsTab({
   userId,
@@ -48,41 +44,24 @@ export function ProfileInterestsTab({
   } = useProfileInterests({ userId });
 
   const [openAddDialog, setOpenAddDialog] = useState(false);
-  const [topicSearchInput, setTopicSearchInput] = useState('');
-  const [selectedTopic, setSelectedTopic] = useState<TopicResponseDto | null>(
-    null,
-  );
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>([]);
   const [inlineActionError, setInlineActionError] = useState<string | null>(
     null,
   );
 
-  const topicsQuery = useTaxonomyControllerFindAllTopics(
-    {
-      search: topicSearchInput.trim() || undefined,
-      limit: 20,
-    },
-    {
-      query: {
-        enabled: openAddDialog,
-        staleTime: 30 * 1000,
-      },
-    },
-  );
-
-  const searchedTopics: TopicResponseDto[] = topicsQuery.data?.items ?? [];
-
   const handleAddInterest = async () => {
-    if (!selectedTopic) return;
+    if (selectedTopicIds.length === 0) return;
     setInlineActionError(null);
     try {
-      await createInterest(selectedTopic.id);
+      for (const topicId of selectedTopicIds) {
+        await createInterest(topicId);
+      }
       showSnackbar({
         message: t('interestsTab.interestAdded'),
         severity: 'success',
       });
       setOpenAddDialog(false);
-      setSelectedTopic(null);
-      setTopicSearchInput('');
+      setSelectedTopicIds([]);
     } catch {
       setInlineActionError(t('interestsTab.interestAddError'));
     }
@@ -161,6 +140,7 @@ export function ProfileInterestsTab({
             size="xs"
             onClick={() => {
               setInlineActionError(null);
+              setSelectedTopicIds([]);
               setOpenAddDialog(true);
             }}
           >
@@ -296,49 +276,22 @@ export function ProfileInterestsTab({
               />
             ) : null}
 
-            <Input
-              value={topicSearchInput}
-              onChange={(event) => setTopicSearchInput(event.target.value)}
+            <TopicCombobox
+              multiple
+              value={selectedTopicIds}
+              onValueChange={(value) => setSelectedTopicIds(value)}
               placeholder={t('interestsTab.selectTopic')}
-              aria-label={t('interestsTab.selectTopic')}
+              searchFailedLabel={t('interestsTab.searchFailed')}
+              noResultsLabel={t('interestsTab.emptyMessage')}
+              loadingLabel={t('interestsTab.loadingMore')}
+              removeLabel={t('interestsTab.removeInterest')}
             />
-
-            {topicsQuery.isLoading ? (
-              <DelayedSkeleton layout={topicOptions} />
-            ) : searchedTopics.length === 0 ? (
-              <Text textStyle="sm" color="fg.muted">
-                {t('interestsTab.emptyMessage')}
-              </Text>
-            ) : (
-              <Stack
-                gap="0"
-                maxH="60"
-                overflowY="auto"
-                borderWidth="1px"
-                borderColor="border"
-              >
-                {searchedTopics.map((topic) => {
-                  const isSelected = selectedTopic?.id === topic.id;
-                  return (
-                    <Button
-                      key={topic.id}
-                      variant={isSelected ? 'solid' : 'ghost'}
-                      layerStyle={isSelected ? undefined : 'interactiveRow'}
-                      justifyContent="flex-start"
-                      onClick={() => setSelectedTopic(topic)}
-                    >
-                      {topic.name}
-                    </Button>
-                  );
-                })}
-              </Stack>
-            )}
           </>
         }
         confirmLabel={tCommon('add')}
         colorPalette="blue"
         isConfirming={isCreating}
-        isConfirmDisabled={!selectedTopic}
+        isConfirmDisabled={selectedTopicIds.length === 0}
         onConfirm={() => void handleAddInterest()}
       />
     </Box>

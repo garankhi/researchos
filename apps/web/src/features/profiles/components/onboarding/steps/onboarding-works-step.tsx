@@ -18,6 +18,7 @@ import { useTranslations } from 'next-intl';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { doiUrl } from '@/lib/doi-url';
+import { OutputTypeBadge } from '@/features/outputs';
 import type { OnboardingWorkPreview } from '../../../hooks/use-onboarding';
 import type { OnboardingDraftWorkDecision } from '../../../store/onboarding-draft-store';
 import { OnboardingWorksStepSkeleton } from './onboarding-step-skeletons';
@@ -196,7 +197,7 @@ export function OnboardingWorksStep({
               <Stack gap="2.5">
                 <Flex gap="2" align="center" flexWrap="wrap">
                   {work.outputType ? (
-                    <Badge colorPalette="blue">{work.outputType}</Badge>
+                    <OutputTypeBadge outputType={work.outputType} />
                   ) : null}
                   {work.publicationYear ? (
                     <Text textStyle="sm" color="fg.muted">

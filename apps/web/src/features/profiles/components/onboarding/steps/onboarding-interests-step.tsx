@@ -1,22 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import {
-  Badge,
-  Box,
-  Combobox,
-  createListCollection,
-  Flex,
-  Heading,
-  IconButton,
-  Portal,
-  Stack,
-  Text,
-  Wrap,
-} from '@chakra-ui/react';
-import { Check, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { Box, Heading, Stack, Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import { useInterestTopics } from '../../../hooks/use-onboarding';
+import { TopicCombobox } from '@/features/taxonomy';
 import type { OnboardingStepProps } from './onboarding-types';
 
 /**
@@ -66,48 +53,15 @@ export function OnboardingInterestsStep({
 }: OnboardingStepProps) {
   const t = useTranslations('onboarding');
 
-  const [search, setSearch] = useState('');
-
-  const topics = useInterestTopics({ search });
-
-  /*
-   * The picked topics are merged into the collection so the combobox
-   * can resolve the labels of the current selection — a picked topic
-   * that is not in the current search result still has to be shown as
-   * selected, and its name has to survive in the input.
-   */
-  const items = useMemo(() => {
-    const merged = new Map<string, { id: string; name: string }>();
-    for (const topic of topics.topics) {
-      merged.set(topic.id, { id: topic.id, name: topic.name });
-    }
-    for (const topicId of topicIds) {
-      if (!merged.has(topicId)) {
-        merged.set(topicId, {
-          id: topicId,
-          name: topicNames[topicId] ?? topicId,
-        });
-      }
-    }
-    return [...merged.values()];
-  }, [topics.topics, topicIds, topicNames]);
-
-  const collection = useMemo(
-    () =>
-      createListCollection({
-        items,
-        itemToString: (topic) => topic.name,
-        itemToValue: (topic) => topic.id,
-      }),
-    [items],
-  );
-
   /*
    * The combobox owns the selection while the researcher is inside the
    * list; the draft store owns it afterwards. The diff is what turns
    * one combobox event into the store's "add" and "remove" actions.
    */
-  const handleValueChange = (value: string[]) => {
+  const handleValueChange = (
+    value: string[],
+    names: Record<string, string>,
+  ) => {
     const selected = new Set(value);
     for (const topicId of topicIds) {
       if (!selected.has(topicId)) {
@@ -116,13 +70,12 @@ export function OnboardingInterestsStep({
     }
     for (const topicId of value) {
       if (!topicIds.includes(topicId)) {
-        const topic = items.find((candidate) => candidate.id === topicId);
-        if (topic) {
-          onAdd(topic.id, topic.name);
-        }
+        onAdd(topicId, names[topicId] ?? topicNames[topicId] ?? topicId);
       }
     }
   };
+
+  const count = useMemo(() => topicIds.length, [topicIds]);
 
   return (
     <Stack gap="5">
@@ -136,108 +89,29 @@ export function OnboardingInterestsStep({
       </Box>
 
       <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '5' }}>
-        <Flex gap="2" align="center" flexWrap="wrap">
-          <Heading as="h3" size="sm" fontWeight="bold">
-            {t('interestsStep.selected', { count: topicIds.length })}
-          </Heading>
-        </Flex>
+        <Heading as="h3" size="sm" fontWeight="bold" mb="3">
+          {t('interestsStep.selected', { count })}
+        </Heading>
 
-        <Combobox.Root
+        <TopicCombobox
           multiple
-          collection={collection}
-          variant="subtle"
-          openOnClick
-          loading={topics.isLoading}
           value={topicIds}
-          inputValue={search}
-          onInputValueChange={({ inputValue }) => setSearch(inputValue)}
-          onValueChange={({ value }) => handleValueChange(value)}
-        >
-          {/*
-           * The picked topics are shown as chips above the input, the
-           * way a multi-select is expected to show them: the researcher
-           * sees the whole selection at a glance, and can take a pick
-           * back without opening the list.
-           */}
-          {topicIds.length > 0 && (
-            <Wrap gap="2" mt="3">
-              {topicIds.map((topicId) => (
-                <Badge
-                  key={topicId}
-                  colorPalette="green"
-                  size="sm"
-                  variant="surface"
-                  display="inline-flex"
-                  alignItems="center"
-                  gap="1"
-                >
-                  {topicNames[topicId] ?? topicId}
-                  <IconButton
-                    aria-label={t('interestsStep.remove')}
-                    variant="ghost"
-                    size="2xs"
-                    onClick={() => onRemove(topicId)}
-                  >
-                    <X />
-                  </IconButton>
-                </Badge>
-              ))}
-            </Wrap>
-          )}
+          onValueChange={handleValueChange}
+          selectedNames={topicNames}
+          placeholder={t('interestsStep.searchPlaceholder')}
+          searchFailedLabel={t('interestsStep.searchFailed')}
+          noResultsLabel={t('interestsStep.noTopicsMessage')}
+          loadingLabel={t('interestsStep.loadingMore')}
+          removeLabel={t('interestsStep.remove')}
+        />
 
-          <Combobox.Label srOnly>
-            {t('interestsStep.searchPlaceholder')}
-          </Combobox.Label>
-          <Combobox.Control>
-            <Combobox.Input
-              placeholder={t('interestsStep.searchPlaceholder')}
-            />
-            <Combobox.IndicatorGroup>
-              <Combobox.Trigger />
-            </Combobox.IndicatorGroup>
-          </Combobox.Control>
-
-          {/*
-           * The list lives in a portal so the floating popup is not
-           * clipped by the panel it is anchored to.
-           */}
-          <Portal>
-            <Combobox.Positioner>
-              <Combobox.Content maxH="60" boxShadow="overlayPanel">
-                <Combobox.ItemGroup>
-                  <Combobox.ItemGroupLabel>
-                    {t('interestsStep.topicGroup')}
-                  </Combobox.ItemGroupLabel>
-                  {collection.items.map((topic) => (
-                    <Combobox.Item
-                      key={topic.id}
-                      item={topic}
-                      layerStyle="interactiveRow"
-                    >
-                      <Combobox.ItemIndicator>
-                        <Check />
-                      </Combobox.ItemIndicator>
-                      <Combobox.ItemText>{topic.name}</Combobox.ItemText>
-                    </Combobox.Item>
-                  ))}
-                  <Combobox.Empty>
-                    {topics.isFailed
-                      ? t('interestsStep.searchFailed')
-                      : t('interestsStep.noTopicsMessage')}
-                  </Combobox.Empty>
-                </Combobox.ItemGroup>
-              </Combobox.Content>
-            </Combobox.Positioner>
-          </Portal>
-        </Combobox.Root>
-
-        {topicIds.length === 0 && (
+        {count === 0 ? (
           <Box mt="4">
             <Text textStyle="sm" color="fg.muted">
               {t('interestsStep.emptyMessage')}
             </Text>
           </Box>
-        )}
+        ) : null}
       </Box>
     </Stack>
   );

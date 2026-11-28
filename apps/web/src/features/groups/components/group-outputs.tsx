@@ -14,7 +14,11 @@ import {
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/identity';
-import { OutputCard, toOutputCardData } from '@/features/outputs';
+import {
+  OutputCard,
+  toOutputCardData,
+  toRequestablePdf,
+} from '@/features/outputs';
 import {
   useOutputsControllerFindOne,
   useOutputsControllerFindRevisions,
@@ -104,6 +108,9 @@ function GroupOutputCard({
             audience: output.data?.audience,
             authors: output.data?.authors,
             topics: output.data?.topics,
+            downloadablePdf: output.data?.downloadablePdf,
+            requestablePdf: toRequestablePdf(output.data?.requestableFiles),
+            group: output.data?.group,
           })}
           showBottomBorder={false}
           flush

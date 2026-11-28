@@ -243,6 +243,7 @@ export * from './outputFileResponseDtoAccessGroupId';
 export * from './outputFileResponseDtoEnvelope';
 export * from './outputFileResponseDtoVisibility';
 export * from './outputFileVisibility';
+export * from './outputGroupResponseDto';
 export * from './outputResponseDto';
 export * from './outputResponseDtoAccessGroupId';
 export * from './outputResponseDtoAudience';

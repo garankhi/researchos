@@ -1,6 +1,10 @@
 'use client';
 
-import { OutputCard, toOutputCardData } from '@/features/outputs';
+import {
+  OutputCard,
+  toOutputCardData,
+  toRequestablePdf,
+} from '@/features/outputs';
 import { useProfileOutputCapability } from '../hooks/use-profile-output-capability';
 import type { OutputResponseDto } from '../types';
 import { ProfileOutputActionsMenu } from './profile-output-actions-menu';
@@ -26,7 +30,7 @@ export function ProfileOutputItem({
   const data = toOutputCardData({
     id: output.id,
     title: rev?.title || `Output #${output.id.slice(0, 8)}`,
-    outputType: rev?.outputType ?? 'PAPER',
+    outputType: rev?.outputType ?? 'ARTICLE',
     abstract: rev?.abstract,
     venue: rev?.venue,
     publisher: rev?.publisher,
@@ -39,6 +43,9 @@ export function ProfileOutputItem({
     audience: output.audience,
     authors: output.authors,
     topics: output.topics,
+    downloadablePdf: output.downloadablePdf,
+    requestablePdf: toRequestablePdf(output.requestableFiles),
+    group: output.group,
   });
 
   return (

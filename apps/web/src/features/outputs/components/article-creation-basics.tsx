@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Badge,
   Box,
   Button,
   Flex,
@@ -36,6 +35,7 @@ import {
 import { ArticleIllustration } from './article-illustration';
 import { ArticlePdfSummary, ArticlePdfUpload } from './article-pdf-field';
 import { ArticlePublicationDate } from './article-publication-date';
+import { OutputTypeBadge } from './output-badges';
 import {
   OutputScopePicker,
   type OutputScopeSelection,
@@ -202,9 +202,11 @@ export function ArticleCreationBasics({
                         <Text as="dt" textStyle="sm" fontWeight="bold">
                           {t('type')}
                         </Text>
-                        <Badge as="dd" colorPalette="blue" flexShrink="0">
-                          {t('article')}
-                        </Badge>
+                        <OutputTypeBadge
+                          outputType="ARTICLE"
+                          as="dd"
+                          flexShrink={0}
+                        />
                       </Flex>
                       <ArticlePdfSummary file={pdf.file} phase={pdf.phase} />
                     </Stack>

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import {
-  Badge,
   Box,
   Button,
   Container,
@@ -25,6 +24,7 @@ import {
   type ManageableArticlePdf,
 } from './article-pdf-management';
 import { OutputAbstract } from './output-abstract';
+import { OutputTypeBadge } from './output-badges';
 
 const author = { displayName: 'Minh An', userId: 'minh-an' };
 const topics = [
@@ -79,9 +79,7 @@ function ArticleEditPreview({
           py={{ base: '5', md: '8' }}
         >
           <Stack gap="3">
-            <Badge alignSelf="start" colorPalette="blue">
-              {basics('article')}
-            </Badge>
+            <OutputTypeBadge outputType="ARTICLE" />
             <Flex align="start" justify="space-between" gap="3">
               <Heading as="h1" size={{ base: 'lg', md: '2xl' }}>
                 {article.title}

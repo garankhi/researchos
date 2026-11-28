@@ -7,6 +7,7 @@
  */
 import type { DownloadablePdfDto } from './downloadablePdfDto';
 import type { OutputAuthorResponseDto } from './outputAuthorResponseDto';
+import type { OutputGroupResponseDto } from './outputGroupResponseDto';
 import type { OutputResponseDtoAccessGroupId } from './outputResponseDtoAccessGroupId';
 import type { OutputResponseDtoAudience } from './outputResponseDtoAudience';
 import type { OutputResponseDtoDoi } from './outputResponseDtoDoi';
@@ -57,6 +58,11 @@ export interface OutputResponseDto {
    * @nullable
    */
   accessGroupId: OutputResponseDtoAccessGroupId;
+  /**
+   * The research group the work is affiliated with, or null for an independent work. The affiliated group (accessGroupId) wins; the group that owns the posting (scopeGroupId) is the fallback. The group is null when neither is readable by the caller.
+   * @nullable
+   */
+  group?: OutputGroupResponseDto | null;
   /** Import lifecycle state (`NONE`, `CANDIDATE`, or `ACCEPTED`). */
   importState: OutputResponseDtoImportState;
   /**

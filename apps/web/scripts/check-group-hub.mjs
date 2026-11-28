@@ -39,7 +39,7 @@ const revision = (revisionId, title, number, workId = outputId) => ({
   publisher: null,
   publicationYear: 2026,
   publicationStatus: 'PUBLISHED',
-  outputType: 'PAPER',
+  outputType: 'ARTICLE',
   externalUrl: 'https://example.test/paper',
   releasedAt: now,
   createdAt: now,

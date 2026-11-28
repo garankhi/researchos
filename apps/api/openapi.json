@@ -15592,6 +15592,26 @@
           "revisionId"
         ]
       },
+      "OutputGroupResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the research group (UUID).",
+            "format": "uuid",
+            "example": "7b0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e99"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the research group.",
+            "example": "Artificial Intelligence & Machine Learning Lab"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "OutputRevisionResponseDto": {
         "type": "object",
         "properties": {
@@ -15970,6 +15990,16 @@
             "format": "uuid",
             "nullable": true,
             "example": null
+          },
+          "group": {
+            "description": "The research group the work is affiliated with, or null for an independent work. The affiliated group (accessGroupId) wins; the group that owns the posting (scopeGroupId) is the fallback. The group is null when neither is readable by the caller.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputGroupResponseDto"
+              }
+            ]
           },
           "importState": {
             "type": "string",

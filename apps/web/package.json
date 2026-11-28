@@ -27,6 +27,7 @@
     "@researchos/error-codes": "workspace:*",
     "@researchos/publication-metadata": "workspace:*",
     "@tanstack/react-query": "^5.105.0",
+    "@tanstack/react-virtual": "^3.14.28",
     "axios": "^1.21.0",
     "boneyard-js": "1.10.0",
     "firebase": "^13.4.0",
