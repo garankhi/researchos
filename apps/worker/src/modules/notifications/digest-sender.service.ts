@@ -100,9 +100,10 @@ export class DigestSender {
         return null;
 
       if (
-        delivery.last_error === 'smtp_permanent' ||
-        delivery.attempts >= DIGEST_MAX_ATTEMPTS
+        delivery.status === 'PROCESSING' ||
+        isTerminalFailure(delivery.last_error, delivery.attempts)
       ) {
+        // An expired lease may belong to a worker that already submitted mail.
         const code =
           delivery.status === 'PROCESSING'
             ? 'smtp_unknown'
@@ -286,8 +287,7 @@ export class DigestSender {
 
       const errorCode =
         'contentChanged' in outcome ? 'digest_content_changed' : outcome.code;
-      const terminal =
-        errorCode === 'smtp_permanent' || claim.attempt >= DIGEST_MAX_ATTEMPTS;
+      const terminal = isTerminalFailure(errorCode, claim.attempt);
       await tx.digest_deliveries.update({
         where: { id: claim.id },
         data: {
@@ -362,6 +362,17 @@ export class DigestSender {
       },
     });
   }
+}
+
+function isTerminalFailure(
+  errorCode: string | null,
+  attempts: number,
+): boolean {
+  return (
+    errorCode === 'smtp_unknown' ||
+    errorCode === 'smtp_permanent' ||
+    attempts >= DIGEST_MAX_ATTEMPTS
+  );
 }
 
 function backoff(attempt: number): number {

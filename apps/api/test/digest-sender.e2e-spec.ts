@@ -802,7 +802,7 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
     ).toBe(0);
   });
 
-  it('retries unknown outcomes at ledger backoff and caps attempts across generic reprocessing', async () => {
+  it('retries confirmed transient failures at ledger backoff and caps attempts across generic reprocessing', async () => {
     const index = received.length;
     const { delivery, job } = await fixture('fr');
     for (let attempt = 1; attempt <= 5; attempt++) {
@@ -811,7 +811,7 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
       );
       respond(index + attempt - 1, {
         accepted: false,
-        code: attempt === 1 ? 'smtp_transient' : 'smtp_unknown',
+        code: 'smtp_transient',
       } satisfies MailOutcome);
       const failed = await waitStatus(delivery.id, 'FAILED');
       expect(failed.attempts).toBe(attempt);
@@ -850,6 +850,30 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
       .toBe(job.id);
     expect((await status(delivery.id)).attempts).toBe(5);
     expect(received).toHaveLength(index + 5);
+  });
+
+  it('dead-letters an ambiguous SMTP outcome without resending on generic reprocessing', async () => {
+    const index = received.length;
+    const { delivery, job } = await fixture();
+    await waitMail(index);
+    respond(index, { accepted: false, code: 'smtp_unknown' });
+    expect(await waitStatus(delivery.id, 'FAILED')).toMatchObject({
+      attempts: 1,
+      last_error: 'smtp_unknown',
+    });
+    await expect
+      .poll(() => dlq.getJob(backgroundTransportId(job.id, 0)))
+      .toBeDefined();
+
+    await new JobStatusService(jobs, prisma).retryAccessible(
+      delivery.user_id,
+      job.id,
+    );
+    await expect
+      .poll(() => dlq.getJob(backgroundTransportId(job.id, 1)))
+      .toBeDefined();
+    expect((await status(delivery.id)).attempts).toBe(1);
+    expect(received).toHaveLength(index + 1);
   });
 
   it('dead-letters a permanent rejection after the first attempt', async () => {
@@ -916,7 +940,7 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
     },
   );
 
-  it('rejects a stale completion while a newer lease is processing', async () => {
+  it('dead-letters an expired in-flight attempt and ignores its late completion', async () => {
     const index = received.length;
     const { delivery, job } = await fixture();
     await waitMail(index);
@@ -926,15 +950,17 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
       { jobId: job.id, generation: 0 },
       { jobId: randomUUID() },
     );
-    await waitMail(index + 1);
-    respond(index, { accepted: false, code: 'smtp_permanent' });
+    await expect.poll(() => current.getState()).toBe('completed');
+    expect(await waitStatus(delivery.id, 'FAILED')).toMatchObject({
+      attempts: 1,
+      last_error: 'smtp_unknown',
+    });
+    respond(index, accepted);
     await expect
       .poll(() => queue.getJob(backgroundTransportId(job.id, 0)))
       .toBeUndefined();
-    expect((await status(delivery.id)).status).toBe('PROCESSING');
-    respond(index + 1, accepted);
-    await expect.poll(() => current.getState()).toBe('completed');
-    expect((await waitStatus(delivery.id, 'SENT')).attempts).toBe(2);
+    expect((await status(delivery.id)).status).toBe('FAILED');
+    expect(received).toHaveLength(index + 1);
   });
 
   async function expireLease(id: string) {
@@ -947,7 +973,7 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
     });
   }
 
-  it('recovers a crashed worker after the lease and Redis job are lost', async () => {
+  it('recovers the ledger after losing the worker and Redis job without resending', async () => {
     const index = received.length;
     const { delivery, job } = await fixture();
     await waitMail(index);
@@ -959,8 +985,13 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
       data: { dispatched_at: new Date(0) },
     });
     await startWorker();
-    await waitMail(index + 1);
-    respond(index + 1, accepted);
-    expect((await waitStatus(delivery.id, 'SENT')).attempts).toBe(2);
+    expect(await waitStatus(delivery.id, 'FAILED')).toMatchObject({
+      attempts: 1,
+      last_error: 'smtp_unknown',
+    });
+    await expect
+      .poll(() => dlq.getJob(backgroundTransportId(job.id, 0)))
+      .toBeDefined();
+    expect(received).toHaveLength(index + 1);
   });
 });
