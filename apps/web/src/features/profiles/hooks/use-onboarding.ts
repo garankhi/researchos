@@ -9,7 +9,6 @@ import {
   useOpenAlexControllerFindAuthors,
   useOpenAlexControllerFindAvailableWorks,
   useProfilesControllerFinalizeOnboarding,
-  useTaxonomyControllerFindAllTopics,
 } from '@/lib/api';
 import type { OpenAlexAuthorCandidateDto } from '@/lib/api/models';
 import type {
@@ -356,39 +355,6 @@ export function useOnboardingWorkDecisions(
   draft: OnboardingDraftStore,
 ): Record<string, OnboardingDraftWorkDecision> {
   return draft((state) => state.workDecisions);
-}
-
-/**
- * The research topics the interest step offers.
- *
- * The taxonomy is a public reference tree, so the topics are fetched
- * without a session.
- *
- * ## Why the list loads without a search
- *
- * The picker opens with the first page of the active taxonomy already
- * in it. A researcher who knows what they want searches for it; a
- * researcher who does not browse the list the way every other picker
- * works. Making the list appear only after a keystroke would hide the
- * taxonomy behind the search box for no gain — the page is paginated,
- * so it is never the whole tree.
- */
-export function useInterestTopics({ search }: { search: string }) {
-  const query = useTaxonomyControllerFindAllTopics(
-    { search: search.trim() || undefined, limit: 20, isActive: true },
-    {
-      query: {
-        staleTime: 60 * 1000,
-      },
-    },
-  );
-
-  return {
-    topics: query.data?.items ?? [],
-    isLoading: query.isPending && query.fetchStatus !== 'idle',
-    isFailed: query.isError,
-    refetch: () => query.refetch(),
-  };
 }
 
 /**

@@ -346,7 +346,8 @@
       "noTopicsMessage": "Hãy thử một từ khác. Các chủ đề đến từ cây phân cấp nghiên cứu của FPTU.",
       "emptyTitle": "Chưa chọn lĩnh vực nghiên cứu",
       "emptyMessage": "Tìm một chủ đề ở trên và chọn những chủ đề mô tả nghiên cứu của bạn.",
-      "remove": "Bỏ lĩnh vực này"
+      "remove": "Bỏ lĩnh vực này",
+      "loadingMore": "Đang tải thêm chủ đề…"
     },
     "authorStep": {
       "title": "Tìm hồ sơ của bạn",
@@ -641,7 +642,9 @@
       "inferred": "Gợi ý",
       "active": "Đang hoạt động",
       "suggested": "Được đề xuất",
-      "rejected": "Đã từ chối"
+      "rejected": "Đã từ chối",
+      "searchFailed": "Không thể tải danh sách chủ đề nghiên cứu.",
+      "loadingMore": "Đang tải thêm chủ đề…"
     },
     "openalexTab": {
       "title": "Ứng viên OpenAlex",

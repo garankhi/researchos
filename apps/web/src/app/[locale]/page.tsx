@@ -13,7 +13,6 @@ export default async function Home() {
         px={{ base: '3', md: '4' }}
         py={{ base: '4', md: '8' }}
       >
-
         <Grid
           templateColumns={{
             base: 'minmax(0, 1fr)',

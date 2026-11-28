@@ -62,7 +62,9 @@ describe('the output-type catalog', () => {
   it.each(['en', 'vi'] as const)(
     'has the same keys in every locale (%s)',
     (locale) => {
-      const types = Object.keys(readCatalog(locale).outputs?.types ?? {}).sort();
+      const types = Object.keys(
+        readCatalog(locale).outputs?.types ?? {},
+      ).sort();
       const expected = [...KNOWN_OUTPUT_TYPES].sort();
 
       expect(types).toEqual(expected);

@@ -346,7 +346,8 @@
       "noTopicsMessage": "Try another word. The topics come from the FPTU research taxonomy.",
       "emptyTitle": "No research interest picked",
       "emptyMessage": "Search for a topic above and pick the ones that describe your research.",
-      "remove": "Remove this interest"
+      "remove": "Remove this interest",
+      "loadingMore": "Loading more topics…"
     },
     "authorStep": {
       "title": "Let us find your profile",
@@ -641,7 +642,9 @@
       "inferred": "Inferred",
       "active": "Active",
       "suggested": "Suggested",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "searchFailed": "Could not load the research topics.",
+      "loadingMore": "Loading more topics…"
     },
     "openalexTab": {
       "title": "OpenAlex Candidates",

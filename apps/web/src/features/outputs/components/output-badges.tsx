@@ -2,10 +2,7 @@
 
 import { Badge } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import {
-  humanizeOutputType,
-  normalizeOutputType,
-} from '../utils/output-type';
+import { humanizeOutputType, normalizeOutputType } from '../utils/output-type';
 
 /**
  * The wording of the audience a work is shared with.
