@@ -26,7 +26,7 @@ export function ProfileOutputItem({
   const data = toOutputCardData({
     id: output.id,
     title: rev?.title || `Output #${output.id.slice(0, 8)}`,
-    outputType: rev?.outputType ?? 'PAPER',
+    outputType: rev?.outputType ?? 'ARTICLE',
     abstract: rev?.abstract,
     venue: rev?.venue,
     publisher: rev?.publisher,

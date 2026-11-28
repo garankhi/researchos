@@ -285,6 +285,20 @@
       "empty": "No shared research to show yet.",
       "signInPrompt": "Sign in to see shared research.",
       "signIn": "Sign in"
+    },
+    "sidebar": {
+      "opportunitiesTitle": "Open opportunities",
+      "opportunitiesEmpty": "No open opportunities right now.",
+      "opportunitiesError": "Could not load the opportunities.",
+      "groupsTitle": "Research groups",
+      "groupsEmpty": "No research groups right now.",
+      "groupsError": "Could not load the research groups.",
+      "kinds": {
+        "RESEARCH_COLLABORATION": "Research collaboration",
+        "PROJECT_FORMATION": "Project formation",
+        "DATA_METHOD_EXCHANGE": "Data and method exchange",
+        "FUNDING_CALL": "Funding call"
+      }
     }
   },
   "identity": {
@@ -592,32 +606,19 @@
       "visibilityUpdated": "Audience updated.",
       "visibilityUpdateError": "Could not update the audience. Please try again.",
       "visibilityLockedReason": "The owner of this container decides who may see it",
-      "visibilityPublic": "FPTU community",
       "filterAll": "All ({count})",
       "filterPublished": "Published ({count})",
       "filterDrafts": "Drafts ({count})",
-      "draftBadge": "Draft",
       "viewPublication": "View source",
       "viewDetails": "Full details",
       "share": "Share",
       "linkCopied": "Publication link copied.",
       "copyError": "Could not copy link.",
       "corresponding": "corresponding",
-      "types": {
-        "PAPER": "Article",
-        "PREPRINT": "Preprint",
-        "REVIEW": "Review",
-        "EDITORIAL": "Editorial",
-        "BOOK_CHAPTER": "Book chapter",
-        "BOOK": "Book",
-        "DATASET": "Dataset",
-        "DISSERTATION": "Dissertation"
-      },
       "visibilityPrivateOption": "Private to me",
       "visibilityPrivateDesc": "Only the owner may see the work.",
       "visibilityContainerOption": "Group or project only",
-      "visibilityContainerDesc": "Only the members of the group or the project may see the work.",
-      "visibilityContainerOnly": "Group or project only"
+      "visibilityContainerDesc": "Only the members of the group or the project may see the work."
     },
     "interestsTab": {
       "title": "Research Interests",
@@ -673,9 +674,25 @@
     }
   },
   "outputs": {
+    "types": {
+      "ARTICLE": "Article",
+      "PREPRINT": "Preprint",
+      "REVIEW": "Review",
+      "EDITORIAL": "Editorial",
+      "BOOK_CHAPTER": "Book chapter",
+      "BOOK": "Book",
+      "DATASET": "Dataset",
+      "DISSERTATION": "Dissertation"
+    },
+    "badges": {
+      "draft": "Draft",
+      "fullTextAvailable": "Full text available",
+      "audiencePublic": "FPTU community",
+      "audienceContainer": "Group or project only",
+      "audiencePrivate": "Private draft"
+    },
     "detail": {
       "untitled": "Untitled output",
-      "fullTextAvailable": "Full text available",
       "groupLoading": "Loading group…",
       "independentWork": "Independent work",
       "dateRowLabel": "Date",
@@ -755,14 +772,10 @@
       "notFoundMessage": "The publication you are looking for does not exist or was removed.",
       "noRevisionTitle": "No released revision",
       "noRevisionMessage": "This output has no released revision to display yet.",
-      "draftBadge": "Draft",
       "metadataTitle": "Publication Details",
       "venueRowLabel": "Venue / Journal",
       "publisherRowLabel": "Publisher",
       "visibilityRowLabel": "Audience",
-      "visibilityPublic": "FPTU community",
-      "visibilityGroupOnly": "Affiliated group only",
-      "visibilityPrivate": "Private draft",
       "topicsTitle": "Disciplines & Topics",
       "affiliatedGroupTitle": "Affiliated Lab / Group",
       "authorsCardTitle": "Authors ({count})",
@@ -770,46 +783,22 @@
       "copyCitation": "Copy citation",
       "citationCopied": "Formatted citation copied to clipboard.",
       "viewSource": "View source",
-      "types": {
-        "PAPER": "Article",
-        "PREPRINT": "Preprint",
-        "REVIEW": "Review",
-        "EDITORIAL": "Editorial",
-        "BOOK_CHAPTER": "Book chapter",
-        "BOOK": "Book",
-        "DATASET": "Dataset",
-        "DISSERTATION": "Dissertation"
-      },
       "visibilityPrivateOption": "Private to me",
       "visibilityPrivateDesc": "Only the owner may see the work.",
       "visibilityContainerOption": "Group or project only",
-      "visibilityContainerDesc": "Only the members of the group or the project may see the work.",
-      "visibilityContainerOnly": "Group or project only"
+      "visibilityContainerDesc": "Only the members of the group or the project may see the work."
     },
     "card": {
-      "draftBadge": "Draft",
       "viewPublication": "View source",
       "viewDetails": "Full details",
       "share": "Share",
       "linkCopied": "Publication link copied.",
       "copyError": "Could not copy link.",
-      "visibilityPublic": "FPTU community",
-      "types": {
-        "PAPER": "Article",
-        "PREPRINT": "Preprint",
-        "REVIEW": "Review",
-        "EDITORIAL": "Editorial",
-        "BOOK_CHAPTER": "Book chapter",
-        "BOOK": "Book",
-        "DATASET": "Dataset",
-        "DISSERTATION": "Dissertation"
-      },
-      "visibilityContainerOnly": "Group or project only",
-      "visibilityPrivate": "Private draft"
-    },
-    "visibilityPublic": "FPTU community",
-    "visibilityContainerOnly": "Group or project only",
-    "visibilityPrivate": "Private draft"
+      "download": "Download PDF",
+      "moreFigures": "View {count} more figures",
+      "figure": "Open figure {number}",
+      "figureSource": "Figures from the original article (CC BY 4.0)"
+    }
   },
   "errors": {
     "title": "An error occurred while loading the page",

@@ -16,6 +16,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { FollowButton } from '@/features/follow';
 import type { OutputDetail } from '../types';
 import { formatOutputPublicationDate } from './output-header';
+import { useOutputAudienceLabel } from './output-badges';
 import { EntityLink } from '@/features/discovery';
 
 export function OutputSidebar({
@@ -34,12 +35,7 @@ export function OutputSidebar({
 
   const publishedDate = formatOutputPublicationDate(format, output);
 
-  const visibilityLabel =
-    output.audience === 'PRIVATE'
-      ? t('detail.visibilityPrivate')
-      : output.audience === 'CONTAINER'
-        ? t('detail.visibilityContainerOnly')
-        : t('detail.visibilityPublic');
+  const visibilityLabel = useOutputAudienceLabel()(output.audience);
 
   const groupId = output.accessGroupId;
   const groupLabel = groupLoading

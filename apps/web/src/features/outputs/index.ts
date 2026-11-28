@@ -23,12 +23,27 @@ export {
   type OutputCardData,
   type OutputCardAuthor,
   type OutputCardTopic,
+  type OutputCardFigure,
+  type OutputCardDownload,
 } from './components/output-card';
 export {
   OutputDownloadPrimaryButton,
   OutputFiles,
   OutputShareButton,
 } from './components/output-actions';
+export {
+  OutputAudienceBadge,
+  OutputDraftBadge,
+  OutputFullTextBadge,
+  OutputTypeBadge,
+} from './components/output-badges';
+export {
+  humanizeOutputType,
+  isKnownOutputType,
+  KNOWN_OUTPUT_TYPES,
+  normalizeOutputType,
+  type KnownOutputType,
+} from './utils/output-type';
 export { OutputDetailSkeleton } from './components/output-skeletons';
 export { OutputHistorySkeleton } from './components/output-skeletons';
 export {

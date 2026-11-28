@@ -21,24 +21,13 @@ import { parsePublicationDate } from '@researchos/publication-metadata';
 import { doiUrl } from '@/lib/doi-url';
 import type { OutputDetail } from '../types';
 import { EntityLink } from '@/features/discovery';
+import {
+  OutputDraftBadge,
+  OutputFullTextBadge,
+  OutputTypeBadge,
+} from './output-badges';
 
 const VISIBLE_AUTHORS = 6;
-
-const KNOWN_OUTPUT_TYPES = new Set([
-  'PAPER',
-  'PREPRINT',
-  'REVIEW',
-  'EDITORIAL',
-  'BOOK_CHAPTER',
-  'BOOK',
-  'DATASET',
-  'DISSERTATION',
-]);
-
-function humanizeType(raw: string): string {
-  const lower = raw.toLowerCase().replace(/_/g, ' ');
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
-}
 
 export function formatPublishedDate(
   format: ReturnType<typeof useFormatter>,
@@ -105,11 +94,6 @@ export function OutputHeader({
 
   const title = revision?.title ?? t('detail.untitled');
   const outputType = revision?.outputType;
-  const typeLabel = outputType
-    ? KNOWN_OUTPUT_TYPES.has(outputType)
-      ? t(`detail.types.${outputType}`)
-      : humanizeType(outputType)
-    : null;
 
   const isDraft = output.sharingStatus !== 'SHARED';
   const publishedDate = formatOutputPublicationDate(format, output);
@@ -169,19 +153,11 @@ export function OutputHeader({
       <Stack gap="3" minW="0">
         {/* Row 1: ResearchGate Type + Availability Badges */}
         <Flex gap="2" align="center" flexWrap="wrap">
-          {typeLabel ? <Badge colorPalette="blue">{typeLabel}</Badge> : null}
+          {outputType ? <OutputTypeBadge outputType={outputType} /> : null}
 
-          {isDraft ? (
-            <Badge variant="subtle" colorPalette="orange">
-              {t('detail.draftBadge')}
-            </Badge>
-          ) : null}
+          {isDraft ? <OutputDraftBadge /> : null}
 
-          {hasFullText ? (
-            <Badge variant="subtle" colorPalette="green">
-              {t('detail.fullTextAvailable')}
-            </Badge>
-          ) : null}
+          {hasFullText ? <OutputFullTextBadge /> : null}
         </Flex>
 
         {/* Row 2: Date & Journal Eyebrow (ResearchGate sits date/journal right above H1) */}

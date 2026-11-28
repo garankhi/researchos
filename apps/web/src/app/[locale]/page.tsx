@@ -1,5 +1,6 @@
-import { Box, Container, Heading } from '@chakra-ui/react';
+import { Box, Container, Grid, Heading } from '@chakra-ui/react';
 import { getTranslations } from 'next-intl/server';
+import { HomeSidebarGate } from './_components/home-sidebar-gate';
 import { ResearchFeed } from './_components/research-feed';
 
 export default async function Home() {
@@ -8,14 +9,26 @@ export default async function Home() {
   return (
     <Box as="main" bg="bg.subtle" flex="1">
       <Container
-        maxW="46rem"
+        maxW="64rem"
         px={{ base: '3', md: '4' }}
         py={{ base: '4', md: '8' }}
       >
-        <Heading as="h1" size="xl" mb="4">
-          {t('title')}
-        </Heading>
-        <ResearchFeed />
+
+        <Grid
+          templateColumns={{
+            base: 'minmax(0, 1fr)',
+            lg: 'minmax(0, 1.95fr) minmax(0, 1fr)',
+          }}
+          alignItems="start"
+          gap="4"
+        >
+          <Box minW="0">
+            <ResearchFeed />
+          </Box>
+          <Box minW="0" hideBelow="lg">
+            <HomeSidebarGate />
+          </Box>
+        </Grid>
       </Container>
     </Box>
   );
