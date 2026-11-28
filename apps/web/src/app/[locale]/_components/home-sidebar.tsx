@@ -2,6 +2,7 @@
 
 import {
   Box,
+  Button,
   Flex,
   Heading,
   Icon,
@@ -19,6 +20,56 @@ import { useOpportunities } from '@/features/opportunities';
 import { HomeSidebarSkeleton } from './home-sidebar-skeletons';
 
 const listLimit = 5;
+
+/**
+ * One panel of the home page's right column.
+ *
+ * The header carries the title and the "view all" action, and a
+ * separator closes it, so the panel reads the same way the profile
+ * page's research section does.
+ */
+function SidebarPanel({
+  title,
+  onViewAll,
+  children,
+}: {
+  title: string;
+  onViewAll: () => void;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations('home.sidebar');
+
+  return (
+    <Box bg="bg.panel" boxShadow="xs">
+      <Flex
+        px={{ base: '4', md: '6' }}
+        py="4"
+        borderBottomWidth="1px"
+        borderColor="border"
+        align="center"
+        justify="space-between"
+        gap="3"
+      >
+        <Heading as="h2" size="md" fontWeight="bold">
+          {title}
+        </Heading>
+        <Button
+          variant="plain"
+          size="xs"
+          layerStyle="researchTextLink"
+          px="0"
+          onClick={onViewAll}
+        >
+          {t('viewAll')}
+        </Button>
+      </Flex>
+
+      <Box px={{ base: '4', md: '6' }} py="4">
+        {children}
+      </Box>
+    </Box>
+  );
+}
 
 /**
  * The home page's right column.
@@ -46,11 +97,12 @@ export function HomeSidebar() {
 
   return (
     <Stack as="aside" gap="4" minW="0">
-      <Box bg="bg.panel" boxShadow="xs" p="5">
-        <Heading as="h2" size="sm" fontWeight="bold" mb="3.5">
-          {t('opportunitiesTitle')}
-        </Heading>
-
+      <SidebarPanel
+        title={t('opportunitiesTitle')}
+        onViewAll={() => {
+          window.location.href = '/';
+        }}
+      >
         {opportunities.isFailed ? (
           <Text textStyle="sm" color="fg.error">
             {t('opportunitiesError')}
@@ -83,13 +135,14 @@ export function HomeSidebar() {
             ))}
           </Stack>
         )}
-      </Box>
+      </SidebarPanel>
 
-      <Box bg="bg.panel" boxShadow="xs" p="5">
-        <Heading as="h2" size="sm" fontWeight="bold" mb="3.5">
-          {t('groupsTitle')}
-        </Heading>
-
+      <SidebarPanel
+        title={t('groupsTitle')}
+        onViewAll={() => {
+          window.location.href = '/';
+        }}
+      >
         {groups.isFailed ? (
           <Text textStyle="sm" color="fg.error">
             {t('groupsError')}
@@ -124,7 +177,7 @@ export function HomeSidebar() {
             ))}
           </Stack>
         )}
-      </Box>
+      </SidebarPanel>
     </Stack>
   );
 }

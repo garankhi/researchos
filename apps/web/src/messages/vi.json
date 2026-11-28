@@ -293,6 +293,7 @@
       "groupsTitle": "Nhóm nghiên cứu",
       "groupsEmpty": "Hiện chưa có nhóm nghiên cứu nào.",
       "groupsError": "Không tải được danh sách nhóm nghiên cứu.",
+      "viewAll": "Xem tất cả",
       "kinds": {
         "RESEARCH_COLLABORATION": "Hợp tác nghiên cứu",
         "PROJECT_FORMATION": "Hình thành nhóm dự án",

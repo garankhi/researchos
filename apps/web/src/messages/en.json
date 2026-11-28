@@ -293,6 +293,7 @@
       "groupsTitle": "Research groups",
       "groupsEmpty": "No research groups right now.",
       "groupsError": "Could not load the research groups.",
+      "viewAll": "View all",
       "kinds": {
         "RESEARCH_COLLABORATION": "Research collaboration",
         "PROJECT_FORMATION": "Project formation",
