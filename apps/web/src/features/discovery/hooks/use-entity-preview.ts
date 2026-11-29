@@ -26,8 +26,10 @@ export interface ResearcherPreview {
   kind: 'RESEARCHER';
   fullName: string;
   departmentUnit: string;
-  academicTitle: string | null;
-  academicDegree: string | null;
+  /** The academic rank code — `NONE`, `ASSOC_PROF` or `PROF`. */
+  academicRank: string;
+  /** The academic degree code — `NONE`, `BACHELOR`, `MASTER`, `PHD` or `DSC`. */
+  academicDegree: string;
   bio: string | null;
   avatarStorageKey: string | null;
 }
@@ -99,7 +101,7 @@ export function useEntityPreview(
           kind: 'RESEARCHER',
           fullName: data.fullName,
           departmentUnit: data.departmentUnit,
-          academicTitle: data.academicTitle,
+          academicRank: data.academicRank,
           academicDegree: data.academicDegree,
           bio: data.bio,
           avatarStorageKey: data.avatarStorageKey,

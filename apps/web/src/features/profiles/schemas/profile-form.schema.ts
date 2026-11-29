@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { academicDegreeValues, academicRankValues } from '@researchos/academic';
 
 export const availabilityStatusValues = [
   'OPEN_FOR_COLLABORATION',
@@ -7,6 +8,24 @@ export const availabilityStatusValues = [
   'LIMITED_AVAILABILITY',
   'NOT_AVAILABLE',
 ] as const;
+
+/**
+ * The academic rank, as the form holds it.
+ *
+ * The rank is a closed set — the state confers three of them, and
+ * "none" is one of them. A select offers the codes, and the code is
+ * what the API stores; the label is resolved per locale at display
+ * time, so the stored value never carries a language with it.
+ */
+export const academicRankSchema = z.enum(academicRankValues);
+
+/**
+ * The academic degree, as the form holds it.
+ *
+ * The same reasoning as the rank: a closed set of codes, and the
+ * labels belong to the interface rather than to the value.
+ */
+export const academicDegreeSchema = z.enum(academicDegreeValues);
 
 export const profileFormSchema = z.object({
   fullName: z
@@ -19,20 +38,16 @@ export const profileFormSchema = z.object({
     .trim()
     .min(1, 'required')
     .max(255, 'max_length_exceeded'),
-  academicTitle: z
-    .string()
-    .trim()
-    .max(100, 'max_length_exceeded')
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.length > 0 ? val : null)),
-  academicDegree: z
-    .string()
-    .trim()
-    .max(100, 'max_length_exceeded')
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.length > 0 ? val : null)),
+  academicRank: academicRankSchema,
+  academicDegree: academicDegreeSchema,
+  /**
+   * The ids of the research subfields the researcher specializes in.
+   *
+   * The set is replaced wholesale, so an empty array is a deliberate
+   * answer — "no majors" — rather than "leave it alone". That is what
+   * the API's `majorIds` expects.
+   */
+  majorIds: z.array(z.string().uuid()),
   bio: z
     .string()
     .trim()

@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { CreateUserDtoAcademicDegree } from './createUserDtoAcademicDegree';
+import type { CreateUserDtoAcademicRank } from './createUserDtoAcademicRank';
 import type { CreateUserDtoUserType } from './createUserDtoUserType';
 
 export interface CreateUserDto {
@@ -21,14 +23,8 @@ export interface CreateUserDto {
    * @nullable
    */
   fptuGuid?: string | null;
-  /**
-   * Academic title when applicable (e.g., GS, PGS).
-   * @nullable
-   */
-  academicTitle?: string | null;
-  /**
-   * Academic degree when applicable (e.g., TS, ThS).
-   * @nullable
-   */
-  academicDegree?: string | null;
+  /** The academic rank (học hàm). Omit for NONE when the account holds no rank. */
+  academicRank?: CreateUserDtoAcademicRank;
+  /** The academic degree (học vị). Omit for NONE when the account holds no degree. */
+  academicDegree?: CreateUserDtoAcademicDegree;
 }

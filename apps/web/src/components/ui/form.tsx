@@ -189,12 +189,16 @@ export function FormSelect<
   disabled,
   required,
   children,
+  wrapperProps,
   ...selectProps
 }: FieldProps<TValues, TName> &
   Omit<
     NativeSelectFieldProps,
     'name' | 'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'ref'
-  >) {
+  > & {
+    /** Props for the `Field.Root` wrapper. */
+    wrapperProps?: FieldRootProps;
+  }) {
   const { invalid, errorMessage, ...field } = useFormField({
     name,
     control,
@@ -207,6 +211,7 @@ export function FormSelect<
       invalid={invalid}
       disabled={field.disabled}
       required={required}
+      {...wrapperProps}
     >
       <Field.Label>{label}</Field.Label>
       <NativeSelect.Root>

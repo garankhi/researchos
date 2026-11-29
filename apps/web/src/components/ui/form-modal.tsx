@@ -154,7 +154,7 @@ export function FormModal<
             maxW="lg"
             w="full"
           >
-            <Dialog.Header>
+            <Dialog.Header flexDirection="column" alignItems="flex-start" gap="1">
               <Dialog.Title>{title}</Dialog.Title>
               {description ? (
                 <Dialog.Description textStyle="sm" color="fg.muted">

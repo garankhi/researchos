@@ -1,16 +1,7 @@
 'use client';
 
-import {
-  Avatar,
-  Badge,
-  Box,
-  Flex,
-  Heading,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Badge } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import { EntityLink } from '@/features/discovery';
 import {
   groupMembersControllerAdd,
   groupMembersControllerRemove,
@@ -26,6 +17,7 @@ import {
   HubMenu,
   HubSection,
 } from './hub-controls';
+import { GroupMemberCard, GroupMemberRow } from './group-member-card';
 
 export function GroupMembers({
   groupId,
@@ -87,106 +79,61 @@ export function GroupMembers({
       >
         {(members) =>
           members.map((member, index) => (
-            <Box
+            <GroupMemberRow
               key={member.userId}
-              position="relative"
-              borderBottomWidth={index < members.length - 1 ? '1px' : '0'}
-              borderColor="border"
-              pb={index < members.length - 1 ? '4' : '0'}
+              member={member}
+              isLast={index === members.length - 1}
             >
-              <Flex
-                direction={{ base: 'column', sm: 'row' }}
-                gap="4"
-                align="start"
-              >
-                <Avatar.Root>
-                  <Avatar.Fallback name={member.fullName} />
-                </Avatar.Root>
-                <Stack flex="1" minW="0" gap="2">
-                  <Heading as="h3" size="sm" pe={canManage ? '8' : '0'}>
-                    <EntityLink
-                      entityType="RESEARCHER"
-                      entityId={member.userId}
-                      href={`/profile/${member.userId}`}
-                    >
-                      {member.fullName}
-                    </EntityLink>
-                  </Heading>
-                  <Text textStyle="sm" color="fg.muted" overflowWrap="anywhere">
-                    {member.email}
-                  </Text>
-                  {[
-                    member.academicTitle,
-                    member.academicDegree,
-                    member.departmentUnit,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') ? (
-                    <Text textStyle="sm" color="fg.muted">
-                      {[
-                        member.academicTitle,
-                        member.academicDegree,
-                        member.departmentUnit,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  ) : null}
-                  {member.bio ? (
-                    <Text textStyle="sm" color="fg.muted" lineClamp={2}>
-                      {member.bio}
-                    </Text>
-                  ) : null}
-                  <Badge alignSelf="start" variant="subtle" colorPalette="gray">
-                    {t(`roles.${member.role}`)}
-                  </Badge>
-                  {archive?.showing && canManage ? (
-                    <HubMenu positioned>
-                      <HubAction
-                        groupId={groupId}
-                        label={t('restoreMember')}
-                        confirm
-                        confirmationMessage={t('restoreMemberNotice')}
-                        action={() =>
-                          groupMembersControllerRestore(groupId, member.userId)
-                        }
-                      />
-                    </HubMenu>
-                  ) : canManage ? (
-                    <HubMenu positioned>
-                      <HubEditor
-                        groupId={groupId}
-                        label={t('changeRole')}
-                        title={t('changeRole')}
-                        fields={[
-                          {
-                            name: 'role',
-                            label: t('role'),
-                            initial: member.role,
-                            options: roles,
-                          },
-                        ]}
-                        submit={(values) =>
-                          groupMembersControllerUpdate(groupId, member.userId, {
-                            role: values.role as Member['role'],
-                          })
-                        }
-                      />
-                      <HubAction
-                        groupId={groupId}
-                        label={t('removeMember')}
-                        confirm
-                        danger
-                        disabled={active && member.userId === leadId}
-                        action={() =>
-                          groupMembersControllerRemove(groupId, member.userId)
-                        }
-                      />
-                    </HubMenu>
-                  ) : null}
-                </Stack>
-              </Flex>
-            </Box>
+              <GroupMemberCard member={member} canManage={canManage}>
+                <Badge alignSelf="start" variant="subtle" colorPalette="gray">
+                  {t(`roles.${member.role}`)}
+                </Badge>
+                {archive?.showing && canManage ? (
+                  <HubMenu positioned>
+                    <HubAction
+                      groupId={groupId}
+                      label={t('restoreMember')}
+                      confirm
+                      confirmationMessage={t('restoreMemberNotice')}
+                      action={() =>
+                        groupMembersControllerRestore(groupId, member.userId)
+                      }
+                    />
+                  </HubMenu>
+                ) : canManage ? (
+                  <HubMenu positioned>
+                    <HubEditor
+                      groupId={groupId}
+                      label={t('changeRole')}
+                      title={t('changeRole')}
+                      fields={[
+                        {
+                          name: 'role',
+                          label: t('role'),
+                          initial: member.role,
+                          options: roles,
+                        },
+                      ]}
+                      submit={(values) =>
+                        groupMembersControllerUpdate(groupId, member.userId, {
+                          role: values.role as Member['role'],
+                        })
+                      }
+                    />
+                    <HubAction
+                      groupId={groupId}
+                      label={t('removeMember')}
+                      confirm
+                      danger
+                      disabled={active && member.userId === leadId}
+                      action={() =>
+                        groupMembersControllerRemove(groupId, member.userId)
+                      }
+                    />
+                  </HubMenu>
+                ) : null}
+              </GroupMemberCard>
+            </GroupMemberRow>
           ))
         }
       </HubList>

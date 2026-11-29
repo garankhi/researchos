@@ -173,7 +173,9 @@ Guest được tìm kiếm và đọc nội dung được phép. Guest không đ
 | Người dùng xác nhận hoặc từ chối | `publication_claims` | CONFIRMED hoặc REJECTED và `reviewed_at` |
 | Chọn chủ đề quan tâm | `research_interests` | User, Topic, nguồn hình thành interest, trạng thái |
 
-Trong `users`, `academic_title` là **học hàm** như GS/PGS; `academic_degree` là **học vị** như ThS/TS. Hai cột này mô tả hồ sơ, không cấp ADMIN hoặc RESEARCHER.
+Trong `users`, `academic_rank` là **học hàm** (`NONE` / `ASSOC_PROF` / `PROF`) và `academic_degree` là **học vị** (`NONE` / `BACHELOR` / `MASTER` / `PHD` / `DSC`). Cả hai lưu **mã**, không lưu nhãn: mã là hợp đồng lưu trữ, nhãn được phân giải theo locale khi hiển thị (VI: `PGS.TS. Nguyễn Văn A`; EN: `Assoc. Prof. Nguyen Van A, PhD`). Hai cột này mô tả hồ sơ, không cấp ADMIN hoặc RESEARCHER.
+
+Lĩnh vực chuyên môn nằm ở `researcher_profile_majors`, trỏ tới `research_subfields`. Nó **không phải** `research_interests`: interest là research **topic** (cấp 3, có status và provenance, thay đổi theo hướng nghiên cứu), còn major là research **subfield** (cấp 2, là lĩnh vực người đó có chuyên môn, ổn định theo vị trí công tác).
 
 **Từ chối là quyết định của từng researcher, không phải của công trình.** Một bài có nhiều tác giả, nên `publication_claims.status = 'REJECTED'` nghĩa là "cô An không muốn bài này" — cô An vẫn không thấy bài đó trong danh sách gợi ý, nhưng một đồng tác giả khác vẫn thấy và vẫn có thể claim. Vì vậy `research_outputs.import_state` không có giá trị REJECTED: bài bị từ chối vẫn là `CANDIDATE`.
 

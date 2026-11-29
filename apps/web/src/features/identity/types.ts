@@ -1,4 +1,10 @@
-import type { MeDto, MeDtoRolesItem, MeDtoUserType } from '@/lib/api/models';
+import type {
+  MeDto,
+  MeDtoAcademicDegree,
+  MeDtoAcademicRank,
+  MeDtoRolesItem,
+  MeDtoUserType,
+} from '@/lib/api/models';
 
 /**
  * Domain types for the identity feature.
@@ -34,10 +40,10 @@ export interface CurrentUser {
   userType: MeDtoUserType;
   /** The department or unit the account belongs to. */
   departmentUnit: string;
-  /** The academic title, when the account has one. */
-  academicTitle: string | null;
-  /** The academic degree, when the account has one. */
-  academicDegree: string | null;
+  /** The academic rank — `NONE`, `ASSOC_PROF` or `PROF`. */
+  academicRank: MeDtoAcademicRank;
+  /** The academic degree — `NONE`, `BACHELOR`, `MASTER`, `PHD` or `DSC`. */
+  academicDegree: MeDtoAcademicDegree;
   /** The roles the account currently holds. */
   roles: MeDtoRolesItem[];
   /** Whether the account finished the onboarding. */
@@ -64,7 +70,7 @@ export function toCurrentUser(dto: MeDto): CurrentUser {
     fullName: dto.fullName,
     userType: dto.userType,
     departmentUnit: dto.departmentUnit,
-    academicTitle: dto.academicTitle,
+    academicRank: dto.academicRank,
     academicDegree: dto.academicDegree,
     roles: [...dto.roles],
     onboardingCompleted: dto.onboardingCompleted,

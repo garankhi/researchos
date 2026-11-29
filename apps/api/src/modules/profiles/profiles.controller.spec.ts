@@ -20,8 +20,8 @@ describe('ProfilesController', () => {
     full_name: 'Nguyễn Văn A',
     email: 'nguyenvana@fpt.edu.vn',
     department_unit: 'Software Engineering',
-    academic_title: 'PGS',
-    academic_degree: 'TS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     user_type: 'FACULTY',
     is_active: true,
   };
@@ -31,8 +31,8 @@ describe('ProfilesController', () => {
     full_name: 'Trần Thị B',
     email: 'tranthib@fpt.edu.vn',
     department_unit: 'Computer Science',
-    academic_title: null,
-    academic_degree: 'ThS',
+    academic_rank: 'NONE',
+    academic_degree: 'MASTER',
     user_type: 'STAFF',
     is_active: true,
   };
@@ -181,8 +181,8 @@ describe('ProfilesController', () => {
       expect(result.fullName).toBe('Nguyễn Văn A');
       expect(result.email).toBe('nguyenvana@fpt.edu.vn');
       expect(result.departmentUnit).toBe('Software Engineering');
-      expect(result.academicTitle).toBe('PGS');
-      expect(result.academicDegree).toBe('TS');
+      expect(result.academicRank).toBe('ASSOC_PROF');
+      expect(result.academicDegree).toBe('PHD');
       expect(result.userType).toBe('FACULTY');
 
       // The profile-only fields are empty rather than missing.
@@ -416,8 +416,8 @@ describe('ProfilesController', () => {
       await controller.updateMyProfile(callerId, {
         fullName: 'Nguyễn Văn A',
         departmentUnit: 'Software Engineering',
-        academicTitle: 'PGS',
-        academicDegree: null,
+        academicRank: 'ASSOC_PROF',
+        academicDegree: 'NONE',
       });
 
       expect(prismaMock.users.update).toHaveBeenCalledWith({
@@ -425,8 +425,8 @@ describe('ProfilesController', () => {
         data: {
           full_name: 'Nguyễn Văn A',
           department_unit: 'Software Engineering',
-          academic_title: 'PGS',
-          academic_degree: null,
+          academic_rank: 'ASSOC_PROF',
+          academic_degree: 'NONE',
         },
       });
       // The account fields never reach the profile table.

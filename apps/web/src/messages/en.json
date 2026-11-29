@@ -413,8 +413,9 @@
       },
       "fullName": "Full name",
       "departmentUnit": "Department or unit",
-      "academicTitle": "Academic title",
+      "academicRank": "Academic rank",
       "academicDegree": "Academic degree",
+      "majors": "Specializations",
       "orcidId": "ORCID",
       "availabilityStatus": "Collaboration availability",
       "googleScholarUrl": "Google Scholar profile",
@@ -459,6 +460,26 @@
     },
     "skip": "Skip for now"
   },
+  "academic": {
+    "rank": {
+      "NONE": "None",
+      "ASSOC_PROF": "Associate Professor",
+      "PROF": "Professor"
+    },
+    "degree": {
+      "NONE": "None",
+      "BACHELOR": "Bachelor",
+      "MASTER": "Master",
+      "PHD": "PhD",
+      "DSC": "Doctor of Science"
+    },
+    "majors": "Specializations",
+    "majorsPlaceholder": "Find a specialization…",
+    "majorsNoResults": "No specialization found.",
+    "majorsSearchFailed": "Could not load the research fields.",
+    "majorsLoading": "Loading research fields…",
+    "majorsRemove": "Remove this specialization"
+  },
   "profile": {
     "llkh": {
       "title": "Export scientific CV",
@@ -483,8 +504,9 @@
     "fullName": "Full Name",
     "bio": "Bio / Research Statement",
     "departmentUnit": "Department / Unit",
-    "academicTitle": "Academic Title",
-    "academicDegree": "Academic Degree",
+    "academicRank": "Academic rank",
+    "academicDegree": "Academic degree",
+    "majors": "Specializations",
     "availabilityStatus": "Collaboration Availability",
     "googleScholarUrl": "Google Scholar URL",
     "scopusAuthorId": "Scopus Author ID",
@@ -508,7 +530,7 @@
       "overview": "Profile",
       "outputs": "Research",
       "groups": "Groups",
-      "interests": "Disciplines",
+      "interests": "Research Interests",
       "following": "Following",
       "applications": "Applications",
       "openalex": "OpenAlex"
@@ -518,9 +540,10 @@
       "noBioOwner": "Add a brief research statement and academic background so colleagues across FPTU can understand your work.",
       "noBioVisitor": "No research summary has been added yet.",
       "addBioAction": "Add research summary",
-      "skillsTitle": "Disciplines & Research Topics",
+      "interestsTitle": "Research interests",
+      "majorTitle": "Specializations",
       "noTopics": "No research topics listed yet.",
-      "manageTopics": "Manage topics",
+      "manageTopics": "Edit",
       "featuredResearchTitle": "Research",
       "viewAll": "View all",
       "statsTitle": "Academic Summary",
@@ -538,6 +561,7 @@
       "affiliationTitle": "Affiliation & Identifiers",
       "departmentLabel": "Department",
       "positionLabel": "Academic rank",
+      "majorsLabel": "Specializations",
       "emailLabel": "Email",
       "externalIdsLabel": "Academic profiles",
       "noExternalIdsOwner": "Link your ORCID, Google Scholar, or Scopus ID in Edit profile.",
@@ -957,6 +981,7 @@
         "role_already_granted": "The user already holds this active role.",
         "role_not_granted": "The user does not hold this active role.",
         "profile_not_found": "The requested researcher profile was not found.",
+        "profile_major_not_found": "One of the selected research fields was not found in the taxonomy.",
         "profile_access_denied": "You do not have permission to view this unconfirmed profile.",
         "output_not_found": "The requested research output was not found.",
         "output_access_denied": "You do not have permission to view this research output.",

@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AcademicDegreeEnum } from './academic-degree.enum.js';
+import { AcademicRankEnum } from './academic-rank.enum.js';
 
 /**
  * The quick information the hover card shows about a researcher.
@@ -9,8 +11,11 @@ import { ApiProperty } from '@nestjs/swagger';
  */
 export class ProfilePreviewResponseDto {
   @ApiProperty({
-    description: 'Full display name of the researcher.',
-    example: 'PGS. TS. Nguyễn Văn A',
+    description:
+      'Full name of the researcher, stored without any honorific. The ' +
+      'display name — the name with the rank and the degree attached — is ' +
+      'composed by the frontend, in the reader\'s language.',
+    example: 'Nguyễn Văn A',
   })
   fullName: string;
 
@@ -21,20 +26,20 @@ export class ProfilePreviewResponseDto {
   departmentUnit: string;
 
   @ApiProperty({
-    description: 'Academic title when applicable.',
-    example: 'PGS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic rank (học hàm). NONE when the researcher holds no rank.',
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
-  academicTitle: string | null;
+  academicRank: AcademicRankEnum;
 
   @ApiProperty({
-    description: 'Academic degree when applicable.',
-    example: 'TS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic degree (học vị). NONE when the researcher holds no degree.',
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
-  academicDegree: string | null;
+  academicDegree: AcademicDegreeEnum;
 
   @ApiProperty({
     description: 'Biographical summary and research statement.',

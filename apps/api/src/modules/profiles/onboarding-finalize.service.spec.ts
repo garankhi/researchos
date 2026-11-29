@@ -24,8 +24,8 @@ describe('OnboardingFinalizeService', () => {
     full_name: 'Nguyễn Văn A',
     email: 'nguyenvana@fpt.edu.vn',
     department_unit: 'Software Engineering',
-    academic_title: 'PGS',
-    academic_degree: 'TS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     user_type: 'FACULTY',
     researcher_profiles: {
       user_id: userId,

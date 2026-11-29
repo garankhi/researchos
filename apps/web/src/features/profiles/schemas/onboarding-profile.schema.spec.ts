@@ -13,16 +13,36 @@ describe('onboardingProfileSchema', () => {
     const parsed = onboardingProfileSchema.parse({
       fullName: '  Jane Doe  ',
       departmentUnit: '  Computer Science  ',
-      academicTitle: '   ',
       orcidId: ' 0000-0002-1825-0097 ',
       bio: '   ',
     });
 
     expect(parsed.fullName).toBe('Jane Doe');
     expect(parsed.departmentUnit).toBe('Computer Science');
-    expect(parsed.academicTitle).toBeNull();
     expect(parsed.orcidId).toBe('0000-0002-1825-0097');
     expect(parsed.bio).toBeNull();
+  });
+
+  it('accepts the rank, the degree and the majors as codes', () => {
+    const parsed = onboardingProfileSchema.parse({
+      academicRank: 'ASSOC_PROF',
+      academicDegree: 'PHD',
+      majorIds: ['b0000000-0000-4000-8000-000000000001'],
+    });
+
+    expect(parsed.academicRank).toBe('ASSOC_PROF');
+    expect(parsed.academicDegree).toBe('PHD');
+    expect(parsed.majorIds).toEqual([
+      'b0000000-0000-4000-8000-000000000001',
+    ]);
+  });
+
+  it('rejects a rank the platform does not know', () => {
+    const result = onboardingProfileSchema.safeParse({
+      academicRank: 'PROFESSOR',
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it('accepts an ORCID with an X check digit', () => {

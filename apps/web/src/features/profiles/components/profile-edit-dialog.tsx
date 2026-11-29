@@ -9,11 +9,18 @@ import { FormModal } from '@/components/ui/form-modal';
 import { ErrorState } from '@/components/ui/feedback';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import {
+  AcademicDegree,
+  AcademicRank,
+  academicDegreeValues,
+  academicRankValues,
+} from '@researchos/academic';
+import {
   availabilityStatusValues,
   profileFormSchema,
   type ProfileFormValues,
 } from '../schemas/profile-form.schema';
 import { useUpdateProfile } from '../hooks/use-update-profile';
+import { MajorPickerField } from './major-picker-field';
 import type { ProfileResponseDto } from '../types';
 
 /**
@@ -21,13 +28,19 @@ import type { ProfileResponseDto } from '../types';
  *
  * The dialog opens on one profile at a time, so the values are read once
  * when the form is created and again whenever the dialog is reset.
+ *
+ * The rank and the degree are stored codes, so they are prefilled with
+ * the codes rather than with labels — a label would not survive the
+ * round trip through the select.
  */
 function profileDefaults(profile: ProfileResponseDto): ProfileFormValues {
   return {
     fullName: profile.fullName ?? '',
     departmentUnit: profile.departmentUnit ?? '',
-    academicTitle: profile.academicTitle ?? '',
-    academicDegree: profile.academicDegree ?? '',
+    academicRank: (profile.academicRank ?? AcademicRank.NONE) as AcademicRank,
+    academicDegree: (profile.academicDegree ??
+      AcademicDegree.NONE) as AcademicDegree,
+    majorIds: (profile.majors ?? []).map((major) => major.id),
     bio: profile.bio ?? '',
     availabilityStatus: profile.availabilityStatus ?? 'OPEN_FOR_COLLABORATION',
     googleScholarUrl: profile.googleScholarUrl ?? '',
@@ -46,10 +59,22 @@ export function ProfileEditDialog({
 }) {
   const t = useTranslations('profile');
   const tAvailability = useTranslations('profile.availability');
+  const tAcademic = useTranslations('academic');
   const tCommon = useTranslations('common');
   const { showSnackbar } = useSnackbar();
   const updateProfile = useUpdateProfile();
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  /*
+   * The names of the majors that are already stored.
+   *
+   * The picker filters the taxonomy itself, so a major that is no
+   * longer active would lose its name. The stored names are handed to
+   * the picker so the chips always read correctly.
+   */
+  const majorNames = Object.fromEntries(
+    (profile.majors ?? []).map((major) => [major.id, major.nameVi || major.name]),
+  );
 
   const onSubmit = async (data: ProfileFormValues) => {
     setSubmitError(null);
@@ -58,8 +83,9 @@ export function ProfileEditDialog({
         data: {
           fullName: data.fullName,
           departmentUnit: data.departmentUnit,
-          academicTitle: data.academicTitle ?? '',
-          academicDegree: data.academicDegree ?? '',
+          academicRank: data.academicRank,
+          academicDegree: data.academicDegree,
+          majorIds: data.majorIds,
           bio: data.bio ?? '',
           availabilityStatus: data.availabilityStatus,
           googleScholarUrl: data.googleScholarUrl || undefined,
@@ -100,17 +126,40 @@ export function ProfileEditDialog({
       />
 
       <Stack direction={{ base: 'column', sm: 'row' }} gap="4">
-        <FormTextField
-          name="academicTitle"
-          label={t('academicTitle')}
+        <FormSelect
+          name="academicRank"
+          label={t('academicRank')}
           wrapperProps={{ flex: '1', minW: '0' }}
-        />
-        <FormTextField
+        >
+          {academicRankValues.map((rank) => (
+            <option key={rank} value={rank}>
+              {tAcademic(`rank.${rank}`)}
+            </option>
+          ))}
+        </FormSelect>
+        <FormSelect
           name="academicDegree"
           label={t('academicDegree')}
           wrapperProps={{ flex: '1', minW: '0' }}
-        />
+        >
+          {academicDegreeValues.map((degree) => (
+            <option key={degree} value={degree}>
+              {tAcademic(`degree.${degree}`)}
+            </option>
+          ))}
+        </FormSelect>
       </Stack>
+
+      {/*
+       * The majors — the fields the researcher is qualified in. They
+       * are a picker rather than a select because a researcher usually
+       * spans two or three of them.
+       */}
+      <MajorPickerField
+        name="majorIds"
+        label={t('majors')}
+        selectedNames={majorNames}
+      />
 
       <FormSelect name="availabilityStatus" label={t('availabilityStatus')}>
         {availabilityStatusValues.map((status) => (

@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { GroupMemberResponseDtoAcademicDegree } from './groupMemberResponseDtoAcademicDegree';
+import type { GroupMemberResponseDtoAcademicRank } from './groupMemberResponseDtoAcademicRank';
 import type { GroupMemberResponseDtoRole } from './groupMemberResponseDtoRole';
 
 export interface GroupMemberResponseDto {
@@ -24,16 +26,10 @@ export interface GroupMemberResponseDto {
   email: string;
   /** Department or administrative unit of the member. */
   departmentUnit: string;
-  /**
-   * Academic title of the member, when the member has one.
-   * @nullable
-   */
-  academicTitle: string | null;
-  /**
-   * Academic degree of the member, when the member has one.
-   * @nullable
-   */
-  academicDegree: string | null;
+  /** The academic rank (học hàm) of the member. NONE when the member holds no rank. */
+  academicRank: GroupMemberResponseDtoAcademicRank;
+  /** The academic degree (học vị) of the member. NONE when the member holds no degree. */
+  academicDegree: GroupMemberResponseDtoAcademicDegree;
   /** Category classification of the member. */
   userType: string;
   /**

@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AcademicDegreeEnum } from './academic-degree.enum.js';
+import { AcademicRankEnum } from './academic-rank.enum.js';
 import { AvailabilityStatusEnum } from './availability-status.enum.js';
 import { ProfileCitationMetricsDto } from './profile-citation-metrics.dto.js';
+import { ProfileMajorResponseDto } from './profile-major-response.dto.js';
 
 /**
  * Representation of a researcher profile.
@@ -16,8 +19,11 @@ export class ProfileResponseDto {
   userId: string;
 
   @ApiProperty({
-    description: 'Full display name of the researcher.',
-    example: 'PGS. TS. Nguyễn Văn A',
+    description:
+      'Full name of the researcher, stored without any honorific. The ' +
+      'display name — the name with the rank and the degree attached — is ' +
+      'composed by the frontend, in the reader\'s language.',
+    example: 'Nguyễn Văn A',
   })
   fullName: string;
 
@@ -34,20 +40,29 @@ export class ProfileResponseDto {
   departmentUnit: string;
 
   @ApiProperty({
-    description: 'Academic title when applicable.',
-    example: 'PGS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic rank (học hàm). NONE when the researcher holds no rank.',
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
-  academicTitle: string | null;
+  academicRank: AcademicRankEnum;
 
   @ApiProperty({
-    description: 'Academic degree when applicable.',
-    example: 'TS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic degree (học vị). NONE when the researcher holds no degree.',
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
-  academicDegree: string | null;
+  academicDegree: AcademicDegreeEnum;
+
+  @ApiProperty({
+    description:
+      'The research subfields the researcher specializes in — the ' +
+      '"lĩnh vực chuyên môn". These are the fields they are qualified in, ' +
+      'not the topics they are currently curious about.',
+    type: [ProfileMajorResponseDto],
+  })
+  majors: ProfileMajorResponseDto[];
 
   @ApiProperty({
     description: 'Category classification of the user.',

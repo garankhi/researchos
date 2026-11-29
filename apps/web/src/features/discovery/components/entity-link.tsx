@@ -15,9 +15,10 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import NextLink from '@/components/ui/link';
+import { useAcademicLabel, useDisplayName } from '@/features/profiles';
 import { isPreviewable } from '../entity-types';
 import type { PreviewableEntityType } from '../entity-types';
-import { useEntityPreview } from '../hooks/use-entity-preview';
+import { useEntityPreview, type ResearcherPreview } from '../hooks/use-entity-preview';
 import { EntityPreviewSkeleton } from './entity-preview-skeletons';
 
 /**
@@ -131,15 +132,36 @@ function ResearcherCard({ userId }: { userId: string }) {
     return <EntityPreviewSkeleton entityType="RESEARCHER" />;
   }
 
+  return <ResearcherCardBody preview={preview} />;
+}
+
+/**
+ * The body of the researcher's preview card.
+ *
+ * It is a component of its own because the hooks that compose the
+ * display name cannot be called after an early return — the card
+ * returns a skeleton while the preview is on its way.
+ */
+function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
   const {
     fullName,
     departmentUnit,
-    academicTitle,
+    academicRank,
     academicDegree,
     bio,
     avatarStorageKey,
   } = preview;
-  const subtitle = [departmentUnit, academicTitle, academicDegree]
+
+  /*
+   * The name, the rank and the degree are stored apart, so the display
+   * name is composed here — in the reader's language. The subtitle
+   * carries the full forms of the rank and the degree, because the
+   * display name already carries the abbreviations.
+   */
+  const displayName = useDisplayName(fullName, academicRank, academicDegree);
+  const rankLabel = useAcademicLabel('rank', academicRank);
+  const degreeLabel = useAcademicLabel('degree', academicDegree);
+  const subtitle = [departmentUnit, rankLabel, degreeLabel]
     .filter(Boolean)
     .join(' · ');
 
@@ -150,7 +172,7 @@ function ResearcherCard({ userId }: { userId: string }) {
           {avatarStorageKey ? (
             <Avatar.Image
               src={avatarStorageKey}
-              alt={fullName}
+              alt={displayName}
               width={40}
               height={40}
             />
@@ -159,7 +181,7 @@ function ResearcherCard({ userId }: { userId: string }) {
         </Avatar.Root>
         <Box minW="0">
           <Heading as="h3" size="sm" fontWeight="bold" truncate>
-            {fullName}
+            {displayName}
           </Heading>
           {subtitle ? (
             <Text textStyle="xs" color="fg.muted" truncate>

@@ -17,6 +17,8 @@ import type { LoginDto } from './dto/login.dto.js';
 import type { MeDto } from './dto/me.dto.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { AuthMethod } from '../../common/auth/auth-principal.js';
+import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
 
 /**
  * The length of the raw session token, in bytes.
@@ -295,12 +297,12 @@ export class AuthService {
         full_name: string;
         user_type: string;
         department_unit: string;
-        academic_title: string | null;
-        academic_degree: string | null;
+        academic_rank: string;
+        academic_degree: string;
       }>
     >`
       SELECT id, email, full_name, user_type, department_unit,
-             academic_title, academic_degree
+             academic_rank, academic_degree
       FROM users
       WHERE id = ${userId}
     `;
@@ -333,8 +335,8 @@ export class AuthService {
       fullName: user.full_name,
       userType: user.user_type,
       departmentUnit: user.department_unit,
-      academicTitle: user.academic_title,
-      academicDegree: user.academic_degree,
+      academicRank: user.academic_rank as AcademicRankEnum,
+      academicDegree: user.academic_degree as AcademicDegreeEnum,
       roles,
       onboardingCompleted: profileRows.onboarding_completed_at !== null,
       profileConfirmed: profileRows.profile_confirmed_at !== null,

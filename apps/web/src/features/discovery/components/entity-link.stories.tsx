@@ -47,8 +47,8 @@ function seededClient() {
   client.setQueryData(getProfilesControllerGetPreviewByIdQueryKey(userId), {
     fullName: 'Trần Thị B',
     departmentUnit: 'Software Engineering',
-    academicTitle: 'PGS',
-    academicDegree: 'TS',
+    academicRank: 'ASSOC_PROF',
+    academicDegree: 'PHD',
     bio: 'Associate professor specializing in distributed systems and AI.',
     avatarStorageKey: null,
   });

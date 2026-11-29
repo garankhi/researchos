@@ -4,10 +4,11 @@ import { profileFormSchema } from './profile-form.schema';
 describe('profileFormSchema', () => {
   it('validates a complete valid profile', () => {
     const input = {
-      fullName: 'Dr. Jane Doe',
+      fullName: 'Jane Doe',
       departmentUnit: 'Computer Science',
-      academicTitle: 'Associate Professor',
-      academicDegree: 'Ph.D.',
+      academicRank: 'ASSOC_PROF',
+      academicDegree: 'PHD',
+      majorIds: ['b0000000-0000-4000-8000-000000000001'],
       bio: 'Researching machine learning and privacy.',
       availabilityStatus: 'OPEN_FOR_COLLABORATION',
       googleScholarUrl: 'https://scholar.google.com/citations?user=123',
@@ -22,8 +23,9 @@ describe('profileFormSchema', () => {
     const input = {
       fullName: '  Jane Doe  ',
       departmentUnit: '  CS Dept  ',
-      academicTitle: '   ',
-      academicDegree: '',
+      academicRank: 'NONE',
+      academicDegree: 'NONE',
+      majorIds: [],
       bio: '   ',
       availabilityStatus: 'NOT_AVAILABLE',
       googleScholarUrl: '',
@@ -34,8 +36,9 @@ describe('profileFormSchema', () => {
     expect(parsed).toEqual({
       fullName: 'Jane Doe',
       departmentUnit: 'CS Dept',
-      academicTitle: null,
-      academicDegree: null,
+      academicRank: 'NONE',
+      academicDegree: 'NONE',
+      majorIds: [],
       bio: null,
       availabilityStatus: 'NOT_AVAILABLE',
       googleScholarUrl: null,
@@ -43,10 +46,55 @@ describe('profileFormSchema', () => {
     });
   });
 
+  it('rejects a rank the platform does not know', () => {
+    const input = {
+      fullName: 'Jane Doe',
+      departmentUnit: 'CS',
+      academicRank: 'PROFESSOR',
+      academicDegree: 'NONE',
+      majorIds: [],
+      availabilityStatus: 'OPEN_FOR_COLLABORATION',
+    };
+
+    const result = profileFormSchema.safeParse(input);
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects a degree the platform does not know', () => {
+    const input = {
+      fullName: 'Jane Doe',
+      departmentUnit: 'CS',
+      academicRank: 'NONE',
+      academicDegree: 'PHD.D',
+      majorIds: [],
+      availabilityStatus: 'OPEN_FOR_COLLABORATION',
+    };
+
+    const result = profileFormSchema.safeParse(input);
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects a major that is not a uuid', () => {
+    const input = {
+      fullName: 'Jane Doe',
+      departmentUnit: 'CS',
+      academicRank: 'NONE',
+      academicDegree: 'NONE',
+      majorIds: ['not-a-uuid'],
+      availabilityStatus: 'OPEN_FOR_COLLABORATION',
+    };
+
+    const result = profileFormSchema.safeParse(input);
+    expect(result.success).toBe(false);
+  });
+
   it('rejects invalid google scholar URL', () => {
     const input = {
       fullName: 'Jane Doe',
       departmentUnit: 'CS',
+      academicRank: 'NONE',
+      academicDegree: 'NONE',
+      majorIds: [],
       availabilityStatus: 'OPEN_FOR_COLLABORATION',
       googleScholarUrl: 'not-a-valid-url',
     };
@@ -59,6 +107,9 @@ describe('profileFormSchema', () => {
     const input = {
       fullName: '   ',
       departmentUnit: '',
+      academicRank: 'NONE',
+      academicDegree: 'NONE',
+      majorIds: [],
       availabilityStatus: 'OPEN_FOR_COLLABORATION',
     };
 

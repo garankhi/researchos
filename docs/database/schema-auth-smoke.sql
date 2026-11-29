@@ -24,13 +24,13 @@ DECLARE
  work uuid=gen_random_uuid(); rev uuid=gen_random_uuid(); grp uuid=gen_random_uuid(); file_id uuid=gen_random_uuid();
  opportunity uuid=gen_random_uuid(); changed_at timestamptz;
 BEGIN
- INSERT INTO users(id,user_type,email,full_name,department_unit,academic_title,academic_degree) VALUES
- (faculty,'FACULTY','  FACULTY@auth.test  ','Faculty','FPTU','PGS','TS'),
- (student,'STUDENT','student@auth.test','Student','FPTU',NULL,NULL),
- (staff,'STAFF','staff@auth.test','Staff','FPTU',NULL,'ThS'),
- (admin_user,'STAFF','admin@auth.test','Admin','FPTU',NULL,NULL),
- (future_user,'STAFF','future@auth.test','Future grant','FPTU',NULL,NULL);
- PERFORM pg_temp.auth_assert((SELECT email='faculty@auth.test' AND fptu_guid IS NULL AND academic_title='PGS' AND academic_degree='TS' FROM users WHERE id=faculty),'normalized login email, optional FPTU GUID, separate degree/title');
+ INSERT INTO users(id,user_type,email,full_name,department_unit,academic_rank,academic_degree) VALUES
+ (faculty,'FACULTY','  FACULTY@auth.test  ','Faculty','FPTU','ASSOC_PROF','PHD'),
+ (student,'STUDENT','student@auth.test','Student','FPTU','NONE','NONE'),
+ (staff,'STAFF','staff@auth.test','Staff','FPTU','NONE','MASTER'),
+ (admin_user,'STAFF','admin@auth.test','Admin','FPTU','NONE','NONE'),
+ (future_user,'STAFF','future@auth.test','Future grant','FPTU','NONE','NONE');
+ PERFORM pg_temp.auth_assert((SELECT email='faculty@auth.test' AND fptu_guid IS NULL AND academic_rank='ASSOC_PROF' AND academic_degree='PHD' FROM users WHERE id=faculty),'normalized login email, optional FPTU GUID, separate degree/rank');
  PERFORM pg_temp.auth_error('INSERT INTO users(user_type,email,full_name,department_unit) VALUES(''STAFF'','' Faculty@auth.test '',''Duplicate'',''FPTU'')','23505');
  PERFORM pg_temp.auth_error('INSERT INTO users(user_type,email,full_name,department_unit) VALUES(''STAFF'',''  '',''Blank'',''FPTU'')','23514');
  UPDATE users SET fptu_guid='verified-fptu-identity' WHERE id=faculty;

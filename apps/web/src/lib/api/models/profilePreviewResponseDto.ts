@@ -5,22 +5,18 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { ProfilePreviewResponseDtoAcademicDegree } from './profilePreviewResponseDtoAcademicDegree';
+import type { ProfilePreviewResponseDtoAcademicRank } from './profilePreviewResponseDtoAcademicRank';
 
 export interface ProfilePreviewResponseDto {
-  /** Full display name of the researcher. */
+  /** Full name of the researcher, stored without any honorific. The display name — the name with the rank and the degree attached — is composed by the frontend, in the reader's language. */
   fullName: string;
   /** Department or administrative unit. */
   departmentUnit: string;
-  /**
-   * Academic title when applicable.
-   * @nullable
-   */
-  academicTitle: string | null;
-  /**
-   * Academic degree when applicable.
-   * @nullable
-   */
-  academicDegree: string | null;
+  /** The academic rank (học hàm). NONE when the researcher holds no rank. */
+  academicRank: ProfilePreviewResponseDtoAcademicRank;
+  /** The academic degree (học vị). NONE when the researcher holds no degree. */
+  academicDegree: ProfilePreviewResponseDtoAcademicDegree;
   /**
    * Biographical summary and research statement.
    * @nullable

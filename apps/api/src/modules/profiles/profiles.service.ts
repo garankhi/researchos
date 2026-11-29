@@ -2,23 +2,52 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { AcademicDegreeEnum } from './dto/academic-degree.enum.js';
+import { AcademicRankEnum } from './dto/academic-rank.enum.js';
 import { AvailabilityStatusEnum } from './dto/availability-status.enum.js';
 import type { CompleteOnboardingDto } from './dto/complete-onboarding.dto.js';
 import type { ProfileInterestResponseDto } from './dto/profile-interest-response.dto.js';
+import type { ProfileMajorResponseDto } from './dto/profile-major-response.dto.js';
 import type { ProfilePreviewResponseDto } from './dto/profile-preview-response.dto.js';
 import type { ProfileResponseDto } from './dto/profile-response.dto.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { mapCitationMetrics } from './profile-citation-metrics.js';
 
 /**
- * The account row, with its optional profile attached.
+ * The account row, with its optional profile and its majors attached.
  *
  * The account is the primary row: every account has one. The profile row
  * is optional — `users.researcher_profiles` is a one-to-one relation that
  * may be absent — so it is joined in rather than assumed.
+ *
+ * The majors are joined in for the same reason: the profile response
+ * carries them, so the read that produces it needs them.
  */
+/**
+ * The join row of a researcher's majors, with the subfield it points at.
+ */
+type MajorWithSubfield = Prisma.researcher_profile_majorsGetPayload<{
+  include: { research_subfields: { include: { research_fields: true } } };
+}>;
+
+/**
+ * The relations a profile read needs.
+ *
+ * The majors are read with the subfield and its field in one pass, so a
+ * screen can render "Artificial Intelligence — Computer Science" without
+ * a second request.
+ */
+const PROFILE_INCLUDE = {
+  researcher_profiles: true,
+  researcher_profile_majors: {
+    include: {
+      research_subfields: { include: { research_fields: true } },
+    },
+  },
+} satisfies Prisma.usersInclude;
+
 type UserWithProfile = Prisma.usersGetPayload<{
-  include: { researcher_profiles: true };
+  include: typeof PROFILE_INCLUDE;
 }>;
 
 /**
@@ -42,7 +71,7 @@ export class ProfilesService {
   async findMyProfile(userId: string): Promise<ProfileResponseDto> {
     const user = await this.prisma.users.findUnique({
       where: { id: userId },
-      include: { researcher_profiles: true },
+      include: PROFILE_INCLUDE,
     });
 
     if (!user) {
@@ -66,7 +95,7 @@ export class ProfilesService {
   ): Promise<ProfileResponseDto> {
     const user = await this.prisma.users.findUnique({
       where: { id: targetUserId },
-      include: { researcher_profiles: true },
+      include: PROFILE_INCLUDE,
     });
 
     if (!user) {
@@ -106,7 +135,7 @@ export class ProfilesService {
   ): Promise<ProfilePreviewResponseDto> {
     const user = await this.prisma.users.findUnique({
       where: { id: targetUserId },
-      include: { researcher_profiles: true },
+      include: PROFILE_INCLUDE,
     });
 
     if (!user) {
@@ -127,8 +156,8 @@ export class ProfilesService {
     return {
       fullName: user.full_name,
       departmentUnit: user.department_unit,
-      academicTitle: user.academic_title,
-      academicDegree: user.academic_degree,
+      academicRank: user.academic_rank as AcademicRankEnum,
+      academicDegree: user.academic_degree as AcademicDegreeEnum,
       bio: profile?.bio ?? null,
       avatarStorageKey: profile?.avatar_storage_key ?? null,
     };
@@ -148,7 +177,7 @@ export class ProfilesService {
   ): Promise<ProfileInterestResponseDto[]> {
     const user = await this.prisma.users.findUnique({
       where: { id: targetUserId },
-      include: { researcher_profiles: true },
+      include: PROFILE_INCLUDE,
     });
 
     if (!user) {
@@ -267,9 +296,14 @@ export class ProfilesService {
           update: profileData,
         });
       }
+
+      if (dto.majorIds !== undefined) {
+        await this.replaceMajors(tx, userId, dto.majorIds);
+      }
+
       return tx.users.findUniqueOrThrow({
         where: { id: userId },
-        include: { researcher_profiles: true },
+        include: PROFILE_INCLUDE,
       });
     });
 
@@ -370,9 +404,13 @@ export class ProfilesService {
         throw error;
       }
 
+      if (dto.majorIds !== undefined) {
+        await this.replaceMajors(tx, userId, dto.majorIds);
+      }
+
       return tx.users.findUniqueOrThrow({
         where: { id: userId },
-        include: { researcher_profiles: true },
+        include: PROFILE_INCLUDE,
       });
     });
 
@@ -397,13 +435,68 @@ export class ProfilesService {
     if (dto.departmentUnit !== undefined) {
       data.department_unit = dto.departmentUnit;
     }
-    if (dto.academicTitle !== undefined) {
-      data.academic_title = dto.academicTitle?.trim() || null;
+    if (dto.academicRank !== undefined) {
+      data.academic_rank = dto.academicRank;
     }
     if (dto.academicDegree !== undefined) {
-      data.academic_degree = dto.academicDegree?.trim() || null;
+      data.academic_degree = dto.academicDegree;
     }
     return data;
+  }
+
+  /**
+   * Replaces the researcher's majors with the set the caller asked for.
+   *
+   * The set is replaced rather than merged: the caller sends the full
+   * list, so a major the researcher removed disappears. A merge would
+   * make it impossible to remove one, which is the whole point of a
+   * multi-select.
+   *
+   * The subfields are checked before anything is written. A major that
+   * points at a subfield that does not exist would fail the foreign
+   * key, and the raw constraint violation is not something a client
+   * can act on — so the ids are verified here and the request is
+   * refused with a code.
+   *
+   * The check runs inside the transaction that writes, so a subfield
+   * retired between the check and the write cannot slip through.
+   */
+  private async replaceMajors(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    majorIds: string[],
+  ): Promise<void> {
+    /*
+     * The ids are deduplicated before the lookup: the same subfield sent
+     * twice is one major, and the pair is the primary key.
+     */
+    const uniqueIds = [...new Set(majorIds)];
+
+    if (uniqueIds.length > 0) {
+      const found = await tx.research_subfields.count({
+        where: { id: { in: uniqueIds } },
+      });
+
+      if (found !== uniqueIds.length) {
+        throw new CodedHttpException(
+          domainErrorCodes.profiles.majorNotFound,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
+    await tx.researcher_profile_majors.deleteMany({
+      where: { user_id: userId },
+    });
+
+    if (uniqueIds.length > 0) {
+      await tx.researcher_profile_majors.createMany({
+        data: uniqueIds.map((subfield_id) => ({
+          user_id: userId,
+          subfield_id,
+        })),
+      });
+    }
   }
 
   /**
@@ -461,8 +554,9 @@ export class ProfilesService {
       fullName: user.full_name,
       email: user.email,
       departmentUnit: user.department_unit,
-      academicTitle: user.academic_title,
-      academicDegree: user.academic_degree,
+      academicRank: user.academic_rank as AcademicRankEnum,
+      academicDegree: user.academic_degree as AcademicDegreeEnum,
+      majors: this.mapMajors(user.researcher_profile_majors),
       userType: user.user_type,
       bio: profile?.bio ?? null,
       availabilityStatus: (profile?.availability_status ??
@@ -477,5 +571,30 @@ export class ProfilesService {
         profile?.onboarding_completed_at?.toISOString() ?? null,
       citationMetrics: mapCitationMetrics(profile),
     };
+  }
+
+  /**
+   * Maps the join rows into the majors the response carries.
+   *
+   * The subfield and its field are read in the same pass, so a screen
+   * can render "Artificial Intelligence — Computer Science" without a
+   * second request.
+   */
+  private mapMajors(
+    rows: MajorWithSubfield[] | undefined,
+  ): ProfileMajorResponseDto[] {
+    return (rows ?? []).map((row) => {
+      const subfield = row.research_subfields;
+      const field = subfield.research_fields;
+
+      return {
+        id: subfield.id,
+        name: subfield.name,
+        nameVi: subfield.name_vi ?? null,
+        fieldId: field.id,
+        fieldName: field.name,
+        fieldNameVi: field.name_vi ?? null,
+      };
+    });
   }
 }

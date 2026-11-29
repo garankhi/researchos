@@ -174,9 +174,8 @@ export function ProfileOpenAlexTab() {
           align={{ base: 'flex-start', md: 'center' }}
           justify="space-between"
           gap="3"
-          flexWrap="wrap"
         >
-          <Box>
+          <Box flex="1" minW="0">
             <Heading as="h2" size="md" fontWeight="bold">
               {t('openalexTab.title')}
             </Heading>
@@ -190,6 +189,7 @@ export function ProfileOpenAlexTab() {
             variant="outline"
             onClick={() => void handlePull()}
             loading={isPulling}
+            flexShrink={0}
           >
             <Download />
             {t('openalexTab.fetchNew')}

@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GroupMemberRole } from '@researchos/database';
 import { IsEnum, IsUUID } from 'class-validator';
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
+import { AcademicDegreeEnum } from '../../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../../profiles/dto/academic-rank.enum.js';
 
 export class UpdateGroupMemberDto {
   @ApiProperty({
@@ -85,20 +87,20 @@ export class GroupMemberResponseDto {
   departmentUnit: string;
 
   @ApiProperty({
-    description: 'Academic title of the member, when the member has one.',
-    example: 'PGS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic rank (học hàm) of the member. NONE when the member holds no rank.',
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
-  academicTitle: string | null;
+  academicRank: AcademicRankEnum;
 
   @ApiProperty({
-    description: 'Academic degree of the member, when the member has one.',
-    example: 'TS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic degree (học vị) of the member. NONE when the member holds no degree.',
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
-  academicDegree: string | null;
+  academicDegree: AcademicDegreeEnum;
 
   @ApiProperty({
     description: 'Category classification of the member.',

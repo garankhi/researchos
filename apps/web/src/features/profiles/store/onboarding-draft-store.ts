@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import type { AcademicDegree, AcademicRank } from '@researchos/academic';
 import type { OnboardingAffiliationDto } from '@/lib/api/models';
 
 /**
@@ -137,8 +138,18 @@ export type OnboardingDraftStep = 'interests' | 'author' | 'profile' | 'works';
 export interface OnboardingDraftProfileValues {
   fullName?: string;
   departmentUnit?: string;
-  academicTitle?: string | null;
-  academicDegree?: string | null;
+  /** The academic rank code — `NONE`, `ASSOC_PROF` or `PROF`. */
+  academicRank?: AcademicRank;
+  /** The academic degree code — `NONE`, `BACHELOR`, `MASTER`, `PHD` or `DSC`. */
+  academicDegree?: AcademicDegree;
+  /**
+   * The ids of the research subfields the researcher specializes in.
+   *
+   * The set is replaced wholesale by the finalize call, so an empty
+   * array is a deliberate answer — "no majors" — rather than "leave
+   * it alone".
+   */
+  majorIds?: string[];
   orcidId?: string | null;
   bio?: string | null;
   availabilityStatus?:

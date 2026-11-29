@@ -413,8 +413,9 @@
       },
       "fullName": "Họ và tên",
       "departmentUnit": "Khoa hoặc đơn vị",
-      "academicTitle": "Chức danh học thuật",
+      "academicRank": "Học hàm",
       "academicDegree": "Học vị",
+      "majors": "Lĩnh vực chuyên môn",
       "orcidId": "ORCID",
       "availabilityStatus": "Mức độ sẵn sàng hợp tác",
       "googleScholarUrl": "Hồ sơ Google Scholar",
@@ -459,6 +460,26 @@
     },
     "skip": "Bỏ qua"
   },
+  "academic": {
+    "rank": {
+      "NONE": "Không",
+      "ASSOC_PROF": "Phó Giáo sư",
+      "PROF": "Giáo sư"
+    },
+    "degree": {
+      "NONE": "Không",
+      "BACHELOR": "Cử nhân",
+      "MASTER": "Thạc sĩ",
+      "PHD": "Tiến sĩ",
+      "DSC": "Tiến sĩ Khoa học"
+    },
+    "majors": "Lĩnh vực chuyên môn",
+    "majorsPlaceholder": "Tìm một lĩnh vực nghiên cứu…",
+    "majorsNoResults": "Không tìm thấy lĩnh vực nào.",
+    "majorsSearchFailed": "Không tải được danh sách lĩnh vực nghiên cứu.",
+    "majorsLoading": "Đang tải lĩnh vực nghiên cứu…",
+    "majorsRemove": "Bỏ lĩnh vực này"
+  },
   "profile": {
     "llkh": {
       "title": "Xuất Lý lịch khoa học",
@@ -483,8 +504,9 @@
     "fullName": "Họ và tên",
     "bio": "Tiểu sử / Định hướng nghiên cứu",
     "departmentUnit": "Khoa / Bộ môn / Đơn vị",
-    "academicTitle": "Học hàm",
+    "academicRank": "Học hàm",
     "academicDegree": "Học vị",
+    "majors": "Lĩnh vực chuyên môn",
     "availabilityStatus": "Trạng thái hợp tác",
     "googleScholarUrl": "Đường dẫn Google Scholar",
     "scopusAuthorId": "Mã tác giả Scopus",
@@ -508,7 +530,7 @@
       "overview": "Hồ sơ",
       "outputs": "Nghiên cứu",
       "groups": "Nhóm nghiên cứu",
-      "interests": "Lĩnh vực",
+      "interests": "Sở thích nghiên cứu",
       "following": "Đang theo dõi",
       "applications": "Ứng tuyển",
       "openalex": "OpenAlex"
@@ -518,9 +540,10 @@
       "noBioOwner": "Bổ sung tóm tắt định hướng nghiên cứu và chuyên môn học thuật để đồng nghiệp dễ dàng tìm hiểu và hợp tác.",
       "noBioVisitor": "Chưa có thông tin giới thiệu nghiên cứu.",
       "addBioAction": "Thêm giới thiệu",
-      "skillsTitle": "Lĩnh vực & Chủ đề chuyên môn",
+      "interestsTitle": "Sở thích nghiên cứu",
+      "majorTitle": "Lĩnh vực chuyên môn",
       "noTopics": "Chưa khai báo chủ đề nghiên cứu.",
-      "manageTopics": "Quản lý chủ đề",
+      "manageTopics": "Chỉnh sửa",
       "featuredResearchTitle": "Công trình nghiên cứu",
       "viewAll": "Xem tất cả",
       "statsTitle": "Tổng quan học thuật",
@@ -538,6 +561,7 @@
       "affiliationTitle": "Đơn vị & Định danh học thuật",
       "departmentLabel": "Đơn vị công tác",
       "positionLabel": "Học hàm / Học vị",
+      "majorsLabel": "Lĩnh vực chuyên môn",
       "emailLabel": "Email học thuật",
       "externalIdsLabel": "Hồ sơ học thuật",
       "noExternalIdsOwner": "Liên kết ORCID, Google Scholar hoặc Scopus trong mục Chỉnh sửa hồ sơ.",
@@ -957,6 +981,7 @@
         "role_already_granted": "Người dùng đã có vai trò này và đang có hiệu lực.",
         "role_not_granted": "Người dùng hiện không có vai trò này để thu hồi.",
         "profile_not_found": "Không tìm thấy hồ sơ nghiên cứu viên yêu cầu.",
+        "profile_major_not_found": "Không tìm thấy một trong các lĩnh vực nghiên cứu đã chọn trong danh mục.",
         "profile_access_denied": "Bạn không có quyền xem hồ sơ chưa xác nhận này.",
         "output_not_found": "Không tìm thấy kết quả nghiên cứu yêu cầu.",
         "output_access_denied": "Bạn không có quyền xem kết quả nghiên cứu này.",

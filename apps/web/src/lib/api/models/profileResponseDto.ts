@@ -6,27 +6,26 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { ProfileCitationMetricsDto } from './profileCitationMetricsDto';
+import type { ProfileMajorResponseDto } from './profileMajorResponseDto';
+import type { ProfileResponseDtoAcademicDegree } from './profileResponseDtoAcademicDegree';
+import type { ProfileResponseDtoAcademicRank } from './profileResponseDtoAcademicRank';
 import type { ProfileResponseDtoAvailabilityStatus } from './profileResponseDtoAvailabilityStatus';
 
 export interface ProfileResponseDto {
   /** Identifier of the user who owns this profile (UUID). */
   userId: string;
-  /** Full display name of the researcher. */
+  /** Full name of the researcher, stored without any honorific. The display name — the name with the rank and the degree attached — is composed by the frontend, in the reader's language. */
   fullName: string;
   /** Normalized institutional email address. */
   email: string;
   /** Department or administrative unit. */
   departmentUnit: string;
-  /**
-   * Academic title when applicable.
-   * @nullable
-   */
-  academicTitle: string | null;
-  /**
-   * Academic degree when applicable.
-   * @nullable
-   */
-  academicDegree: string | null;
+  /** The academic rank (học hàm). NONE when the researcher holds no rank. */
+  academicRank: ProfileResponseDtoAcademicRank;
+  /** The academic degree (học vị). NONE when the researcher holds no degree. */
+  academicDegree: ProfileResponseDtoAcademicDegree;
+  /** The research subfields the researcher specializes in — the "lĩnh vực chuyên môn". These are the fields they are qualified in, not the topics they are currently curious about. */
+  majors: ProfileMajorResponseDto[];
   /** Category classification of the user. */
   userType: string;
   /**
