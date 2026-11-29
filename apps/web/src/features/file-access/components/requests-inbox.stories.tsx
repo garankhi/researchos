@@ -168,7 +168,9 @@ export const ApproveByKeyboard: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Revoke access' }),
     ).toBeEnabled();
-    await expect(await body.findByText('File access approved.')).toBeVisible();
+    // The toast is in the DOM before its enter animation makes it visible.
+    const toast = await body.findByText('File access approved.');
+    await waitFor(() => expect(toast).toBeVisible());
   },
 };
 
