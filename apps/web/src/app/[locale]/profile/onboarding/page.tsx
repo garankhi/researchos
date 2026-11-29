@@ -2,7 +2,7 @@
 import { Suspense } from 'react';
 import { RequireAuth } from '@/features/identity';
 import { OnboardingFlow, OnboardingSkeleton } from '@/features/profiles';
-import { useRouter } from 'next/navigation';
+import { useRouter }from '@/i18n/navigation';
 
 /**
  * The onboarding screen.
