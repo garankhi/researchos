@@ -1,6 +1,8 @@
+'use client';
 import { Suspense } from 'react';
 import { RequireAuth } from '@/features/identity';
 import { OnboardingFlow, OnboardingSkeleton } from '@/features/profiles';
+import { useRouter } from '@/i18n/navigation';
 
 /**
  * The onboarding screen.
@@ -13,10 +15,11 @@ import { OnboardingFlow, OnboardingSkeleton } from '@/features/profiles';
  * exactly one signed-in researcher.
  */
 export default function OnboardingPage() {
+  const router = useRouter();
   return (
     <Suspense fallback={<OnboardingSkeleton />}>
       <RequireAuth>
-        <OnboardingFlow />
+        <OnboardingFlow onFinish={() => router.replace('/')} />
       </RequireAuth>
     </Suspense>
   );
