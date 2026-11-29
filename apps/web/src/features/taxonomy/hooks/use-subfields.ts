@@ -46,11 +46,7 @@ export function useSubfields({ enabled = true }: { enabled?: boolean } = {}) {
   const query = useQuery({
     queryKey: ['taxonomy', 'subfields', { isActive: true }],
     queryFn: ({ signal }) =>
-      taxonomyControllerFindAllSubfields(
-        { isActive: true },
-        undefined,
-        signal,
-      ),
+      taxonomyControllerFindAllSubfields({ isActive: true }, undefined, signal),
     enabled,
     staleTime: 5 * 60 * 1000,
   });
@@ -64,11 +60,11 @@ export function useSubfields({ enabled = true }: { enabled?: boolean } = {}) {
          * for all of them, so the English name is the fallback. The
          * fallback is the rule the whole platform follows.
          */
-        name: isVietnamese ? (subfield.nameVi || subfield.name) : subfield.name,
+        name: isVietnamese ? subfield.nameVi || subfield.name : subfield.name,
         nameEn: subfield.name,
         fieldName: isVietnamese
-          ? (subfield.fieldNameVi || subfield.fieldName || '')
-          : (subfield.fieldName || ''),
+          ? subfield.fieldNameVi || subfield.fieldName || ''
+          : subfield.fieldName || '',
       })),
     [query.data, isVietnamese],
   );
@@ -98,6 +94,6 @@ export function subfieldName(
   locale: string,
 ): string {
   return locale.toLowerCase().startsWith('vi')
-    ? (subfield.nameVi || subfield.name)
+    ? subfield.nameVi || subfield.name
     : subfield.name;
 }

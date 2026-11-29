@@ -32,11 +32,11 @@ export const AcademicRank = {
    * yet is different from a researcher whose rank was never
    * recorded.
    */
-  NONE: 'NONE',
+  NONE: "NONE",
   /** Phó Giáo sư — associate professor. */
-  ASSOC_PROF: 'ASSOC_PROF',
+  ASSOC_PROF: "ASSOC_PROF",
   /** Giáo sư — professor. */
-  PROF: 'PROF',
+  PROF: "PROF",
 } as const;
 
 export type AcademicRank = (typeof AcademicRank)[keyof typeof AcademicRank];
@@ -71,18 +71,19 @@ export const academicRankValues = [
  */
 export const AcademicDegree = {
   /** The researcher holds no academic degree. */
-  NONE: 'NONE',
+  NONE: "NONE",
   /** Cử nhân / Kỹ sư — bachelor. */
-  BACHELOR: 'BACHELOR',
+  BACHELOR: "BACHELOR",
   /** Thạc sĩ — master. */
-  MASTER: 'MASTER',
+  MASTER: "MASTER",
   /** Tiến sĩ — doctorate. */
-  PHD: 'PHD',
+  PHD: "PHD",
   /** Tiến sĩ Khoa học — doctor of science. */
-  DSC: 'DSC',
+  DSC: "DSC",
 } as const;
 
-export type AcademicDegree = (typeof AcademicDegree)[keyof typeof AcademicDegree];
+export type AcademicDegree =
+  (typeof AcademicDegree)[keyof typeof AcademicDegree];
 
 /**
  * Every academic degree, in the order they are presented.
@@ -114,9 +115,9 @@ export const academicDegreeValues = [
  * written once and stored.
  */
 export const academicRankAbbreviationsVi: Record<AcademicRank, string> = {
-  [AcademicRank.NONE]: '',
-  [AcademicRank.ASSOC_PROF]: 'PGS',
-  [AcademicRank.PROF]: 'GS',
+  [AcademicRank.NONE]: "",
+  [AcademicRank.ASSOC_PROF]: "PGS",
+  [AcademicRank.PROF]: "GS",
 };
 
 /**
@@ -126,11 +127,11 @@ export const academicRankAbbreviationsVi: Record<AcademicRank, string> = {
  * front of a Vietnamese name — "TS. Nguyễn Văn A".
  */
 export const academicDegreeAbbreviationsVi: Record<AcademicDegree, string> = {
-  [AcademicDegree.NONE]: '',
-  [AcademicDegree.BACHELOR]: 'Cử nhân',
-  [AcademicDegree.MASTER]: 'ThS',
-  [AcademicDegree.PHD]: 'TS',
-  [AcademicDegree.DSC]: 'TSKH',
+  [AcademicDegree.NONE]: "",
+  [AcademicDegree.BACHELOR]: "Cử nhân",
+  [AcademicDegree.MASTER]: "ThS",
+  [AcademicDegree.PHD]: "TS",
+  [AcademicDegree.DSC]: "TSKH",
 };
 
 /**
@@ -142,9 +143,9 @@ export const academicDegreeAbbreviationsVi: Record<AcademicDegree, string> = {
  * search index, which are generated documents rather than screens.
  */
 export const academicRankLabelsEn: Record<AcademicRank, string> = {
-  [AcademicRank.NONE]: 'None',
-  [AcademicRank.ASSOC_PROF]: 'Associate Professor',
-  [AcademicRank.PROF]: 'Professor',
+  [AcademicRank.NONE]: "None",
+  [AcademicRank.ASSOC_PROF]: "Associate Professor",
+  [AcademicRank.PROF]: "Professor",
 };
 
 /**
@@ -153,11 +154,11 @@ export const academicRankLabelsEn: Record<AcademicRank, string> = {
  * The same role as {@link academicRankLabelsEn}.
  */
 export const academicDegreeLabelsEn: Record<AcademicDegree, string> = {
-  [AcademicDegree.NONE]: 'None',
+  [AcademicDegree.NONE]: "None",
   [AcademicDegree.BACHELOR]: "Bachelor's Degree",
   [AcademicDegree.MASTER]: "Master's Degree",
-  [AcademicDegree.PHD]: 'PhD',
-  [AcademicDegree.DSC]: 'Doctor of Science',
+  [AcademicDegree.PHD]: "PhD",
+  [AcademicDegree.DSC]: "Doctor of Science",
 };
 
 /**
@@ -169,7 +170,7 @@ export const academicDegreeLabelsEn: Record<AcademicDegree, string> = {
  */
 export function isAcademicRank(value: unknown): value is AcademicRank {
   return (
-    typeof value === 'string' &&
+    typeof value === "string" &&
     (academicRankValues as readonly string[]).includes(value)
   );
 }
@@ -179,7 +180,7 @@ export function isAcademicRank(value: unknown): value is AcademicRank {
  */
 export function isAcademicDegree(value: unknown): value is AcademicDegree {
   return (
-    typeof value === 'string' &&
+    typeof value === "string" &&
     (academicDegreeValues as readonly string[]).includes(value)
   );
 }

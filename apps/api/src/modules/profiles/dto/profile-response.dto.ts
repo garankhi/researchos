@@ -22,7 +22,7 @@ export class ProfileResponseDto {
     description:
       'Full name of the researcher, stored without any honorific. The ' +
       'display name — the name with the rank and the degree attached — is ' +
-      'composed by the frontend, in the reader\'s language.',
+      "composed by the frontend, in the reader's language.",
     example: 'Nguyễn Văn A',
   })
   fullName: string;

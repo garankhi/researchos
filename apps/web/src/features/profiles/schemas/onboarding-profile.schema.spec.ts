@@ -32,9 +32,7 @@ describe('onboardingProfileSchema', () => {
 
     expect(parsed.academicRank).toBe('ASSOC_PROF');
     expect(parsed.academicDegree).toBe('PHD');
-    expect(parsed.majorIds).toEqual([
-      'b0000000-0000-4000-8000-000000000001',
-    ]);
+    expect(parsed.majorIds).toEqual(['b0000000-0000-4000-8000-000000000001']);
   });
 
   it('rejects a rank the platform does not know', () => {

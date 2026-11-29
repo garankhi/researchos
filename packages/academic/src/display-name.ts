@@ -45,7 +45,7 @@ import {
   AcademicRank,
   academicDegreeAbbreviationsVi,
   academicRankAbbreviationsVi,
-} from './enums.js';
+} from "./enums.js";
 
 /**
  * The locales the display name is written in.
@@ -54,11 +54,12 @@ import {
  * the copy does not exist for resolves to Vietnamese.
  */
 export const AcademicLocale = {
-  EN: 'en',
-  VI: 'vi',
+  EN: "en",
+  VI: "vi",
 } as const;
 
-export type AcademicLocale = (typeof AcademicLocale)[keyof typeof AcademicLocale];
+export type AcademicLocale =
+  (typeof AcademicLocale)[keyof typeof AcademicLocale];
 
 /**
  * Normalizes a locale tag to one of the two copy variants.
@@ -66,7 +67,7 @@ export type AcademicLocale = (typeof AcademicLocale)[keyof typeof AcademicLocale
 export function normalizeAcademicLocale(
   value: string | null | undefined,
 ): AcademicLocale {
-  return value?.trim().toLowerCase().startsWith('en')
+  return value?.trim().toLowerCase().startsWith("en")
     ? AcademicLocale.EN
     : AcademicLocale.VI;
 }
@@ -78,11 +79,11 @@ export function normalizeAcademicLocale(
  * qualification rather than an honorific: "Nguyen Van A, PhD".
  */
 const degreeSuffixesEn: Record<AcademicDegree, string> = {
-  [AcademicDegree.NONE]: '',
-  [AcademicDegree.BACHELOR]: 'Bachelor',
-  [AcademicDegree.MASTER]: 'MSc',
-  [AcademicDegree.PHD]: 'PhD',
-  [AcademicDegree.DSC]: 'DSc',
+  [AcademicDegree.NONE]: "",
+  [AcademicDegree.BACHELOR]: "Bachelor",
+  [AcademicDegree.MASTER]: "MSc",
+  [AcademicDegree.PHD]: "PhD",
+  [AcademicDegree.DSC]: "DSc",
 };
 
 /**
@@ -93,9 +94,9 @@ const degreeSuffixesEn: Record<AcademicDegree, string> = {
  * where the line has room.
  */
 const rankTitlesEn: Record<AcademicRank, string> = {
-  [AcademicRank.NONE]: '',
-  [AcademicRank.ASSOC_PROF]: 'Assoc. Prof.',
-  [AcademicRank.PROF]: 'Prof.',
+  [AcademicRank.NONE]: "",
+  [AcademicRank.ASSOC_PROF]: "Assoc. Prof.",
+  [AcademicRank.PROF]: "Prof.",
 };
 
 /**
@@ -116,38 +117,38 @@ const rankTitlesEn: Record<AcademicRank, string> = {
  */
 const STRIPPABLE_PREFIXES = [
   // Vietnamese abbreviations, with or without a trailing dot.
-  'PGS',
-  'GS',
-  'TSKH',
-  'TS',
-  'ThS',
-  'Cử nhân',
-  'Kỹ sư',
+  "PGS",
+  "GS",
+  "TSKH",
+  "TS",
+  "ThS",
+  "Cử nhân",
+  "Kỹ sư",
   // Vietnamese full forms.
-  'Phó Giáo sư',
-  'Giáo sư',
-  'Thạc sĩ',
-  'Tiến sĩ Khoa học',
-  'Tiến sĩ',
+  "Phó Giáo sư",
+  "Giáo sư",
+  "Thạc sĩ",
+  "Tiến sĩ Khoa học",
+  "Tiến sĩ",
   // English titles.
-  'Assoc. Prof.',
-  'Associate Professor',
-  'Asst. Prof.',
-  'Assistant Professor',
-  'Prof.',
-  'Professor',
-  'Dr.',
-  'Dr',
+  "Assoc. Prof.",
+  "Associate Professor",
+  "Asst. Prof.",
+  "Assistant Professor",
+  "Prof.",
+  "Professor",
+  "Dr.",
+  "Dr",
   // English degree suffixes.
-  'Ph.D.',
-  'Ph.D',
-  'PhD',
-  'D.Sc.',
-  'DSc',
-  'M.Sc.',
-  'MSc',
-  'B.Sc.',
-  'BSc',
+  "Ph.D.",
+  "Ph.D",
+  "PhD",
+  "D.Sc.",
+  "DSc",
+  "M.Sc.",
+  "MSc",
+  "B.Sc.",
+  "BSc",
 ];
 
 /**
@@ -163,10 +164,7 @@ const STRIPPABLE_PREFIXES = [
  * result is recomposed, so the remaining letters keep their shape.
  */
 export function stripDiacritics(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .normalize('NFC');
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC");
 }
 
 /**
@@ -193,7 +191,7 @@ export function stripAcademicPrefixes(fullName: string): string {
     }
 
     if (!rest) {
-      return '';
+      return "";
     }
 
     const word = rest.split(/\s+/)[0];
@@ -202,7 +200,7 @@ export function stripAcademicPrefixes(fullName: string): string {
      * "PGS" and "PGS." are recognized. The dots are part of the
      * Vietnamese abbreviation, not separators.
      */
-    const candidates = [word, word.replace(/\.+$/, '')];
+    const candidates = [word, word.replace(/\.+$/, "")];
     const known = candidates.some((candidate) =>
       STRIPPABLE_PREFIXES.some(
         (prefix) =>
@@ -247,10 +245,10 @@ export function formatDisplayName(
   degree: AcademicDegree | null | undefined,
   locale: string | null | undefined,
 ): string {
-  const name = stripAcademicPrefixes(fullName ?? '');
+  const name = stripAcademicPrefixes(fullName ?? "");
 
   if (!name) {
-    return '';
+    return "";
   }
 
   const resolvedLocale = normalizeAcademicLocale(locale);
@@ -267,10 +265,10 @@ export function formatDisplayName(
      * the marks.
      */
     const englishName = stripDiacritics(name);
-    const title = knownRank ? rankTitlesEn[knownRank] : '';
-    const suffix = knownDegree ? degreeSuffixesEn[knownDegree] : '';
+    const title = knownRank ? rankTitlesEn[knownRank] : "";
+    const suffix = knownDegree ? degreeSuffixesEn[knownDegree] : "";
 
-    const parts = [title, englishName].filter(Boolean).join(' ');
+    const parts = [title, englishName].filter(Boolean).join(" ");
 
     return suffix ? `${parts}, ${suffix}` : parts;
   }
@@ -280,11 +278,11 @@ export function formatDisplayName(
    * with a dot: "PGS.TS. Nguyễn Văn A".
    */
   const prefix = [
-    knownRank ? academicRankAbbreviationsVi[knownRank] : '',
-    knownDegree ? academicDegreeAbbreviationsVi[knownDegree] : '',
+    knownRank ? academicRankAbbreviationsVi[knownRank] : "",
+    knownDegree ? academicDegreeAbbreviationsVi[knownDegree] : "",
   ]
     .filter(Boolean)
-    .join('.');
+    .join(".");
 
   return prefix ? `${prefix}. ${name}` : name;
 }
@@ -302,7 +300,7 @@ export function academicRankLabelVi(
 ): string {
   return rank && rank in academicRankAbbreviationsVi
     ? academicRankAbbreviationsVi[rank]
-    : '';
+    : "";
 }
 
 /**
@@ -314,5 +312,5 @@ export function academicDegreeLabelVi(
 ): string {
   return degree && degree in academicDegreeAbbreviationsVi
     ? academicDegreeAbbreviationsVi[degree]
-    : '';
+    : "";
 }

@@ -25,7 +25,7 @@ export {
   academicRankValues,
   isAcademicDegree,
   isAcademicRank,
-} from './enums.js';
+} from "./enums.js";
 export {
   AcademicLocale,
   academicDegreeLabelVi,
@@ -34,4 +34,4 @@ export {
   normalizeAcademicLocale,
   stripAcademicPrefixes,
   stripDiacritics,
-} from './display-name.js';
+} from "./display-name.js";

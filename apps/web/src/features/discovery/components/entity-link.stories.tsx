@@ -98,11 +98,19 @@ export const Researcher: Story = {
 
     const card = await within(document.body).findByRole('dialog');
     await waitFor(() => {
+      /*
+       * The card shows the *display* name — the rank, the name and the
+       * degree composed together, and written the way English writes
+       * it: "Assoc. Prof. Tran Thi B, PhD".
+       */
       expect(
-        within(card).getByRole('heading', { name: 'Trần Thị B' }),
+        within(card).getByRole('heading', {
+          name: 'Assoc. Prof. Tran Thi B, PhD',
+        }),
       ).toBeVisible();
     });
     await expect(card).toHaveTextContent('Software Engineering');
+    await expect(card).toHaveTextContent('Associate Professor · PhD');
   },
 };
 

@@ -121,7 +121,10 @@ async function fetchData(
       [
         'Lĩnh vực chuyên môn',
         user.researcher_profile_majors
-          .map((major) => major.research_subfields.name_vi || major.research_subfields.name)
+          .map(
+            (major) =>
+              major.research_subfields.name_vi || major.research_subfields.name,
+          )
           .filter(Boolean)
           .join(', '),
       ],

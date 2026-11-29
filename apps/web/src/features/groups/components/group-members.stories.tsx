@@ -49,6 +49,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The display name of the sample member, in the story's locale.
+ *
+ * The name, the rank and the degree are stored apart and composed at
+ * display time, so the roster shows "PGS.TS. Sample Researcher" in
+ * Vietnamese and "Assoc. Prof. Sample Researcher, PhD" in English.
+ */
+const memberDisplayName = (locale: string | undefined) =>
+  locale === 'en'
+    ? 'Assoc. Prof. Sample Researcher, PhD'
+    : 'PGS.TS. Sample Researcher';
+
 export const ManagementActions: Story = {
   args: { canManage: true, leadId: 'another-lead' },
   play: async ({ canvas, userEvent, globals }) => {
@@ -82,15 +94,15 @@ export const ManagementActions: Story = {
       within(confirmation).getByRole('button', { name: t.cancel }),
     );
     await expect(
-      canvas.getByRole('link', { name: 'Sample Researcher' }),
+      canvas.getByRole('link', { name: memberDisplayName(globals.locale) }),
     ).toBeVisible();
   },
 };
 
 export const ReadonlyRoster: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, globals }) => {
     await expect(
-      canvas.getByRole('link', { name: 'Sample Researcher' }),
+      canvas.getByRole('link', { name: memberDisplayName(globals.locale) }),
     ).toBeVisible();
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
   },

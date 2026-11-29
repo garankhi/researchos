@@ -965,21 +965,21 @@ model research_seminars {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model research_subfields {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  field_id          String            @db.Uuid
-  internal_code     String?           @unique @db.VarChar(50)
-  name              String            @db.VarChar(255)
-  name_vi           String?           @db.VarChar(255)
-  description       String?
-  source            taxonomy_source   @default(OPENALEX)
-  external_id       String?           @db.VarChar(255)
-  source_updated_at DateTime?         @db.Timestamptz(6)
-  last_synced_at    DateTime?         @db.Timestamptz(6)
-  is_active         Boolean           @default(true)
-  created_at        DateTime          @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime          @default(now()) @db.Timestamptz(6)
-  research_fields   research_fields   @relation(fields: [field_id], references: [id], onUpdate: NoAction)
-  research_topics   research_topics[]
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  field_id                  String                      @db.Uuid
+  internal_code             String?                     @unique @db.VarChar(50)
+  name                      String                      @db.VarChar(255)
+  name_vi                   String?                     @db.VarChar(255)
+  description               String?
+  source                    taxonomy_source             @default(OPENALEX)
+  external_id               String?                     @db.VarChar(255)
+  source_updated_at         DateTime?                   @db.Timestamptz(6)
+  last_synced_at            DateTime?                   @db.Timestamptz(6)
+  is_active                 Boolean                     @default(true)
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  research_fields           research_fields             @relation(fields: [field_id], references: [id], onUpdate: NoAction)
+  research_topics           research_topics[]
   researcher_profile_majors researcher_profile_majors[]
 
   @@unique([source, external_id], map: "research_subfields_source_external_id_idx")
@@ -1142,10 +1142,10 @@ model researcher_author_names {
 /// subfield has to be a real row: the foreign key is what keeps a major
 /// from pointing at a taxonomy entry that does not exist.
 model researcher_profile_majors {
-  user_id     String   @db.Uuid
-  subfield_id String   @db.Uuid
-  created_at  DateTime @default(now()) @db.Timestamptz(6)
-  users       users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user_id            String             @db.Uuid
+  subfield_id        String             @db.Uuid
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  users              users              @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   research_subfields research_subfields @relation(fields: [subfield_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@id([user_id, subfield_id])
@@ -1315,8 +1315,8 @@ model users {
   user_type                                                             user_type
   email                                                                 String                           @db.VarChar(255)
   full_name                                                             String                           @db.VarChar(255)
-  academic_rank                                                         academic_rank                     @default(NONE)
-  academic_degree                                                      academic_degree                  @default(NONE)
+  academic_rank                                                         academic_rank                    @default(NONE)
+  academic_degree                                                       academic_degree                  @default(NONE)
   department_unit                                                       String                           @db.VarChar(255)
   is_active                                                             Boolean                          @default(true)
   last_login_at                                                         DateTime?                        @db.Timestamptz(6)

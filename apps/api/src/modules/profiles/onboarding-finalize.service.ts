@@ -543,8 +543,8 @@ export class OnboardingFinalizeService {
         researcher_profiles: true;
         researcher_profile_majors: {
           include: {
-            research_subfields: { include: { research_fields: true } },
-          },
+            research_subfields: { include: { research_fields: true } };
+          };
         };
       };
     }>,
