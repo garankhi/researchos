@@ -83,7 +83,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           <Toaster
             key={index === 0 ? 'top' : 'activity'}
             toaster={store}
-            aria-label={t('notifications')}
+            aria-label={t(index === 0 ? 'notifications' : 'liveActivity')}
             aria-keyshortcuts={index === 0 ? 'Alt+T' : 'Alt+Shift+T'}
           >
             {(toast) => (
