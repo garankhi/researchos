@@ -15,7 +15,6 @@ import { Compass, FolderKanban, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Direction, Group, GroupTab, Member, Opportunity } from '../types';
 import { EntityLink } from '@/features/discovery';
-import { useDisplayName } from '@/features/profiles';
 
 /**
  * The group's right column.
@@ -43,11 +42,6 @@ export function GroupSidebar({
     (opportunity) => opportunity.status === 'OPEN',
   );
   const lead = members.find((member) => member.userId === group.leadId);
-  const leadDisplayName = useDisplayName(
-    lead?.fullName,
-    lead?.academicRank,
-    lead?.academicDegree,
-  );
 
   return (
     <Stack as="aside" gap="4" minW="0">
@@ -116,7 +110,7 @@ export function GroupSidebar({
                 entityId={lead.userId}
                 href={`/profile/${lead.userId}`}
               >
-                {leadDisplayName}
+                {lead.fullName}
               </EntityLink>
               <Text textStyle="xs" color="fg.muted" truncate>
                 {lead.email}

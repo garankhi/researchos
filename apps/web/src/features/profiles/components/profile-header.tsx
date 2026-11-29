@@ -19,7 +19,6 @@ import { useRouter } from '@/i18n/navigation';
 import { FollowButton } from '@/features/follow';
 import { ExportLlkhModal } from '@/features/exports';
 import { useProfileSocial } from '../hooks/use-profile-social';
-import { useDisplayName } from '../hooks/use-display-name';
 import type {
   ProfileResponseDto,
   ProfileResponseDtoAvailabilityStatus,
@@ -60,16 +59,18 @@ export function ProfileHeader({
   });
 
   /*
-   * The name, the rank and the degree are stored apart, and the display
-   * name is composed from them here — in the reader's language. The
-   * department is not part of the name, so it stays in the subtitle.
+   * The header shows the bare name.
+   *
+   * The rank and the degree are stored apart and could be composed into
+   * the name — "PGS. TS. Nguyễn Văn A". They are not, because the name
+   * is the primary fact about a person and the qualification is
+   * secondary: the composed form buries the name between two
+   * abbreviations, and it makes the page's heading hard to read as a
+   * name. The qualification belongs in the sidebar's position row.
+   *
+   * The department is not part of the name either, so it stays in the
+   * subtitle.
    */
-  const displayName = useDisplayName(
-    profile.fullName,
-    profile.academicRank,
-    profile.academicDegree,
-  );
-
   const academicSubtitle = [profile.departmentUnit].filter(Boolean).join(' · ');
 
   const handleMessage = async () => {
@@ -102,7 +103,7 @@ export function ProfileHeader({
         >
           <Image
             src="/default-avatar.webp"
-            alt={displayName}
+            alt={profile.fullName}
             width={100}
             height={100}
             unoptimized
@@ -121,7 +122,7 @@ export function ProfileHeader({
             fontWeight="bold"
             lineHeight="1.2"
           >
-            {displayName}
+            {profile.fullName}
           </Heading>
 
           {academicSubtitle ? (

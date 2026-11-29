@@ -2,25 +2,31 @@
 
 import { Avatar, Box, Flex, Heading, Stack, Text } from '@chakra-ui/react';
 import { EntityLink } from '@/features/discovery';
-import { useAcademicLabel, useDisplayName } from '@/features/profiles';
+import { useAcademicLabel } from '@/features/profiles';
 import type { Member } from '../types';
 
 /**
  * One member of the group.
  *
- * ## Why the name is composed here
+ * ## Why the name is the bare name
  *
  * The name, the rank and the degree are stored apart, and the display
  * name is composed from them at the moment it is shown — in the
- * reader's language. The member's own line carries the full forms of
- * the rank and the degree, because the display name already carries
- * the abbreviations.
+ * reader's language. The roster does *not* use that composed name: it
+ * shows the bare name, and the member's own line below carries the
+ * full forms of the rank and the degree.
+ *
+ * The reason is that the roster is a list of people, and a list reads
+ * by its names. A composed name makes the rows ragged and makes the
+ * reader compare "PGS.TS. Nguyễn Văn A" with "Nguyễn Thị B" to find
+ * out who is who. The qualification belongs on the line under the
+ * name, where it can be read on its own.
  *
  * ## Why it is a component of its own
  *
- * The member list is rendered from a map, and the hooks that compose
- * the name cannot be called from inside a loop. A component per member
- * gives each one its own hooks.
+ * The member list is rendered from a map, and the hooks that resolve
+ * the labels cannot be called from inside a loop. A component per
+ * member gives each one its own hooks.
  */
 export function GroupMemberCard({
   member,
@@ -34,11 +40,6 @@ export function GroupMemberCard({
   /** The badge and the menu, rendered under the card's body. */
   children?: React.ReactNode;
 }) {
-  const displayName = useDisplayName(
-    member.fullName,
-    member.academicRank,
-    member.academicDegree,
-  );
   const rankLabel = useAcademicLabel('rank', member.academicRank);
   const degreeLabel = useAcademicLabel('degree', member.academicDegree);
 
@@ -63,7 +64,7 @@ export function GroupMemberCard({
             entityId={member.userId}
             href={`/profile/${member.userId}`}
           >
-            {displayName}
+            {member.fullName}
           </EntityLink>
         </Heading>
         <Text textStyle="sm" color="fg.muted" overflowWrap="anywhere">

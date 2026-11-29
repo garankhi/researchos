@@ -50,16 +50,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The display name of the sample member, in the story's locale.
+ * The roster shows the bare name.
  *
- * The name, the rank and the degree are stored apart and composed at
- * display time, so the roster shows "PGS.TS. Sample Researcher" in
- * Vietnamese and "Assoc. Prof. Sample Researcher, PhD" in English.
+ * The name, the rank and the degree are stored apart, and the display
+ * name is composed at display time — but the roster does not use it.
+ * The roster is a list of people and it reads by its names; the
+ * qualification sits on the line under the name instead.
  */
-const memberDisplayName = (locale: string | undefined) =>
-  locale === 'en'
-    ? 'Assoc. Prof. Sample Researcher, PhD'
-    : 'PGS.TS. Sample Researcher';
+const memberDisplayName = 'Sample Researcher';
 
 export const ManagementActions: Story = {
   args: { canManage: true, leadId: 'another-lead' },
@@ -94,15 +92,15 @@ export const ManagementActions: Story = {
       within(confirmation).getByRole('button', { name: t.cancel }),
     );
     await expect(
-      canvas.getByRole('link', { name: memberDisplayName(globals.locale) }),
+      canvas.getByRole('link', { name: memberDisplayName }),
     ).toBeVisible();
   },
 };
 
 export const ReadonlyRoster: Story = {
-  play: async ({ canvas, globals }) => {
+  play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('link', { name: memberDisplayName(globals.locale) }),
+      canvas.getByRole('link', { name: memberDisplayName }),
     ).toBeVisible();
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
   },

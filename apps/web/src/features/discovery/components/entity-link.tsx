@@ -15,7 +15,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import NextLink from '@/components/ui/link';
-import { useAcademicLabel, useDisplayName } from '@/features/profiles';
+import { useAcademicLabel } from '@/features/profiles';
 import { isPreviewable } from '../entity-types';
 import type { PreviewableEntityType } from '../entity-types';
 import {
@@ -141,9 +141,9 @@ function ResearcherCard({ userId }: { userId: string }) {
 /**
  * The body of the researcher's preview card.
  *
- * It is a component of its own because the hooks that compose the
- * display name cannot be called after an early return — the card
- * returns a skeleton while the preview is on its way.
+ * It is a component of its own because the hooks that resolve the
+ * labels cannot be called after an early return — the card returns a
+ * skeleton while the preview is on its way.
  */
 function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
   const {
@@ -156,12 +156,18 @@ function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
   } = preview;
 
   /*
-   * The name, the rank and the degree are stored apart, so the display
-   * name is composed here — in the reader's language. The subtitle
-   * carries the full forms of the rank and the degree, because the
-   * display name already carries the abbreviations.
+   * The card shows the bare name.
+   *
+   * The rank and the degree are stored apart and could be composed into
+   * the name — "PGS. TS. Nguyễn Văn A". They are not, because the
+   * name is the primary fact about a person and the qualification is
+   * secondary: the composed name buries the name between two
+   * abbreviations, and it makes the card's title hard to scan in a
+   * list of researchers.
+   *
+   * The qualification is still here — it is on the line under the name,
+   * in its full form, where it can be read on its own.
    */
-  const displayName = useDisplayName(fullName, academicRank, academicDegree);
   const rankLabel = useAcademicLabel('rank', academicRank);
   const degreeLabel = useAcademicLabel('degree', academicDegree);
   const subtitle = [departmentUnit, rankLabel, degreeLabel]
@@ -175,7 +181,7 @@ function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
           {avatarStorageKey ? (
             <Avatar.Image
               src={avatarStorageKey}
-              alt={displayName}
+              alt={fullName}
               width={40}
               height={40}
             />
@@ -184,7 +190,7 @@ function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
         </Avatar.Root>
         <Box minW="0">
           <Heading as="h3" size="sm" fontWeight="bold" truncate>
-            {displayName}
+            {fullName}
           </Heading>
           {subtitle ? (
             <Text textStyle="xs" color="fg.muted" truncate>
