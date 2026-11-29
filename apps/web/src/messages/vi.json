@@ -910,7 +910,18 @@
         "affiliation_country_code_invalid": "Mã quốc gia phải gồm hai chữ cái, ví dụ VN.",
         "affiliation_institution_type_invalid": "Hãy chọn một loại cơ quan hợp lệ.",
         "affiliation_year_start_invalid": "Năm bắt đầu phải là năm trong khoảng 1000 đến năm hiện tại cộng một.",
-        "affiliation_year_end_invalid": "Năm kết thúc phải là năm trong khoảng 1000 đến năm hiện tại cộng một."
+        "affiliation_year_end_invalid": "Năm kết thúc phải là năm trong khoảng 1000 đến năm hiện tại cộng một.",
+        "group_code_required": "Mã nhóm là bắt buộc.",
+        "group_code_too_long": "Mã nhóm không được vượt quá 50 ký tự.",
+        "group_name_required": "Tên nhóm là bắt buộc.",
+        "group_name_too_long": "Tên nhóm không được vượt quá 255 ký tự.",
+        "group_description_too_long": "Mô tả nhóm không được vượt quá 10000 ký tự.",
+        "group_direction_title_required": "Tiêu đề định hướng là bắt buộc.",
+        "group_direction_title_too_long": "Tiêu đề định hướng không được vượt quá 255 ký tự.",
+        "group_direction_description_too_long": "Mô tả định hướng không được vượt quá 10000 ký tự.",
+        "group_direction_topic_invalid": "Hãy chọn một chủ đề nghiên cứu hợp lệ.",
+        "group_member_id_required": "Mã nhà nghiên cứu là bắt buộc.",
+        "group_member_id_invalid": "Nhập một mã nhà nghiên cứu hợp lệ."
       },
       "domain": {
         "follow_self": "Bạn không thể tự theo dõi mình.",
@@ -1335,6 +1346,71 @@
       "group_code_too_long": "Mã nhóm không được vượt quá 50 ký tự.",
       "group_name_required": "Tên nhóm là bắt buộc.",
       "group_name_too_long": "Tên nhóm không được vượt quá 255 ký tự."
+    },
+    "create": {
+      "title": "Tạo một nhóm nghiên cứu",
+      "subtitle": "Ba bước ngắn để thiết lập nhóm nghiên cứu của bạn. Chỉ bước đầu là bắt buộc — chưa có gì được lưu cho đến khi bạn nhấn Tạo nhóm, nên bạn có thể quay lại và thay đổi bất cứ điều gì.",
+      "code": "Mã nhóm",
+      "name": "Tên nhóm",
+      "description": "Mô tả",
+      "loadError": "Không thể tải các chủ đề nghiên cứu.",
+      "loadMore": "Tải thêm",
+      "steps": {
+        "info": {
+          "label": "Thông tin nhóm",
+          "mandatory": "Bắt buộc"
+        },
+        "directions": {
+          "label": "Định hướng nghiên cứu"
+        },
+        "members": {
+          "label": "Thêm thành viên"
+        }
+      },
+      "infoStep": {
+        "title": "Giới thiệu về nhóm",
+        "description": "Đặt tên cho nhóm và đặt một mã ngắn. Mã nhóm nhận diện nhóm trên toàn nền tảng, nên nó phải là duy nhất.",
+        "failed": "Không thể lưu thông tin nhóm. Hãy thử lại."
+      },
+      "directionsStep": {
+        "title": "Nhóm của bạn nghiên cứu về điều gì?",
+        "description": "Công bố các định hướng nghiên cứu mà nhóm thực hiện. Mỗi định hướng trỏ tới một chủ đề nghiên cứu, và đó là điều giúp nhóm của bạn được tìm thấy. Bạn có thể công bố thêm từ trang nhóm sau.",
+        "published": "{count, plural, =0 {Chưa công bố định hướng nào} =1 {Đã công bố 1 định hướng} other {Đã công bố # định hướng}}",
+        "addTitle": "Công bố một định hướng",
+        "directionTitle": "Tiêu đề định hướng",
+        "topic": "Chủ đề nghiên cứu",
+        "searchPlaceholder": "Tìm một chủ đề nghiên cứu",
+        "noTopic": "Chưa chọn chủ đề",
+        "add": "Thêm định hướng",
+        "remove": "Bỏ định hướng này",
+        "emptyTitle": "Chưa công bố định hướng nào",
+        "emptyMessage": "Định hướng là thứ nền tảng dùng để ghép nhóm của bạn với các chủ đề. Bạn cũng có thể bỏ qua bước này và công bố sau.",
+        "failed": "Không thể công bố định hướng. Hãy thử lại."
+      },
+      "membersStep": {
+        "title": "Ai tham gia nhóm?",
+        "description": "Thêm những đồng nghiệp sẽ tham gia nhóm ngay. Bạn sẽ là trưởng nhóm khi tạo, và có thể thêm hoặc gỡ thành viên từ trang nhóm sau.",
+        "added": "{count, plural, =0 {Chưa thêm thành viên nào} =1 {Đã thêm 1 thành viên} other {Đã thêm # thành viên}}",
+        "addTitle": "Thêm một thành viên",
+        "userId": "Mã nhà nghiên cứu",
+        "role": "Vai trò trong nhóm",
+        "add": "Thêm thành viên",
+        "remove": "Bỏ thành viên này",
+        "emptyTitle": "Chưa thêm thành viên nào",
+        "emptyMessage": "Nhóm khởi đầu với bạn là trưởng. Bạn cũng có thể bỏ qua bước này và mời mọi người sau.",
+        "failed": "Không thể thêm thành viên. Hãy thử lại."
+      },
+      "create": "Tạo nhóm",
+      "created": "Đã tạo nhóm nghiên cứu.",
+      "createdWithFailures": "Nhóm đã được tạo, nhưng {count, plural, =1 {1 mục} other {# mục}} không lưu được. Hãy thêm chúng từ trang nhóm.",
+      "createError": "Không thể tạo nhóm nghiên cứu",
+      "skip": "Bỏ qua",
+      "leaveGuard": {
+        "title": "Rời khỏi trang tạo nhóm?",
+        "description": "Các câu trả lời của bạn chỉ được giữ trên trang này. Nếu bạn rời đi ngay, mọi thứ bạn đã nhập sẽ mất và bạn phải bắt đầu lại từ bước đầu tiên.",
+        "confirm": "Rời đi và mất các câu trả lời",
+        "cancel": "Ở lại trang này"
+      }
     },
     "name": "Tên nhóm",
     "code": "Mã nhóm",

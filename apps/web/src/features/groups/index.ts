@@ -1,6 +1,7 @@
 export { GroupHub } from './components/group-hub';
 export { GroupsPage } from './components/groups-page';
 export { CreateGroupButton } from './components/create-group-button';
+export { CreateGroupFlow } from './components/create-group-flow';
 export { GroupShell } from './components/group-shell';
 export { GroupHeader } from './components/group-header';
 export { GroupSidebar } from './components/group-sidebar';
