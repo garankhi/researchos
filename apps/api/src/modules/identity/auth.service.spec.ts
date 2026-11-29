@@ -307,8 +307,8 @@ describe('AuthService', () => {
           full_name: 'Dev Faculty',
           user_type: 'FACULTY',
           department_unit: 'FPTU',
-          academic_title: null,
-          academic_degree: null,
+          academic_rank: 'NONE',
+          academic_degree: 'NONE',
         },
       ]);
 
@@ -333,8 +333,8 @@ describe('AuthService', () => {
           full_name: 'Dev Faculty',
           user_type: 'FACULTY',
           department_unit: 'FPTU',
-          academic_title: null,
-          academic_degree: null,
+          academic_rank: 'NONE',
+          academic_degree: 'NONE',
         },
       ]);
 
@@ -365,8 +365,8 @@ describe('AuthService', () => {
           full_name: 'Dev Faculty',
           user_type: 'FACULTY',
           department_unit: 'FPTU',
-          academic_title: null,
-          academic_degree: null,
+          academic_rank: 'NONE',
+          academic_degree: 'NONE',
         },
       ]);
 
@@ -404,8 +404,8 @@ describe('AuthService', () => {
             full_name: 'Dev Faculty',
             user_type: 'FACULTY',
             department_unit: 'FPTU',
-            academic_title: null,
-            academic_degree: null,
+            academic_rank: 'NONE',
+            academic_degree: 'NONE',
           },
         ]);
 
@@ -437,8 +437,8 @@ describe('AuthService', () => {
             full_name: 'Dev Faculty',
             user_type: 'FACULTY',
             department_unit: 'FPTU',
-            academic_title: null,
-            academic_degree: null,
+            academic_rank: 'NONE',
+            academic_degree: 'NONE',
           },
         ]);
 
@@ -502,8 +502,8 @@ describe('AuthService', () => {
           full_name: 'Dev Faculty',
           user_type: 'FACULTY',
           department_unit: 'FPTU',
-          academic_title: 'PGS',
-          academic_degree: null,
+          academic_rank: 'ASSOC_PROF',
+          academic_degree: 'NONE',
         },
       ]);
       prisma.$queryRaw.mockResolvedValueOnce([
@@ -516,8 +516,8 @@ describe('AuthService', () => {
       expect(me.onboardingCompleted).toBe(true);
       expect(me.profileConfirmed).toBe(false);
       expect(me.mustChangePassword).toBe(true);
-      expect(me.academicTitle).toBe('PGS');
-      expect(me.academicDegree).toBeNull();
+      expect(me.academicRank).toBe('ASSOC_PROF');
+      expect(me.academicDegree).toBe('NONE');
     });
 
     it('treats a missing profile as not onboarded', async () => {
@@ -528,8 +528,8 @@ describe('AuthService', () => {
           full_name: 'Dev Faculty',
           user_type: 'FACULTY',
           department_unit: 'FPTU',
-          academic_title: null,
-          academic_degree: null,
+          academic_rank: 'NONE',
+          academic_degree: 'NONE',
         },
       ]);
       prisma.$queryRaw.mockResolvedValueOnce([]);

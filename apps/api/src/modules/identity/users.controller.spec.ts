@@ -25,8 +25,8 @@ describe('UsersController', () => {
     user_type: 'FACULTY',
     department_unit: 'Software Engineering',
     fptu_guid: 'FPTU001',
-    academic_title: 'PGS',
-    academic_degree: 'TS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     is_active: true,
     last_login_at: new Date('2026-11-06T10:00:00.000Z'),
     created_at: new Date('2026-11-01T08:00:00.000Z'),
@@ -476,7 +476,7 @@ describe('UsersController', () => {
       }
 
       const validPartial = await pipe.transform(
-        { fullName: 'Valid Name', academicTitle: null },
+        { fullName: 'Valid Name', academicRank: 'NONE' },
         { type: 'body', metatype: UpdateUserDto },
       );
       expect(validPartial.fullName).toBe('Valid Name');

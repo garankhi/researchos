@@ -20,6 +20,8 @@ import type { RevokeRoleDto } from './dto/revoke-role.dto.js';
 import type { RoleAssignmentResponseDto } from './dto/role-assignment-response.dto.js';
 import type { UpdateUserDto } from './dto/update-user.dto.js';
 import type { UserResponseDto } from './dto/user-response.dto.js';
+import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
 
 type UserRow = Prisma.usersGetPayload<Record<string, never>>;
 type RoleAssignmentRow = Prisma.user_role_assignmentsGetPayload<
@@ -205,8 +207,8 @@ export class UsersService {
           user_type: dto.userType,
           department_unit: dto.departmentUnit.trim(),
           fptu_guid: dto.fptuGuid?.trim() || null,
-          academic_title: dto.academicTitle?.trim() || null,
-          academic_degree: dto.academicDegree?.trim() || null,
+          academic_rank: dto.academicRank ?? 'NONE',
+          academic_degree: dto.academicDegree ?? 'NONE',
         },
       });
 
@@ -302,17 +304,11 @@ export class UsersService {
     if (dto.departmentUnit !== undefined) {
       data.department_unit = dto.departmentUnit.trim();
     }
-    if (dto.academicTitle !== undefined) {
-      data.academic_title =
-        typeof dto.academicTitle === 'string'
-          ? dto.academicTitle.trim() || null
-          : null;
+    if (dto.academicRank !== undefined) {
+      data.academic_rank = dto.academicRank;
     }
     if (dto.academicDegree !== undefined) {
-      data.academic_degree =
-        typeof dto.academicDegree === 'string'
-          ? dto.academicDegree.trim() || null
-          : null;
+      data.academic_degree = dto.academicDegree;
     }
     if (dto.isActive !== undefined) {
       data.is_active = dto.isActive;
@@ -560,8 +556,8 @@ export class UsersService {
       userType: user.user_type,
       departmentUnit: user.department_unit,
       fptuGuid: user.fptu_guid,
-      academicTitle: user.academic_title,
-      academicDegree: user.academic_degree,
+      academicRank: user.academic_rank as AcademicRankEnum,
+      academicDegree: user.academic_degree as AcademicDegreeEnum,
       isActive: user.is_active,
       lastLoginAt: user.last_login_at?.toISOString() ?? null,
       roles,

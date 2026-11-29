@@ -58,13 +58,20 @@ export function ProfileHeader({
     isOwner,
   });
 
-  const academicSubtitle = [
-    profile.departmentUnit,
-    profile.academicTitle,
-    profile.academicDegree,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  /*
+   * The header shows the bare name.
+   *
+   * The rank and the degree are stored apart and could be composed into
+   * the name — "PGS. TS. Nguyễn Văn A". They are not, because the name
+   * is the primary fact about a person and the qualification is
+   * secondary: the composed form buries the name between two
+   * abbreviations, and it makes the page's heading hard to read as a
+   * name. The qualification belongs in the sidebar's position row.
+   *
+   * The department is not part of the name either, so it stays in the
+   * subtitle.
+   */
+  const academicSubtitle = [profile.departmentUnit].filter(Boolean).join(' · ');
 
   const handleMessage = async () => {
     try {

@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { MeDtoAcademicDegree } from './meDtoAcademicDegree';
+import type { MeDtoAcademicRank } from './meDtoAcademicRank';
 import type { MeDtoRolesItem } from './meDtoRolesItem';
 import type { MeDtoUserType } from './meDtoUserType';
 
@@ -19,16 +21,10 @@ export interface MeDto {
   userType: MeDtoUserType;
   /** The department or unit the account belongs to. */
   departmentUnit: string;
-  /**
-   * The account's academic title, when it has one.
-   * @nullable
-   */
-  academicTitle: string | null;
-  /**
-   * The account's academic degree, when it has one.
-   * @nullable
-   */
-  academicDegree: string | null;
+  /** The account's academic rank (học hàm). NONE when it holds no rank. */
+  academicRank: MeDtoAcademicRank;
+  /** The account's academic degree (học vị). NONE when it holds no degree. */
+  academicDegree: MeDtoAcademicDegree;
   /** The roles the account currently holds. `RESEARCHER` and `ADMIN` are the two roles; a faculty account is a researcher through the baseline rule, without an explicit grant. */
   roles: MeDtoRolesItem[];
   /** Whether the account finished the onboarding. A missing profile row means false — it never creates one. */

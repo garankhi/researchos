@@ -171,6 +171,7 @@ export const domainErrorCodes = {
     onboardingRequiresInterest: 'onboarding_requires_interest',
     orcidAlreadyClaimed: 'orcid_already_claimed',
     onboardingAffiliationYearsInvalid: 'onboarding_affiliation_years_invalid',
+    majorNotFound: 'profile_major_not_found',
   },
   interests: {
     topicNotFound: 'interest_topic_not_found',

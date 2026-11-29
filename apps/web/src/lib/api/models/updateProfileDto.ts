@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { UpdateProfileDtoAcademicDegree } from './updateProfileDtoAcademicDegree';
+import type { UpdateProfileDtoAcademicRank } from './updateProfileDtoAcademicRank';
 import type { UpdateProfileDtoAvailabilityStatus } from './updateProfileDtoAvailabilityStatus';
 
 export interface UpdateProfileDto {
@@ -18,18 +20,12 @@ export interface UpdateProfileDto {
    * @maxLength 255
    */
   departmentUnit?: string;
-  /**
-   * Academic title; null clears the stored title.
-   * @maxLength 100
-   * @nullable
-   */
-  academicTitle?: string | null;
-  /**
-   * Academic degree; null clears the stored degree.
-   * @maxLength 100
-   * @nullable
-   */
-  academicDegree?: string | null;
+  /** The academic rank (học hàm). Omit to leave it unchanged; NONE clears it. */
+  academicRank?: UpdateProfileDtoAcademicRank;
+  /** The academic degree (học vị). Omit to leave it unchanged; NONE clears it. */
+  academicDegree?: UpdateProfileDtoAcademicDegree;
+  /** The identifiers of the research subfields the researcher specializes in. These are the "lĩnh vực chuyên môn" — the fields they are qualified in, not the topics they are currently curious about. Send the full set to replace the stored one. */
+  majorIds?: string[];
   /** Biographical summary and research statement. */
   bio?: string;
   /** Collaboration availability status of the researcher. */

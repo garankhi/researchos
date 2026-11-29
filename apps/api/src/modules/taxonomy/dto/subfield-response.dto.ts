@@ -70,4 +70,25 @@ export class SubfieldResponseDto {
     example: true,
   })
   isActive: boolean;
+
+  @ApiProperty({
+    description:
+      'English name of the parent research field. Null when the field was ' +
+      'not read with the subfield.',
+    example: 'Computer Science',
+    type: String,
+    nullable: true,
+  })
+  fieldName?: string | null;
+
+  @ApiProperty({
+    description:
+      'Vietnamese name of the parent research field. Null when the field ' +
+      'was not read with the subfield, or when the taxonomy has no ' +
+      'Vietnamese name for it.',
+    example: 'Khoa học máy tính',
+    type: String,
+    nullable: true,
+  })
+  fieldNameVi?: string | null;
 }

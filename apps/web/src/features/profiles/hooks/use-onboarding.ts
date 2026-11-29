@@ -291,11 +291,14 @@ export function useOnboarding({
                 ...(profile.departmentUnit
                   ? { departmentUnit: profile.departmentUnit }
                   : {}),
-                ...(profile.academicTitle !== undefined
-                  ? { academicTitle: profile.academicTitle }
+                ...(profile.academicRank !== undefined
+                  ? { academicRank: profile.academicRank }
                   : {}),
                 ...(profile.academicDegree !== undefined
                   ? { academicDegree: profile.academicDegree }
+                  : {}),
+                ...(profile.majorIds !== undefined
+                  ? { majorIds: profile.majorIds }
                   : {}),
                 ...(profile.orcidId ? { orcidId: profile.orcidId } : {}),
                 ...(profile.bio ? { bio: profile.bio } : {}),

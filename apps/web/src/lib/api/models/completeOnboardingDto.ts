@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { CompleteOnboardingDtoAcademicDegree } from './completeOnboardingDtoAcademicDegree';
+import type { CompleteOnboardingDtoAcademicRank } from './completeOnboardingDtoAcademicRank';
 import type { CompleteOnboardingDtoAvailabilityStatus } from './completeOnboardingDtoAvailabilityStatus';
 
 export interface CompleteOnboardingDto {
@@ -18,18 +20,12 @@ export interface CompleteOnboardingDto {
    * @maxLength 255
    */
   departmentUnit?: string;
-  /**
-   * Academic title; null clears the stored title.
-   * @maxLength 100
-   * @nullable
-   */
-  academicTitle?: string | null;
-  /**
-   * Academic degree; null clears the stored degree.
-   * @maxLength 100
-   * @nullable
-   */
-  academicDegree?: string | null;
+  /** The academic rank (học hàm). Omit to leave it unchanged; NONE clears it. */
+  academicRank?: CompleteOnboardingDtoAcademicRank;
+  /** The academic degree (học vị). Omit to leave it unchanged; NONE clears it. */
+  academicDegree?: CompleteOnboardingDtoAcademicDegree;
+  /** The identifiers of the research subfields the researcher specializes in. These are the "lĩnh vực chuyên môn" — the fields they are qualified in, not the topics they are currently curious about. Send the full set to replace the stored one. */
+  majorIds?: string[];
   /**
    * ORCID of the researcher, in the bare 16-digit form with the dashes.
    * @nullable

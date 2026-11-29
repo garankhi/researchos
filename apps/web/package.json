@@ -23,6 +23,7 @@
     "@emotion/cache": "11.14.0",
     "@emotion/react": "11.14.0",
     "@hookform/resolvers": "^7.0.0",
+    "@researchos/academic": "workspace:*",
     "@researchos/chat": "workspace:*",
     "@researchos/error-codes": "workspace:*",
     "@researchos/publication-metadata": "workspace:*",

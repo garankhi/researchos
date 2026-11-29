@@ -7,6 +7,8 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { AcademicDegreeEnum } from '../../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../../profiles/dto/academic-rank.enum.js';
 
 export enum UserTypeEnum {
   FACULTY = 'FACULTY',
@@ -64,22 +66,22 @@ export class CreateUserDto {
   fptuGuid?: string;
 
   @ApiPropertyOptional({
-    description: 'Academic title when applicable (e.g., GS, PGS).',
-    example: 'PGS',
-    nullable: true,
+    description:
+      'The academic rank (học hàm). Omit for NONE when the account holds no rank.',
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  academicTitle?: string;
+  @IsEnum(AcademicRankEnum)
+  academicRank?: AcademicRankEnum;
 
   @ApiPropertyOptional({
-    description: 'Academic degree when applicable (e.g., TS, ThS).',
-    example: 'TS',
-    nullable: true,
+    description:
+      'The academic degree (học vị). Omit for NONE when the account holds no degree.',
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  academicDegree?: string;
+  @IsEnum(AcademicDegreeEnum)
+  academicDegree?: AcademicDegreeEnum;
 }

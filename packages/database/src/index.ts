@@ -29,6 +29,8 @@ export {
   claim_status as ClaimStatus,
   interest_source,
   interest_status,
+  academic_rank as AcademicRank,
+  academic_degree as AcademicDegree,
   opportunity_application_status as OpportunityApplicationStatus,
   entity_types as FollowEntityType,
   group_member_role as GroupMemberRole,

@@ -16,6 +16,7 @@ import {
 } from '@chakra-ui/react';
 import {
   Building2,
+  Compass,
   ExternalLink,
   GraduationCap,
   Mail,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { EntityLink } from '@/features/discovery';
+import { useAcademicLabel } from '../hooks/use-academic-label';
 import type {
   OutputResponseDto,
   ProfileInterestResponseDto,
@@ -106,9 +108,25 @@ export function ProfileSidebar({
   const draftOutputsCount = outputs.length - sharedOutputsCount;
   const coAuthors = extractCoAuthors(outputs, profile.userId, profile.fullName);
 
-  const rankAndDegree = [profile.academicTitle, profile.academicDegree]
-    .filter(Boolean)
-    .join(' · ');
+  /*
+   * The rank and the degree are shown as their labels, resolved per
+   * locale. The display name already carries the honorific, so this is
+   * the *full* form — "Phó Giáo sư" rather than "PGS." — which is what
+   * a reader looking for the researcher's position expects.
+   */
+  const rankLabel = useAcademicLabel('rank', profile.academicRank);
+  const degreeLabel = useAcademicLabel('degree', profile.academicDegree);
+
+  const rankAndDegree = [rankLabel, degreeLabel].filter(Boolean).join(' · ');
+
+  /*
+   * The majors are the research areas the researcher specializes in. The
+   * Vietnamese name is used when the taxonomy has one, and the English
+   * name when it does not.
+   */
+  const majors = (profile.majors ?? []).map(
+    (major) => major.nameVi || major.name,
+  );
 
   const hasExternalIds = Boolean(
     profile.orcidId || profile.googleScholarUrl || profile.scopusAuthorId,
@@ -269,6 +287,37 @@ export function ProfileSidebar({
                   {t('overview.positionLabel')}
                 </Text>
                 <Text textStyle="sm">{rankAndDegree}</Text>
+              </Box>
+            </Flex>
+          ) : null}
+
+          {/*
+           * The majors — the fields the researcher is qualified in.
+           * They are listed rather than joined with a dot, because a
+           * researcher usually has two or three of them and a list
+           * reads better than a line of separators.
+           */}
+          {majors.length > 0 ? (
+            <Flex gap="2.5" align="flex-start">
+              <Icon
+                as={Compass}
+                boxSize="4"
+                color="fg.muted"
+                mt="0.5"
+                flexShrink={0}
+                aria-hidden
+              />
+              <Box minW="0">
+                <Text textStyle="xs" color="fg.muted">
+                  {t('overview.majorsLabel')}
+                </Text>
+                <Stack gap="0.5">
+                  {majors.map((major) => (
+                    <Text key={major} textStyle="sm">
+                      {major}
+                    </Text>
+                  ))}
+                </Stack>
               </Box>
             </Flex>
           ) : null}

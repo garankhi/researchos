@@ -172,8 +172,8 @@ BEGIN
  g := md5(prefix||'-group')::uuid;
  op := md5(prefix||'-opportunity')::uuid;
 
- INSERT INTO users(id,user_type,email,full_name,academic_title,department_unit)
- VALUES(u,'FACULTY',prefix||'-user@test.invalid','Rebuild Tester','Dr','Rebuild Dept');
+ INSERT INTO users(id,user_type,email,full_name,academic_rank,department_unit)
+ VALUES(u,'FACULTY',prefix||'-user@test.invalid','Rebuild Tester','PROF','Rebuild Dept');
 
  INSERT INTO researcher_profiles(user_id,profile_confirmed_at,bio)
  VALUES(u,clock_timestamp(),'Rebuild researcher bio.');

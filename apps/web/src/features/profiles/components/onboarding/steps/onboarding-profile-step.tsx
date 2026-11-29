@@ -13,6 +13,13 @@ import {
   type OnboardingProfileValues,
 } from '../../../schemas/onboarding-profile.schema';
 import { availabilityStatusValues } from '../../../schemas/profile-form.schema';
+import {
+  AcademicDegree,
+  AcademicRank,
+  academicDegreeValues,
+  academicRankValues,
+} from '@researchos/academic';
+import { MajorPickerField } from '../../major-picker-field';
 import type { ProfileResponseDto } from '../../../types';
 import type {
   OnboardingDraftOpenAlexAuthor,
@@ -190,9 +197,14 @@ export function OnboardingProfileStep({
         '',
       departmentUnit:
         draftValues?.departmentUnit ?? profile?.departmentUnit ?? '',
-      academicTitle: draftValues?.academicTitle ?? profile?.academicTitle ?? '',
-      academicDegree:
-        draftValues?.academicDegree ?? profile?.academicDegree ?? '',
+      academicRank: (draftValues?.academicRank ??
+        profile?.academicRank ??
+        AcademicRank.NONE) as AcademicRank,
+      academicDegree: (draftValues?.academicDegree ??
+        profile?.academicDegree ??
+        AcademicDegree.NONE) as AcademicDegree,
+      majorIds:
+        draftValues?.majorIds ?? (profile?.majors ?? []).map((m) => m.id),
       orcidId:
         draftValues?.orcidId ??
         (openAlexOrcidValue || bareOrcid(profile?.orcidId)),
@@ -224,6 +236,20 @@ export function OnboardingProfileStep({
    * what the researcher is typing.
    */
   const formKey = confirmedAuthorId ?? 'no-author';
+
+  /*
+   * The names of the majors that are already stored.
+   *
+   * The picker filters the taxonomy itself, so a major that is no
+   * longer active would lose its name. The stored names are handed to
+   * the picker so the chips always read correctly.
+   */
+  const majorNames = Object.fromEntries(
+    (profile?.majors ?? []).map((major) => [
+      major.id,
+      major.nameVi || major.name,
+    ]),
+  );
 
   return (
     <Stack gap="5">
@@ -260,6 +286,7 @@ export function OnboardingProfileStep({
         <OnboardingProfileForm
           key={formKey}
           defaults={defaults}
+          majorNames={majorNames}
           formRef={formRef}
           onSave={onSave}
         />
@@ -286,11 +313,14 @@ export function OnboardingProfileStep({
  */
 function OnboardingProfileForm({
   defaults,
+  majorNames,
   formRef,
   onSave,
 }: {
   /** The values the form starts from. */
   defaults: OnboardingProfileValues;
+  /** The name of each already-stored major, by id. */
+  majorNames?: Record<string, string>;
   /** The handle the flow uses to read and validate the form. */
   formRef?: Ref<OnboardingProfileFormHandle>;
   /** Records the values in the draft. */
@@ -298,6 +328,7 @@ function OnboardingProfileForm({
 }) {
   const t = useTranslations('onboarding');
   const tAvailability = useTranslations('profile.availability');
+  const tAcademic = useTranslations('academic');
 
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -376,19 +407,43 @@ function OnboardingProfileForm({
               />
 
               <Stack direction={{ base: 'column', sm: 'row' }} gap="4">
-                <FormTextField
-                  name="academicTitle"
-                  label={t('profileStep.academicTitle')}
+                <FormSelect
+                  name="academicRank"
+                  label={t('profileStep.academicRank')}
                   control={control}
                   wrapperProps={{ flex: '1', minW: '0' }}
-                />
-                <FormTextField
+                >
+                  {academicRankValues.map((rank) => (
+                    <option key={rank} value={rank}>
+                      {tAcademic(`rank.${rank}`)}
+                    </option>
+                  ))}
+                </FormSelect>
+                <FormSelect
                   name="academicDegree"
                   label={t('profileStep.academicDegree')}
                   control={control}
                   wrapperProps={{ flex: '1', minW: '0' }}
-                />
+                >
+                  {academicDegreeValues.map((degree) => (
+                    <option key={degree} value={degree}>
+                      {tAcademic(`degree.${degree}`)}
+                    </option>
+                  ))}
+                </FormSelect>
               </Stack>
+
+              {/*
+               * The majors — the fields the researcher is qualified in.
+               * They are a picker rather than a select because a
+               * researcher usually spans two or three of them.
+               */}
+              <MajorPickerField
+                name="majorIds"
+                label={t('profileStep.majors')}
+                control={control}
+                selectedNames={majorNames}
+              />
 
               <FormTextField
                 name="orcidId"

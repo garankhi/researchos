@@ -9,6 +9,8 @@ import { CandidateVisibility } from '../openalex/dto/accept-candidate.dto.js';
 import { OpenAlexPullService } from '../openalex/openalex-pull.service.js';
 import { shortAuthorId } from '../openalex/openalex.identity.js';
 import { AvailabilityStatusEnum } from './dto/availability-status.enum.js';
+import { AcademicDegreeEnum } from './dto/academic-degree.enum.js';
+import { AcademicRankEnum } from './dto/academic-rank.enum.js';
 import type { FinalizeOnboardingDto } from './dto/finalize-onboarding.dto.js';
 import type { OnboardingAffiliationDto } from './dto/onboarding-affiliation.dto.js';
 import type { ProfileResponseDto } from './dto/profile-response.dto.js';
@@ -122,7 +124,14 @@ export class OnboardingFinalizeService {
 
       return tx.users.findUniqueOrThrow({
         where: { id: userId },
-        include: { researcher_profiles: true },
+        include: {
+          researcher_profiles: true,
+          researcher_profile_majors: {
+            include: {
+              research_subfields: { include: { research_fields: true } },
+            },
+          },
+        },
       });
     });
 
@@ -272,11 +281,11 @@ export class OnboardingFinalizeService {
     if (dto.departmentUnit !== undefined) {
       data.department_unit = dto.departmentUnit;
     }
-    if (dto.academicTitle !== undefined) {
-      data.academic_title = dto.academicTitle?.trim() || null;
+    if (dto.academicRank !== undefined) {
+      data.academic_rank = dto.academicRank;
     }
     if (dto.academicDegree !== undefined) {
-      data.academic_degree = dto.academicDegree?.trim() || null;
+      data.academic_degree = dto.academicDegree;
     }
 
     if (Object.keys(data).length === 0) {
@@ -530,7 +539,14 @@ export class OnboardingFinalizeService {
    */
   private mapToResponse(
     user: Prisma.usersGetPayload<{
-      include: { researcher_profiles: true };
+      include: {
+        researcher_profiles: true;
+        researcher_profile_majors: {
+          include: {
+            research_subfields: { include: { research_fields: true } };
+          };
+        };
+      };
     }>,
   ): ProfileResponseDto {
     const profile = user.researcher_profiles;
@@ -540,8 +556,16 @@ export class OnboardingFinalizeService {
       fullName: user.full_name,
       email: user.email,
       departmentUnit: user.department_unit,
-      academicTitle: user.academic_title,
-      academicDegree: user.academic_degree,
+      academicRank: user.academic_rank as AcademicRankEnum,
+      academicDegree: user.academic_degree as AcademicDegreeEnum,
+      majors: (user.researcher_profile_majors ?? []).map((row) => ({
+        id: row.research_subfields.id,
+        name: row.research_subfields.name,
+        nameVi: row.research_subfields.name_vi ?? null,
+        fieldId: row.research_subfields.research_fields.id,
+        fieldName: row.research_subfields.research_fields.name,
+        fieldNameVi: row.research_subfields.research_fields.name_vi ?? null,
+      })),
       userType: user.user_type,
       bio: profile?.bio ?? null,
       availabilityStatus: (profile?.availability_status ??

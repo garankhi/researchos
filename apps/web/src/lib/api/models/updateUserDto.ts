@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { UpdateUserDtoAcademicDegree } from './updateUserDtoAcademicDegree';
+import type { UpdateUserDtoAcademicRank } from './updateUserDtoAcademicRank';
 import type { UpdateUserDtoUserType } from './updateUserDtoUserType';
 
 export interface UpdateUserDto {
@@ -21,16 +23,10 @@ export interface UpdateUserDto {
    * @nullable
    */
   fptuGuid?: string | null;
-  /**
-   * Academic title when applicable (e.g., GS, PGS).
-   * @nullable
-   */
-  academicTitle?: string | null;
-  /**
-   * Academic degree when applicable (e.g., TS, ThS).
-   * @nullable
-   */
-  academicDegree?: string | null;
+  /** The academic rank (học hàm). Omit for NONE when the account holds no rank. */
+  academicRank?: UpdateUserDtoAcademicRank;
+  /** The academic degree (học vị). Omit for NONE when the account holds no degree. */
+  academicDegree?: UpdateUserDtoAcademicDegree;
   /** Whether the account is active. Setting to false deactivates the user and invalidates active sessions. */
   isActive?: boolean;
 }

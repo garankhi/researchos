@@ -38,4 +38,14 @@ export interface SubfieldResponseDto {
   externalId: string | null;
   /** Whether this subfield is active and selectable in the system. */
   isActive: boolean;
+  /**
+   * English name of the parent research field. Null when the field was not read with the subfield.
+   * @nullable
+   */
+  fieldName: string | null;
+  /**
+   * Vietnamese name of the parent research field. Null when the field was not read with the subfield, or when the taxonomy has no Vietnamese name for it.
+   * @nullable
+   */
+  fieldNameVi: string | null;
 }

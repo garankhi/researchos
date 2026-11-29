@@ -341,8 +341,8 @@ DO $$
 DECLARE
  u uuid=gen_random_uuid(); o uuid; r uuid; n int;
 BEGIN
- INSERT INTO users(id,user_type,email,full_name,department_unit,academic_title)
- VALUES(u,'FACULTY','profile-search@test.invalid','Profile Searcher','FPTU','GS');
+ INSERT INTO users(id,user_type,email,full_name,department_unit,academic_rank)
+ VALUES(u,'FACULTY','profile-search@test.invalid','Profile Searcher','FPTU','PROF');
  INSERT INTO researcher_profiles(user_id,bio,profile_confirmed_at)
  VALUES(u,'A searchable biography',clock_timestamp());
  INSERT INTO research_outputs(id,sharing_status,owner_id,created_by)

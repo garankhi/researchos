@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AcademicDegreeEnum } from '../../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../../profiles/dto/academic-rank.enum.js';
 
 /**
  * Representation of a user account for administrator management.
@@ -44,20 +46,20 @@ export class UserResponseDto {
   fptuGuid: string | null;
 
   @ApiProperty({
-    description: 'Academic title when applicable.',
-    example: 'PGS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic rank (học hàm). NONE when the account holds no rank.',
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
-  academicTitle: string | null;
+  academicRank: AcademicRankEnum;
 
   @ApiProperty({
-    description: 'Academic degree when applicable.',
-    example: 'TS',
-    type: 'string',
-    nullable: true,
+    description:
+      'The academic degree (học vị). NONE when the account holds no degree.',
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
-  academicDegree: string | null;
+  academicDegree: AcademicDegreeEnum;
 
   @ApiProperty({
     description: 'Whether the account is active.',

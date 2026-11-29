@@ -18,8 +18,8 @@ const query = {
       fullName: 'Sample Researcher',
       email: 'researcher@example.test',
       departmentUnit: 'Computing',
-      academicTitle: null,
-      academicDegree: 'PhD',
+      academicRank: 'ASSOC_PROF' as const,
+      academicDegree: 'PHD' as const,
       userType: 'FACULTY',
       avatarStorageKey: null,
       bio: 'Research in human-centered computing.',
@@ -48,6 +48,16 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/**
+ * The roster shows the bare name.
+ *
+ * The name, the rank and the degree are stored apart, and the display
+ * name is composed at display time — but the roster does not use it.
+ * The roster is a list of people and it reads by its names; the
+ * qualification sits on the line under the name instead.
+ */
+const memberDisplayName = 'Sample Researcher';
 
 export const ManagementActions: Story = {
   args: { canManage: true, leadId: 'another-lead' },
@@ -82,7 +92,7 @@ export const ManagementActions: Story = {
       within(confirmation).getByRole('button', { name: t.cancel }),
     );
     await expect(
-      canvas.getByRole('link', { name: 'Sample Researcher' }),
+      canvas.getByRole('link', { name: memberDisplayName }),
     ).toBeVisible();
   },
 };
@@ -90,7 +100,7 @@ export const ManagementActions: Story = {
 export const ReadonlyRoster: Story = {
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('link', { name: 'Sample Researcher' }),
+      canvas.getByRole('link', { name: memberDisplayName }),
     ).toBeVisible();
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
   },

@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AcademicDegreeEnum } from '../../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../../profiles/dto/academic-rank.enum.js';
 
 /**
  * The payload of `GET /me` and of a successful login.
@@ -43,20 +45,20 @@ export class MeDto {
   departmentUnit: string;
 
   @ApiProperty({
-    description: "The account's academic title, when it has one.",
-    example: 'PGS',
-    type: 'string',
-    nullable: true,
+    description:
+      "The account's academic rank (học hàm). NONE when it holds no rank.",
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
-  academicTitle: string | null;
+  academicRank: AcademicRankEnum;
 
   @ApiProperty({
-    description: "The account's academic degree, when it has one.",
-    example: 'TS',
-    type: 'string',
-    nullable: true,
+    description:
+      "The account's academic degree (học vị). NONE when it holds no degree.",
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
-  academicDegree: string | null;
+  academicDegree: AcademicDegreeEnum;
 
   @ApiProperty({
     description:
