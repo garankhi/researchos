@@ -187,7 +187,11 @@ export function SubfieldCombobox({
           <Combobox.Content maxH="72" overflowY="auto" overflowX="hidden" p="1">
             {items.length === 0 ? (
               <Box flex="none" px="3" py="2" textStyle="sm" color="fg.muted">
-                {isFailed ? searchFailedLabel : isLoading ? loadingLabel : noResultsLabel}
+                {isFailed
+                  ? searchFailedLabel
+                  : isLoading
+                    ? loadingLabel
+                    : noResultsLabel}
               </Box>
             ) : (
               items.map((subfield) => (

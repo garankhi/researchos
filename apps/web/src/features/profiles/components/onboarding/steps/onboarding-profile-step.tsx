@@ -245,7 +245,10 @@ export function OnboardingProfileStep({
    * the picker so the chips always read correctly.
    */
   const majorNames = Object.fromEntries(
-    (profile?.majors ?? []).map((major) => [major.id, major.nameVi || major.name]),
+    (profile?.majors ?? []).map((major) => [
+      major.id,
+      major.nameVi || major.name,
+    ]),
   );
 
   return (

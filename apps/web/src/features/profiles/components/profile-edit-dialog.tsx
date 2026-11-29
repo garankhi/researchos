@@ -73,7 +73,10 @@ export function ProfileEditDialog({
    * the picker so the chips always read correctly.
    */
   const majorNames = Object.fromEntries(
-    (profile.majors ?? []).map((major) => [major.id, major.nameVi || major.name]),
+    (profile.majors ?? []).map((major) => [
+      major.id,
+      major.nameVi || major.name,
+    ]),
   );
 
   const onSubmit = async (data: ProfileFormValues) => {

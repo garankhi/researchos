@@ -18,7 +18,10 @@ import NextLink from '@/components/ui/link';
 import { useAcademicLabel, useDisplayName } from '@/features/profiles';
 import { isPreviewable } from '../entity-types';
 import type { PreviewableEntityType } from '../entity-types';
-import { useEntityPreview, type ResearcherPreview } from '../hooks/use-entity-preview';
+import {
+  useEntityPreview,
+  type ResearcherPreview,
+} from '../hooks/use-entity-preview';
 import { EntityPreviewSkeleton } from './entity-preview-skeletons';
 
 /**

@@ -71,9 +71,7 @@ export function MajorPickerField<
         selectedNames={selectedNames}
         disabled={disabled}
       />
-      {helperText ? (
-        <Field.HelperText>{helperText}</Field.HelperText>
-      ) : null}
+      {helperText ? <Field.HelperText>{helperText}</Field.HelperText> : null}
     </Field.Root>
   );
 }
