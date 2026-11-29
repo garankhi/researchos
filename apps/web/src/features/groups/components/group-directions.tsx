@@ -1,21 +1,15 @@
 'use client';
 
-import { GroupLineSkeleton } from './group-skeletons';
-
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
 import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import {
-  useTaxonomyControllerFindAllTopics,
-  useTaxonomyControllerFindOneTopic,
   groupDirectionsControllerCreate,
   groupDirectionsControllerUpdate,
   groupDirectionsControllerRemove,
   groupDirectionsControllerRestore,
 } from '@/lib/api';
-import { FormTextField } from '@/components/ui/form';
-import { ErrorState } from '@/components/ui/feedback';
+import { TopicCombobox } from '@/features/taxonomy';
 import type { Direction } from '../types';
 import type { HubArchive } from '../hooks/use-group-hub';
 import {
@@ -40,16 +34,6 @@ function DirectionEditor({
   const [topicLabel, setTopicLabel] = useState(
     direction?.topicPath?.topic.name ?? '',
   );
-  const search = useForm({ defaultValues: { search: '' } });
-  const term = useWatch({ control: search.control, name: 'search' });
-  const topics = useTaxonomyControllerFindAllTopics({
-    search: term.trim() || undefined,
-    limit: 20,
-    isActive: true,
-  });
-  const selectedTopic = useTaxonomyControllerFindOneTopic(topicId ?? '', {
-    query: { enabled: Boolean(topicId && !topicLabel) },
-  });
 
   return (
     <HubEditor
@@ -83,14 +67,30 @@ function DirectionEditor({
           : groupDirectionsControllerCreate(groupId, data);
       }}
     >
-      <FormTextField
-        name="search"
-        label={t('searchTopics')}
-        control={search.control}
+      {/*
+       * A direction points at one topic, so the picker is single
+       * select: the list closes on the pick and the direction carries
+       * that one topic.
+       */}
+      <TopicCombobox
+        multiple={false}
+        value={topicId ? [topicId] : []}
+        onValueChange={(value, names) => {
+          const next = value[0] ?? null;
+          setTopicId(next);
+          setTopicLabel(next ? (names[next] ?? '') : '');
+        }}
+        selectedNames={
+          topicId && topicLabel ? { [topicId]: topicLabel } : undefined
+        }
+        placeholder={t('searchTopics')}
+        searchFailedLabel={t('loadError')}
+        noResultsLabel={t('noTopic')}
+        loadingLabel={t('loadMore')}
       />
       <Text>
         {t('selectedTopic', {
-          topic: topicLabel || selectedTopic.data?.name || t('noTopic'),
+          topic: topicLabel || t('noTopic'),
         })}
       </Text>
       <Button
@@ -103,32 +103,6 @@ function DirectionEditor({
       >
         {t('clearTopic')}
       </Button>
-      {topics.isPending ? (
-        <GroupLineSkeleton />
-      ) : topics.isError ? (
-        <ErrorState
-          title={t('loadError')}
-          onRetry={() => void topics.refetch()}
-        />
-      ) : (
-        <Stack maxH="200px" overflowY="auto">
-          {topics.data?.items.map((topic) => (
-            <Button
-              key={topic.id}
-              variant={topic.id === topicId ? 'solid' : 'outline'}
-              whiteSpace="normal"
-              h="auto"
-              minH="10"
-              onClick={() => {
-                setTopicId(topic.id);
-                setTopicLabel(topic.name);
-              }}
-            >
-              {topic.name}
-            </Button>
-          ))}
-        </Stack>
-      )}
     </HubEditor>
   );
 }

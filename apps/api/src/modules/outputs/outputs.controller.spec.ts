@@ -151,7 +151,9 @@ describe('OutputsController & OutputsService', () => {
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([{ id: outputId }])
-        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }])
+        .mockResolvedValueOnce([]) // restricted files
+        .mockResolvedValueOnce([]); // groups
       prismaMock.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -207,7 +209,9 @@ describe('OutputsController & OutputsService', () => {
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([{ id: outputId }])
-        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }])
+        .mockResolvedValueOnce([]) // restricted files
+        .mockResolvedValueOnce([]); // groups
       prismaMock.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -229,7 +233,9 @@ describe('OutputsController & OutputsService', () => {
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([{ id: outputId }])
-        .mockResolvedValueOnce([{ id: outputId, allowed: false }]);
+        .mockResolvedValueOnce([{ id: outputId, allowed: false }])
+        .mockResolvedValueOnce([]) // restricted files
+        .mockResolvedValueOnce([]); // groups
       prismaMock.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -257,7 +263,9 @@ describe('OutputsController & OutputsService', () => {
         .mockResolvedValueOnce([
           { output_id: outputId, id: fileId, file_name: 'paper.pdf' },
         ])
-        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }])
+        .mockResolvedValueOnce([]) // restricted files
+        .mockResolvedValueOnce([]); // groups
       prismaMock.tx.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -301,7 +309,9 @@ describe('OutputsController & OutputsService', () => {
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([{ id: outputId, sharedAt }])
         .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ id: outputId, allowed: true }]);
+        .mockResolvedValueOnce([{ id: outputId, allowed: true }])
+        .mockResolvedValueOnce([]) // restricted files
+        .mockResolvedValueOnce([]); // groups
       prismaMock.tx.research_outputs.findMany.mockResolvedValue([
         mockSharedOutput,
       ]);
@@ -490,6 +500,14 @@ describe('OutputsController & OutputsService', () => {
         .mockResolvedValueOnce([{ allowed: false }]) // can_change_output_visibility
         .mockResolvedValueOnce([
           {
+            output_id: outputId,
+            id: groupId,
+            name: 'AI & Machine Learning Lab',
+          },
+        ]) // groups
+        .mockResolvedValueOnce([
+          {
+            output_id: outputId,
             id: 'f1',
             file_name: 'paper.pdf',
             mime_type: 'Application/PDF',
@@ -498,6 +516,7 @@ describe('OutputsController & OutputsService', () => {
             request_status: 'PENDING',
           },
           {
+            output_id: outputId,
             id: 'f2',
             file_name: 'data.zip',
             mime_type: 'application/zip',
@@ -518,6 +537,10 @@ describe('OutputsController & OutputsService', () => {
       expect(result.currentRevision?.id).toBe(pinnedRevId);
       expect(result.currentRevision?.title).toBe('Pinned Research Publication');
       expect(result.topics).toHaveLength(1);
+      expect(result.group).toEqual({
+        id: groupId,
+        name: 'AI & Machine Learning Lab',
+      });
       expect(result.hasRestrictedPdf).toBe(true);
       expect(result.requestableFiles).toEqual([
         {
@@ -535,7 +558,7 @@ describe('OutputsController & OutputsService', () => {
           myRequest: null,
         },
       ]);
-      const sql = prismaMock.$queryRaw.mock.calls[2][0].join('');
+      const sql = prismaMock.$queryRaw.mock.calls[3][0].join('');
       expect(sql).toContain("f.visibility = 'PRIVATE'");
       expect(sql).toContain('NOT can_view_output_file(');
     });

@@ -27,7 +27,6 @@ export function GroupSidebar({
   members,
   directions,
   opportunities,
-  isLeader,
   active,
   onSelectTab,
 }: {
@@ -35,7 +34,6 @@ export function GroupSidebar({
   members: Member[];
   directions: Direction[];
   opportunities: Opportunity[];
-  isLeader: boolean;
   active: boolean;
   onSelectTab: (tab: GroupTab) => void;
 }) {

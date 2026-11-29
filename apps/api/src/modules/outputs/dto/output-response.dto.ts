@@ -66,6 +66,28 @@ export class RequestableFileDto {
 }
 
 /**
+ * The research group a work is affiliated with.
+ *
+ * Only the id and the display name are carried: the card links to the
+ * group and shows its name, and nothing else about the group belongs
+ * on a work.
+ */
+export class OutputGroupResponseDto {
+  @ApiProperty({
+    description: 'Unique identifier of the research group (UUID).',
+    format: 'uuid',
+    example: '7b0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e99',
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'Display name of the research group.',
+    example: 'Artificial Intelligence & Machine Learning Lab',
+  })
+  name: string;
+}
+
+/**
  * Full details of a research output with its pinned / current release.
  */
 export class OutputResponseDto {
@@ -158,6 +180,17 @@ export class OutputResponseDto {
     example: null,
   })
   accessGroupId: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The research group the work is affiliated with, or null for an ' +
+      'independent work. The affiliated group (accessGroupId) wins; the ' +
+      'group that owns the posting (scopeGroupId) is the fallback. The ' +
+      'group is null when neither is readable by the caller.',
+    type: OutputGroupResponseDto,
+    nullable: true,
+  })
+  group?: OutputGroupResponseDto | null;
 
   @ApiProperty({
     description: 'Import lifecycle state (`NONE`, `CANDIDATE`, or `ACCEPTED`).',

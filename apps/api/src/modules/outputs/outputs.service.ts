@@ -50,8 +50,10 @@ import { OutputAuthorResponseDto } from './dto/output-author-response.dto.js';
 import { OutputFileResponseDto } from './dto/output-file-response.dto.js';
 import {
   DownloadablePdfDto,
+  OutputGroupResponseDto,
   OutputResponseDto,
   PaginatedOutputsResponseDto,
+  RequestableFileDto,
 } from './dto/output-response.dto.js';
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
 import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
@@ -109,6 +111,44 @@ interface FeedPdfRow {
   id: string;
   file_name: string;
 }
+
+/**
+ * The research group a work is affiliated with.
+ */
+interface OutputGroupRow {
+  output_id: string;
+  id: string;
+  name: string;
+}
+
+/**
+ * A Private file of a current release that the caller may not download yet.
+ *
+ * The row carries the caller's latest request for the file, so the client
+ * can say whether the request is already pending.
+ */
+interface RestrictedFileRow {
+  output_id: string;
+  id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: bigint | number;
+  request_id: string | null;
+  request_status: string | null;
+}
+
+/**
+ * The part of the Prisma client the raw queries below need.
+ *
+ * The detail endpoint reads outside a transaction and the list endpoints
+ * read inside one, so both paths call the same helpers.
+ */
+type RawQueryClient = {
+  $queryRaw: <T = unknown>(
+    query: TemplateStringsArray | Prisma.Sql,
+    ...values: unknown[]
+  ) => Promise<T>;
+};
 
 /**
  * The `field_provenance.entity_type` for the metadata of a work.
@@ -693,48 +733,57 @@ export class OutputsService {
       .filter((o) => !o.current_release_id)
       .map((o) => o.id);
 
-    const [pinnedRevisions, draftRevisions, outputTopics, pdfs, capabilityMap] =
-      await Promise.all([
-        pinnedRevisionIds.length > 0
-          ? tx.output_revisions.findMany({
-              where: { id: { in: pinnedRevisionIds } },
-            })
-          : [],
-        draftOutputIds.length > 0
-          ? tx.output_revisions.findMany({
-              where: {
-                output_id: { in: draftOutputIds },
-                released_at: null,
-              },
-            })
-          : [],
-        tx.output_topics.findMany({
-          where: {
-            OR: [
-              { revision_id: { in: pinnedRevisionIds } },
-              {
-                output_id: { in: draftOutputIds },
-                output_revisions: { released_at: null },
-              },
-            ],
-          },
-          include: {
-            research_topics: {
-              include: {
-                research_subfields: {
-                  include: {
-                    research_fields: true,
-                  },
+    const [
+      pinnedRevisions,
+      draftRevisions,
+      outputTopics,
+      pdfs,
+      capabilityMap,
+      restrictedFiles,
+      groupMap,
+    ] = await Promise.all([
+      pinnedRevisionIds.length > 0
+        ? tx.output_revisions.findMany({
+            where: { id: { in: pinnedRevisionIds } },
+          })
+        : [],
+      draftOutputIds.length > 0
+        ? tx.output_revisions.findMany({
+            where: {
+              output_id: { in: draftOutputIds },
+              released_at: null,
+            },
+          })
+        : [],
+      tx.output_topics.findMany({
+        where: {
+          OR: [
+            { revision_id: { in: pinnedRevisionIds } },
+            {
+              output_id: { in: draftOutputIds },
+              output_revisions: { released_at: null },
+            },
+          ],
+        },
+        include: {
+          research_topics: {
+            include: {
+              research_subfields: {
+                include: {
+                  research_fields: true,
                 },
               },
             },
           },
-        }),
-        options.withPdfs
-          ? this.findFeedPdfs(tx, outputIds, callerId)
-          : new Map<string, DownloadablePdfDto>(),
-        this.findVisibilityCapabilities(tx, outputIds, callerId),
-      ]);
+        },
+      }),
+      options.withPdfs
+        ? this.findFeedPdfs(tx, outputIds, callerId)
+        : new Map<string, DownloadablePdfDto>(),
+      this.findVisibilityCapabilities(tx, outputIds, callerId),
+      this.findRestrictedFiles(tx, outputIds, callerId),
+      this.findOutputGroups(tx, outputIds, callerId),
+    ]);
 
     const revisionMap = new Map<string, (typeof pinnedRevisions)[number]>();
     for (const r of pinnedRevisions) {
@@ -777,7 +826,16 @@ export class OutputsService {
         capabilityMap.get(o.id) ?? false,
       );
       const downloadablePdf = pdfs.get(o.id);
-      return downloadablePdf ? { ...output, downloadablePdf } : output;
+      const restricted = this.toRestrictedFileFields(
+        restrictedFiles.get(o.id) ?? [],
+      );
+      const group = groupMap.get(o.id) ?? null;
+      if (downloadablePdf) {
+        return Object.assign(output, { downloadablePdf }, restricted, {
+          group,
+        });
+      }
+      return Object.assign(output, restricted, { group });
     });
   }
 
@@ -836,6 +894,126 @@ export class OutputsService {
         { id: file.id, fileName: file.file_name },
       ]),
     );
+  }
+
+  /**
+   * Finds, for a whole page of works at once, the research group each work
+   * is affiliated with.
+   *
+   * A work names a group twice: the affiliated group whose banner it
+   * carries (`access_group_id`) and the group that owns the posting
+   * (`scope_group_id`). The affiliated group wins; the scope group is the
+   * fallback. Either way the reader has to be allowed to see the group,
+   * so an archived group the reader is not part of is left out rather
+   * than named.
+   *
+   * The result is grouped by output id, so a page of works costs one query
+   * rather than one per work.
+   */
+  private async findOutputGroups(
+    tx: Prisma.TransactionClient,
+    outputIds: string[],
+    callerId: string,
+  ): Promise<Map<string, OutputGroupResponseDto>> {
+    if (outputIds.length === 0) return new Map();
+
+    const ids = Prisma.join(outputIds.map((id) => Prisma.sql`${id}::uuid`));
+    const rows = await tx.$queryRaw<OutputGroupRow[]>(Prisma.sql`
+      SELECT o.id AS output_id, g.id, g.name
+      FROM research_outputs o
+      JOIN research_groups g
+        ON g.id = COALESCE(o.access_group_id, o.scope_group_id)
+      WHERE o.id IN (${ids})
+        AND (
+          g.is_active
+          AND g.archived_at IS NULL
+          OR g.lead_id = ${callerId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id AND m.user_id = ${callerId}::uuid
+          )
+        )
+    `);
+
+    return new Map(
+      rows.map((row) => [row.output_id, { id: row.id, name: row.name }]),
+    );
+  }
+
+  /**
+   * Finds the Private files of each work's current release that the caller
+   * may not download yet but may ask for (RES-176).
+   *
+   * A Private file is invisible to a reader who has not been granted it, so
+   * the card cannot offer a download — but the reader has to learn that a
+   * full text exists, and be able to ask for it. The detail endpoint has
+   * always answered this; the feed did not, so a card could not tell a work
+   * with no file from a work with one behind a private door.
+   *
+   * The result is grouped by output id, so a page of works costs one query
+   * rather than one per work.
+   */
+  private async findRestrictedFiles(
+    client: RawQueryClient,
+    outputIds: string[],
+    callerId: string,
+  ): Promise<Map<string, RestrictedFileRow[]>> {
+    if (outputIds.length === 0) return new Map();
+
+    const ids = Prisma.join(outputIds.map((id) => Prisma.sql`${id}::uuid`));
+    const files = await client.$queryRaw<RestrictedFileRow[]>`
+      SELECT o.id AS output_id, f.id, f.file_name, f.mime_type, f.size_bytes,
+             r.id AS request_id, r.status::text AS request_status
+      FROM research_outputs o
+      JOIN output_revision_files rf
+        ON rf.output_id = o.id AND rf.revision_id = o.current_release_id
+      JOIN output_files f ON f.id = rf.file_id AND f.output_id = o.id
+      LEFT JOIN LATERAL (
+        SELECT id, status FROM file_access_requests
+        WHERE file_id = f.id AND requester_id = ${callerId}::uuid
+        ORDER BY created_at DESC, id DESC LIMIT 1
+      ) r ON true
+      WHERE o.id IN (${ids})
+        AND o.sharing_status = 'SHARED'
+        AND can_view_output(${callerId}::uuid, o.id)
+        AND f.visibility = 'PRIVATE'
+        AND f.is_available
+        AND NOT can_view_output_file(${callerId}::uuid, f.id)
+      ORDER BY o.id, f.uploaded_at, f.id
+    `;
+
+    const grouped = new Map<string, RestrictedFileRow[]>();
+    for (const file of files) {
+      const list = grouped.get(file.output_id) ?? [];
+      list.push(file);
+      grouped.set(file.output_id, list);
+    }
+    return grouped;
+  }
+
+  /**
+   * Shapes the restricted files of one work into the response fields the
+   * client reads: whether a PDF is behind a private door, and the files
+   * themselves with the caller's latest request for each.
+   */
+  private toRestrictedFileFields(files: RestrictedFileRow[]): {
+    hasRestrictedPdf: boolean;
+    requestableFiles: RequestableFileDto[];
+  } {
+    return {
+      hasRestrictedPdf: files.some(
+        (file) => file.mime_type.toLowerCase() === 'application/pdf',
+      ),
+      requestableFiles: files.map((file) => ({
+        id: file.id,
+        fileName: file.file_name,
+        mimeType: file.mime_type,
+        sizeBytes: Number(file.size_bytes),
+        myRequest: file.request_id
+          ? { id: file.request_id, status: file.request_status! }
+          : null,
+      })),
+    };
   }
 
   /**
@@ -923,56 +1101,31 @@ export class OutputsService {
       topics,
       capability?.allowed ?? false,
     );
+
+    // The research group the work is affiliated with, so the client can
+    // name it without a second round trip.
+    const groupMap = await this.findOutputGroups(
+      this.prisma,
+      [outputId],
+      callerId,
+    );
+    const group = groupMap.get(outputId) ?? null;
+
     if (!exists.current_release_id || exists.owner_id === callerId)
-      return output;
+      return Object.assign(output, { group });
 
     // Private files of the current release the caller may ask for (RES-176),
     // with the caller's latest request for each.
-    const restricted = await this.prisma.$queryRaw<
-      {
-        id: string;
-        file_name: string;
-        mime_type: string;
-        size_bytes: bigint;
-        request_id: string | null;
-        request_status: string | null;
-      }[]
-    >`
-      SELECT f.id, f.file_name, f.mime_type, f.size_bytes,
-             r.id AS request_id, r.status::text AS request_status
-      FROM research_outputs o
-      JOIN output_revision_files rf
-        ON rf.output_id = o.id AND rf.revision_id = o.current_release_id
-      JOIN output_files f ON f.id = rf.file_id AND f.output_id = o.id
-      LEFT JOIN LATERAL (
-        SELECT id, status FROM file_access_requests
-        WHERE file_id = f.id AND requester_id = ${callerId}::uuid
-        ORDER BY created_at DESC, id DESC LIMIT 1
-      ) r ON true
-      WHERE o.id = ${outputId}::uuid
-        AND o.current_release_id = ${exists.current_release_id}::uuid
-        AND o.sharing_status = 'SHARED'
-        AND can_view_output(${callerId}::uuid, o.id)
-        AND f.visibility = 'PRIVATE'
-        AND f.is_available
-        AND NOT can_view_output_file(${callerId}::uuid, f.id)
-      ORDER BY f.uploaded_at, f.id
-    `;
-    return {
-      ...output,
-      hasRestrictedPdf: restricted.some(
-        (file) => file.mime_type.toLowerCase() === 'application/pdf',
-      ),
-      requestableFiles: restricted.map((file) => ({
-        id: file.id,
-        fileName: file.file_name,
-        mimeType: file.mime_type,
-        sizeBytes: Number(file.size_bytes),
-        myRequest: file.request_id
-          ? { id: file.request_id, status: file.request_status! }
-          : null,
-      })),
-    };
+    const restricted = await this.findRestrictedFiles(
+      this.prisma,
+      [outputId],
+      callerId,
+    );
+    return Object.assign(
+      output,
+      this.toRestrictedFileFields(restricted.get(outputId) ?? []),
+      { group },
+    );
   }
 
   /**

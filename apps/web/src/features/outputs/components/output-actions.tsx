@@ -224,6 +224,46 @@ export function OutputDownloadPrimaryButton({
   );
 }
 
+/**
+ * The button that stands in for asking the owner for a private full text.
+ *
+ * A work can carry a PDF the reader may not download — the file is private
+ * and only the owner can grant it. The reader still has to learn that a
+ * full text exists, so the card offers the action in the same place as the
+ * download button. The detail view lists each file in `RequestableFiles`.
+ *
+ * The button is styled like the download button, because it is the same
+ * kind of action: the one way to reach the full text of the work. It is
+ * disabled for now — the request flow is not wired up yet — so it reads as
+ * "this exists, and asking for it is coming" rather than as a dead end.
+ */
+export function OutputRequestFullTextButton({
+  fileName,
+  requested,
+}: {
+  /** The name of the file the request is about. */
+  fileName?: string;
+  /** Whether a request for this file is already pending. */
+  requested?: boolean;
+}) {
+  const t = useTranslations('outputs');
+
+  return (
+    <Button
+      variant="solid"
+      size="sm"
+      disabled
+      aria-label={
+        fileName ? t('detail.requestFullTextFor', { fileName }) : undefined
+      }
+    >
+      {requested
+        ? t('detail.requestFullTextPending')
+        : t('detail.requestFullText')}
+    </Button>
+  );
+}
+
 export function OutputShareButton() {
   const t = useTranslations('outputs');
   const { showSnackbar } = useSnackbar();

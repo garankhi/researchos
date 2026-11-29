@@ -22,7 +22,7 @@ import {
   useOnboarding,
   type OnboardingStep,
 } from '../../hooks/use-onboarding';
-import { useOnboardingLeaveGuard } from '../../hooks/use-onboarding-leave-guard';
+import { useLeaveGuard } from '@/utils/leave-guard';
 import {
   createOnboardingDraftStore,
   type OnboardingDraftProfileValues,
@@ -295,7 +295,7 @@ export function OnboardingFlow({
    */
   const [isFinalized, setIsFinalized] = useState(false);
 
-  const leaveGuard = useOnboardingLeaveGuard({
+  const leaveGuard = useLeaveGuard({
     isActive: hasUnsavedWork && !isFinalized,
   });
 

@@ -1,4 +1,4 @@
-import { Badge, Box, Flex, Stack, Text } from '@chakra-ui/react';
+import { Box, Flex, Stack, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -22,6 +22,7 @@ import {
   type ArticleTopic,
 } from './article-details-topics';
 import { ArticlePublicationDate } from './article-publication-date';
+import { OutputTypeBadge } from './output-badges';
 
 const editAuthorSchema = articleBasicsSchema.shape.authors.element.extend({
   authorId: z.string().optional(),
@@ -119,9 +120,7 @@ export function ArticleEditDialog({
           <Text as="dt" textStyle="sm" fontWeight="bold">
             {t('type')}
           </Text>
-          <Badge as="dd" colorPalette="blue" flexShrink="0">
-            {t('article')}
-          </Badge>
+          <OutputTypeBadge outputType="ARTICLE" as="dd" flexShrink={0} />
         </Flex>
         <FormTextarea
           name="title"

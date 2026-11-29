@@ -24,7 +24,9 @@ import { CurrentUserId } from '../../common/decorators/current-user-id.decorator
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CreateResearchGroupDto } from './dto/create-research-group.dto.js';
 import { ListResearchGroupsQueryDto } from './dto/list-research-groups.query.dto.js';
+import { ListDiscoverableGroupsQueryDto } from './dto/list-discoverable-groups.query.dto.js';
 import { PaginatedResearchGroupsResponseDto } from './dto/paginated-research-groups-response.dto.js';
+import { PaginatedDiscoverableResearchGroupsResponseDto } from './dto/discoverable-research-group-response.dto.js';
 import { GroupPreviewResponseDto } from './dto/group-preview-response.dto.js';
 import { ResearchGroupResponseDto } from './dto/research-group-response.dto.js';
 import { UpdateResearchGroupDto } from './dto/update-research-group.dto.js';
@@ -53,13 +55,10 @@ export class GroupsController {
   })
   @ApiBadRequestResponse({
     description:
-      'Invalid payload or designated leader is not an active researcher.',
+      'Invalid payload, or the designated lead does not exist or lacks active researcher access.',
   })
   @ApiForbiddenResponse({
     description: 'Caller does not hold the RESEARCHER role.',
-  })
-  @ApiNotFoundResponse({
-    description: 'The specified leader user account was not found.',
   })
   @ApiConflictResponse({
     description: 'A research group with this code already exists.',
@@ -91,6 +90,27 @@ export class GroupsController {
     @CurrentUserId() callerId: string,
   ): Promise<PaginatedResearchGroupsResponseDto> {
     return this.groupsService.findAll(query, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'List the research groups a caller can browse',
+    description:
+      'Returns the discoverable research groups. The `all` scope puts the groups whose published research directions match the caller’s own research interests first, followed by the remaining groups in a random order. The `mine` scope returns the groups the caller leads or is an active member of. A `q` term searches the group name, description and leader name through the search index and ranks the matches by text relevance.',
+  })
+  @ApiOkResponse({
+    description:
+      'Paginated discoverable research group list retrieved successfully.',
+    type: PaginatedDiscoverableResearchGroupsResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid query parameters.',
+  })
+  @Get('discover')
+  async discover(
+    @Query() query: ListDiscoverableGroupsQueryDto,
+    @CurrentUserId() callerId: string,
+  ): Promise<PaginatedDiscoverableResearchGroupsResponseDto> {
+    return this.groupsService.discover(query, callerId);
   }
 
   @ApiOperation({

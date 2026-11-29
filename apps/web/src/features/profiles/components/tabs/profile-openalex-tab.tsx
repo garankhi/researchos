@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import {
-  Badge,
   Box,
   Button,
   Flex,
@@ -20,6 +19,7 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { doiUrl } from '@/lib/doi-url';
 import { apiErrorCode } from '@/lib/api-error';
+import { OutputTypeBadge } from '@/features/outputs';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useOpenAlexCandidates } from '../../hooks/use-openalex-candidates';
 import type { CandidateWorkDto } from '../../types';
@@ -266,7 +266,7 @@ export function ProfileOpenAlexTab() {
                 <Stack gap="2.5">
                   <Flex gap="2" align="center" flexWrap="wrap">
                     {work.outputType ? (
-                      <Badge colorPalette="blue">{work.outputType}</Badge>
+                      <OutputTypeBadge outputType={work.outputType} />
                     ) : null}
                     {work.publicationYear ? (
                       <Text textStyle="sm" color="fg.muted">

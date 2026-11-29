@@ -8,33 +8,34 @@ import {
   Flex,
   Heading,
   Icon,
+  Image,
   Link,
+  SimpleGrid,
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { BookOpen, ExternalLink, UserRound } from 'lucide-react';
+import {
+  BookOpen,
+  ExternalLink,
+  ImageIcon,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EntityLink } from '@/features/discovery';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { doiUrl } from '@/lib/doi-url';
-
-const KNOWN_OUTPUT_TYPES = new Set([
-  'PAPER',
-  'PREPRINT',
-  'REVIEW',
-  'EDITORIAL',
-  'BOOK_CHAPTER',
-  'BOOK',
-  'DATASET',
-  'DISSERTATION',
-]);
-
-const accessButtonProps = {
-  variant: 'outline',
-  size: 'xs',
-  layerStyle: 'researchAccess',
-} as const;
+import {
+  OutputDownloadPrimaryButton,
+  OutputRequestFullTextButton,
+} from './output-actions';
+import {
+  OutputAudienceBadge,
+  OutputDraftBadge,
+  OutputTypeBadge,
+} from './output-badges';
+import { toOutputGroup, type OutputGroup } from '../utils/output-group';
 
 const textActionProps = {
   variant: 'plain',
@@ -43,6 +44,106 @@ const textActionProps = {
   minW: '0',
   px: '0',
 } as const;
+
+/**
+ * How many figures the strip shows before it counts the rest.
+ */
+const visibleFigureCount = 5;
+
+/**
+ * One figure of the work.
+ *
+ * A figure that fails to load is replaced by a placeholder rather than
+ * leaving a broken image behind.
+ */
+function FigureThumbnail({ figure }: { figure: OutputCardFigure }) {
+  const [unavailable, setUnavailable] = useState(false);
+
+  return unavailable ? (
+    <Icon as={ImageIcon} boxSize="5" color="fg.muted" aria-hidden />
+  ) : (
+    <Image
+      src={figure.src}
+      alt=""
+      loading="lazy"
+      h="full"
+      w="full"
+      objectFit="cover"
+      onError={() => setUnavailable(true)}
+    />
+  );
+}
+
+/**
+ * The strip of figures of a work.
+ *
+ * The home feed shows the figures of a shared release; the profile and
+ * group pages do not, so the strip only appears when the caller has
+ * figures to show.
+ */
+function CardFigures({
+  figures,
+  sourceUrl,
+}: {
+  figures: OutputCardFigure[];
+  sourceUrl?: string;
+}) {
+  const t = useTranslations('outputs.card');
+  const extraCount = figures.length - visibleFigureCount;
+
+  return (
+    <SimpleGrid
+      as="ul"
+      columns={Math.min(figures.length, visibleFigureCount)}
+      gap={{ base: '1', md: '1.5' }}
+      listStyle="none"
+    >
+      {figures.slice(0, visibleFigureCount).map((figure, index) => {
+        const showMore =
+          index === visibleFigureCount - 1 && extraCount > 0 && sourceUrl;
+
+        return (
+          <Box as="li" key={figure.src} minW="0">
+            <Link
+              href={showMore ? sourceUrl : figure.src}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={
+                showMore
+                  ? t('moreFigures', { count: extraCount })
+                  : t('figure', { number: figure.number })
+              }
+              display="grid"
+              placeItems="center"
+              aspectRatio="square"
+              overflow="hidden"
+              borderWidth="1px"
+              position="relative"
+              bg="bg.muted"
+            >
+              <FigureThumbnail figure={figure} />
+              {showMore && (
+                <Box
+                  aria-hidden="true"
+                  position="absolute"
+                  inset="0"
+                  display="grid"
+                  placeItems="center"
+                  bg="blackAlpha.600"
+                  color="white"
+                  fontWeight="semibold"
+                  fontSize={{ base: 'md', md: 'xl' }}
+                >
+                  +{extraCount}
+                </Box>
+              )}
+            </Link>
+          </Box>
+        );
+      })}
+    </SimpleGrid>
+  );
+}
 
 /**
  * The card shape, normalised.
@@ -65,11 +166,47 @@ export interface OutputCardTopic {
   topicName: string;
 }
 
+/**
+ * One figure of the work.
+ *
+ * The home feed shows a strip of them; the profile and group pages do
+ * not, so the card treats them as optional.
+ */
+export interface OutputCardFigure {
+  src: string;
+  number: number;
+}
+
+/**
+ * A PDF the reader may download.
+ *
+ * The home feed supplies one for a shared release; the other pages do
+ * not, so the card treats it as optional.
+ */
+export interface OutputCardDownload {
+  id: string;
+  fileName: string;
+}
+
+/**
+ * A full text the reader may not download yet.
+ *
+ * The file is private, so the card cannot offer a download — but the
+ * reader has to learn that a full text exists, and be pointed at the way
+ * to ask for it.
+ */
+export interface OutputCardRequest {
+  id: string;
+  fileName: string;
+  /** Whether the reader already has a request pending for this file. */
+  isRequested: boolean;
+}
+
 export interface OutputCardData {
   /** The work id — used for the link to the detail page. */
   id: string;
   title: string;
-  /** Raw output type, e.g. `PAPER`. */
+  /** Raw output type, e.g. `ARTICLE`. */
   outputType: string;
   /** The abstract, or `null`. */
   abstract: string | null;
@@ -89,8 +226,18 @@ export interface OutputCardData {
   isDraft: boolean;
   /** Who may read the work, or `null` when the work is a draft. */
   audience: string | null;
+  /** The research group the work is affiliated with, when it has one. */
+  group?: OutputGroup;
   authors: OutputCardAuthor[];
   topics: OutputCardTopic[];
+  /** The figure strip, when the caller has figures to show. */
+  figures?: OutputCardFigure[];
+  /** Where the figures came from, linked under the card. */
+  figureSourceUrl?: string;
+  /** A PDF the reader may download, when the caller has one. */
+  downloadablePdf?: OutputCardDownload;
+  /** A private full text the reader may ask for, when the caller has one. */
+  requestablePdf?: OutputCardRequest;
 }
 
 function asTrimmedString(value: unknown): string | null {
@@ -119,6 +266,11 @@ export function toOutputCardData({
   audience,
   authors,
   topics,
+  figures,
+  figureSourceUrl,
+  downloadablePdf,
+  requestablePdf,
+  group,
 }: {
   id: string;
   title: string;
@@ -140,6 +292,11 @@ export function toOutputCardData({
     userId?: unknown;
   }[];
   topics?: { topicId: string; topicName: string }[];
+  figures?: OutputCardFigure[];
+  figureSourceUrl?: string;
+  downloadablePdf?: OutputCardDownload;
+  requestablePdf?: OutputCardRequest;
+  group?: { id?: unknown; name?: unknown } | null;
 }): OutputCardData {
   const abstractStr = asTrimmedString(abstract);
   const venueStr = asTrimmedString(venue);
@@ -175,11 +332,16 @@ export function toOutputCardData({
     externalUrl: externalUrlStr,
     isDraft: sharingStatus ? sharingStatus !== 'SHARED' : false,
     audience: audience ?? null,
+    group: toOutputGroup(group),
     authors: orderedAuthors,
     topics: (topics ?? []).map((topic) => ({
       topicId: topic.topicId,
       topicName: topic.topicName,
     })),
+    figures: figures?.length ? figures : undefined,
+    figureSourceUrl: figureSourceUrl ?? undefined,
+    downloadablePdf: downloadablePdf ?? undefined,
+    requestablePdf: requestablePdf ?? undefined,
   };
 }
 
@@ -219,12 +381,6 @@ export function OutputCard({
   const [copyFailed, setCopyFailed] = useState(false);
   const copyErrorId = useId();
 
-  const typeLabel = KNOWN_OUTPUT_TYPES.has(data.outputType)
-    ? t(`types.${data.outputType}`)
-    : data.outputType;
-
-  const sourceUrl = data.doi ? doiUrl(data.doi) : data.externalUrl;
-
   const dateSource = data.releasedAt ?? data.firstSharedAt;
   const formattedDate = dateSource
     ? format.dateTime(new Date(dateSource), {
@@ -261,27 +417,24 @@ export function OutputCard({
       overflowWrap="anywhere"
     >
       <Stack gap="2.5">
+        {data.figures && data.figures.length > 0 ? (
+          <CardFigures
+            figures={data.figures}
+            sourceUrl={data.figureSourceUrl}
+          />
+        ) : null}
+
         <Flex justify="space-between" align="flex-start" gap="3">
           <Flex align="center" gap="2" wrap="wrap" minW="0">
-            <Badge colorPalette="blue">{typeLabel}</Badge>
-            {data.isDraft ? (
-              <Badge variant="subtle" colorPalette="orange">
-                {t('draftBadge')}
-              </Badge>
-            ) : null}
+            <OutputTypeBadge outputType={data.outputType} />
+            {data.isDraft ? <OutputDraftBadge /> : null}
             {formattedDate ? (
               <Text textStyle="sm" color="fg.muted">
                 {formattedDate}
               </Text>
             ) : null}
             {!data.isDraft && data.audience ? (
-              <Badge variant="outline" colorPalette="gray">
-                {data.audience === 'FPTU_COMMUNITY'
-                  ? t('visibilityPublic')
-                  : data.audience === 'CONTAINER'
-                    ? t('visibilityContainerOnly')
-                    : t('visibilityPrivate')}
-              </Badge>
+              <OutputAudienceBadge audience={data.audience} />
             ) : null}
           </Flex>
 
@@ -305,7 +458,7 @@ export function OutputCard({
           </Flex>
         ) : null}
 
-        {data.authors.length > 0 ? (
+        {data.authors.length > 0 || data.group ? (
           <Flex
             as="ul"
             listStyle="none"
@@ -313,6 +466,7 @@ export function OutputCard({
             gapY="1"
             wrap="wrap"
             textStyle="sm"
+            align="center"
           >
             {data.authors.map((author) => (
               <Flex as="li" key={author.id} align="center" gap="1.5">
@@ -335,6 +489,18 @@ export function OutputCard({
                 )}
               </Flex>
             ))}
+            {data.group ? (
+              <Flex as="li" align="center" gap="1.5" minW="0">
+                <Icon as={Users} boxSize="3.5" color="fg.muted" aria-hidden />
+                <EntityLink
+                  entityType="GROUP"
+                  entityId={data.group.id}
+                  href={`/groups/${data.group.id}`}
+                >
+                  {data.group.name}
+                </EntityLink>
+              </Flex>
+            ) : null}
           </Flex>
         ) : null}
 
@@ -367,18 +533,14 @@ export function OutputCard({
           flexWrap="wrap"
         >
           <Flex gap="2.5" align="center" wrap="wrap">
-            {sourceUrl ? (
-              <Button asChild {...accessButtonProps}>
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
-                  {t('viewPublication')}
-                </a>
-              </Button>
+            {data.downloadablePdf ? (
+              <OutputDownloadPrimaryButton file={data.downloadablePdf} />
+            ) : data.requestablePdf ? (
+              <OutputRequestFullTextButton
+                fileName={data.requestablePdf.fileName}
+                requested={data.requestablePdf.isRequested}
+              />
             ) : null}
-            <Link asChild textStyle="sm" layerStyle="researchTextLink">
-              <NextLink href={`/outputs/${data.id}`}>
-                {t('viewDetails')}
-              </NextLink>
-            </Link>
             {data.doi ? (
               <Link
                 href={doiUrl(data.doi)}
@@ -416,6 +578,18 @@ export function OutputCard({
             ) : null}
           </Stack>
         </Flex>
+
+        {data.figureSourceUrl ? (
+          <Link
+            href={data.figureSourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            textStyle="xs"
+            color="fg.muted"
+          >
+            {t('figureSource')}
+          </Link>
+        ) : null}
 
         {footerSlot}
         {children}

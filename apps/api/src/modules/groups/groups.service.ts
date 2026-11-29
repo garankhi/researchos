@@ -10,16 +10,42 @@ import {
   readDatabaseFailure,
 } from '../../common/errors/database-errors.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import {
+  escapeLikePattern,
+  SEARCH_STATEMENT_TIMEOUT_MS,
+  searchTerm,
+} from '../../common/search/search-index.js';
 import { AccessService } from '../identity/access.service.js';
 import type { CreateResearchGroupDto } from './dto/create-research-group.dto.js';
 import type { ListResearchGroupsQueryDto } from './dto/list-research-groups.query.dto.js';
+import type { ListDiscoverableGroupsQueryDto } from './dto/list-discoverable-groups.query.dto.js';
+import { GroupDiscoveryScope } from './dto/list-discoverable-groups.query.dto.js';
 import type { PaginatedResearchGroupsResponseDto } from './dto/paginated-research-groups-response.dto.js';
+import type { PaginatedDiscoverableResearchGroupsResponseDto } from './dto/discoverable-research-group-response.dto.js';
+import type { DiscoverableResearchGroupResponseDto } from './dto/discoverable-research-group-response.dto.js';
 import type { GroupPreviewResponseDto } from './dto/group-preview-response.dto.js';
 import type { ResearchGroupResponseDto } from './dto/research-group-response.dto.js';
 import type { UpdateResearchGroupDto } from './dto/update-research-group.dto.js';
 import { hasGroupManagementAuthority } from './group-management.js';
 
 type ResearchGroupRow = Prisma.research_groupsGetPayload<Record<string, never>>;
+
+/**
+ * How many interest-matching groups the catalogue puts ahead of the rest.
+ *
+ * The groups whose published directions match the caller's research
+ * interests are the ones worth surfacing first; the remainder fills the
+ * page so the catalogue is never half empty.
+ */
+const INTEREST_MATCH_PROMOTION_LIMIT = 5;
+
+/**
+ * The interest status a declared interest carries once it is accepted.
+ *
+ * Only an accepted interest steers the discovery ranking — a suggested
+ * or rejected one is not a statement of what the caller wants to work on.
+ */
+const ACTIVE_INTEREST_STATUS = 'ACTIVE';
 
 /**
  * The group row with its published directions and their linked topic.
@@ -71,8 +97,8 @@ export class GroupsService {
    * Creates a new research group.
    *
    * - Defaults `lead_id` to `callerId` when `dto.leadId` is omitted.
-   * - Verifies that the designated lead exists (`404 user_not_found`) and is
-   *   an active researcher (`400 group_leader_ineligible`).
+   * - Requires an existing active researcher as the designated lead
+   *   (`400 group_leader_ineligible`).
    * - Enforces unique `code` (`409 group_code_already_exists`).
    */
   async create(
@@ -83,7 +109,7 @@ export class GroupsService {
     const trimmedName = dto.name.trim();
     const targetLeadId = dto.leadId ?? callerId;
 
-    await this.assertValidGroupLeader(targetLeadId);
+    await this.assertValidGroupLeader(targetLeadId, 'create');
 
     const existingCode = await this.prisma.research_groups.findFirst({
       where: {
@@ -195,6 +221,429 @@ export class GroupsService {
       items,
       meta: buildPaginationMeta({ page, limit }, items.length, total),
     };
+  }
+
+  /**
+   * Lists the research groups a caller can browse.
+   *
+   * The `all` scope is the discoverable catalogue. The groups whose
+   * published research directions point at one of the caller's own
+   * research interests come first — at most
+   * `INTEREST_MATCH_PROMOTION_LIMIT` of them — and the rest of the page
+   * is filled with the remaining groups in a random order, so two
+   * visitors do not read the same catalogue in the same order.
+   *
+   * The `mine` scope is the groups the caller leads or is an active
+   * member of, most recently updated first.
+   *
+   * A search term narrows either scope to the groups the term matches,
+   * and the results are ranked by text relevance instead.
+   *
+   * Visibility follows the ordinary list endpoint: an active,
+   * unarchived group is public, and an archived one is readable only by
+   * its lead and members.
+   */
+  async discover(
+    query: ListDiscoverableGroupsQueryDto,
+    callerId: string,
+  ): Promise<PaginatedDiscoverableResearchGroupsResponseDto> {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+    const scope = query.scope ?? GroupDiscoveryScope.ALL;
+
+    if (query.q) {
+      return this.searchGroups(query.q, callerId, page, limit);
+    }
+
+    if (scope === GroupDiscoveryScope.MINE) {
+      return this.discoverMine(callerId, page, limit);
+    }
+
+    return this.discoverCatalogue(callerId, page, limit);
+  }
+
+  /**
+   * The visibility clause every group read shares.
+   *
+   * It lives in one place so the catalogue and the ordinary list cannot
+   * drift apart — a group the caller may read is a group the catalogue
+   * may offer.
+   */
+  private visibleGroupsWhere(
+    callerId: string,
+  ): Prisma.research_groupsWhereInput {
+    return {
+      OR: [
+        { is_active: true, archived_at: null },
+        { lead_id: callerId },
+        { group_members: { some: { user_id: callerId, archived_at: null } } },
+      ],
+    };
+  }
+
+  /**
+   * The groups the caller leads or is an active member of.
+   *
+   * The most recently updated group comes first — the one the caller
+   * touched last is the one they most likely came to see.
+   */
+  private async discoverMine(
+    callerId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedDiscoverableResearchGroupsResponseDto> {
+    const where: Prisma.research_groupsWhereInput = {
+      OR: [
+        { lead_id: callerId },
+        { group_members: { some: { user_id: callerId, archived_at: null } } },
+      ],
+    };
+
+    const [total, rows] = await Promise.all([
+      this.prisma.research_groups.count({ where }),
+      this.prisma.research_groups.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: [{ updated_at: 'desc' }, { id: 'asc' }],
+      }),
+    ]);
+
+    const items = rows.map((row) =>
+      this.mapToDiscoverable(row, 0, false, true),
+    );
+
+    return {
+      items,
+      meta: buildPaginationMeta({ page, limit }, items.length, total),
+    };
+  }
+
+  /**
+   * The browsable catalogue of groups.
+   *
+   * The matching groups are read first and capped at
+   * `INTEREST_MATCH_PROMOTION_LIMIT`; the rest of the page is filled
+   * with the remaining groups, drawn at random so the catalogue does not
+   * always read in the same order.
+   */
+  private async discoverCatalogue(
+    callerId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedDiscoverableResearchGroupsResponseDto> {
+    const interestTopicIds = await this.activeInterestTopicIds(callerId);
+    const visible = this.visibleGroupsWhere(callerId);
+    const where: Prisma.research_groupsWhereInput = { AND: [visible] };
+
+    const matched = await this.findInterestMatchingGroups(
+      callerId,
+      interestTopicIds,
+      INTEREST_MATCH_PROMOTION_LIMIT,
+    );
+
+    const items = matched.map(({ row, matchedInterestCount, isCallerMember }) =>
+      this.mapToDiscoverable(row, matchedInterestCount, true, isCallerMember),
+    );
+
+    /**
+     * The rest of the page is filled with groups that did not match an
+     * interest. The draw is random, so two readers do not see the same
+     * catalogue in the same order.
+     */
+    const remaining = limit - items.length;
+    if (remaining > 0) {
+      const fillers = await this.findRandomGroups(
+        callerId,
+        matched.map(({ row }) => row.id),
+        remaining,
+      );
+
+      items.push(
+        ...fillers.map(({ row, isCallerMember }) =>
+          this.mapToDiscoverable(row, 0, false, isCallerMember),
+        ),
+      );
+    }
+
+    const total = await this.prisma.research_groups.count({ where });
+
+    return {
+      items,
+      meta: buildPaginationMeta({ page, limit }, items.length, total),
+    };
+  }
+
+  /**
+   * The groups a search term matches.
+   *
+   * The search runs over the same index the search screen reads, so a
+   * group is matched by its name, its description and its leader's name
+   * — and the results are ranked by text relevance (`ts_rank`) in the
+   * same way.
+   *
+   * The interest match no longer steers the order. A reader who typed
+   * a term asked for the groups that match that term, and the ones that
+   * also match their interests are labelled rather than promoted.
+   *
+   * An archived group has no index row — the trigger removes it when the
+   * group is archived — so an archived group is browsable but not
+   * searchable. That is a property of the index, not of this query.
+   */
+  private async searchGroups(
+    query: string,
+    callerId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedDiscoverableResearchGroupsResponseDto> {
+    const term = searchTerm(query);
+    const interestTopicIds = await this.activeInterestTopicIds(callerId);
+    const likePattern = `%${escapeLikePattern(term)}%`;
+    const offset = (page - 1) * limit;
+
+    /**
+     * The count and the page are read in one snapshot, so a group
+     * written between the two cannot make the total disagree with the
+     * rows.
+     */
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
+        );
+
+        const countRows = await tx.$queryRaw<{ total: bigint }[]>(Prisma.sql`
+          SELECT COUNT(*)::bigint AS total
+          FROM visible_search_index(${callerId}::uuid) v,
+               websearch_to_tsquery('simple', ${term}) q
+          WHERE (v.doc @@ q OR v.title ILIKE ${likePattern} ESCAPE '\\')
+            AND v.entity_type = 'GROUP'::search_entity_type
+        `);
+        const total = Number(countRows[0]?.total ?? 0);
+
+        if (offset >= total) {
+          return {
+            items: [],
+            meta: buildPaginationMeta({ page, limit }, 0, total),
+          };
+        }
+
+        const rows = await tx.$queryRaw<
+          (ResearchGroupRow & {
+            matched_interest_count: number;
+            is_caller_member: boolean;
+          })[]
+        >(Prisma.sql`
+          SELECT
+            g.*,
+            (
+              SELECT count(d.id)::int
+              FROM group_directions d
+              WHERE d.group_id = g.id
+                AND d.archived_at IS NULL
+                AND d.topic_id = ANY(${interestTopicIds}::uuid[])
+            ) AS matched_interest_count,
+            EXISTS (
+              SELECT 1 FROM group_members m
+              WHERE m.group_id = g.id
+                AND m.user_id = ${callerId}::uuid
+                AND m.archived_at IS NULL
+            ) AS is_caller_member
+          FROM visible_search_index(${callerId}::uuid) v,
+               websearch_to_tsquery('simple', ${term}) q,
+               research_groups g
+          WHERE g.id = v.entity_id
+            AND (v.doc @@ q OR v.title ILIKE ${likePattern} ESCAPE '\\')
+            AND v.entity_type = 'GROUP'::search_entity_type
+          ORDER BY ts_rank(v.doc, q) DESC, v.updated_at DESC, v.entity_id ASC
+          LIMIT ${limit}
+          OFFSET ${offset}
+        `);
+
+        const items = rows.map((row) =>
+          this.mapToDiscoverable(
+            row,
+            Number(row.matched_interest_count),
+            Number(row.matched_interest_count) > 0,
+            row.is_caller_member === true,
+          ),
+        );
+
+        return {
+          items,
+          meta: buildPaginationMeta({ page, limit }, items.length, total),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  /**
+   * Maps a group row onto the discovery payload.
+   *
+   * The fields are listed one by one rather than spread from the group
+   * response, so the discovery payload cannot silently inherit a field
+   * the group record does not carry.
+   */
+  private mapToDiscoverable(
+    group: ResearchGroupRow,
+    matchedInterestCount: number,
+    matchesInterests: boolean,
+    isCallerMember?: boolean,
+  ): DiscoverableResearchGroupResponseDto {
+    return {
+      id: group.id,
+      code: group.code,
+      name: group.name,
+      leadId: group.lead_id,
+      description: group.description ?? null,
+      isActive: group.is_active,
+      archivedAt: group.archived_at?.toISOString() ?? null,
+      createdAt: group.created_at.toISOString(),
+      updatedAt: group.updated_at.toISOString(),
+      matchedInterestCount,
+      matchesInterests,
+      ...(isCallerMember === undefined ? {} : { isCallerMember }),
+    };
+  }
+
+  /**
+   * The topics of the caller's accepted research interests.
+   *
+   * Only an accepted interest steers the ranking — a suggested one is
+   * not yet a statement of what the caller wants to work on.
+   */
+  private async activeInterestTopicIds(callerId: string): Promise<string[]> {
+    const rows = await this.prisma.research_interests.findMany({
+      where: { user_id: callerId, status: ACTIVE_INTEREST_STATUS },
+      select: { topic_id: true },
+    });
+
+    return [...new Set(rows.map((row) => row.topic_id))];
+  }
+
+  /**
+   * The groups whose published directions point at one of the caller's
+   * interests, the strongest match first.
+   *
+   * The count of matching directions is the score: a group that
+   * publishes several directions in the caller's field is a closer match
+   * than one that publishes a single direction there.
+   *
+   * The count and the ordering are computed by the database. Prisma
+   * cannot count a filtered relation and order by that count in one
+   * query, so the ranking is written as SQL — and it is the database
+   * that decides which groups are the strongest match, not the order
+   * the rows happen to arrive in.
+   */
+  private async findInterestMatchingGroups(
+    callerId: string,
+    interestTopicIds: string[],
+    take: number,
+  ): Promise<
+    {
+      row: ResearchGroupRow;
+      matchedInterestCount: number;
+      isCallerMember: boolean;
+    }[]
+  > {
+    if (interestTopicIds.length === 0 || take <= 0) {
+      return [];
+    }
+
+    const rows = await this.prisma.$queryRaw<
+      (ResearchGroupRow & {
+        matched_interest_count: number;
+        is_caller_member: boolean;
+      })[]
+    >(Prisma.sql`
+      SELECT
+        g.*,
+        count(d.id)::int AS matched_interest_count,
+        EXISTS (
+          SELECT 1 FROM group_members m
+          WHERE m.group_id = g.id
+            AND m.user_id = ${callerId}::uuid
+            AND m.archived_at IS NULL
+        ) AS is_caller_member
+      FROM research_groups g
+      JOIN group_directions d
+        ON d.group_id = g.id
+       AND d.archived_at IS NULL
+       AND d.topic_id = ANY(${interestTopicIds}::uuid[])
+      WHERE (
+        (
+            g.is_active = true AND g.archived_at IS NULL
+          )
+          OR g.lead_id = ${callerId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id
+              AND m.user_id = ${callerId}::uuid
+              AND m.archived_at IS NULL
+          )
+        )
+      GROUP BY g.id
+      ORDER BY matched_interest_count DESC, g.updated_at DESC, g.id ASC
+      LIMIT ${take}
+    `);
+
+    return rows.map((row) => ({
+      row,
+      matchedInterestCount: Number(row.matched_interest_count),
+      isCallerMember: row.is_caller_member === true,
+    }));
+  }
+
+  /**
+   * Draws the remaining groups at random.
+   *
+   * The draw is a database-side `ORDER BY random()`, so the whole page is
+   * drawn in one pass and the groups that already matched an interest
+   * are excluded — a group is never offered twice.
+   */
+  private async findRandomGroups(
+    callerId: string,
+    excludeIds: string[],
+    take: number,
+  ): Promise<{ row: ResearchGroupRow; isCallerMember: boolean }[]> {
+    if (take <= 0) {
+      return [];
+    }
+
+    const rows = await this.prisma.$queryRaw<
+      (ResearchGroupRow & { is_caller_member: boolean })[]
+    >(Prisma.sql`
+      SELECT
+        g.*,
+        EXISTS (
+          SELECT 1 FROM group_members m
+          WHERE m.group_id = g.id
+            AND m.user_id = ${callerId}::uuid
+            AND m.archived_at IS NULL
+        ) AS is_caller_member
+      FROM research_groups g
+      WHERE (
+        (
+            g.is_active = true AND g.archived_at IS NULL
+          )
+          OR g.lead_id = ${callerId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id
+              AND m.user_id = ${callerId}::uuid
+              AND m.archived_at IS NULL
+          )
+        )
+        ${excludeIds.length > 0 ? Prisma.sql`AND g.id <> ALL(${excludeIds}::uuid[])` : Prisma.empty}
+      ORDER BY random()
+      LIMIT ${take}
+    `);
+
+    return rows.map((row) => ({
+      row,
+      isCallerMember: row.is_caller_member === true,
+    }));
   }
 
   /**
@@ -361,7 +810,7 @@ export class GroupsService {
     }
 
     if (dto.leadId !== undefined) {
-      await this.assertValidGroupLeader(dto.leadId);
+      await this.assertValidGroupLeader(dto.leadId, 'update');
       data.users = { connect: { id: dto.leadId } };
     }
 
@@ -392,24 +841,25 @@ export class GroupsService {
     }
   }
 
-  /**
-   * Ensures `userId` belongs to an existing account (`404 user_not_found`)
-   * with active `RESEARCHER` access (`400 group_leader_ineligible`).
-   */
-  private async assertValidGroupLeader(userId: string): Promise<void> {
+  private async assertValidGroupLeader(
+    userId: string,
+    operation: 'create' | 'update',
+  ): Promise<void> {
     const user = await this.prisma.users.findUnique({
       where: { id: userId },
     });
 
-    if (!user) {
+    if (!user && operation === 'update') {
       throw new CodedHttpException(
         domainErrorCodes.identity.userNotFound,
         HttpStatus.NOT_FOUND,
       );
     }
 
-    const access = await this.accessService.effectiveRoles(userId);
-    if (!access.isResearcher) {
+    if (
+      !user ||
+      !(await this.accessService.effectiveRoles(userId)).isResearcher
+    ) {
       throw new CodedHttpException(
         domainErrorCodes.groups.groupLeaderIneligible,
         HttpStatus.BAD_REQUEST,
