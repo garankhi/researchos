@@ -910,7 +910,18 @@
         "affiliation_country_code_invalid": "The country code must be two letters, e.g. VN.",
         "affiliation_institution_type_invalid": "Select a valid institution type.",
         "affiliation_year_start_invalid": "The start year must be a year between 1000 and the current year plus one.",
-        "affiliation_year_end_invalid": "The end year must be a year between 1000 and the current year plus one."
+        "affiliation_year_end_invalid": "The end year must be a year between 1000 and the current year plus one.",
+        "group_code_required": "Group code is required.",
+        "group_code_too_long": "Group code must not exceed 50 characters.",
+        "group_name_required": "Group name is required.",
+        "group_name_too_long": "Group name must not exceed 255 characters.",
+        "group_description_too_long": "Group description must not exceed 10000 characters.",
+        "group_direction_title_required": "Direction title is required.",
+        "group_direction_title_too_long": "Direction title must not exceed 255 characters.",
+        "group_direction_description_too_long": "Direction description must not exceed 10000 characters.",
+        "group_direction_topic_invalid": "Select a valid research topic.",
+        "group_member_id_required": "Researcher ID is required.",
+        "group_member_id_invalid": "Enter a valid researcher ID."
       },
       "domain": {
         "follow_self": "You cannot follow yourself.",
@@ -1336,6 +1347,71 @@
       "group_name_required": "Group name is required.",
       "group_name_too_long": "Group name must not exceed 255 characters."
     },
+    "create": {
+      "title": "Create a research group",
+      "subtitle": "Three short steps set up your research group. Only the first one is required — nothing is saved until you press Create, so you can go back and change anything.",
+      "code": "Group code",
+      "name": "Group name",
+      "description": "Description",
+      "loadError": "Could not load the research topics.",
+      "loadMore": "Load more",
+      "steps": {
+        "info": {
+          "label": "Group information",
+          "mandatory": "Required"
+        },
+        "directions": {
+          "label": "Research directions"
+        },
+        "members": {
+          "label": "Add members"
+        }
+      },
+      "infoStep": {
+        "title": "Tell us about the group",
+        "description": "Name the group and give it a short code. The code identifies the group across the platform, so it has to be unique.",
+        "failed": "Could not save the group information. Try again."
+      },
+      "directionsStep": {
+        "title": "What does the group work on?",
+        "description": "Publish the research directions the group works on. Each direction points at one research topic, which is what makes the group discoverable. You can publish more from the group's page later.",
+        "published": "{count, plural, =0 {No direction published yet} =1 {1 direction published} other {# directions published}}",
+        "addTitle": "Publish a direction",
+        "directionTitle": "Direction title",
+        "topic": "Research topic",
+        "searchPlaceholder": "Search a research topic",
+        "noTopic": "No topic selected",
+        "add": "Add direction",
+        "remove": "Remove this direction",
+        "emptyTitle": "No research direction published",
+        "emptyMessage": "A direction is what the platform matches your group against. You can also skip this step and publish one later.",
+        "failed": "Could not publish the direction. Try again."
+      },
+      "membersStep": {
+        "title": "Who is in the group?",
+        "description": "Add the colleagues who join the group right away. You become its lead when you create it, and you can add or remove members from the group's page later.",
+        "added": "{count, plural, =0 {No member added yet} =1 {1 member added} other {# members added}}",
+        "addTitle": "Add a member",
+        "userId": "Researcher ID",
+        "role": "Group role",
+        "add": "Add member",
+        "remove": "Remove this member",
+        "emptyTitle": "No member added",
+        "emptyMessage": "The group starts with you as its lead. You can also skip this step and invite people later.",
+        "failed": "Could not add the member. Try again."
+      },
+      "create": "Create group",
+      "created": "Research group created.",
+      "createdWithFailures": "The group was created, but {count, plural, =1 {1 item} other {# items}} could not be saved. Add them from the group's page.",
+      "createError": "Could not create the research group",
+      "skip": "Skip for now",
+      "leaveGuard": {
+        "title": "Leave the group creation?",
+        "description": "Your answers are only kept on this page. If you leave now, everything you have entered so far is lost and you start again from the first step.",
+        "confirm": "Leave and lose my answers",
+        "cancel": "Stay on this page"
+      }
+    },
     "name": "Group name",
     "code": "Group code",
     "archiveGroup": "Archive group",
@@ -1370,7 +1446,28 @@
       "ANY_RESEARCHER": "Any researcher"
     },
     "loadMore": "Load more",
-    "chooseRevision": "Choose a released revision"
+    "chooseRevision": "Choose a released revision",
+    "discovery": {
+      "pageTitle": "Research groups",
+      "tabAll": "Groups",
+      "tabMine": "My groups",
+      "showGroupsIn": "Show groups in",
+      "matchesInterests": "Suggested group based on your interests",
+      "yourGroup": "Your group",
+      "asideTitle": "Find your research group",
+      "asideDescription": "Groups whose research directions match your research interests are listed first.",
+      "loadError": "Could not load the groups",
+      "empty": "No groups to show yet",
+      "emptyHint": "Check back later, or create a research group of your own.",
+      "emptyMine": "You do not belong to any research group yet",
+      "emptyMineHint": "Groups you lead or join appear here.",
+      "searchLabel": "Search research groups",
+      "searchPlaceholder": "Search groups by name, description or leader…",
+      "submitSearch": "Search",
+      "searchTooShort": "Enter at least {count} characters.",
+      "clearSearch": "Clear search",
+      "emptySearch": "No group matches this search. Try another term."
+    }
   },
   "follow": {
     "follow": "Follow",

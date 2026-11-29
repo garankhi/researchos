@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /**
  * The leave guard's state.
  */
-export interface OnboardingLeaveGuard {
+export interface LeaveGuard {
   /** Whether the confirmation modal is open. */
   isConfirmOpen: boolean;
-  /** The URL the researcher was about to go to, or null. */
+  /** The URL the reader was about to go to, or null. */
   pendingHref: string | null;
   /** Goes to the remembered URL, losing the draft. */
   confirmLeave: () => void;
@@ -17,15 +17,15 @@ export interface OnboardingLeaveGuard {
 }
 
 /**
- * Warns the researcher before they leave the onboarding.
+ * Warns the reader before they leave a draft screen.
  *
  * ## Why a guard at all
  *
- * The onboarding draft lives in memory only. A reload, a closed tab or
- * a navigation to another page empties it, and the researcher's answers
- * are gone. The flow therefore has to warn them before they go — the
- * platform would otherwise let a researcher type a whole profile and
- * lose it to a stray click.
+ * The draft lives in memory only. A reload, a closed tab or a navigation
+ * to another page empties it, and the answers are gone. The screen
+ * therefore has to warn them before they go — the platform would
+ * otherwise let a researcher type a whole profile and lose it to a stray
+ * click.
  *
  * ## Why there are two kinds of warning
  *
@@ -36,8 +36,8 @@ export interface OnboardingLeaveGuard {
  *
  * An in-app navigation is a different matter: it is a normal click on
  * a link, and the app can intercept it. That path gets the shared
- * `ConfirmationModal` instead, so the researcher reads why they are
- * being stopped and can cancel.
+ * `ConfirmationModal` instead, so the reader is told why they are being
+ * stopped and can cancel.
  *
  * ## Why clicks are caught in the capture phase
  *
@@ -46,18 +46,25 @@ export interface OnboardingLeaveGuard {
  * still descending — the capture phase on the document — means the
  * router never gets to run, and the link stays a plain link for a
  * reader who has JavaScript disabled.
+ *
+ * ## Why this lives in `src/utils`
+ *
+ * Two screens keep a draft in memory and warn before it is lost: the
+ * onboarding and the group creation flow. The guard is the same in both,
+ * so it is shared rather than copied — and a copy would be free to drift
+ * from the original.
  */
-export function useOnboardingLeaveGuard({
+export function useLeaveGuard({
   isActive,
 }: {
   /**
    * Whether there is anything to lose.
    *
-   * The guard is a no-op while this is false, so a researcher who has
+   * The guard is a no-op while this is false, so a reader who has
    * answered nothing is never nagged.
    */
   isActive: boolean;
-}): OnboardingLeaveGuard {
+}): LeaveGuard {
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const isConfirmOpen = pendingHref !== null;
 
@@ -68,9 +75,9 @@ export function useOnboardingLeaveGuard({
   const pendingHrefRef = useRef<string | null>(null);
 
   /*
-   * Set once the researcher has confirmed the leave. The unload
-   * listener reads it and stays quiet, so the browser does not ask
-   * twice: the researcher already answered.
+   * Set once the reader has confirmed the leave. The unload listener
+   * reads it and stays quiet, so the browser does not ask twice: the
+   * reader already answered.
    */
   const isLeavingRef = useRef(false);
 
@@ -90,13 +97,13 @@ export function useOnboardingLeaveGuard({
     setPendingHref(null);
     if (href) {
       /*
-       * The researcher has answered, so the browser's own unload
-       * dialog would only ask the same question a second time.
+       * The reader has answered, so the browser's own unload dialog
+       * would only ask the same question a second time.
        */
       isLeavingRef.current = true;
       /*
        * A full navigation rather than the router's push: the point of
-       * the confirmation is that the researcher decided to leave, and a
+       * the confirmation is that the reader decided to leave, and a
        * hard navigation is what the browser's own dialog would have
        * done.
        */
@@ -144,9 +151,9 @@ export function useOnboardingLeaveGuard({
       }
 
       /*
-       * Only a plain left click is a navigation the researcher
-       * intended. A middle click, a modified click or a click on a
-       * download opens something else and leaves this page standing.
+       * Only a plain left click is a navigation the reader intended. A
+       * middle click, a modified click or a click on a download opens
+       * something else and leaves this page standing.
        */
       if (
         event.button !== 0 ||
@@ -170,7 +177,7 @@ export function useOnboardingLeaveGuard({
 
       /*
        * A link that opens another tab or downloads a file does not
-       * take the researcher away from this page.
+       * take the reader away from this page.
        */
       const anchorTarget = anchor.getAttribute('target');
       if (
@@ -205,7 +212,7 @@ export function useOnboardingLeaveGuard({
       ) {
         /*
          * The same page — a hash link or a link back to this route.
-         * Leaving the page is not what the researcher is doing.
+         * Leaving the page is not what the reader is doing.
          */
         return;
       }

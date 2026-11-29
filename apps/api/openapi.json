@@ -4156,6 +4156,117 @@
         ]
       }
     },
+    "/research-groups/discover": {
+      "get": {
+        "description": "Returns the discoverable research groups. The `all` scope puts the groups whose published research directions match the caller’s own research interests first, followed by the remaining groups in a random order. The `mine` scope returns the groups the caller leads or is an active member of. A `q` term searches the group name, description and leader name through the search index and ranks the matches by text relevance.",
+        "operationId": "GroupsController_discover",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Page number, 1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "How many records one page holds.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort key, e.g. `createdAt` or `-createdAt` for descending. The fields a resource accepts are the ones its service allows.",
+            "schema": {
+              "example": "-createdAt",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "Which slice to list: `all` for the browsable catalogue, `mine` for the groups the caller leads or belongs to.",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "mine"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search term matched against the group name, its description and its leader’s name. Must be between 2 and 200 characters after trimming.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 200,
+              "example": "machine learning",
+              "type": "string"
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "description": "Whether the groups must be active. Only active groups are discoverable.",
+            "schema": {
+              "default": true,
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated discoverable research group list retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedDiscoverableResearchGroupsResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the research groups a caller can browse",
+        "tags": [
+          "groups"
+        ]
+      }
+    },
     "/research-groups/{groupId}": {
       "get": {
         "description": "Returns a single research group if visible to the caller. Returns 403 when the group is archived/inactive and the caller is neither the leader nor a member.",
@@ -13336,6 +13447,119 @@
           "meta"
         ]
       },
+      "DiscoverableResearchGroupResponseDto": {
+        "type": "object",
+        "properties": {
+          "callerMembershipRole": {
+            "type": "string",
+            "description": "The current caller’s active membership role, if a member. Detail reads only.",
+            "enum": [
+              "MEMBER",
+              "GROUP_LEADER"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the research group (UUID).",
+            "example": "7b0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e99"
+          },
+          "code": {
+            "type": "string",
+            "description": "Unique short code of the research group.",
+            "example": "AI-LAB"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the research group.",
+            "example": "Artificial Intelligence & Machine Learning Lab"
+          },
+          "leadId": {
+            "type": "string",
+            "description": "Unique identifier of the group leader (UUID).",
+            "example": "1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11"
+          },
+          "description": {
+            "type": "string",
+            "description": "Detailed description or research scope of the group.",
+            "example": "Focuses on applied deep learning, natural language processing, and intelligent educational tools.",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the research group is currently active.",
+            "example": true
+          },
+          "archivedAt": {
+            "type": "string",
+            "description": "Timestamp when the group was archived, or null if currently active.",
+            "example": null,
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Timestamp when the group was created.",
+            "example": "2026-11-07T08:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Timestamp when the group was last updated.",
+            "example": "2026-11-07T08:00:00.000Z"
+          },
+          "matchedInterestCount": {
+            "type": "number",
+            "description": "How many of the group’s published research directions point at one of the caller’s own research interests.",
+            "example": 2
+          },
+          "matchesInterests": {
+            "type": "boolean",
+            "description": "Whether the group matches at least one of the caller’s research interests.",
+            "example": true
+          },
+          "isCallerMember": {
+            "type": "boolean",
+            "description": "Whether the caller leads the group or is an active member of it.",
+            "example": false,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "leadId",
+          "description",
+          "isActive",
+          "archivedAt",
+          "createdAt",
+          "updatedAt",
+          "matchedInterestCount",
+          "matchesInterests"
+        ]
+      },
+      "PaginatedDiscoverableResearchGroupsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The discoverable research groups belonging to this page.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoverableResearchGroupResponseDto"
+            }
+          },
+          "meta": {
+            "description": "The pagination metadata of this page.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMetaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ]
+      },
       "GroupDirectionPreviewDto": {
         "type": "object",
         "properties": {
@@ -18985,6 +19209,30 @@
           },
           "data": {
             "$ref": "#/components/schemas/ResearchGroupResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "PaginatedDiscoverableResearchGroupsResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginatedDiscoverableResearchGroupsResponseDto"
           },
           "message": {
             "type": "string",

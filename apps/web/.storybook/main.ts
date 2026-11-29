@@ -11,6 +11,10 @@ const config: StorybookConfig = {
       ...(config.optimizeDeps.include ?? []),
       'next-intl/navigation',
       'react-hook-form',
+      // The group's flow reaches the taxonomy picker, which virtualizes
+      // its rows. A dep that is discovered mid-run makes Vite reload the
+      // page under the test, which fails the story for no reason.
+      '@tanstack/react-virtual',
     ];
     return config;
   },

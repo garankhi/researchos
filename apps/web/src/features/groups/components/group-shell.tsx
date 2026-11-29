@@ -262,7 +262,6 @@ export function GroupShell({
             members={members}
             directions={hub.directions.data ?? []}
             opportunities={hub.opportunities.data ?? []}
-            isLeader={isLeader}
             active={active}
             onSelectTab={setActiveTab}
           />
