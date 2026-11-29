@@ -1,9 +1,16 @@
 'use client';
 
-import { Box, Flex, IconButton, Input, InputGroup, Stack } from '@chakra-ui/react';
+import {
+  Box,
+  Flex,
+  IconButton,
+  Input,
+  InputGroup,
+  Stack,
+} from '@chakra-ui/react';
 import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { FieldError } from '@/components/ui/feedback';
 import {
   isSearchableGroupTerm,
@@ -47,12 +54,6 @@ export function GroupSearchBar({
 
   const trimmed = draft.trim();
   const tooShort = trimmed.length > 0 && !isSearchableGroupTerm(trimmed);
-  /**
-   * The callback is held in a ref so a new one on every render does
-   * not restart anything the reader is in the middle of.
-   */
-  const onSearchRef = useRef(onSearch);
-  onSearchRef.current = onSearch;
 
   return (
     <Stack gap="1">
@@ -63,7 +64,7 @@ export function GroupSearchBar({
         onSubmit={(event) => {
           event.preventDefault();
           if (tooShort) return;
-          onSearchRef.current(trimmed);
+          onSearch(trimmed);
         }}
       >
         <InputGroup
@@ -89,7 +90,7 @@ export function GroupSearchBar({
                      * with an empty one, so the URL carries the browsing
                      * state and not a term that matches nothing.
                      */
-                    onSearchRef.current('');
+                    onSearch('');
                   }}
                 >
                   <X size={18} aria-hidden />
