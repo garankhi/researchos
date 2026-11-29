@@ -2,7 +2,6 @@ import { Logger } from '@nestjs/common';
 import {
   academicDegreeLabelVi,
   academicRankLabelVi,
-  formatDisplayName,
 } from '@researchos/academic';
 import type { Prisma } from '@researchos/database';
 import { LLKH_CONTENT_TYPES, type LlkhFormat } from '@researchos/queue';
@@ -95,36 +94,8 @@ async function fetchData(
   });
   return {
     profile: [
-      /*
-       * The name is composed with the rank and the degree.
-       *
-       * The CV is the one document that states a researcher's formal
-       * qualification, so this is where the honorific belongs — the
-       * interface shows the bare name and the qualification sits on its
-       * own line, but the CV is read by people who need the whole
-       * name as it is written in a formal record.
-       */
-      [
-        'Họ và tên',
-        formatDisplayName(
-          user.full_name,
-          user.academic_rank,
-          user.academic_degree,
-          'vi',
-        ),
-      ],
-      /*
-       * The rank and the degree are also written on their own lines,
-       * because the LLKH form asks for them separately.
-       *
-       * The rank and the degree are stored as codes, not as the
-       * abbreviations. The LLKH form asks for the Vietnamese abbreviation,
-       * so the code is resolved to it here.
-       *
-       * A code that resolves to nothing is written as an empty string, so
-       * a researcher with no rank leaves the field blank rather than
-       * having "NONE" printed on their CV.
-       */
+      ['Họ và tên', user.full_name],
+
       ['Học hàm', academicRankLabelVi(user.academic_rank)],
       ['Học vị', academicDegreeLabelVi(user.academic_degree)],
       ['Đơn vị', user.department_unit],
