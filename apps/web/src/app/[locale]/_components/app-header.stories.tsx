@@ -83,6 +83,9 @@ export const Desktop: Story = {
       canvas.getByRole('link', { name: 'Messages' }),
     ).toHaveAttribute('href', '/en/chat');
     await expect(
+      canvas.getByRole('link', { name: 'Requests' }),
+    ).toHaveAttribute('href', '/en/requests');
+    await expect(
       canvas.queryByRole('link', { name: /notifications/i }),
     ).toBeNull();
   },

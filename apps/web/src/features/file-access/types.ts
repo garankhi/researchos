@@ -1,4 +1,18 @@
-import type { RequestableFileDto } from '@/lib/api/models';
+import type {
+  FileAccessRequestResponseDto,
+  FileAccessRequestsControllerListBox,
+  RequestableFileDto,
+} from '@/lib/api/models';
+
+export type FileRequest = FileAccessRequestResponseDto;
+export type RequestsTab = FileAccessRequestsControllerListBox;
+export type RequestActionKind = 'approve' | 'decline' | 'revoke' | 'withdraw';
+
+export interface RequestAction {
+  kind: RequestActionKind;
+  targetId: string;
+  request: FileRequest;
+}
 
 /** The caller's latest access request for a file. */
 export interface MyFileAccessRequest {

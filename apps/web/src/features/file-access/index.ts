@@ -5,6 +5,8 @@
  */
 
 export { RequestableFiles } from './components/requestable-files';
+export { RequestsInbox } from './components/requests-inbox';
+export { FileRequestsSkeleton } from './components/file-access-skeletons';
 export { useRefreshFileAccess } from './hooks/use-refresh-file-access';
 export { useRequestFileAccess } from './hooks/use-request-file-access';
 export { mapRequestableFile, type RequestableFile } from './types';
