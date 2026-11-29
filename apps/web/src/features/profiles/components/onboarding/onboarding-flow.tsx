@@ -39,11 +39,7 @@ import {
 } from './steps/onboarding-profile-step';
 import { OnboardingWorksStep } from './steps/onboarding-works-step';
 
-export function OnboardingFlow({
-  onFinish,
-}: {
-  onFinish?: () => void;
-}) {
+export function OnboardingFlow({ onFinish }: { onFinish?: () => void }) {
   const t = useTranslations('onboarding');
   const tCommon = useTranslations('common');
   const { showSnackbar } = useSnackbar();
@@ -182,13 +178,7 @@ export function OnboardingFlow({
   };
 
   return (
-    <Box
-      as="main"
-      flex="1"
-      bg="home.background"
-      minH="100dvh"
-      pb="20"
-    >
+    <Box as="main" flex="1" bg="home.background" minH="100dvh" pb="20">
       <Box
         position="sticky"
         top="0"

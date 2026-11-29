@@ -1,8 +1,8 @@
-"use client"
+'use client';
 import { Suspense } from 'react';
 import { RequireAuth } from '@/features/identity';
 import { OnboardingFlow, OnboardingSkeleton } from '@/features/profiles';
-import { useRouter }from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 
 /**
  * The onboarding screen.
