@@ -36,6 +36,7 @@ import type {
   OutputsControllerFindAllParams,
   OutputsControllerFindFilesEnvelope,
   OutputsControllerFindHomeFeedParams,
+  OutputsControllerFindRevisionHistoryEnvelope,
   OutputsControllerFindRevisionsEnvelope,
   PaginatedOutputsResponseDtoEnvelope,
   PublishOutputDto,
@@ -845,6 +846,181 @@ export function useOutputsControllerFindRevisions<
 }
 
 /**
+ * Returns the edit history of the specified research output, newest revision first. Each entry names the account that wrote the revision and the account that released it, and lists the metadata fields the revision changed against the revision before it.
+ * @summary List the edit history of a research output
+ */
+export const outputsControllerFindRevisionHistory = (
+  outputId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<OutputsControllerFindRevisionHistoryEnvelope>(
+    { url: `/outputs/${outputId}/history`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getOutputsControllerFindRevisionHistoryQueryKey = (
+  outputId: string,
+) => {
+  return [`/outputs/${outputId}/history`] as const;
+};
+
+export const getOutputsControllerFindRevisionHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getOutputsControllerFindRevisionHistoryQueryKey(outputId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>
+  > = ({ signal }) =>
+    outputsControllerFindRevisionHistory(outputId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outputId !== null && outputId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type OutputsControllerFindRevisionHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>
+>;
+export type OutputsControllerFindRevisionHistoryQueryError =
+  ApiErrorResponseDto;
+
+export function useOutputsControllerFindRevisionHistory<
+  TData = Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+          TError,
+          Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useOutputsControllerFindRevisionHistory<
+  TData = Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+          TError,
+          Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useOutputsControllerFindRevisionHistory<
+  TData = Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the edit history of a research output
+ */
+
+export function useOutputsControllerFindRevisionHistory<
+  TData = Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindRevisionHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getOutputsControllerFindRevisionHistoryQueryOptions(
+    outputId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
  * Returns the list of files attached to the specified research output that the caller is authorized to view.
  * @summary List authorized files of a research output
  */
@@ -1637,7 +1813,7 @@ export const useOutputsControllerUpdateRevision = <
   );
 };
 /**
- * Releases the draft revision of a work the caller owns, pins it as the current release, and shares the work under the visibility the caller chose. The work becomes searchable, discoverable, and linkable into a group. This is the single visibility action, whether the draft came from an OpenAlex pull or from a work created inside the platform.
+ * Releases the draft revision of a work the caller owns, pins it as the current release, and shares the work under the audience the caller chose. The audience follows the scope of the work: a personal work reaches the community, a container work reaches its group or project. The work becomes searchable, discoverable, and linkable into a group. This is the single publish action, whether the draft came from an OpenAlex pull or from a work created inside the platform.
  * @summary Publishes a work and shares it with the chosen audience
  */
 export const outputsControllerPublish = (
@@ -1829,7 +2005,7 @@ export const useOutputsControllerArchive = <
   );
 };
 /**
- * Changes the visibility of an already shared work and optionally its affiliated group. The owner may always change it; the lead of the affiliated group may too, so a group keeps control of works carrying its banner. A FPTU_COMMUNITY work may keep its affiliation and stays public.
+ * Changes the audience of an already shared work. The authority follows the scope of the work: the owner of a personal work, the leads of the group of a group work, or the project lead and the parent group leads of a project work. The poster of a container work may not, because the container owns the post.
  * @summary Changes who may see a shared work
  */
 export const outputsControllerUpdateVisibility = (

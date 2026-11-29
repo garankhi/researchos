@@ -72,13 +72,18 @@ export const Desktop: Story = {
     await expect(getRouter().push).toHaveBeenLastCalledWith(
       '/en/search?q=quantum+optics&tab=people',
     );
-    await expect(navigation.getAllByRole('link')).toHaveLength(1);
-    for (const name of ['Opportunities', 'Groups']) {
-      await expect(navigation.getByRole('button', { name })).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      );
-    }
+    await expect(navigation.getAllByRole('link')).toHaveLength(2);
+    /*
+     * The groups screen exists, so Groups is a link rather than a
+     * placeholder button. Opportunities still has no screen of its own,
+     * so it stays a disabled button.
+     */
+    await expect(
+      navigation.getByRole('link', { name: 'Groups' }),
+    ).toHaveAttribute('href', '/en/groups');
+    await expect(
+      navigation.getByRole('button', { name: 'Opportunities' }),
+    ).toHaveAttribute('aria-disabled', 'true');
     await expect(
       canvas.getByRole('link', { name: 'Messages' }),
     ).toHaveAttribute('href', '/en/chat');

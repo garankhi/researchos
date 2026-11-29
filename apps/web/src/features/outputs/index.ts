@@ -7,13 +7,14 @@
 export { useOutput } from './hooks/use-output';
 export { useOutputCapability } from './hooks/use-output-capability';
 export { useOutputFiles } from './hooks/use-output-files';
-export { useOutputGroup } from './hooks/use-output-group';
+export { useOutputRevisionHistory } from './hooks/use-output-revision-history';
 export { useOutputVisibility } from './hooks/use-output-visibility';
 export { ArticleCreationFlow } from './components/article-creation-flow';
 export { OutputDetailActionsMenu } from './components/output-detail-actions-menu';
 export { OutputDetailShell } from './components/output-detail-shell';
 export { OutputHeader } from './components/output-header';
 export { OutputAbstract } from './components/output-abstract';
+export { OutputHistory } from './components/output-history';
 export { OutputReferences } from './components/output-references';
 export {
   OutputCard,
@@ -21,17 +22,44 @@ export {
   type OutputCardData,
   type OutputCardAuthor,
   type OutputCardTopic,
+  type OutputCardFigure,
+  type OutputCardDownload,
+  type OutputCardRequest,
 } from './components/output-card';
+export { toOutputGroup, type OutputGroup } from './utils/output-group';
 export {
   OutputDownloadPrimaryButton,
   OutputFiles,
+  OutputRequestFullTextButton,
   OutputShareButton,
 } from './components/output-actions';
+export {
+  OutputAudienceBadge,
+  OutputDraftBadge,
+  OutputFullTextBadge,
+  OutputTypeBadge,
+} from './components/output-badges';
+export {
+  humanizeOutputType,
+  isKnownOutputType,
+  KNOWN_OUTPUT_TYPES,
+  normalizeOutputType,
+  type KnownOutputType,
+} from './utils/output-type';
+export { toRequestablePdf } from './utils/requestable-file';
 export { OutputDetailSkeleton } from './components/output-skeletons';
+export { OutputHistorySkeleton } from './components/output-skeletons';
+export {
+  OutputScopePicker,
+  type OutputScopeSelection,
+} from './components/output-scope-picker';
 export type {
   OutputAuthor,
   OutputDetail,
   OutputFile,
+  OutputRevisionActor,
+  OutputRevisionChange,
+  OutputRevisionHistoryEntry,
   OutputRevisionSummary,
   OutputTopic,
 } from './types';

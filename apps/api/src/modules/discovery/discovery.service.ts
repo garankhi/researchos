@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
-  OutputFileVisibility,
+  OutputAudience,
+  OutputScopeType,
   Prisma,
   PrismaService,
   SearchEntityType,
 } from '@researchos/database';
-import { maxLength, minLength } from 'class-validator';
 import {
   buildPaginationMeta,
   DEFAULT_PAGE_SIZE,
@@ -13,11 +13,15 @@ import {
   parseSortParam,
 } from '../../common/dto/pagination.dto.js';
 import {
+  escapeLikePattern,
   MAX_SEARCH_QUERY_LENGTH,
   MIN_SEARCH_QUERY_LENGTH,
-  SearchQueryDto,
-  SearchTab,
-} from './dto/search-query.dto.js';
+  SEARCH_STATEMENT_TIMEOUT_MS,
+  searchTerm,
+  visibleSearchFrom,
+  visibleSearchWhere,
+} from '../../common/search/search-index.js';
+import { SearchQueryDto, SearchTab } from './dto/search-query.dto.js';
 import { SearchCountsQueryDto } from './dto/search-counts-query.dto.js';
 import { SearchCountsResponseDto } from './dto/search-counts-response.dto.js';
 import {
@@ -25,10 +29,12 @@ import {
   SearchResultItemDto,
 } from './dto/search-result-response.dto.js';
 
-/**
- * Maximum statement execution time (in milliseconds) for a single search query.
- */
-export const SEARCH_STATEMENT_TIMEOUT_MS = 2000;
+export {
+  escapeLikePattern,
+  MAX_SEARCH_QUERY_LENGTH,
+  MIN_SEARCH_QUERY_LENGTH,
+  SEARCH_STATEMENT_TIMEOUT_MS,
+};
 
 const SEARCH_SORT_FIELDS = {
   rank: 'rank',
@@ -45,7 +51,10 @@ interface RawSearchIndexRow {
   entity_id: string;
   revision_id: string | null;
   owner_id: string | null;
-  visibility: OutputFileVisibility;
+  scope_type: OutputScopeType;
+  scope_group_id: string | null;
+  scope_project_id: string | null;
+  audience: OutputAudience;
   access_group_id: string | null;
   title: string;
   body: string | null;
@@ -71,62 +80,6 @@ interface RawSearchCountRow {
  */
 function toCount(value: bigint | number | null | undefined): number {
   return Number(value ?? 0);
-}
-
-/**
- * Escapes `%`, `_`, and `\` before building a PostgreSQL `ILIKE ... ESCAPE '\'` pattern
- * so user input is matched literally by the trigram index.
- */
-export function escapeLikePattern(term: string): string {
-  return term.replace(/[\\%_]/g, '\\$&');
-}
-
-/**
- * The `FROM` clause of a search query: the visible slice of the index and
- * the parsed query term.
- *
- * The `WHERE` clause is built separately so a caller can join another
- * table between the two. A join written after the `WHERE` is a syntax
- * error, so the two halves have to be kept apart.
- */
-function visibleSearchFrom(actorId: string, query: string): Prisma.Sql {
-  const term = searchTerm(query);
-  return Prisma.sql`
-    FROM visible_search_index(${actorId}::uuid) v,
-         websearch_to_tsquery('simple', ${term}) q
-  `;
-}
-
-/**
- * The `WHERE` clause of a search query: the rows the term matches.
- *
- * @param actorId The reader the rows are filtered for.
- * @param query The term the reader typed.
- */
-function visibleSearchWhere(actorId: string, query: string): Prisma.Sql {
-  const term = searchTerm(query);
-  const likePattern = `%${escapeLikePattern(term)}%`;
-  return Prisma.sql`
-    WHERE (v.doc @@ q OR v.title ILIKE ${likePattern} ESCAPE '\\')
-  `;
-}
-
-/**
- * The search term, validated.
- *
- * Both halves of the query need the same term, and both need it to be
- * valid, so the check lives here rather than in either half.
- */
-function searchTerm(query: string): string {
-  const term = typeof query === 'string' ? query.trim() : '';
-  if (
-    !minLength(term, MIN_SEARCH_QUERY_LENGTH) ||
-    !maxLength(term, MAX_SEARCH_QUERY_LENGTH) ||
-    term.includes('\0')
-  ) {
-    throw new BadRequestException('validation_failed');
-  }
-  return term;
 }
 
 /**
@@ -309,7 +262,10 @@ export class DiscoveryService {
             v.entity_id,
             v.revision_id,
             v.owner_id,
-            v.visibility,
+            v.scope_type,
+            v.scope_group_id,
+            v.scope_project_id,
+            v.audience,
             v.access_group_id,
             v.title,
             v.body,
@@ -409,7 +365,8 @@ export class DiscoveryService {
       entityId: row.entity_id,
       revisionId: row.revision_id ?? null,
       ownerId: row.owner_id ?? null,
-      visibility: row.visibility,
+      scopeType: row.scope_type,
+      audience: row.audience,
       accessGroupId: row.access_group_id ?? null,
       title: row.title,
       body: row.body ?? null,

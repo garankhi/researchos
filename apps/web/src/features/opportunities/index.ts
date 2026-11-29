@@ -14,5 +14,6 @@ export {
 export { OpportunityHeader } from './components/opportunity-header';
 export { OpportunitySidebar } from './components/opportunity-sidebar';
 export { useOpportunity } from './hooks/use-opportunity';
+export { useOpportunities } from './hooks/use-opportunities';
 export { opportunityPermissions } from './types';
 export type { Opportunity, OpportunityTab } from './types';

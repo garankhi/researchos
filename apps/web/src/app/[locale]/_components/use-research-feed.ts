@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { homeResearchFeedKey } from '@/features/outputs/home-research-feed-key';
 import { outputsControllerFindHomeFeed } from '@/lib/api';
-import { toResearchCard } from './research-feed-data';
+import { toHomeOutputCards } from './research-feed-data';
 
 const pageSize = 12;
 
@@ -33,12 +33,7 @@ export function useResearchFeed(userId: string) {
   });
 
   const cards = useMemo(() => {
-    return (data?.pages ?? []).flatMap(({ items }) =>
-      items.flatMap((output) => {
-        const card = toResearchCard(output);
-        return card ? [card] : [];
-      }),
-    );
+    return (data?.pages ?? []).flatMap(({ items }) => toHomeOutputCards(items));
   }, [data]);
 
   return {

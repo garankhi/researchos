@@ -21,24 +21,13 @@ import { parsePublicationDate } from '@researchos/publication-metadata';
 import { doiUrl } from '@/lib/doi-url';
 import type { OutputDetail } from '../types';
 import { EntityLink } from '@/features/discovery';
+import {
+  OutputDraftBadge,
+  OutputFullTextBadge,
+  OutputTypeBadge,
+} from './output-badges';
 
 const VISIBLE_AUTHORS = 6;
-
-const KNOWN_OUTPUT_TYPES = new Set([
-  'PAPER',
-  'PREPRINT',
-  'REVIEW',
-  'EDITORIAL',
-  'BOOK_CHAPTER',
-  'BOOK',
-  'DATASET',
-  'DISSERTATION',
-]);
-
-function humanizeType(raw: string): string {
-  const lower = raw.toLowerCase().replace(/_/g, ' ');
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
-}
 
 export function formatPublishedDate(
   format: ReturnType<typeof useFormatter>,
@@ -87,14 +76,10 @@ export function formatOutputPublicationDate(
 
 export function OutputHeader({
   output,
-  groupName,
-  groupLoading,
   hasFullText,
   followSlot,
 }: {
   output: OutputDetail;
-  groupName?: string;
-  groupLoading?: boolean;
   hasFullText?: boolean;
   followSlot?: ReactNode;
 }) {
@@ -105,11 +90,6 @@ export function OutputHeader({
 
   const title = revision?.title ?? t('detail.untitled');
   const outputType = revision?.outputType;
-  const typeLabel = outputType
-    ? KNOWN_OUTPUT_TYPES.has(outputType)
-      ? t(`detail.types.${outputType}`)
-      : humanizeType(outputType)
-    : null;
 
   const isDraft = output.sharingStatus !== 'SHARED';
   const publishedDate = formatOutputPublicationDate(format, output);
@@ -125,16 +105,17 @@ export function OutputHeader({
       ? authors
       : authors.slice(0, VISIBLE_AUTHORS);
 
-  const groupId = output.accessGroupId;
   /*
    * The group block renders only for affiliated works. A work with no
-   * `accessGroupId` shows no eyebrow and no group row — an "independent
-   * work" label would state a fact nobody asked for on every unaffiliated
-   * page.
+   * group shows no eyebrow and no group row — an "independent work"
+   * label would state a fact nobody asked for on every unaffiliated page.
+   *
+   * The API names the group, so the screen never has to ask the groups
+   * endpoint for a name it already has.
    */
-  const groupLabel = groupLoading
-    ? t('detail.groupLoading')
-    : (groupName ?? null);
+  const group = output.group;
+  const groupId = group?.id ?? null;
+  const groupLabel = group?.name ?? null;
   const hasGroupLabel = groupLabel !== null;
 
   return (
@@ -169,19 +150,11 @@ export function OutputHeader({
       <Stack gap="3" minW="0">
         {/* Row 1: ResearchGate Type + Availability Badges */}
         <Flex gap="2" align="center" flexWrap="wrap">
-          {typeLabel ? <Badge colorPalette="blue">{typeLabel}</Badge> : null}
+          {outputType ? <OutputTypeBadge outputType={outputType} /> : null}
 
-          {isDraft ? (
-            <Badge variant="subtle" colorPalette="orange">
-              {t('detail.draftBadge')}
-            </Badge>
-          ) : null}
+          {isDraft ? <OutputDraftBadge /> : null}
 
-          {hasFullText ? (
-            <Badge variant="subtle" colorPalette="green">
-              {t('detail.fullTextAvailable')}
-            </Badge>
-          ) : null}
+          {hasFullText ? <OutputFullTextBadge /> : null}
         </Flex>
 
         {/* Row 2: Date & Journal Eyebrow (ResearchGate sits date/journal right above H1) */}
@@ -229,32 +202,6 @@ export function OutputHeader({
                 aria-hidden
               />
             </Link>
-          </Flex>
-        ) : null}
-
-        {/* Row 5: Group affiliation row */}
-        {groupId && hasGroupLabel ? (
-          <Flex
-            direction={{ base: 'column', sm: 'row' }}
-            gap={{ base: '0', sm: '3' }}
-          >
-            <Text
-              textStyle="sm"
-              color="fg.muted"
-              w={{ sm: '24' }}
-              flexShrink={0}
-            >
-              {t('detail.groupRowLabel')}
-            </Text>
-            <Box minW="0">
-              <EntityLink
-                entityType="GROUP"
-                entityId={groupId}
-                href={`/groups/${groupId}`}
-              >
-                {groupLabel}
-              </EntityLink>
-            </Box>
           </Flex>
         ) : null}
 

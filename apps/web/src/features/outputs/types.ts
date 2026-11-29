@@ -2,8 +2,11 @@ import type {
   OutputAuthorResponseDto,
   OutputFileResponseDto,
   OutputResponseDto,
+  OutputRevisionChangeDto,
+  OutputRevisionHistoryResponseDto,
   OutputTopicResponseDto,
 } from '@/lib/api/models';
+import { toOutputGroup, type OutputGroup } from './utils/output-group';
 
 /**
  * Outputs feature — public entry point.
@@ -17,6 +20,19 @@ function asString(value: unknown): string | null {
 
 function asNumber(value: unknown): number | null {
   return typeof value === 'number' ? value : null;
+}
+
+/**
+ * A changed value keeps its type.
+ *
+ * A boolean field stays a boolean, so the screen can render it with the
+ * wording the article form uses. Turning it into a string here would lose
+ * the only thing that tells "true" apart from the word "true".
+ */
+function asChangeValue(value: unknown): string | boolean | null {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return value;
+  return null;
 }
 
 export interface OutputAuthor {
@@ -58,10 +74,22 @@ export interface OutputDetail {
   doi: string | null;
   ownerId: string | null;
   sharingStatus: OutputResponseDto['sharingStatus'];
-  visibility: OutputResponseDto['visibility'];
-  accessGroupId: string | null;
+  /** Where the work was posted. Fixed at creation. */
+  scopeType: OutputResponseDto['scopeType'];
+  /** Who may read the work. */
+  audience: OutputResponseDto['audience'];
+  /**
+   * The research group the work is affiliated with, or null for an
+   * independent work. The API names it, so the screen never has to ask
+   * the groups endpoint for a name it already has.
+   */
+  group: OutputGroup | null;
   firstSharedAt: string | null;
   hasRestrictedPdf: boolean;
+  /** Private files of the current release the reader may ask for. */
+  requestableFiles: OutputRequestableFile[];
+  /** Whether the signed-in viewer may change the audience. */
+  canChangeVisibility: boolean;
   revision: OutputRevisionSummary | null;
   authors: OutputAuthor[];
   topics: OutputTopic[];
@@ -75,6 +103,59 @@ export interface OutputFile {
   sizeBytes: number;
   visibility?: OutputFileResponseDto['visibility'];
   isCurrentReleaseAttachment?: boolean;
+}
+
+/**
+ * A private file of the current release the reader may ask for.
+ */
+export interface OutputRequestableFile {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** Whether the reader already has a request pending for this file. */
+  isRequested: boolean;
+}
+
+/**
+ * The account behind a revision.
+ *
+ * A revision records who wrote it and who released it, and the history
+ * reads as a record of people rather than of rows.
+ */
+export interface OutputRevisionActor {
+  id: string;
+  fullName: string;
+}
+
+/**
+ * One metadata field that a revision changed.
+ *
+ * The field is named by a stable key so the label can be resolved from the
+ * message catalog instead of being shown raw. A boolean field keeps its
+ * boolean, so the screen can render it with the wording the article form
+ * uses rather than as a database value.
+ */
+export interface OutputRevisionChange {
+  field: string;
+  previousValue: string | boolean | null;
+  currentValue: string | boolean | null;
+}
+
+/**
+ * One entry of the edit history of a work.
+ */
+export interface OutputRevisionHistoryEntry {
+  id: string;
+  revisionNo: number;
+  title: string;
+  createdAt: string;
+  releasedAt: string | null;
+  /** Whether this revision is the one currently pinned. */
+  isCurrent: boolean;
+  createdBy: OutputRevisionActor;
+  releasedBy: OutputRevisionActor | null;
+  changes: OutputRevisionChange[];
 }
 
 export function mapAuthor(dto: OutputAuthorResponseDto): OutputAuthor {
@@ -105,10 +186,19 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
     doi: asString(dto.doi),
     ownerId: asString(dto.ownerId),
     sharingStatus: dto.sharingStatus,
-    visibility: dto.visibility,
-    accessGroupId: asString(dto.accessGroupId),
+    scopeType: dto.scopeType,
+    audience: dto.audience,
+    group: toOutputGroup(dto.group) ?? null,
     firstSharedAt: asString(dto.firstSharedAt),
     hasRestrictedPdf: dto.hasRestrictedPdf === true,
+    requestableFiles: (dto.requestableFiles ?? []).map((file) => ({
+      id: file.id,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      isRequested: file.myRequest?.status === 'PENDING',
+    })),
+    canChangeVisibility: dto.canChangeVisibility === true,
     revision: rev
       ? {
           id: rev.id,
@@ -144,5 +234,36 @@ export function mapOutputFile(dto: OutputFileResponseDto): OutputFile {
     sizeBytes: dto.sizeBytes,
     visibility: dto.visibility,
     isCurrentReleaseAttachment: dto.isCurrentReleaseAttachment,
+  };
+}
+
+export function mapOutputRevisionChange(
+  dto: OutputRevisionChangeDto,
+): OutputRevisionChange {
+  return {
+    field: dto.field,
+    previousValue: asChangeValue(dto.previousValue),
+    currentValue: asChangeValue(dto.currentValue),
+  };
+}
+
+export function mapOutputRevisionHistory(
+  dto: OutputRevisionHistoryResponseDto,
+): OutputRevisionHistoryEntry {
+  return {
+    id: dto.id,
+    revisionNo: dto.revisionNo,
+    title: dto.title,
+    createdAt: dto.createdAt,
+    releasedAt: asString(dto.releasedAt),
+    isCurrent: dto.isCurrent,
+    createdBy: {
+      id: dto.createdBy.id,
+      fullName: dto.createdBy.fullName,
+    },
+    releasedBy: dto.releasedBy
+      ? { id: dto.releasedBy.id, fullName: dto.releasedBy.fullName }
+      : null,
+    changes: (dto.changes ?? []).map(mapOutputRevisionChange),
   };
 }

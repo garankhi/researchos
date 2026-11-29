@@ -28,6 +28,10 @@ enum notification_type {
   OPPORTUNITY_EXPIRED
   FOLLOW
   CONVERSATION_PARTICIPANT_ADDED
+  FILE_ACCESS_REQUESTED
+  FILE_ACCESS_APPROVED
+  FILE_ACCESS_DECLINED
+  FILE_ACCESS_REVOKED
 }
 
 enum notification_subject_type {
@@ -570,6 +574,7 @@ model output_files {
   users                    users                     @relation(fields: [uploaded_by], references: [id], onUpdate: NoAction)
   article_creation_uploads article_creation_uploads?
   output_revision_files    output_revision_files[]
+  file_access_requests     file_access_requests[]
 
   @@unique([output_id, id], map: "output_files_output_id_id_idx")
 }
@@ -741,6 +746,7 @@ model research_groups {
   description              String?
   is_active                Boolean                    @default(true)
   archived_at              DateTime?                  @db.Timestamptz(6)
+  visibility               output_audience            @default(CONTAINER)
   created_at               DateTime                   @default(now()) @db.Timestamptz(6)
   updated_at               DateTime                   @default(now()) @db.Timestamptz(6)
   achievement_posts        achievement_posts[]
@@ -758,6 +764,7 @@ model research_groups {
   research_seminars        research_seminars[]
   research_updates         research_updates[]
   resource_handovers       resource_handovers[]
+  research_outputs_scope   research_outputs[]         @relation("research_outputs_scope_group_id")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -827,7 +834,10 @@ model research_outputs {
   created_by                                                                String?                    @db.Uuid
   sharing_status                                                            output_sharing_status      @default(DRAFT)
   current_release_id                                                        String?                    @db.Uuid
-  visibility                                                                visibility_level           @default(PRIVATE)
+  scope_type                                                                output_scope_type          @default(PERSONAL)
+  scope_group_id                                                            String?                    @db.Uuid
+  scope_project_id                                                          String?                    @db.Uuid
+  audience                                                                  output_audience            @default(PRIVATE)
   access_group_id                                                           String?                    @db.Uuid
   provenance_tag                                                            data_provenance_type       @default(PAPER)
   import_state                                                              output_import_state        @default(NONE)
@@ -848,6 +858,8 @@ model research_outputs {
   pending_research_updates                                                  pending_research_updates[]
   publication_claims                                                        publication_claims[]
   research_groups                                                           research_groups?           @relation(fields: [access_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_groups_research_outputs_scope_group_id                           research_groups?           @relation("research_outputs_scope_group_id", fields: [scope_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_projects_research_outputs_scope_project_id                       research_projects?         @relation("research_outputs_scope_project_id", fields: [scope_project_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   users_research_outputs_created_byTousers                                  users?                     @relation("research_outputs_created_byTousers", fields: [created_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   output_revisions_research_outputs_id_current_release_idTooutput_revisions output_revisions?          @relation("research_outputs_id_current_release_idTooutput_revisions", fields: [id, current_release_id], references: [output_id, id], onUpdate: NoAction)
   users_research_outputs_owner_idTousers                                    users?                     @relation("research_outputs_owner_idTousers", fields: [owner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -855,7 +867,8 @@ model research_outputs {
   resource_handovers                                                        resource_handovers[]
 
   @@unique([created_by, create_idempotency_key], map: "uq_output_creator_create_key")
-  @@index([visibility, sharing_status], map: "idx_output_visibility_lookup", where: raw("(sharing_status = 'SHARED'::output_sharing_status)"))
+  @@index([audience, sharing_status], map: "idx_output_audience_lookup", where: raw("(sharing_status = 'SHARED'::output_sharing_status)"))
+  @@index([scope_type, scope_group_id, scope_project_id], map: "idx_output_scope_lookup")
   @@index([owner_id])
 }
 
@@ -886,6 +899,7 @@ model research_projects {
   users                  users                    @relation(fields: [lead_id], references: [id], onUpdate: NoAction)
   research_records       research_records[]
   research_updates       research_updates[]
+  research_outputs_scope research_outputs[]       @relation("research_outputs_scope_project_id")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1067,20 +1081,83 @@ model research_updates {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model researcher_profiles {
-  user_id                 String                   @id @db.Uuid
-  orcid_id                String?                  @unique @db.VarChar(19)
-  scopus_author_id        String?                  @db.VarChar(50)
-  google_scholar_url      String?
-  availability_status     availability_status_type @default(NOT_AVAILABLE)
-  bio                     String?
-  avatar_storage_key      String?
-  profile_confirmed_at    DateTime?                @db.Timestamptz(6)
-  papers_reviewed_at      DateTime?                @db.Timestamptz(6)
-  onboarding_completed_at DateTime?                @db.Timestamptz(6)
-  last_synced_at          DateTime?                @db.Timestamptz(6)
-  llkh_last_exported_at   DateTime?                @db.Timestamptz(6)
-  updated_at              DateTime                 @default(now()) @db.Timestamptz(6)
-  users                   users                    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user_id                     String                   @id @db.Uuid
+  orcid_id                    String?                  @unique @db.VarChar(19)
+  openalex_author_id          String?                  @db.VarChar(50)
+  scopus_author_id            String?                  @db.VarChar(50)
+  google_scholar_url          String?
+  availability_status         availability_status_type @default(NOT_AVAILABLE)
+  bio                         String?
+  avatar_storage_key          String?
+  profile_confirmed_at        DateTime?                @db.Timestamptz(6)
+  papers_reviewed_at          DateTime?                @db.Timestamptz(6)
+  onboarding_completed_at     DateTime?                @db.Timestamptz(6)
+  last_synced_at              DateTime?                @db.Timestamptz(6)
+  llkh_last_exported_at       DateTime?                @db.Timestamptz(6)
+  openalex_display_name       String?                  @db.VarChar(255)
+  openalex_works_count        Int?
+  openalex_cited_by_count     Int?
+  openalex_h_index            Int?
+  openalex_i10_index          Int?
+  openalex_2yr_mean_citedness Float?
+  openalex_synced_at          DateTime?                @db.Timestamptz(6)
+  updated_at                  DateTime                 @default(now()) @db.Timestamptz(6)
+  users                       users                    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([openalex_author_id], map: "idx_researcher_profiles_openalex_author", where: raw("(\"openalex_author_id\" IS NOT NULL)"))
+}
+
+/// The byline spellings OpenAlex has observed for a researcher.
+///
+/// One row per spelling. The set is what the name-based identity
+/// resolution matches against, so it has to be a table rather than a
+/// column: it is queried, not displayed.
+model researcher_author_names {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id           String    @db.Uuid
+  name              String    @db.VarChar(255)
+  is_canonical      Boolean   @default(false)
+  source_updated_at DateTime? @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  users             users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, name], map: "uq_researcher_author_names_user_name")
+  @@index([user_id], map: "idx_researcher_author_names_user")
+}
+
+/// The institutions a researcher was affiliated with, and the years.
+///
+/// The year range is what makes an affiliation decidable: a year at FPT
+/// University is the platform's business, a year at another institution
+/// is not.
+model researcher_affiliations {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String            @db.Uuid
+  institution_id   String            @db.VarChar(255)
+  ror              String?           @db.VarChar(255)
+  name             String            @db.VarChar(255)
+  country_code     String?           @db.VarChar(2)
+  institution_type institution_type?
+  year_start       Int?              @db.SmallInt
+  year_end         Int?              @db.SmallInt
+  is_primary       Boolean           @default(false)
+  created_at       DateTime          @default(now()) @db.Timestamptz(6)
+  users            users             @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, institution_id], map: "uq_researcher_affiliations_user_institution")
+  @@index([user_id], map: "idx_researcher_affiliations_user")
+  @@index([institution_id], map: "idx_researcher_affiliations_institution")
+}
+
+/// The raw OpenAlex author payload for a researcher, kept whole.
+///
+/// The structured columns cover what the platform queries on; this keeps
+/// the rest without a migration every time OpenAlex adds a field.
+model researcher_openalex_snapshots {
+  user_id   String   @id @db.Uuid
+  payload   Json
+  synced_at DateTime @default(now()) @db.Timestamptz(6)
+  users     users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1116,7 +1193,10 @@ model search_index {
   entity_id        String                  @db.Uuid
   revision_id      String?                 @db.Uuid
   owner_id         String?                 @db.Uuid
-  visibility       visibility_level
+  scope_type       output_scope_type       @default(PERSONAL)
+  scope_group_id   String?                 @db.Uuid
+  scope_project_id String?                 @db.Uuid
+  audience         output_audience         @default(FPTU_COMMUNITY)
   access_group_id  String?                 @db.Uuid
   title            String
   body             String?
@@ -1128,7 +1208,7 @@ model search_index {
 
   @@id([entity_type, entity_id])
   @@index([doc], map: "idx_search_index_doc", type: Gin)
-  @@index([visibility, access_group_id], map: "idx_search_index_scope")
+  @@index([audience, scope_type, scope_group_id, scope_project_id], map: "idx_search_index_scope")
   @@index([title(ops: raw("gin_trgm_ops"))], map: "idx_search_index_title_trgm", type: Gin)
   @@index([entity_type], map: "idx_search_index_type")
 }
@@ -1251,6 +1331,9 @@ model users {
   research_topics                                                       research_topics[]
   research_updates                                                      research_updates[]
   researcher_profiles                                                   researcher_profiles?
+  researcher_affiliations                                               researcher_affiliations[]
+  researcher_author_names                                               researcher_author_names[]
+  researcher_openalex_snapshots                                         researcher_openalex_snapshots?
   resource_handovers_resource_handovers_new_user_idTousers              resource_handovers[]             @relation("resource_handovers_new_user_idTousers")
   resource_handovers_resource_handovers_performed_byTousers             resource_handovers[]             @relation("resource_handovers_performed_byTousers")
   resource_handovers_resource_handovers_previous_user_idTousers         resource_handovers[]             @relation("resource_handovers_previous_user_idTousers")
@@ -1269,6 +1352,11 @@ model users {
   chat_message_attachments                                              chat_message_attachments[]
   chat_message_reads                                                    chat_message_reads[]
   chat_message_receipts                                                 chat_message_receipts[]
+  file_access_requests_requester                                        file_access_requests[]           @relation("file_access_requests_requester")
+  file_access_requests_decided_by                                       file_access_requests[]           @relation("file_access_requests_decided_by")
+  file_access_grants_grantee                                            file_access_grants[]             @relation("file_access_grants_grantee")
+  file_access_grants_granted_by                                         file_access_grants[]             @relation("file_access_grants_granted_by")
+  file_access_grants_revoked_by                                         file_access_grants[]             @relation("file_access_grants_revoked_by")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1489,6 +1577,22 @@ enum output_sharing_status {
   ARCHIVED
 }
 
+/// The posting context of a work. Fixed at creation, because it decides who
+/// owns the post and who may change its audience.
+enum output_scope_type {
+  PERSONAL
+  GROUP
+  PROJECT
+}
+
+/// Who may read a work. PRIVATE is the owner alone, CONTAINER is the group
+/// or project audience, FPTU_COMMUNITY is every signed-in researcher.
+enum output_audience {
+  PRIVATE
+  CONTAINER
+  FPTU_COMMUNITY
+}
+
 enum post_type {
   GENERAL_NEWS
   PUBLICATION
@@ -1566,6 +1670,18 @@ enum target_audience {
 enum taxonomy_source {
   LOCAL
   OPENALEX
+}
+
+/// The kind of institution an author was affiliated with.
+enum institution_type {
+  EDUCATION
+  COMPANY
+  HEALTHCARE
+  NONPROFIT
+  GOVERNMENT
+  FACILITY
+  ARCHIVE
+  OTHER
 }
 
 enum user_type {
@@ -1730,4 +1846,62 @@ model chat_message_receipts {
 
   @@id([message_id, user_id])
   @@index([user_id, status], map: "idx_chat_receipts_user_status")
+}
+
+/// A reader's request for one exact Private output file (RES-176).
+/// Guard triggers, CHECK constraints and the partial unique index on pending
+/// requests live in docs/database/ResearchOS.sql and migration 20261125090000.
+model file_access_requests {
+  id            String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  output_id     String                     @db.Uuid
+  file_id       String                     @db.Uuid
+  requester_id  String                     @db.Uuid
+  status        file_access_request_status @default(PENDING)
+  message       String?                    @db.VarChar(1000)
+  response      String?                    @db.VarChar(1000)
+  decided_by    String?                    @db.Uuid
+  decided_at    DateTime?                  @db.Timestamptz(6)
+  cancel_reason String?                    @db.VarChar(32)
+  created_at    DateTime                   @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime                   @default(now()) @db.Timestamptz(6)
+  output_files  output_files               @relation(fields: [output_id, file_id], references: [output_id, id], onDelete: Restrict, onUpdate: NoAction, map: "fk_file_access_request_file")
+  requester     users                      @relation("file_access_requests_requester", fields: [requester_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  decider       users?                     @relation("file_access_requests_decided_by", fields: [decided_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  grants        file_access_grants[]
+
+  @@unique([id, file_id, requester_id], map: "uq_file_access_request_identity")
+  @@unique([file_id, requester_id], map: "uq_file_access_request_pending", where: raw("(status = 'PENDING'::file_access_request_status)"))
+  @@index([requester_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_file_access_requests_requester")
+  @@index([output_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_file_access_requests_output")
+  @@index([decided_by], map: "idx_file_access_requests_decided_by")
+}
+
+/// Access to one exact Private file, issued by approving a request.
+/// Only revocation may change a grant (guard trigger in the SQL source).
+model file_access_grants {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id String               @unique @db.Uuid
+  file_id    String               @db.Uuid
+  grantee_id String               @db.Uuid
+  granted_by String               @db.Uuid
+  granted_at DateTime             @default(now()) @db.Timestamptz(6)
+  revoked_by String?              @db.Uuid
+  revoked_at DateTime?            @db.Timestamptz(6)
+  request    file_access_requests @relation(fields: [request_id, file_id, grantee_id], references: [id, file_id, requester_id], onDelete: Restrict, onUpdate: NoAction, map: "fk_file_access_grant_request")
+  grantee    users                @relation("file_access_grants_grantee", fields: [grantee_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  granter    users                @relation("file_access_grants_granted_by", fields: [granted_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  revoker    users?               @relation("file_access_grants_revoked_by", fields: [revoked_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([file_id, grantee_id], map: "uq_file_access_grant_active", where: raw("(revoked_at IS NULL)"))
+  @@index([grantee_id], map: "idx_file_access_grants_grantee")
+  @@index([granted_by], map: "idx_file_access_grants_granted_by")
+  @@index([revoked_by], map: "idx_file_access_grants_revoked_by")
+}
+
+enum file_access_request_status {
+  PENDING
+  APPROVED
+  DECLINED
+  WITHDRAWN
+  CANCELLED
 }

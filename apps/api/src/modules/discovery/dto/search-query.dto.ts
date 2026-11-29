@@ -2,6 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsString, MaxLength, MinLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto.js';
+import {
+  MAX_SEARCH_QUERY_LENGTH,
+  MIN_SEARCH_QUERY_LENGTH,
+} from '../../../common/search/search-index.js';
 
 /**
  * Search tabs supported by `GET /search`.
@@ -16,15 +20,7 @@ export enum SearchTab {
   OPPORTUNITY = 'opportunity',
 }
 
-/**
- * Minimum trimmed search term length to bound expensive full-text and trigram scans.
- */
-export const MIN_SEARCH_QUERY_LENGTH = 2;
-
-/**
- * Maximum search term length accepted by the search endpoint.
- */
-export const MAX_SEARCH_QUERY_LENGTH = 200;
+export { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH };
 
 /**
  * Query parameters for the tabbed search endpoint (`GET /search`).

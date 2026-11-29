@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Badge,
   Box,
   Button,
   Flex,
@@ -36,6 +35,11 @@ import {
 import { ArticleIllustration } from './article-illustration';
 import { ArticlePdfSummary, ArticlePdfUpload } from './article-pdf-field';
 import { ArticlePublicationDate } from './article-publication-date';
+import { OutputTypeBadge } from './output-badges';
+import {
+  OutputScopePicker,
+  type OutputScopeSelection,
+} from './output-scope-picker';
 
 export type ArticleDraft = ArticleBasics & {
   uploadId?: string;
@@ -50,6 +54,8 @@ type Props = {
   accountsFailed?: boolean;
   onSuggestionTitleChange?: (title: string) => void;
   onSuggestedAbstractChange?: (abstract: string | undefined) => void;
+  scope: OutputScopeSelection;
+  onScopeChange: (scope: OutputScopeSelection) => void;
   onContinue: (draft: ArticleDraft) => void;
 };
 
@@ -61,6 +67,8 @@ export function ArticleCreationBasics({
   accountsFailed,
   onSuggestionTitleChange,
   onSuggestedAbstractChange,
+  scope,
+  onScopeChange,
   onContinue,
 }: Props) {
   const t = useTranslations('articleBasics');
@@ -194,12 +202,20 @@ export function ArticleCreationBasics({
                         <Text as="dt" textStyle="sm" fontWeight="bold">
                           {t('type')}
                         </Text>
-                        <Badge as="dd" colorPalette="blue" flexShrink="0">
-                          {t('article')}
-                        </Badge>
+                        <OutputTypeBadge
+                          outputType="ARTICLE"
+                          as="dd"
+                          flexShrink={0}
+                        />
                       </Flex>
                       <ArticlePdfSummary file={pdf.file} phase={pdf.phase} />
                     </Stack>
+                    <Box>
+                      <OutputScopePicker
+                        value={scope}
+                        onChange={onScopeChange}
+                      />
+                    </Box>
                     <FormTextarea
                       control={form.control}
                       name="title"

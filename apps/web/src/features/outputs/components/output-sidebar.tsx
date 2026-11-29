@@ -16,17 +16,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { FollowButton } from '@/features/follow';
 import type { OutputDetail } from '../types';
 import { formatOutputPublicationDate } from './output-header';
+import { useOutputAudienceLabel } from './output-badges';
 import { EntityLink } from '@/features/discovery';
 
-export function OutputSidebar({
-  output,
-  groupName,
-  groupLoading,
-}: {
-  output: OutputDetail;
-  groupName?: string;
-  groupLoading?: boolean;
-}) {
+export function OutputSidebar({ output }: { output: OutputDetail }) {
   const t = useTranslations('outputs');
   const article = useTranslations('articleDetails');
   const format = useFormatter();
@@ -34,17 +27,10 @@ export function OutputSidebar({
 
   const publishedDate = formatOutputPublicationDate(format, output);
 
-  const visibilityLabel =
-    output.sharingStatus !== 'SHARED'
-      ? t('detail.visibilityPrivate')
-      : output.visibility === 'RESEARCH_GROUP'
-        ? t('detail.visibilityGroupOnly')
-        : t('detail.visibilityPublic');
+  const visibilityLabel = useOutputAudienceLabel()(output.audience);
 
-  const groupId = output.accessGroupId;
-  const groupLabel = groupLoading
-    ? t('detail.groupLoading')
-    : (groupName ?? null);
+  const groupId = output.group?.id ?? null;
+  const groupLabel = output.group?.name ?? null;
 
   return (
     <Stack as="aside" gap="4" minW="0">

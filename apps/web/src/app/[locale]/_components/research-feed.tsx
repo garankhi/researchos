@@ -6,8 +6,8 @@ import { useEffect, useRef } from 'react';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import NextLink from '@/components/ui/link';
 import { useSession } from '@/features/identity';
-import { ResearchCard } from './research-card';
-import { exampleResearch } from './research-feed-data';
+import { OutputCard } from '@/features/outputs';
+import { exampleHomeCard } from './research-feed-data';
 import { ResearchFeedSkeleton } from './research-feed-skeletons';
 import { useResearchFeed } from './use-research-feed';
 
@@ -72,9 +72,20 @@ function SignedInResearchFeed({ userId }: { userId: string }) {
 
   return (
     <Stack gap="4">
-      {cards.map((item) => (
-        <ResearchCard key={item.id} item={item} />
-      ))}
+      {/*
+       * The feed is one panel, and the works are separated by a rule
+       * inside it — the same shape the profile page and the group page
+       * use for their lists of works.
+       */}
+      <Box bg="bg.panel" boxShadow="xs">
+        {cards.map((item, index) => (
+          <OutputCard
+            key={item.id}
+            data={item}
+            showBottomBorder={index < cards.length - 1}
+          />
+        ))}
+      </Box>
       {hasNextPage && (
         <Box ref={endOfFeed} textAlign="center">
           {isFetchNextPageError && !isFetchingNextPage ? (
@@ -120,7 +131,9 @@ export function ResearchFeed() {
           />
         </Box>
       )}
-      <ResearchCard item={exampleResearch} />
+      <Box bg="bg.panel" boxShadow="xs">
+        <OutputCard data={exampleHomeCard} showBottomBorder={false} />
+      </Box>
     </Stack>
   );
 }
