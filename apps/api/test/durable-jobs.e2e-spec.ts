@@ -805,7 +805,12 @@ describe('durable jobs: HTTP → PostgreSQL outbox → Redis → standalone work
       const liveNotice = await prisma.notifications.findFirstOrThrow({
         where: { event_key: liveEventKey },
       });
-      expect(hint).toEqual({ id: liveNotice.id });
+      expect(hint).toEqual({
+        id: liveNotice.id,
+        title: liveNotice.title,
+        body: liveNotice.body,
+        link: liveNotice.link,
+      });
     } finally {
       unauthorized?.disconnect();
       live?.disconnect();

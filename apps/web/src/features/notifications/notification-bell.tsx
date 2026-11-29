@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   NOTIFICATION_NAMESPACE,
   NotificationSocketEvent,
+  type NotificationCreatedHint,
 } from '@researchos/chat';
 import { Bell, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -34,6 +35,13 @@ import { NotificationRow, notificationTarget } from './notification-row';
 
 export function notificationQueryKey(userId: string) {
   return ['notification-inbox', userId] as const;
+}
+
+function excerpt(text: string) {
+  const characters = Array.from(text.replace(/\s+/g, ' ').trim());
+  return characters.length > 120
+    ? `${characters.slice(0, 120).join('')}…`
+    : characters.join('');
 }
 
 export function NotificationBell() {
@@ -92,14 +100,20 @@ function LiveActivity({ userId }: { userId: string }) {
   const { showSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
   const lastToastAt = useRef(0);
+  const openLabel = t('openActivity');
   const notify = useCallback(
-    (message: string) => {
+    (message: string, onAction: () => void) => {
       const now = Date.now();
       if (now - lastToastAt.current < 5000) return;
       lastToastAt.current = now;
-      showSnackbar({ message });
+      showSnackbar({
+        message,
+        placement: 'bottom-end',
+        actionLabel: openLabel,
+        onAction,
+      });
     },
-    [showSnackbar],
+    [openLabel, showSnackbar],
   );
   const [open, setOpen] = useState(false);
   const key = notificationQueryKey(userId);
@@ -140,7 +154,19 @@ function LiveActivity({ userId }: { userId: string }) {
           pathname !== '/chat' &&
           !pathname.startsWith('/chat/')
         ) {
-          notify(t('newChat'));
+          const sender =
+            message.sender?.fullName ??
+            conversation.participants.find(
+              (participant) => participant.userId === message.senderId,
+            )?.user.fullName ??
+            t('newChat');
+          const preview = excerpt(message.body) || t('chatAttachment');
+          const title = conversation.title
+            ? `${conversation.title} · ${sender}`
+            : sender;
+          notify(`${title}: ${preview}`, () =>
+            router.push(`/chat/${encodeURIComponent(conversation.id)}`),
+          );
         }
         void queryClient.invalidateQueries({ queryKey: chatKey });
       },
@@ -159,14 +185,22 @@ function LiveActivity({ userId }: { userId: string }) {
         queryKey: notificationQueryKey(userId),
       });
     socket.on(NotificationSocketEvent.READY, refresh);
-    socket.on(NotificationSocketEvent.CREATED, () => {
-      refresh();
-      notify(t('newNotification'));
-    });
+    socket.on(
+      NotificationSocketEvent.CREATED,
+      (item: NotificationCreatedHint) => {
+        refresh();
+        const title = item.title || t('newNotification');
+        const preview = item.body ? excerpt(item.body) : '';
+        notify(preview ? `${title}: ${preview}` : title, () => {
+          router.push(notificationTarget(item.link ?? ''));
+          void notificationsControllerRead(item.id).then(refresh, refresh);
+        });
+      },
+    );
     return () => {
       socket.disconnect();
     };
-  }, [notify, queryClient, t, userId]);
+  }, [notify, queryClient, router, t, userId]);
 
   const activate = useMutation({
     mutationFn: async (item: NotificationDto) => {

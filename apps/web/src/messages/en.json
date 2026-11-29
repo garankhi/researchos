@@ -800,6 +800,8 @@
     "unread": "Unread",
     "chatUnread": "Messages ({count} unread)",
     "newChat": "You have a new message.",
+    "chatAttachment": "Sent an attachment",
+    "openActivity": "Open",
     "newNotification": "You have a new notification.",
     "close": "Close",
     "preferences": "Preferences",

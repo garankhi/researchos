@@ -800,6 +800,8 @@
     "unread": "Chưa đọc",
     "chatUnread": "Tin nhắn ({count} chưa đọc)",
     "newChat": "Bạn có tin nhắn mới.",
+    "chatAttachment": "Đã gửi tệp đính kèm",
+    "openActivity": "Mở",
     "newNotification": "Bạn có thông báo mới.",
     "close": "Đóng",
     "preferences": "Tùy chọn",
