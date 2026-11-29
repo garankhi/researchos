@@ -59,6 +59,7 @@ export function useFileRequests(
   return {
     data: list.data,
     isLoading: !list.data && list.isPending,
+    isFetching: list.isFetching,
     listError: list.error,
     retry: list.refetch,
     decide: action.mutateAsync,

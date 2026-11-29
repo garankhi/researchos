@@ -187,7 +187,7 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                 wrap="wrap"
                 pb={{ base: '3', sm: '0' }}
               >
-                {primaryFile ? (
+                {primaryFile && !filesQuery.isFailed ? (
                   <OutputDownloadPrimaryButton
                     file={primaryFile}
                     onDownloadError={() => void refreshFileAccess()}

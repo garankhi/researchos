@@ -1644,7 +1644,8 @@
         "approve": {
           "title": "Approve file access",
           "description": "Give {person} access to {file}?",
-          "success": "File access approved."
+          "success": "File access approved.",
+          "alreadyRevoked": "This access has since been revoked. No new access was granted."
         },
         "decline": {
           "title": "Decline file access",

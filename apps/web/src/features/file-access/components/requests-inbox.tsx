@@ -71,8 +71,14 @@ function RequestList({ userId, tab }: { userId: string; tab: RequestsTab }) {
   const tErrors = useTranslations('errors');
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<RequestAction | null>(null);
-  const { data, isLoading, listError, retry, decide, isDeciding } =
+  const { data, isLoading, isFetching, listError, retry, decide, isDeciding } =
     useFileRequests(userId, tab, page);
+
+  // A later page can empty while it is open. Step back, so it does not read
+  // as having no requests at all.
+  if (page > 1 && !isFetching && data?.items.length === 0) {
+    setPage(Math.max(1, Math.min(page - 1, data.meta.totalPages)));
+  }
 
   return (
     <Stack gap="4">

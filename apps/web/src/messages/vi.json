@@ -1644,7 +1644,8 @@
         "approve": {
           "title": "Duyệt quyền truy cập file",
           "description": "Cấp cho {person} quyền truy cập {file}?",
-          "success": "Đã duyệt quyền truy cập file."
+          "success": "Đã duyệt quyền truy cập file.",
+          "alreadyRevoked": "Quyền này đã bị thu hồi sau đó. Không có quyền mới nào được cấp."
         },
         "decline": {
           "title": "Từ chối quyền truy cập file",

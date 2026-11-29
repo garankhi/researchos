@@ -14,7 +14,7 @@ import {
   requestResponseSchema,
   type RequestResponseValues,
 } from '../schemas/request-response.schema';
-import type { RequestAction } from '../types';
+import type { RequestAction, FileRequest } from '../types';
 
 export function RequestDecisionDialog({
   action,
@@ -47,7 +47,13 @@ export function RequestDecisionDialog({
   async function submit(response = '') {
     setFailure(undefined);
     try {
-      await onSubmit(response);
+      const result = await onSubmit(response);
+      // The API answers a repeated approval with success, even when the
+      // access it granted has since been revoked.
+      if (kind === 'approve' && (result as FileRequest).grant?.revokedAt) {
+        setFailure(t('decision.approve.alreadyRevoked'));
+        return;
+      }
       showSnackbar({
         severity: 'success',
         message: t(`decision.${kind}.success`),

@@ -60,7 +60,10 @@ const approved: FileRequest = {
 };
 
 // Keep the real list query and invalidation in the story, with only HTTP mocked.
-function mockRequests(mode: 'approve' | 'conflict' | 'sent') {
+function mockRequests(
+  mode: 'approve' | 'conflict' | 'sent' | 'revokedReplay' | 'emptiedPage',
+) {
+  let secondPageRead = false;
   const previousAdapter = AXIOS_INSTANCE.defaults.adapter;
   let request = pending;
   const revoked: FileRequest = {
@@ -79,18 +82,22 @@ function mockRequests(mode: 'approve' | 'conflict' | 'sent') {
     const ok = { config, status: 200, statusText: 'OK', headers: {} };
     switch (config.url) {
       case '/file-access-requests': {
-        const items = mode === 'sent' ? [request, revoked] : [request];
+        const page: number = config.params?.page ?? 1;
+        secondPageRead ||= page === 2;
+        const hasNextPage = mode === 'emptiedPage' && !secondPageRead;
+        let items = mode === 'sent' ? [request, revoked] : [request];
+        if (page === 2) items = [];
         return {
           ...ok,
           data: {
             items,
             meta: {
-              page: 1,
+              page,
               limit: 20,
               total: items.length,
-              totalPages: 1,
-              hasNextPage: false,
-              hasPreviousPage: false,
+              totalPages: hasNextPage ? 2 : 1,
+              hasNextPage,
+              hasPreviousPage: page > 1,
             },
           },
         };
@@ -110,6 +117,10 @@ function mockRequests(mode: 'approve' | 'conflict' | 'sent') {
               data: { message: 'file_access_request_not_pending' },
             },
           );
+        }
+        if (mode === 'revokedReplay') {
+          request = { ...approved, grant: revoked.grant };
+          return { ...ok, data: request };
         }
         request = {
           ...approved,
@@ -179,6 +190,42 @@ export const ApprovalConflict: Story = {
     );
     await expect(canvas.getByText('Declined')).toBeVisible();
     await expect(body.queryByText('File access approved.')).toBeNull();
+  },
+};
+
+export const ApprovalAlreadyRevoked: Story = {
+  beforeEach: () => mockRequests('revokedReplay'),
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Approve' }),
+    );
+    const dialog = await body.findByRole('dialog', {
+      name: 'Approve file access',
+    });
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Approve' }),
+    );
+    await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'This access has since been revoked. No new access was granted.',
+    );
+    await expect(body.queryByText('File access approved.')).toBeNull();
+  },
+};
+
+export const EmptiedLaterPage: Story = {
+  beforeEach: () => mockRequests('emptiedPage'),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next' }));
+    await waitFor(() =>
+      expect(canvas.queryByRole('button', { name: 'Next' })).toBeNull(),
+    );
+    await expect(
+      await canvas.findByRole('link', { name: 'Solar cell inspection' }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByText(/received any file access requests/),
+    ).toBeNull();
   },
 };
 
