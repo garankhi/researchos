@@ -1,4 +1,8 @@
 import { Logger } from '@nestjs/common';
+import {
+  academicDegreeLabelVi,
+  academicRankLabelVi,
+} from '@researchos/academic';
 import type { Prisma } from '@researchos/database';
 import { LLKH_CONTENT_TYPES, type LlkhFormat } from '@researchos/queue';
 import { createS3Storage, type StorageAdapter } from '@researchos/storage';
@@ -33,11 +37,17 @@ async function fetchData(
     select: {
       full_name: true,
       email: true,
-      academic_title: true,
+      academic_rank: true,
       academic_degree: true,
       department_unit: true,
       researcher_profiles: {
         select: { orcid_id: true, scopus_author_id: true, bio: true },
+      },
+      researcher_profile_majors: {
+        select: {
+          research_subfields: { select: { name: true, name_vi: true } },
+        },
+        orderBy: { research_subfields: { name: 'asc' } },
       },
       research_interests: {
         where: { status: 'ACTIVE' },
@@ -85,14 +95,31 @@ async function fetchData(
   return {
     profile: [
       ['Họ và tên', user.full_name],
-      ['Học hàm', user.academic_title ?? ''],
-      ['Học vị', user.academic_degree ?? ''],
+
+      ['Học hàm', academicRankLabelVi(user.academic_rank)],
+      ['Học vị', academicDegreeLabelVi(user.academic_degree)],
       ['Đơn vị', user.department_unit],
       ['Email', user.email],
       ['ORCID', user.researcher_profiles?.orcid_id ?? ''],
       ['Scopus Author ID', user.researcher_profiles?.scopus_author_id ?? ''],
     ],
     academic: [
+      /*
+       * The majors are the research subfields the researcher specializes
+       * in — the "lĩnh vực chuyên môn". They are not the interests: the
+       * interests are the topics they are currently working on, and the
+       * two are listed separately.
+       */
+      [
+        'Lĩnh vực chuyên môn',
+        user.researcher_profile_majors
+          .map(
+            (major) =>
+              major.research_subfields.name_vi || major.research_subfields.name,
+          )
+          .filter(Boolean)
+          .join(', '),
+      ],
       [
         'Hướng nghiên cứu',
         user.research_interests

@@ -9826,7 +9826,7 @@
         ]
       },
       "patch": {
-        "description": "Updates editable fields of the caller’s researcher profile (bio, availabilityStatus, googleScholarUrl, scopusAuthorId) and of their account (fullName, departmentUnit, academicTitle, academicDegree). orcidId, email and userType are not editable here.",
+        "description": "Updates editable fields of the caller’s researcher profile (bio, availabilityStatus, googleScholarUrl, scopusAuthorId), of their account (fullName, departmentUnit, academicRank, academicDegree) and of their research majors (majorIds). orcidId, email and userType are not editable here.",
         "operationId": "ProfilesController_updateMyProfile",
         "parameters": [],
         "requestBody": {
@@ -10725,6 +10725,62 @@
           }
         },
         "summary": "Liệt kê danh sách các phân ngành nghiên cứu (Subfields) theo lĩnh vực",
+        "tags": [
+          "taxonomy"
+        ]
+      }
+    },
+    "/taxonomy/subfields": {
+      "get": {
+        "operationId": "TaxonomyController_findAllSubfields",
+        "parameters": [
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Filter subfields by origin source (OPENALEX or LOCAL).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOCAL",
+                "OPENALEX"
+              ]
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "description": "Filter subfields by active status. Defaults to true (only active rows).",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách toàn bộ phân ngành nghiên cứu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxonomyControllerFindAllSubfieldsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bộ lọc không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liệt kê toàn bộ phân ngành nghiên cứu (Subfields) của mọi lĩnh vực",
         "tags": [
           "taxonomy"
         ]
@@ -11787,17 +11843,27 @@
             "description": "The department or unit the account belongs to.",
             "example": "FPTU"
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "The account's academic title, when it has one.",
-            "example": "PGS",
-            "nullable": true
+            "description": "The account's academic rank (học hàm). NONE when it holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "The account's academic degree, when it has one.",
-            "example": "TS",
-            "nullable": true
+            "description": "The account's academic degree (học vị). NONE when it holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
           },
           "roles": {
             "type": "array",
@@ -11835,7 +11901,7 @@
           "fullName",
           "userType",
           "departmentUnit",
-          "academicTitle",
+          "academicRank",
           "academicDegree",
           "roles",
           "onboardingCompleted",
@@ -11927,17 +11993,27 @@
             "example": "FPTU00123",
             "nullable": true
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title when applicable.",
-            "example": "PGS",
-            "nullable": true
+            "description": "The academic rank (học hàm). NONE when the account holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree when applicable.",
-            "example": "TS",
-            "nullable": true
+            "description": "The academic degree (học vị). NONE when the account holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
           },
           "isActive": {
             "type": "boolean",
@@ -11972,7 +12048,7 @@
           "userType",
           "departmentUnit",
           "fptuGuid",
-          "academicTitle",
+          "academicRank",
           "academicDegree",
           "isActive",
           "lastLoginAt",
@@ -12080,17 +12156,27 @@
             "example": "FPTU00123",
             "nullable": true
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title when applicable (e.g., GS, PGS).",
-            "example": "PGS",
-            "nullable": true
+            "description": "The academic rank (học hàm). Omit for NONE when the account holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree when applicable (e.g., TS, ThS).",
-            "example": "TS",
-            "nullable": true
+            "description": "The academic degree (học vị). Omit for NONE when the account holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
           }
         },
         "required": [
@@ -12134,17 +12220,27 @@
             "example": "FPTU00123",
             "nullable": true
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title when applicable (e.g., GS, PGS).",
-            "example": "PGS",
-            "nullable": true
+            "description": "The academic rank (học hàm). Omit for NONE when the account holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree when applicable (e.g., TS, ThS).",
-            "example": "TS",
-            "nullable": true
+            "description": "The academic degree (học vị). Omit for NONE when the account holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
           },
           "isActive": {
             "type": "boolean",
@@ -13684,17 +13780,27 @@
             "description": "Department or administrative unit of the member.",
             "example": "Software Engineering"
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title of the member, when the member has one.",
-            "example": "PGS",
-            "nullable": true
+            "description": "The academic rank (học hàm) of the member. NONE when the member holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree of the member, when the member has one.",
-            "example": "TS",
-            "nullable": true
+            "description": "The academic degree (học vị) of the member. NONE when the member holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
           },
           "userType": {
             "type": "string",
@@ -13721,7 +13827,7 @@
           "fullName",
           "email",
           "departmentUnit",
-          "academicTitle",
+          "academicRank",
           "academicDegree",
           "userType",
           "avatarStorageKey",
@@ -17030,6 +17136,51 @@
           "meta"
         ]
       },
+      "ProfileMajorResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of the research subfield (UUID).",
+            "example": "b0000000-0000-0000-0000-000000000001"
+          },
+          "name": {
+            "type": "string",
+            "description": "English name of the research subfield.",
+            "example": "Artificial Intelligence"
+          },
+          "nameVi": {
+            "type": "string",
+            "description": "Vietnamese name of the research subfield. Null when the taxonomy has no Vietnamese name for it yet; the English name is used then.",
+            "example": "Trí tuệ nhân tạo",
+            "nullable": true
+          },
+          "fieldId": {
+            "type": "string",
+            "description": "Identifier of the parent research field.",
+            "example": "a0000000-0000-0000-0000-000000000001"
+          },
+          "fieldName": {
+            "type": "string",
+            "description": "English name of the parent research field.",
+            "example": "Computer Science"
+          },
+          "fieldNameVi": {
+            "type": "string",
+            "description": "Vietnamese name of the parent research field. Null when the taxonomy has no Vietnamese name for it yet.",
+            "example": "Khoa học máy tính",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nameVi",
+          "fieldId",
+          "fieldName",
+          "fieldNameVi"
+        ]
+      },
       "ProfileCitationMetricsDto": {
         "type": "object",
         "properties": {
@@ -17075,8 +17226,8 @@
           },
           "fullName": {
             "type": "string",
-            "description": "Full display name of the researcher.",
-            "example": "PGS. TS. Nguyễn Văn A"
+            "description": "Full name of the researcher, stored without any honorific. The display name — the name with the rank and the degree attached — is composed by the frontend, in the reader's language.",
+            "example": "Nguyễn Văn A"
           },
           "email": {
             "type": "string",
@@ -17088,17 +17239,34 @@
             "description": "Department or administrative unit.",
             "example": "Software Engineering"
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title when applicable.",
-            "example": "PGS",
-            "nullable": true
+            "description": "The academic rank (học hàm). NONE when the researcher holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree when applicable.",
-            "example": "TS",
-            "nullable": true
+            "description": "The academic degree (học vị). NONE when the researcher holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
+          },
+          "majors": {
+            "description": "The research subfields the researcher specializes in — the \"lĩnh vực chuyên môn\". These are the fields they are qualified in, not the topics they are currently curious about.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileMajorResponseDto"
+            }
           },
           "userType": {
             "type": "string",
@@ -17181,8 +17349,9 @@
           "fullName",
           "email",
           "departmentUnit",
-          "academicTitle",
+          "academicRank",
           "academicDegree",
+          "majors",
           "userType",
           "bio",
           "availabilityStatus",
@@ -17201,25 +17370,35 @@
         "properties": {
           "fullName": {
             "type": "string",
-            "description": "Full display name of the researcher.",
-            "example": "PGS. TS. Nguyễn Văn A"
+            "description": "Full name of the researcher, stored without any honorific. The display name — the name with the rank and the degree attached — is composed by the frontend, in the reader's language.",
+            "example": "Nguyễn Văn A"
           },
           "departmentUnit": {
             "type": "string",
             "description": "Department or administrative unit.",
             "example": "Software Engineering"
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title when applicable.",
-            "example": "PGS",
-            "nullable": true
+            "description": "The academic rank (học hàm). NONE when the researcher holds no rank.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree when applicable.",
-            "example": "TS",
-            "nullable": true
+            "description": "The academic degree (học vị). NONE when the researcher holds no degree.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
           },
           "bio": {
             "type": "string",
@@ -17237,7 +17416,7 @@
         "required": [
           "fullName",
           "departmentUnit",
-          "academicTitle",
+          "academicRank",
           "academicDegree",
           "bio",
           "avatarStorageKey"
@@ -17434,7 +17613,7 @@
           "fullName": {
             "type": "string",
             "description": "Full display name of the researcher. Required to be non-blank when sent.",
-            "example": "PGS. TS. Nguyễn Văn A",
+            "example": "Nguyễn Văn A",
             "maxLength": 255
           },
           "departmentUnit": {
@@ -17443,19 +17622,38 @@
             "example": "Software Engineering",
             "maxLength": 255
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title; null clears the stored title.",
-            "example": "PGS",
-            "nullable": true,
-            "maxLength": 100
+            "description": "The academic rank (học hàm). Omit to leave it unchanged; NONE clears it.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree; null clears the stored degree.",
-            "example": "TS",
-            "nullable": true,
-            "maxLength": 100
+            "description": "The academic degree (học vị). Omit to leave it unchanged; NONE clears it.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
+          },
+          "majorIds": {
+            "description": "The identifiers of the research subfields the researcher specializes in. These are the \"lĩnh vực chuyên môn\" — the fields they are qualified in, not the topics they are currently curious about. Send the full set to replace the stored one.",
+            "example": [
+              "b0000000-0000-0000-0000-000000000001"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "bio": {
             "type": "string",
@@ -17492,7 +17690,7 @@
           "fullName": {
             "type": "string",
             "description": "Full display name of the researcher. Required to be non-blank when sent.",
-            "example": "PGS. TS. Nguyễn Văn A",
+            "example": "Nguyễn Văn A",
             "maxLength": 255
           },
           "departmentUnit": {
@@ -17501,19 +17699,38 @@
             "example": "Software Engineering",
             "maxLength": 255
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title; null clears the stored title.",
-            "example": "PGS",
-            "nullable": true,
-            "maxLength": 100
+            "description": "The academic rank (học hàm). Omit to leave it unchanged; NONE clears it.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree; null clears the stored degree.",
-            "example": "TS",
-            "nullable": true,
-            "maxLength": 100
+            "description": "The academic degree (học vị). Omit to leave it unchanged; NONE clears it.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
+          },
+          "majorIds": {
+            "description": "The identifiers of the research subfields the researcher specializes in. These are the \"lĩnh vực chuyên môn\" — the fields they are qualified in, not the topics they are currently curious about. Send the full set to replace the stored one.",
+            "example": [
+              "b0000000-0000-0000-0000-000000000001"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "orcidId": {
             "type": "string",
@@ -17647,7 +17864,7 @@
           "fullName": {
             "type": "string",
             "description": "Full display name of the researcher. Required to be non-blank when sent.",
-            "example": "PGS. TS. Nguyễn Văn A",
+            "example": "Nguyễn Văn A",
             "maxLength": 255
           },
           "departmentUnit": {
@@ -17656,19 +17873,38 @@
             "example": "Software Engineering",
             "maxLength": 255
           },
-          "academicTitle": {
+          "academicRank": {
             "type": "string",
-            "description": "Academic title; null clears the stored title.",
-            "example": "PGS",
-            "nullable": true,
-            "maxLength": 100
+            "description": "The academic rank (học hàm). Omit to leave it unchanged; NONE clears it.",
+            "enum": [
+              "NONE",
+              "ASSOC_PROF",
+              "PROF"
+            ],
+            "example": "ASSOC_PROF"
           },
           "academicDegree": {
             "type": "string",
-            "description": "Academic degree; null clears the stored degree.",
-            "example": "TS",
-            "nullable": true,
-            "maxLength": 100
+            "description": "The academic degree (học vị). Omit to leave it unchanged; NONE clears it.",
+            "enum": [
+              "NONE",
+              "BACHELOR",
+              "MASTER",
+              "PHD",
+              "DSC"
+            ],
+            "example": "PHD"
+          },
+          "majorIds": {
+            "description": "The identifiers of the research subfields the researcher specializes in. These are the \"lĩnh vực chuyên môn\" — the fields they are qualified in, not the topics they are currently curious about. Send the full set to replace the stored one.",
+            "example": [
+              "b0000000-0000-0000-0000-000000000001"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "topicIds": {
             "description": "The topics the researcher declared as their research interests, by topic id. At least one is required.",
@@ -18163,6 +18399,18 @@
             "type": "boolean",
             "description": "Whether this subfield is active and selectable in the system.",
             "example": true
+          },
+          "fieldName": {
+            "type": "string",
+            "description": "English name of the parent research field. Null when the field was not read with the subfield.",
+            "example": "Computer Science",
+            "nullable": true
+          },
+          "fieldNameVi": {
+            "type": "string",
+            "description": "Vietnamese name of the parent research field. Null when the field was not read with the subfield, or when the taxonomy has no Vietnamese name for it.",
+            "example": "Khoa học máy tính",
+            "nullable": true
           }
         },
         "required": [
@@ -18174,7 +18422,9 @@
           "description",
           "source",
           "externalId",
-          "isActive"
+          "isActive",
+          "fieldName",
+          "fieldNameVi"
         ]
       },
       "TopicResponseDto": {
@@ -20302,6 +20552,33 @@
         ]
       },
       "TaxonomyControllerFindSubfieldsByFieldIdEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubfieldResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "TaxonomyControllerFindAllSubfieldsEnvelope": {
         "type": "object",
         "properties": {
           "success": {

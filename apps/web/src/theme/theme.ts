@@ -149,6 +149,43 @@ const config = defineConfig({
           },
         },
       },
+      /*
+       * The spinner.
+       *
+       * The recipe asks for `borderRadius: full`, and the radius scale
+       * zeroes that token — the app's corners are square. A spinner is
+       * not a corner, though: it is a ring, and a ring with square
+       * corners is a broken shape rather than a square one. The shape is
+       * restored here, in pixels, so the spinner reads as a circle
+       * without giving the radius scale a rounded value.
+       */
+      spinner: {
+        base: {
+          borderRadius: '50%',
+        },
+      },
+      /*
+       * The radio button.
+       *
+       * Same problem as the spinner, and the same answer: a radio button
+       * is a circle by definition, so its corner radius is fixed at 50%
+       * regardless of the square-corner rule that governs the panels,
+       * the cards and the menus around it.
+       *
+       * The recipe asks for `borderRadius: full`, and the radius scale
+       * zeroes that token. The ring is restored here, in pixels, so it
+       * reads as a circle without giving the radius scale a rounded
+       * value. The inner dot is rounded separately — a squared dot
+       * inside a round ring would read as a defect.
+       */
+      radiomark: {
+        base: {
+          borderRadius: '50%',
+          '& .dot': {
+            borderRadius: '50%',
+          },
+        },
+      },
     },
     tokens: {
       radii: {

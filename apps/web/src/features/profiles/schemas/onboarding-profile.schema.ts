@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { availabilityStatusValues } from './profile-form.schema';
+import {
+  academicDegreeSchema,
+  academicRankSchema,
+  availabilityStatusValues,
+} from './profile-form.schema';
 
 /**
  * The ORCID pattern.
@@ -35,20 +39,16 @@ export const onboardingProfileSchema = z.object({
     .min(1, 'department_unit_required')
     .max(255, 'department_unit_too_long')
     .optional(),
-  academicTitle: z
-    .string()
-    .trim()
-    .max(100, 'academic_title_too_long')
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.length > 0 ? val : null)),
-  academicDegree: z
-    .string()
-    .trim()
-    .max(100, 'academic_degree_too_long')
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.length > 0 ? val : null)),
+  academicRank: academicRankSchema.optional(),
+  academicDegree: academicDegreeSchema.optional(),
+  /**
+   * The ids of the research subfields the researcher specializes in.
+   *
+   * The step is optional, so the field is optional too — a researcher
+   * who picks no major simply sends none, and the stored set is left
+   * as it is.
+   */
+  majorIds: z.array(z.string().uuid()).optional(),
   orcidId: z
     .string()
     .trim()

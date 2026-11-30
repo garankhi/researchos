@@ -5,6 +5,8 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { UserResponseDtoAcademicDegree } from './userResponseDtoAcademicDegree';
+import type { UserResponseDtoAcademicRank } from './userResponseDtoAcademicRank';
 import type { UserResponseDtoRolesItem } from './userResponseDtoRolesItem';
 import type { UserResponseDtoUserType } from './userResponseDtoUserType';
 
@@ -24,16 +26,10 @@ export interface UserResponseDto {
    * @nullable
    */
   fptuGuid: string | null;
-  /**
-   * Academic title when applicable.
-   * @nullable
-   */
-  academicTitle: string | null;
-  /**
-   * Academic degree when applicable.
-   * @nullable
-   */
-  academicDegree: string | null;
+  /** The academic rank (học hàm). NONE when the account holds no rank. */
+  academicRank: UserResponseDtoAcademicRank;
+  /** The academic degree (học vị). NONE when the account holds no degree. */
+  academicDegree: UserResponseDtoAcademicDegree;
   /** Whether the account is active. */
   isActive: boolean;
   /**

@@ -196,7 +196,7 @@ export class ProfilesController {
   @ApiOperation({
     summary: 'Update current user profile',
     description:
-      'Updates editable fields of the caller’s researcher profile (bio, availabilityStatus, googleScholarUrl, scopusAuthorId) and of their account (fullName, departmentUnit, academicTitle, academicDegree). orcidId, email and userType are not editable here.',
+      'Updates editable fields of the caller’s researcher profile (bio, availabilityStatus, googleScholarUrl, scopusAuthorId), of their account (fullName, departmentUnit, academicRank, academicDegree) and of their research majors (majorIds). orcidId, email and userType are not editable here.',
   })
   @ApiOkResponse({
     description: 'Researcher profile updated successfully.',

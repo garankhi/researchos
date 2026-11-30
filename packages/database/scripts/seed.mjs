@@ -83,17 +83,23 @@ const DEFAULT_PASSWORD = 'ResearchOS!Dev2026';
  * guest, and a `STUDENT` account starts as a guest too.
  *
  * The demo accounts are the people the demo records belong to. Their
- * personnel fields — `department_unit`, `academic_title` and
+ * personnel fields — `department_unit`, `academic_rank` and
  * `academic_degree` — are filled in by hand from the faculty roster,
  * because the HR provider is deferred (RES-135).
+ *
+ * The rank and the degree are the canonical codes, not the labels. The
+ * codes are what the database stores and what the API exchanges; the
+ * labels are resolved per locale when the name is displayed. The cast
+ * covers every code so that the dropdowns and the display-name rules
+ * can be exercised against the seeded data.
  */
 const USERS = [
   {
     email: 'admin@researchos.local',
     full_name: 'Dev Admin',
     user_type: 'STAFF',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'FPTU',
     roles: ['ADMIN', 'RESEARCHER'],
   },
@@ -101,8 +107,8 @@ const USERS = [
     email: 'faculty@researchos.local',
     full_name: 'Dev Faculty',
     user_type: 'FACULTY',
-    academic_title: 'PGS',
-    academic_degree: 'TS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     department_unit: 'FPTU',
     // A faculty account is a researcher through the baseline rule in
     // `effective_user_access`, so it needs no role assignment.
@@ -112,8 +118,8 @@ const USERS = [
     email: 'student@researchos.local',
     full_name: 'Dev Student',
     user_type: 'STUDENT',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'FPTU',
     roles: ['RESEARCHER'],
   },
@@ -121,8 +127,8 @@ const USERS = [
     email: 'guest@researchos.local',
     full_name: 'Dev Guest',
     user_type: 'STAFF',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'FPTU',
     roles: [],
   },
@@ -130,8 +136,8 @@ const USERS = [
     email: 'quang.tran@researchos.local',
     full_name: 'Tran Quang',
     user_type: 'FACULTY',
-    academic_title: 'TS',
-    academic_degree: 'PGS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     department_unit: 'Khoa Toan Tin',
     roles: [],
   },
@@ -139,8 +145,8 @@ const USERS = [
     email: 'minh.nguyen@researchos.local',
     full_name: 'Nguyen Minh',
     user_type: 'FACULTY',
-    academic_title: 'ThS',
-    academic_degree: 'TS',
+    academic_rank: 'NONE',
+    academic_degree: 'PHD',
     department_unit: 'Khoa Toan Tin',
     roles: [],
   },
@@ -148,8 +154,8 @@ const USERS = [
     email: 'thao.le@researchos.local',
     full_name: 'Le Thao',
     user_type: 'FACULTY',
-    academic_title: 'TS',
-    academic_degree: 'PGS',
+    academic_rank: 'PROF',
+    academic_degree: 'PHD',
     department_unit: 'Truong Kinh Te',
     roles: [],
   },
@@ -157,8 +163,8 @@ const USERS = [
     email: 'hung.pham@researchos.local',
     full_name: 'Pham Hung',
     user_type: 'STUDENT',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'BACHELOR',
     department_unit: 'Khoa Toan Tin',
     roles: ['RESEARCHER'],
   },
@@ -181,8 +187,8 @@ const USERS = [
     email: 'lan.pham@researchos.local',
     full_name: 'Pham Lan',
     user_type: 'FACULTY',
-    academic_title: 'TS',
-    academic_degree: 'PGS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     department_unit: 'Khoa Toan Tin',
     roles: [],
   },
@@ -190,8 +196,8 @@ const USERS = [
     email: 'dung.tran@researchos.local',
     full_name: 'Tran Dung',
     user_type: 'FACULTY',
-    academic_title: 'ThS',
-    academic_degree: 'TS',
+    academic_rank: 'NONE',
+    academic_degree: 'MASTER',
     department_unit: 'Khoa Toan Tin',
     roles: [],
   },
@@ -199,8 +205,8 @@ const USERS = [
     email: 'hoa.bui@researchos.local',
     full_name: 'Bui Hoa',
     user_type: 'FACULTY',
-    academic_title: 'TS',
-    academic_degree: 'PGS',
+    academic_rank: 'ASSOC_PROF',
+    academic_degree: 'PHD',
     department_unit: 'Truong Kinh Te',
     roles: [],
   },
@@ -208,8 +214,8 @@ const USERS = [
     email: 'nam.do@researchos.local',
     full_name: 'Do Nam',
     user_type: 'FACULTY',
-    academic_title: 'ThS',
-    academic_degree: 'TS',
+    academic_rank: 'NONE',
+    academic_degree: 'DSC',
     department_unit: 'Truong Kinh Te',
     roles: [],
   },
@@ -217,8 +223,8 @@ const USERS = [
     email: 'linh.tran@researchos.local',
     full_name: 'Tran Linh',
     user_type: 'STUDENT',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'Khoa Toan Tin',
     roles: ['RESEARCHER'],
   },
@@ -226,8 +232,8 @@ const USERS = [
     email: 'anh.vo@researchos.local',
     full_name: 'Vo Anh',
     user_type: 'STUDENT',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'Khoa Toan Tin',
     roles: ['RESEARCHER'],
   },
@@ -235,8 +241,8 @@ const USERS = [
     email: 'khanh.ly@researchos.local',
     full_name: 'Ly Khanh',
     user_type: 'STUDENT',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'Truong Kinh Te',
     roles: ['RESEARCHER'],
   },
@@ -244,8 +250,8 @@ const USERS = [
     email: 'son.nguyen@researchos.local',
     full_name: 'Nguyen Son',
     user_type: 'STUDENT',
-    academic_title: null,
-    academic_degree: null,
+    academic_rank: 'NONE',
+    academic_degree: 'NONE',
     department_unit: 'Truong Kinh Te',
     roles: ['RESEARCHER'],
   },
@@ -542,6 +548,107 @@ const DIRECTIONS = [
     description:
       'A citation graph carries more signal than a bag of words about the same paper.',
     topic_external_id: 'https://openalex.org/T11273',
+  },
+];
+
+/**
+ * The demo research majors.
+ *
+ * A major (lĩnh vực chuyên môn) is the research **subfield** — the
+ * second level of the taxonomy — that the researcher specializes in. It is
+ * what a reader looks for when they want to know what a researcher
+ * actually does.
+ *
+ * It is deliberately not the same thing as an interest: an interest is a
+ * **topic** (the third level), carries a status and a provenance, and
+ * changes as the researcher's work does. A major is what they are
+ * qualified in, and it is stable for as long as they hold the post.
+ *
+ * The subfield is referenced by its OpenAlex external id, the same way
+ * the interests reference their topics, so that the seed stays readable
+ * against the taxonomy snapshot.
+ */
+const MAJORS = [
+  {
+    email: 'quang.tran@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/1803', // Management Science and Operations Research
+    ],
+  },
+  {
+    email: 'minh.nguyen@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/1203', // Language and Linguistics
+    ],
+  },
+  {
+    email: 'thao.le@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/2003', // Finance
+      'https://openalex.org/subfields/2000', // General Economics, Econometrics and Finance
+    ],
+  },
+  {
+    email: 'hung.pham@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/1403', // Business and International Management
+    ],
+  },
+  {
+    email: 'lan.pham@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/2500', // General Materials Science
+    ],
+  },
+  {
+    email: 'dung.tran@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/2208', // Electrical and Electronic Engineering
+    ],
+  },
+  {
+    email: 'hoa.bui@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/2003', // Finance
+      'https://openalex.org/subfields/2002', // Economics and Econometrics
+    ],
+  },
+  {
+    email: 'nam.do@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/2002', // Economics and Econometrics
+      'https://openalex.org/subfields/1803', // Management Science and Operations Research
+    ],
+  },
+  {
+    email: 'linh.tran@researchos.local',
+    subfield_external_ids: ['https://openalex.org/subfields/1702'], // Artificial Intelligence
+  },
+  {
+    email: 'anh.vo@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/2208', // Electrical and Electronic Engineering
+    ],
+  },
+  {
+    email: 'khanh.ly@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/2003', // Finance
+      'https://openalex.org/subfields/1403', // Business and International Management
+    ],
+  },
+  {
+    email: 'son.nguyen@researchos.local',
+    subfield_external_ids: [
+      'https://openalex.org/subfields/1702', // Artificial Intelligence
+      'https://openalex.org/subfields/2614', // Theoretical Computer Science
+    ],
   },
 ];
 
@@ -1606,7 +1713,7 @@ export async function seedUsers(prisma) {
           data: {
             full_name: user.full_name,
             user_type: user.user_type,
-            academic_title: user.academic_title,
+            academic_rank: user.academic_rank,
             academic_degree: user.academic_degree,
             department_unit: user.department_unit,
             is_active: true,
@@ -1617,7 +1724,7 @@ export async function seedUsers(prisma) {
             email: user.email,
             full_name: user.full_name,
             user_type: user.user_type,
-            academic_title: user.academic_title,
+            academic_rank: user.academic_rank,
             academic_degree: user.academic_degree,
             department_unit: user.department_unit,
             is_active: true,
@@ -1882,6 +1989,54 @@ async function seedInterests(prisma, idsByEmail, idsByTopicExternalId) {
           provenance_tag: 'HUMAN',
           reviewed_at: now,
         },
+      });
+    }
+  }
+}
+
+/**
+ * Writes the research majors.
+ *
+ * A major is a join row: the researcher and the subfield they work in.
+ * The pair is the key, so the seed is idempotent — a major that is
+ * already there is left alone rather than duplicated.
+ *
+ * The subfield has to exist first, because the foreign key requires it.
+ * The id is looked up in the map the taxonomy seeding filled, and in the
+ * database when the map does not have it: the `--demo` run skips the
+ * taxonomy seeding, so the subfields are only in the database.
+ */
+async function seedMajors(prisma, idsByEmail, idsByTaxonomyExternalId) {
+  for (const major of MAJORS) {
+    const userId = idsByEmail.get(major.email);
+
+    if (!userId) {
+      fail(`The majors of ${major.email} have no account.`);
+    }
+
+    for (const externalId of major.subfield_external_ids) {
+      let subfieldId = idsByTaxonomyExternalId.get(externalId);
+
+      if (!subfieldId) {
+        const subfield = await prisma.research_subfields.findUnique({
+          where: { source_external_id: { source: 'OPENALEX', external_id: externalId } },
+          select: { id: true },
+        });
+
+        subfieldId = subfield?.id;
+      }
+
+      if (!subfieldId) {
+        fail(`The subfield ${externalId} of ${major.email} was not seeded.`);
+      }
+
+      await prisma.researcher_profile_majors.upsert({
+        where: { user_id_subfield_id: { user_id: userId, subfield_id: subfieldId } },
+        create: {
+          user_id: userId,
+          subfield_id: subfieldId,
+        },
+        update: {},
       });
     }
   }
@@ -2375,6 +2530,10 @@ export async function seedDemoRecords(prisma, idsByTopicExternalId) {
   log('');
   log('Seeding the demo research interests ...');
   await seedInterests(prisma, idsByEmail, idsByTopicExternalId);
+
+  log('');
+  log('Seeding the demo research majors ...');
+  await seedMajors(prisma, idsByEmail, idsByTopicExternalId);
 
   log('');
   log('Seeding the demo opportunities ...');

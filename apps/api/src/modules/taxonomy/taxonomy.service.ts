@@ -125,6 +125,33 @@ export class TaxonomyService {
   }
 
   /**
+   * Lists every research subfield (Level 2), across all fields.
+   *
+   * This is the flat list a multi-select needs: a researcher picks their
+   * "lĩnh vực chuyên môn" from the whole taxonomy, so the options cannot
+   * be scoped to one field the way the per-field route is.
+   */
+  async findAllSubfields(
+    query: ListSubfieldsQueryDto,
+  ): Promise<SubfieldResponseDto[]> {
+    const where: Record<string, unknown> = {};
+    if (query.source) {
+      where.source = query.source;
+    }
+    if (query.isActive !== undefined) {
+      where.is_active = query.isActive;
+    }
+
+    const subfields = await this.prisma.research_subfields.findMany({
+      where,
+      include: { research_fields: true },
+      orderBy: { name: 'asc' },
+    });
+
+    return subfields.map((s) => this.toSubfieldResponse(s));
+  }
+
+  /**
    * Lists research subfields (Level 2) belonging to a specific field.
    * Throws 404 (field_not_found) if the parent field does not exist.
    */
@@ -155,6 +182,7 @@ export class TaxonomyService {
 
     const subfields = await this.prisma.research_subfields.findMany({
       where,
+      include: { research_fields: true },
       orderBy: { name: 'asc' },
     });
 
@@ -267,6 +295,8 @@ export class TaxonomyService {
   }
 
   private toSubfieldResponse(s: any): SubfieldResponseDto {
+    const field = s.research_fields ?? null;
+
     return {
       id: s.id,
       fieldId: s.field_id,
@@ -277,6 +307,8 @@ export class TaxonomyService {
       source: s.source as TaxonomySource,
       externalId: s.external_id ?? null,
       isActive: s.is_active,
+      fieldName: field?.name ?? null,
+      fieldNameVi: field?.name_vi ?? null,
     };
   }
 

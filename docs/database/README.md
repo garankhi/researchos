@@ -64,6 +64,9 @@ Lịch sử kiểm tra: bộ diagnostics editor báo 75 vị trí (nhiều vị 
 | `users.fptu_guid` | Nullable + unique | Chưa có mã trường đã xác minh thì để NULL |
 | `users.email` | Trigger chuẩn hóa lower/trim, giữ unique | Định danh đăng nhập LOCAL duy nhất, không sao chép sang credentials |
 | `users.academic_degree` | Thêm varchar(100) | Học vị ThS/TS; `academic_title` vẫn là học hàm GS/PGS |
+| `users.academic_rank` | Thay `academic_title` (varchar) bằng enum `academic_rank` | Học hàm: `NONE` / `ASSOC_PROF` / `PROF`. Lưu **mã**, không lưu nhãn; nhãn được phân giải theo locale khi hiển thị |
+| `users.academic_degree` | Đổi varchar(100) → enum `academic_degree` | Học vị: `NONE` / `BACHELOR` / `MASTER` / `PHD` / `DSC`. Độc lập với học hàm: học vị là điều đạt được, học hàm là điều được bổ nhiệm |
+| `researcher_profile_majors` | Bảng mới | Lĩnh vực chuyên môn (research **subfield**), FK tới `research_subfields`. Khác `research_interests` (research **topic**, có status/provenance) |
 | `user_role_assignments.role` | Bỏ default, phải ghi rõ | Không vô tình cấp RESEARCHER khi thiếu role |
 | `user_role_assignments.grant_source` | NOT NULL, default MANUAL | Client không được tự chọn SYSTEM |
 | `user_role_assignments.granted_by` | Nullable, FK `>?` | MANUAL bắt buộc có actor khác người nhận; SYSTEM bắt buộc NULL |

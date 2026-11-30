@@ -1,15 +1,32 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
+import { AcademicDegreeEnum } from './academic-degree.enum.js';
+import { AcademicRankEnum } from './academic-rank.enum.js';
 
 /**
  * The account fields a researcher may correct on their own profile.
  *
  * These columns live on `users`, not on `researcher_profiles`: the name and
- * the academic title are institutional account attributes, so a researcher
- * has to be able to fix a typo in them without an administrator. They were
- * previously writable only through `PATCH /users/:id`, which is
+ * the academic rank and degree are institutional account attributes, so a
+ * researcher has to be able to fix a typo in them without an administrator.
+ * They were previously writable only through `PATCH /users/:id`, which is
  * ADMIN-only.
+ *
+ * The rank and the degree are **closed sets**. They used to be free text,
+ * which let anybody write "PGS", "GS" or "PhD" into the same column and
+ * left every consumer — the profile header, the CV export, the search
+ * index — to guess what it meant. They are codes now, and the labels are
+ * resolved per locale when the name is displayed.
  *
  * `orcidId` is deliberately **not** here. It drives the OpenAlex ORCID
  * path, so it has to be verified rather than self-asserted — a researcher
@@ -23,7 +40,7 @@ export class UpdateProfileAccountDto {
   @ApiPropertyOptional({
     description:
       'Full display name of the researcher. Required to be non-blank when sent.',
-    example: 'PGS. TS. Nguyễn Văn A',
+    example: 'Nguyễn Văn A',
     maxLength: 255,
   })
   @Transform(({ value }: { value: unknown }) =>
@@ -51,26 +68,38 @@ export class UpdateProfileAccountDto {
   departmentUnit?: string;
 
   @ApiPropertyOptional({
-    description: 'Academic title; null clears the stored title.',
-    example: 'PGS',
-    type: String,
-    nullable: true,
-    maxLength: 100,
+    description:
+      'The academic rank (học hàm). Omit to leave it unchanged; NONE clears it.',
+    enum: AcademicRankEnum,
+    example: AcademicRankEnum.ASSOC_PROF,
   })
   @IsOptional()
-  @IsString({ message: 'academic_title_invalid' })
-  @MaxLength(100, { message: 'academic_title_too_long' })
-  academicTitle?: string | null;
+  @IsEnum(AcademicRankEnum, { message: 'academic_rank_invalid' })
+  academicRank?: AcademicRankEnum;
 
   @ApiPropertyOptional({
-    description: 'Academic degree; null clears the stored degree.',
-    example: 'TS',
-    type: String,
-    nullable: true,
-    maxLength: 100,
+    description:
+      'The academic degree (học vị). Omit to leave it unchanged; NONE clears it.',
+    enum: AcademicDegreeEnum,
+    example: AcademicDegreeEnum.PHD,
   })
   @IsOptional()
-  @IsString({ message: 'academic_degree_invalid' })
-  @MaxLength(100, { message: 'academic_degree_too_long' })
-  academicDegree?: string | null;
+  @IsEnum(AcademicDegreeEnum, { message: 'academic_degree_invalid' })
+  academicDegree?: AcademicDegreeEnum;
+
+  @ApiPropertyOptional({
+    description:
+      'The identifiers of the research subfields the researcher specializes in. ' +
+      'These are the "lĩnh vực chuyên môn" — the fields they are qualified ' +
+      'in, not the topics they are currently curious about. Send the full ' +
+      'set to replace the stored one.',
+    type: [String],
+    format: 'uuid',
+    example: ['b0000000-0000-0000-0000-000000000001'],
+  })
+  @IsOptional()
+  @IsArray({ message: 'major_ids_invalid' })
+  @ArrayMaxSize(20, { message: 'major_ids_too_many' })
+  @IsUUID('4', { each: true, message: 'major_ids_invalid' })
+  majorIds?: string[];
 }

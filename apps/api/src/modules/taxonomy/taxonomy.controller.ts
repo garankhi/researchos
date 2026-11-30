@@ -88,6 +88,24 @@ export class TaxonomyController {
 
   @ApiOperation({
     summary:
+      'Liệt kê toàn bộ phân ngành nghiên cứu (Subfields) của mọi lĩnh vực',
+  })
+  @ApiOkResponse({
+    description: 'Danh sách toàn bộ phân ngành nghiên cứu',
+    type: [SubfieldResponseDto],
+  })
+  @ApiBadRequestResponse({
+    description: 'Bộ lọc không hợp lệ',
+  })
+  @Get('subfields')
+  findAllSubfields(
+    @Query() query: ListSubfieldsQueryDto,
+  ): Promise<SubfieldResponseDto[]> {
+    return this.taxonomyService.findAllSubfields(query);
+  }
+
+  @ApiOperation({
+    summary:
       'Tìm kiếm và phân trang danh sách các chủ đề nghiên cứu cấp 3 (Topics)',
   })
   @ApiOkResponse({

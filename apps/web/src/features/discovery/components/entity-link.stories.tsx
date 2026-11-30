@@ -47,8 +47,8 @@ function seededClient() {
   client.setQueryData(getProfilesControllerGetPreviewByIdQueryKey(userId), {
     fullName: 'Trần Thị B',
     departmentUnit: 'Software Engineering',
-    academicTitle: 'PGS',
-    academicDegree: 'TS',
+    academicRank: 'ASSOC_PROF',
+    academicDegree: 'PHD',
     bio: 'Associate professor specializing in distributed systems and AI.',
     avatarStorageKey: null,
   });
@@ -98,11 +98,17 @@ export const Researcher: Story = {
 
     const card = await within(document.body).findByRole('dialog');
     await waitFor(() => {
+      /*
+       * The card shows the bare name. The rank and the degree are
+       * secondary — they sit on the line under the name rather than
+       * being composed into it.
+       */
       expect(
         within(card).getByRole('heading', { name: 'Trần Thị B' }),
       ).toBeVisible();
     });
     await expect(card).toHaveTextContent('Software Engineering');
+    await expect(card).toHaveTextContent('Associate Professor · PhD');
   },
 };
 

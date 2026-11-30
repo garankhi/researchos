@@ -16,6 +16,8 @@ import {
   type ArchiveListQueryDto,
 } from '../../common/dto/archive-list.query.dto.js';
 import { readDatabaseFailure } from '../../common/errors/database-errors.js';
+import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
+import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
 import { hasGroupManagementAuthority } from './group-management.js';
 import type {
   AddGroupMemberDto,
@@ -42,8 +44,8 @@ interface MemberDisplay {
   fullName: string;
   email: string;
   departmentUnit: string;
-  academicTitle: string | null;
-  academicDegree: string | null;
+  academicRank: AcademicRankEnum;
+  academicDegree: AcademicDegreeEnum;
   userType: string;
   avatarStorageKey: string | null;
   bio: string | null;
@@ -320,8 +322,8 @@ export class GroupMembersService {
       fullName: user?.full_name ?? '',
       email: user?.email ?? '',
       departmentUnit: user?.department_unit ?? '',
-      academicTitle: user?.academic_title ?? null,
-      academicDegree: user?.academic_degree ?? null,
+      academicRank: (user?.academic_rank ?? 'NONE') as AcademicRankEnum,
+      academicDegree: (user?.academic_degree ?? 'NONE') as AcademicDegreeEnum,
       userType: user?.user_type ?? '',
       avatarStorageKey: profile?.avatar_storage_key ?? null,
       bio: profile?.bio ?? null,

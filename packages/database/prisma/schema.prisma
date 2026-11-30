@@ -1003,21 +1003,22 @@ model research_seminars {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model research_subfields {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  field_id          String            @db.Uuid
-  internal_code     String?           @unique @db.VarChar(50)
-  name              String            @db.VarChar(255)
-  name_vi           String?           @db.VarChar(255)
-  description       String?
-  source            taxonomy_source   @default(OPENALEX)
-  external_id       String?           @db.VarChar(255)
-  source_updated_at DateTime?         @db.Timestamptz(6)
-  last_synced_at    DateTime?         @db.Timestamptz(6)
-  is_active         Boolean           @default(true)
-  created_at        DateTime          @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime          @default(now()) @db.Timestamptz(6)
-  research_fields   research_fields   @relation(fields: [field_id], references: [id], onUpdate: NoAction)
-  research_topics   research_topics[]
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  field_id                  String                      @db.Uuid
+  internal_code             String?                     @unique @db.VarChar(50)
+  name                      String                      @db.VarChar(255)
+  name_vi                   String?                     @db.VarChar(255)
+  description               String?
+  source                    taxonomy_source             @default(OPENALEX)
+  external_id               String?                     @db.VarChar(255)
+  source_updated_at         DateTime?                   @db.Timestamptz(6)
+  last_synced_at            DateTime?                   @db.Timestamptz(6)
+  is_active                 Boolean                     @default(true)
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  research_fields           research_fields             @relation(fields: [field_id], references: [id], onUpdate: NoAction)
+  research_topics           research_topics[]
+  researcher_profile_majors researcher_profile_majors[]
 
   @@unique([source, external_id], map: "research_subfields_source_external_id_idx")
   @@index([field_id])
@@ -1031,6 +1032,7 @@ model research_topics {
   id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   subfield_id        String               @db.Uuid
   name               String               @db.VarChar(255)
+  name_vi            String?              @db.VarChar(255)
   description        String?
   source             taxonomy_source      @default(LOCAL)
   external_id        String?              @db.VarChar(255)
@@ -1161,6 +1163,31 @@ model researcher_author_names {
 
   @@unique([user_id, name], map: "uq_researcher_author_names_user_name")
   @@index([user_id], map: "idx_researcher_author_names_user")
+}
+
+/// The research areas a researcher specializes in.
+///
+/// A "major" (lĩnh vực chuyên môn) is the research **subfield** — the
+/// second level of the taxonomy, e.g. Artificial Intelligence.
+///
+/// It is deliberately not the same thing as `research_interests`: an
+/// interest is a **topic** (the third level), carries a status and a
+/// provenance, and changes as the researcher's work does. A major is
+/// what the researcher is qualified in, and it is stable for as long as
+/// they hold the post.
+///
+/// The link is a table rather than an array on the profile because the
+/// subfield has to be a real row: the foreign key is what keeps a major
+/// from pointing at a taxonomy entry that does not exist.
+model researcher_profile_majors {
+  user_id            String             @db.Uuid
+  subfield_id        String             @db.Uuid
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  users              users              @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  research_subfields research_subfields @relation(fields: [subfield_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([user_id, subfield_id])
+  @@index([subfield_id])
 }
 
 /// The institutions a researcher was affiliated with, and the years.
@@ -1326,8 +1353,8 @@ model users {
   user_type                                                             user_type
   email                                                                 String                           @db.VarChar(255)
   full_name                                                             String                           @db.VarChar(255)
-  academic_title                                                        String?                          @db.VarChar(100)
-  academic_degree                                                       String?                          @db.VarChar(100)
+  academic_rank                                                         academic_rank                    @default(NONE)
+  academic_degree                                                       academic_degree                  @default(NONE)
   department_unit                                                       String                           @db.VarChar(255)
   is_active                                                             Boolean                          @default(true)
   last_login_at                                                         DateTime?                        @db.Timestamptz(6)
@@ -1371,6 +1398,7 @@ model users {
   researcher_profiles                                                   researcher_profiles?
   researcher_affiliations                                               researcher_affiliations[]
   researcher_author_names                                               researcher_author_names[]
+  researcher_profile_majors                                             researcher_profile_majors[]
   researcher_openalex_snapshots                                         researcher_openalex_snapshots?
   resource_handovers_resource_handovers_new_user_idTousers              resource_handovers[]             @relation("resource_handovers_new_user_idTousers")
   resource_handovers_resource_handovers_performed_byTousers             resource_handovers[]             @relation("resource_handovers_performed_byTousers")
@@ -1501,6 +1529,37 @@ enum availability_status_type {
   MENTORING_ONLY
   LIMITED_AVAILABILITY
   NOT_AVAILABLE
+}
+
+/// The academic rank (hoc ham) a researcher holds.
+///
+/// A closed set: the rank is conferred by the state and there are only
+/// three of them. The stored value is the code; the labels are resolved
+/// per locale at display time.
+enum academic_rank {
+  /// The researcher holds no academic rank.
+  NONE
+  /// Phó Giáo sư — associate professor.
+  ASSOC_PROF
+  /// Giáo sư — professor.
+  PROF
+}
+
+/// The academic degree (hoc vi) a researcher holds.
+///
+/// A degree is what the researcher earned; a rank is what they were
+/// appointed to. The two are independent.
+enum academic_degree {
+  /// The researcher holds no academic degree.
+  NONE
+  /// Cử nhân / Kỹ sư — bachelor.
+  BACHELOR
+  /// Thạc sĩ — master.
+  MASTER
+  /// Tiến sĩ — doctorate.
+  PHD
+  /// Tiến sĩ Khoa học — doctor of science.
+  DSC
 }
 
 enum claim_status {

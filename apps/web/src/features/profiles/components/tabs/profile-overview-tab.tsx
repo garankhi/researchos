@@ -44,6 +44,18 @@ export function ProfileOverviewTab({
   const t = useTranslations('profile');
   const featuredOutputs = outputs.slice(0, FEATURED_OUTPUTS_LIMIT);
 
+  /*
+   * The specializations, in the reader's language.
+   *
+   * The taxonomy carries a Vietnamese name for most subfields but not
+   * for all of them, so the English name is the fallback — the rule
+   * the whole platform follows.
+   */
+  const majors = (profile.majors ?? []).map((major) => ({
+    id: major.id,
+    name: major.nameVi || major.name,
+  }));
+
   return (
     <Stack gap="4" minW="0">
       {/* 1. ResearchGate "About" & "Disciplines / Skills" Section */}
@@ -95,6 +107,37 @@ export function ProfileOverviewTab({
           </Text>
         )}
 
+        {majors.length > 0 ? (
+          <>
+            <Text
+              textStyle="xs"
+              fontWeight="semibold"
+              color="fg.muted"
+              textTransform="uppercase"
+              letterSpacing="0.04em"
+              mt="5"
+              mb="3"
+            >
+              {t('overview.majorTitle')}
+            </Text>
+
+            <Flex gap="2" wrap="wrap">
+              {majors.map((major) => (
+                <Badge
+                  key={major.id}
+                  variant="subtle"
+                  colorPalette="gray"
+                  px="2.5"
+                  py="1"
+                  fontWeight="medium"
+                >
+                  {major.name}
+                </Badge>
+              ))}
+            </Flex>
+          </>
+        ) : null}
+
         <Separator my="5" />
 
         <Flex align="center" justify="space-between" gap="3" mb="3">
@@ -105,7 +148,7 @@ export function ProfileOverviewTab({
             textTransform="uppercase"
             letterSpacing="0.04em"
           >
-            {t('overview.skillsTitle')}
+            {t('overview.interestsTitle')}
           </Text>
           {isOwner ? (
             <Button
@@ -115,6 +158,7 @@ export function ProfileOverviewTab({
               px="0"
               onClick={() => onSelectTab('interests')}
             >
+              <Pencil />
               {t('overview.manageTopics')}
             </Button>
           ) : null}

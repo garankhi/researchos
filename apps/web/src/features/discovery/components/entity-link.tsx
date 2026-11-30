@@ -15,9 +15,13 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import NextLink from '@/components/ui/link';
+import { useAcademicLabel } from '@/features/profiles';
 import { isPreviewable } from '../entity-types';
 import type { PreviewableEntityType } from '../entity-types';
-import { useEntityPreview } from '../hooks/use-entity-preview';
+import {
+  useEntityPreview,
+  type ResearcherPreview,
+} from '../hooks/use-entity-preview';
 import { EntityPreviewSkeleton } from './entity-preview-skeletons';
 
 /**
@@ -131,15 +135,42 @@ function ResearcherCard({ userId }: { userId: string }) {
     return <EntityPreviewSkeleton entityType="RESEARCHER" />;
   }
 
+  return <ResearcherCardBody preview={preview} />;
+}
+
+/**
+ * The body of the researcher's preview card.
+ *
+ * It is a component of its own because the hooks that resolve the
+ * labels cannot be called after an early return — the card returns a
+ * skeleton while the preview is on its way.
+ */
+function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
   const {
     fullName,
     departmentUnit,
-    academicTitle,
+    academicRank,
     academicDegree,
     bio,
     avatarStorageKey,
   } = preview;
-  const subtitle = [departmentUnit, academicTitle, academicDegree]
+
+  /*
+   * The card shows the bare name.
+   *
+   * The rank and the degree are stored apart and could be composed into
+   * the name — "PGS. TS. Nguyễn Văn A". They are not, because the
+   * name is the primary fact about a person and the qualification is
+   * secondary: the composed name buries the name between two
+   * abbreviations, and it makes the card's title hard to scan in a
+   * list of researchers.
+   *
+   * The qualification is still here — it is on the line under the name,
+   * in its full form, where it can be read on its own.
+   */
+  const rankLabel = useAcademicLabel('rank', academicRank);
+  const degreeLabel = useAcademicLabel('degree', academicDegree);
+  const subtitle = [departmentUnit, rankLabel, degreeLabel]
     .filter(Boolean)
     .join(' · ');
 

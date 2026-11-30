@@ -27,6 +27,8 @@ import type {
   RequestTopicSuggestionsDto,
   TaxonomyControllerFindAllFieldsEnvelope,
   TaxonomyControllerFindAllFieldsParams,
+  TaxonomyControllerFindAllSubfieldsEnvelope,
+  TaxonomyControllerFindAllSubfieldsParams,
   TaxonomyControllerFindAllTopicsParams,
   TaxonomyControllerFindSubfieldsByFieldIdEnvelope,
   TaxonomyControllerFindSubfieldsByFieldIdParams,
@@ -576,6 +578,174 @@ export function useTaxonomyControllerFindSubfieldsByFieldId<
 } {
   const queryOptions = getTaxonomyControllerFindSubfieldsByFieldIdQueryOptions(
     fieldId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Liệt kê toàn bộ phân ngành nghiên cứu (Subfields) của mọi lĩnh vực
+ */
+export const taxonomyControllerFindAllSubfields = (
+  params?: TaxonomyControllerFindAllSubfieldsParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<TaxonomyControllerFindAllSubfieldsEnvelope>(
+    { url: `/taxonomy/subfields`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getTaxonomyControllerFindAllSubfieldsQueryKey = (
+  params?: TaxonomyControllerFindAllSubfieldsParams,
+) => {
+  return [`/taxonomy/subfields`, ...(params ? [params] : [])] as const;
+};
+
+export const getTaxonomyControllerFindAllSubfieldsQueryOptions = <
+  TData = Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: TaxonomyControllerFindAllSubfieldsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getTaxonomyControllerFindAllSubfieldsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>
+  > = ({ signal }) =>
+    taxonomyControllerFindAllSubfields(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type TaxonomyControllerFindAllSubfieldsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>
+>;
+export type TaxonomyControllerFindAllSubfieldsQueryError = ApiErrorResponseDto;
+
+export function useTaxonomyControllerFindAllSubfields<
+  TData = Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: undefined | TaxonomyControllerFindAllSubfieldsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+          TError,
+          Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useTaxonomyControllerFindAllSubfields<
+  TData = Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: TaxonomyControllerFindAllSubfieldsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+          TError,
+          Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useTaxonomyControllerFindAllSubfields<
+  TData = Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: TaxonomyControllerFindAllSubfieldsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Liệt kê toàn bộ phân ngành nghiên cứu (Subfields) của mọi lĩnh vực
+ */
+
+export function useTaxonomyControllerFindAllSubfields<
+  TData = Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: TaxonomyControllerFindAllSubfieldsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof taxonomyControllerFindAllSubfields>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getTaxonomyControllerFindAllSubfieldsQueryOptions(
     params,
     options,
   );

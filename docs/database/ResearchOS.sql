@@ -94,6 +94,43 @@ CREATE TYPE "availability_status_type" AS ENUM (
   'NOT_AVAILABLE'
 );
 
+-- The academic rank (hoc ham) a researcher holds.
+--
+-- A closed set, because the rank is conferred by the state and there
+-- are only three of them: nothing, associate professor and professor.
+-- Storing a code rather than free text keeps the value a fact about
+-- the researcher; the labels are resolved per locale at display time.
+--
+-- NONE is a value rather than NULL so that "holds no rank" is an
+-- explicit fact rather than the absence of a record.
+CREATE TYPE "academic_rank" AS ENUM (
+  'NONE',
+  'ASSOC_PROF',
+  'PROF'
+);
+
+-- The academic degree (hoc vi) a researcher holds.
+--
+-- A degree is what the researcher earned; a rank is what they were
+-- appointed to. The two are independent, so they are two columns and
+-- two enums.
+--
+-- NONE is the "holds no degree" state, the counterpart of the rank's
+-- NONE. It is a value rather than NULL so that both columns can be
+-- NOT NULL with a default, and so the API never has to carry two
+-- shapes for the same fact.
+--
+-- The medical degrees (MD, PHARMD) are not here yet: they are
+-- degrees in their own right and join when the medicine and pharmacy
+-- tracks are onboarded.
+CREATE TYPE "academic_degree" AS ENUM (
+  'NONE',
+  'BACHELOR',
+  'MASTER',
+  'PHD',
+  'DSC'
+);
+
 CREATE TYPE "group_member_role" AS ENUM (
   'MEMBER',
   'GROUP_LEADER'
@@ -361,9 +398,8 @@ CREATE TABLE "users" (
   "user_type" user_type NOT NULL,
   "email" varchar(255) NOT NULL,
   "full_name" varchar(255) NOT NULL,
-  "academic_title" varchar(100),
-  "academic_degree" varchar(100),
-  "department_unit" varchar(255) NOT NULL,
+  "academic_rank" academic_rank NOT NULL DEFAULT 'NONE',
+  "academic_degree" academic_degree NOT NULL DEFAULT 'NONE',  "department_unit" varchar(255) NOT NULL,
   "is_active" boolean NOT NULL DEFAULT true,
   "last_login_at" timestamptz,
   "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
@@ -468,6 +504,31 @@ CREATE TABLE "researcher_profiles" (
     AND (openalex_h_index IS NULL OR openalex_h_index >= 0)
     AND (openalex_i10_index IS NULL OR openalex_i10_index >= 0)
   )
+);
+
+-- The research areas a researcher specializes in.
+--
+-- A "major" (linh vuc chuyen mon) is the research subfield the
+-- researcher works in: the second level of the taxonomy, e.g.
+-- Artificial Intelligence or Clinical Medicine. It is what a reader
+-- looks for when they want to know what a researcher actually does.
+--
+-- It is deliberately **not** the same thing as `research_interests`.
+-- An interest is what a researcher says they are curious about, it is
+-- a *topic* (the third level), it carries a status and a provenance,
+-- and it changes as their work does. A major is what they are
+-- qualified in, it is a *subfield* (the second level), and it is
+-- stable for as long as they hold the post.
+--
+-- The link is a table rather than an array on the profile because the
+-- subfield has to be a real row: the foreign key is what keeps a
+-- major from pointing at a taxonomy entry that does not exist or has
+-- been retired. An array of ids would carry no such guarantee.
+CREATE TABLE "researcher_profile_majors" (
+  "user_id" uuid NOT NULL,
+  "subfield_id" uuid NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY ("user_id", "subfield_id")
 );
 
 -- The byline names OpenAlex has observed for an author.
@@ -616,6 +677,7 @@ CREATE TABLE "research_topics" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "subfield_id" uuid NOT NULL,
   "name" varchar(255) NOT NULL,
+  "name_vi" varchar(255),
   "description" text,
   "source" taxonomy_source NOT NULL DEFAULT 'LOCAL',
   "external_id" varchar(255),
@@ -1236,6 +1298,8 @@ CREATE UNIQUE INDEX ON "research_interests" ("user_id", "topic_id");
 
 CREATE INDEX ON "research_interests" ("topic_id", "user_id");
 
+CREATE INDEX ON "researcher_profile_majors" ("subfield_id");
+
 CREATE INDEX ON "group_members" ("user_id", "group_id");
 
 CREATE UNIQUE INDEX ON "group_directions" ("id", "group_id");
@@ -1310,9 +1374,9 @@ COMMENT ON COLUMN "users"."fptu_guid" IS 'Nullable until institutional ID is ver
 
 COMMENT ON COLUMN "users"."email" IS 'SQL normalizes lowercase/trim; this is the sole local login identifier.';
 
-COMMENT ON COLUMN "users"."academic_title" IS 'Academic title, e.g. GS/PGS.';
+COMMENT ON COLUMN "users"."academic_rank" IS 'The academic rank (hoc ham): NONE, ASSOC_PROF or PROF. A closed set — the labels are resolved per locale at display time, and the code is the stored contract.';
 
-COMMENT ON COLUMN "users"."academic_degree" IS 'Academic degree, e.g. ThS/TS.';
+COMMENT ON COLUMN "users"."academic_degree" IS 'The academic degree (hoc vi): NONE, BACHELOR, MASTER, PHD or DSC. A closed set, independent of the rank — a degree is earned, a rank is appointed.';
 
 COMMENT ON TABLE "user_role_assignments" IS 'One unrevoked assignment per user/role. Explicit role required. MANUAL requires a different granting user; backend enforces ADMIN policy. SYSTEM is only for trusted server commands such as first-admin bootstrap, never a client-selectable source. Grants activate at granted_at. Revoke retains history and does not remove faculty baseline RESEARCHER. No bootstrap endpoint/seed is implemented.';
 
@@ -1467,6 +1531,10 @@ ALTER TABLE "user_role_assignments" ADD FOREIGN KEY ("granted_by") REFERENCES "u
 ALTER TABLE "user_role_assignments" ADD FOREIGN KEY ("revoked_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "researcher_profiles" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "researcher_profile_majors" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "researcher_profile_majors" ADD FOREIGN KEY ("subfield_id") REFERENCES "research_subfields" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "researcher_author_names" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -2901,6 +2969,8 @@ DECLARE
   u users%ROWTYPE;
   p researcher_profiles%ROWTYPE;
   etitle text;
+  honorific text;
+  majors text;
 BEGIN
   SELECT * INTO u FROM users WHERE id=target;
   IF NOT FOUND THEN
@@ -2912,11 +2982,41 @@ BEGIN
     DELETE FROM search_index WHERE entity_type='RESEARCHER' AND entity_id=target;
     RETURN;
   END IF;
-  etitle:=btrim(regexp_replace(coalesce(nullif(btrim(u.academic_title),''),'')||' '||u.full_name,'[[:space:]]+',' ','g'));
+
+  -- The honorific is written the Vietnamese way: the rank and the
+  -- degree in front of the name, glued together with a dot ("PGS.TS.").
+  -- The stored value is a code, so the abbreviation is resolved here
+  -- rather than read from the column.
+  honorific := btrim(
+    CASE WHEN u.academic_rank='ASSOC_PROF' THEN 'PGS'
+         WHEN u.academic_rank='PROF' THEN 'GS'
+         ELSE '' END ||
+    CASE WHEN u.academic_rank<>'NONE' AND u.academic_degree<>'NONE' THEN '.' ELSE '' END ||
+    CASE WHEN u.academic_degree='BACHELOR' THEN 'Cử nhân'
+         WHEN u.academic_degree='MASTER' THEN 'ThS'
+         WHEN u.academic_degree='PHD' THEN 'TS'
+         WHEN u.academic_degree='DSC' THEN 'TSKH'
+         ELSE '' END);
+
+  -- The name is stored bare, so the honorific is prepended here. A
+  -- name that already carries one is not corrected here: the display
+  -- name is composed by the application, and the index only has to
+  -- hold something searchable.
+  etitle:=btrim(regexp_replace(
+    coalesce(nullif(honorific,'')||'. ','')||coalesce(u.full_name,''),
+    '[[:space:]]+',' ','g'));
+
+  -- The majors are searchable too: a reader looking for a researcher
+  -- in "Artificial Intelligence" finds the ones who work in it.
+  SELECT string_agg(s.name,' ') INTO majors
+    FROM researcher_profile_majors m
+    JOIN research_subfields s ON s.id=m.subfield_id
+   WHERE m.user_id=target;
+
   INSERT INTO search_index(entity_type,entity_id,revision_id,owner_id,scope_type,scope_group_id,scope_project_id,audience,access_group_id,title,body,authors_text,doc)
   VALUES ('RESEARCHER',u.id,NULL,u.id,'PERSONAL',NULL,NULL,'FPTU_COMMUNITY',NULL,
           etitle, coalesce(p.bio,''), u.full_name,
-          to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(p.bio,'')||' '||coalesce(u.full_name,'')))
+          to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(p.bio,'')||' '||coalesce(u.full_name,'')||' '||coalesce(majors,'')))
   ON CONFLICT (entity_type,entity_id) DO UPDATE SET
     revision_id=EXCLUDED.revision_id, owner_id=EXCLUDED.owner_id,
     scope_type=EXCLUDED.scope_type, scope_group_id=EXCLUDED.scope_group_id,
@@ -3017,6 +3117,17 @@ BEGIN
   ELSIF TG_TABLE_NAME='researcher_profiles' THEN
     PERFORM sync_researcher_search_index(NEW.user_id);
     RETURN NEW;
+  ELSIF TG_TABLE_NAME='researcher_profile_majors' THEN
+    -- The majors are part of the searchable document, so adding or
+    -- removing one re-indexes the researcher.
+    --
+    -- A DELETE trigger has no NEW row, so the id is read from OLD.
+    IF TG_OP='DELETE' THEN
+      PERFORM sync_researcher_search_index(OLD.user_id);
+      RETURN OLD;
+    END IF;
+    PERFORM sync_researcher_search_index(NEW.user_id);
+    RETURN NEW;
   ELSIF TG_TABLE_NAME='research_groups' THEN
     PERFORM sync_group_search_index(NEW.id);
     RETURN NEW;
@@ -3030,6 +3141,7 @@ CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON output_revisions FOR 
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_outputs FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON users FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON researcher_profiles FOR EACH ROW EXECUTE FUNCTION sync_search_index();
+CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON researcher_profile_majors FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_groups FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index_ri BEFORE UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
