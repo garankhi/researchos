@@ -26,10 +26,10 @@ import NextLink from '@/components/ui/link';
 import { EntityLink } from '@/features/discovery';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { doiUrl } from '@/lib/doi-url';
-import {
-  OutputDownloadPrimaryButton,
-  OutputRequestFullTextButton,
-} from './output-actions';
+import type { RequestableFile } from '@/features/file-access';
+import { useOutputFileAccess } from '../hooks/use-output-file-access';
+import { OutputDownloadPrimaryButton } from './output-actions';
+import { OutputCardRequestAction } from './output-card-request';
 import {
   OutputAudienceBadge,
   OutputDraftBadge,
@@ -195,12 +195,7 @@ export interface OutputCardDownload {
  * reader has to learn that a full text exists, and be pointed at the way
  * to ask for it.
  */
-export interface OutputCardRequest {
-  id: string;
-  fileName: string;
-  /** Whether the reader already has a request pending for this file. */
-  isRequested: boolean;
-}
+export type OutputCardRequest = RequestableFile;
 
 export interface OutputCardData {
   /** The work id — used for the link to the detail page. */
@@ -378,6 +373,7 @@ export function OutputCard({
   const t = useTranslations('outputs.card');
   const format = useFormatter();
   const { showSnackbar } = useSnackbar();
+  const { refresh: refreshFileAccess } = useOutputFileAccess(data.id);
   const [copyFailed, setCopyFailed] = useState(false);
   const copyErrorId = useId();
 
@@ -534,13 +530,15 @@ export function OutputCard({
         >
           <Flex gap="2.5" align="center" wrap="wrap">
             {data.downloadablePdf ? (
-              <OutputDownloadPrimaryButton file={data.downloadablePdf} />
-            ) : data.requestablePdf ? (
-              <OutputRequestFullTextButton
-                fileName={data.requestablePdf.fileName}
-                requested={data.requestablePdf.isRequested}
+              <OutputDownloadPrimaryButton
+                file={data.downloadablePdf}
+                onDownloadError={() => void refreshFileAccess()}
               />
             ) : null}
+            <OutputCardRequestAction
+              outputId={data.id}
+              file={data.downloadablePdf ? undefined : data.requestablePdf}
+            />
             {data.doi ? (
               <Link
                 href={doiUrl(data.doi)}

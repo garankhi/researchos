@@ -23,11 +23,9 @@ export function useManageArticlePdf(outputId: string) {
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: getOutputsControllerFindOneQueryKey(outputId),
-        exact: true,
       }),
       queryClient.invalidateQueries({
         queryKey: getOutputsControllerFindFilesQueryKey(outputId),
-        exact: true,
       }),
     ]);
   }
