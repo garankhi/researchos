@@ -225,22 +225,20 @@ export function OutputDownloadPrimaryButton({
 }
 
 /**
- * The button that stands in for asking the owner for a private full text.
+ * The card's button for asking the owner for a private full text.
  *
  * A work can carry a PDF the reader may not download — the file is private
  * and only the owner can grant it. The reader still has to learn that a
- * full text exists, so the card offers the action in the same place as the
- * download button. The detail view lists each file in `RequestableFiles`.
- *
- * The button is styled like the download button, because it is the same
- * kind of action: the one way to reach the full text of the work. It is
- * disabled for now — the request flow is not wired up yet — so it reads as
- * "this exists, and asking for it is coming" rather than as a dead end.
+ * full text exists, so the card offers the action in the same place and the
+ * same style as the download button. A pending request is already with the
+ * owner, so it cannot be sent again.
  */
 export function OutputRequestFullTextButton({
   fileName,
   requested,
+  onClick,
 }: {
+  onClick: () => void;
   /** The name of the file the request is about. */
   fileName?: string;
   /** Whether a request for this file is already pending. */
@@ -252,9 +250,12 @@ export function OutputRequestFullTextButton({
     <Button
       variant="solid"
       size="sm"
-      disabled
+      disabled={requested}
+      onClick={onClick}
       aria-label={
-        fileName ? t('detail.requestFullTextFor', { fileName }) : undefined
+        fileName && !requested
+          ? t('detail.requestFullTextFor', { fileName })
+          : undefined
       }
     >
       {requested

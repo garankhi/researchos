@@ -5,6 +5,8 @@
  */
 
 export { RequestableFiles } from './components/requestable-files';
+export { RequestFileDialog } from './components/request-file-dialog';
+export { canRequest } from './utils/request-state';
 export { RequestsInbox } from './components/requests-inbox';
 export { FileRequestsSkeleton } from './components/file-access-skeletons';
 export { useRefreshFileAccess } from './hooks/use-refresh-file-access';

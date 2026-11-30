@@ -59,7 +59,10 @@ function GroupOutputCard({
   canManage: boolean;
 }) {
   const t = useTranslations('groups');
-  const output = useOutputsControllerFindOne(link.outputId);
+  // The card shows the reader's file request, which changes on other pages.
+  const output = useOutputsControllerFindOne(link.outputId, {
+    query: { refetchOnMount: 'always' },
+  });
   const revisions = useOutputsControllerFindRevisions(link.outputId, {
     query: { enabled: Boolean(output.data) },
   });

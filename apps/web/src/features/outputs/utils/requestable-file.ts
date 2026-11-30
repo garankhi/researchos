@@ -18,9 +18,6 @@ export function toRequestablePdf(
     (file) => file.mimeType.toLowerCase() === 'application/pdf',
   );
   if (!pdf) return undefined;
-  return {
-    id: pdf.id,
-    fileName: pdf.fileName,
-    isRequested: pdf.myRequest?.status === 'PENDING',
-  };
+  const { id, fileName, mimeType, sizeBytes, myRequest } = pdf;
+  return { id, fileName, mimeType, sizeBytes, myRequest };
 }

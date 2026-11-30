@@ -14,13 +14,10 @@ import { LockKeyhole, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { ErrorState, RouteFeedback } from '@/components/ui/feedback';
-import {
-  useRefreshFileAccess,
-  useRequestFileAccess,
-} from '@/features/file-access';
 import { FollowButton } from '@/features/follow';
 import { useOutput } from '../hooks/use-output';
 import { useOutputCapability } from '../hooks/use-output-capability';
+import { useOutputFileAccess } from '../hooks/use-output-file-access';
 import { useOutputFiles } from '../hooks/use-output-files';
 import { useUpdateArticleAbstract } from '../hooks/use-update-article-abstract';
 import { OutputAbstract } from './output-abstract';
@@ -51,8 +48,8 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
   } = useOutput({ outputId });
   const filesQuery = useOutputFiles({ outputId });
   const updateAbstract = useUpdateArticleAbstract();
-  const refreshFileAccess = useRefreshFileAccess(outputId ?? '');
-  const requestFileAccess = useRequestFileAccess(outputId ?? '');
+  const { request: requestFileAccess, refresh: refreshFileAccess } =
+    useOutputFileAccess(outputId ?? '');
   const capability = useOutputCapability({
     ownerId: output?.ownerId,
     authorUserIds: output?.authors
