@@ -50,9 +50,8 @@ export function RequestableFiles({
           </Flex>
           {canRequest(file) ? (
             <Button
-              size="xs"
-              variant="outline"
-              layerStyle="researchAccess"
+              variant="solid"
+              size="sm"
               flexShrink={0}
               aria-label={t('requestFileNamed', { fileName: file.fileName })}
               onClick={() => setSelected(file)}
