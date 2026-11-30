@@ -56,6 +56,8 @@ describe('API producer → Redis → standalone worker', () => {
           REDIS_URL: redisUrl,
           DATABASE_URL: config.getOrThrow<string>('DATABASE_URL'),
           QUEUE_PREFIX: prefix,
+          // This suite shares the development database; do not backfill its files.
+          ARTICLE_FULL_TEXT_BACKFILL_WINDOW: '0',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,

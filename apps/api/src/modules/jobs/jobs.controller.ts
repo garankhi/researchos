@@ -95,10 +95,13 @@ export class JobsController {
   @ApiBadRequestResponse({ description: 'Invalid job UUID.' })
   @ApiForbiddenResponse({
     description:
-      'Requires ADMIN. Research update jobs can be retried across owners.',
+      'Requires ADMIN. Research update and Article full-text jobs can be retried across owners.',
   })
   @ApiNotFoundResponse({ description: 'Job does not exist.' })
-  @ApiConflictResponse({ description: 'Only failed jobs can be reprocessed.' })
+  @ApiConflictResponse({
+    description:
+      'Only failed jobs can be reprocessed. A full-text job cannot be reprocessed after its file was removed or replaced, or its extraction superseded.',
+  })
   retry(
     @CurrentUserId() userId: string,
     @Param('id', uuidPipe) id: string,

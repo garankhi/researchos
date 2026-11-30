@@ -5,6 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  ARTICLE_FULL_TEXT_JOB,
+  resetArticleFullTextForRetry,
+} from './article-full-text.js';
 import { Prisma } from './generated/prisma/client.js';
 import { PrismaService } from './prisma.service.js';
 
@@ -94,11 +98,18 @@ export class BackgroundJobsService {
         Prisma.background_jobsGetPayload<undefined>[]
       >`
         SELECT * FROM background_jobs
-        WHERE id = ${id}::uuid AND ${jobAccess(callerId)}
+        WHERE id = ${id}::uuid AND (
+          ${jobAccess(callerId)}
+          -- Admins may retry another owner's full-text job, but not read it.
+          OR (kind = ${ARTICLE_FULL_TEXT_JOB} AND is_admin(${callerId}::uuid))
+        )
         FOR UPDATE
       `;
       if (job) {
         if (job.status !== 'FAILED') throw new ConflictException();
+        if (job.kind === ARTICLE_FULL_TEXT_JOB) {
+          await resetArticleFullTextForRetry(tx, job.id);
+        }
         return tx.background_jobs.update({
           where: { id },
           data: {

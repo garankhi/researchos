@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BackgroundJobsService, PrismaService } from '@researchos/database';
+import {
+  BackgroundJobsService,
+  PrismaService,
+  enqueueArticleFullText,
+} from '@researchos/database';
 import type {
   OutputFile,
   OutputFileVisibility,
@@ -10,6 +14,7 @@ import type {
 import { domainErrorCodes } from '@researchos/error-codes';
 import {
   ARTICLE_PDF_METADATA_JOB,
+  articleFullTextScope,
   articlePdfMetadataScope,
   type ArticlePdfMetadata,
 } from '@researchos/queue';
@@ -122,9 +127,7 @@ export class ArticleCreationUploadService {
         ARTICLE_PDF_METADATA_JOB,
         current.id,
         { uploadId: current.id },
-        articlePdfMetadataScope(
-          this.config.get<string>('QUEUE_PREFIX') ?? 'researchos',
-        ),
+        articlePdfMetadataScope(this.queuePrefix()),
       );
     });
     return this.getUpload(ownerId, upload.id);
@@ -170,7 +173,17 @@ export class ArticleCreationUploadService {
       where: { id: upload.id },
       data: { consumed_at: upload.now, consumed_file_id: file.id },
     });
+    await enqueueArticleFullText(
+      tx,
+      this.jobs,
+      { id: file.id, uploadedBy: ownerId },
+      articleFullTextScope(this.queuePrefix()),
+    );
     return file;
+  }
+
+  private queuePrefix(): string {
+    return this.config.get<string>('QUEUE_PREFIX') ?? 'researchos';
   }
 
   private async findOwnerUpload(

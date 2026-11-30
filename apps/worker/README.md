@@ -230,3 +230,24 @@ completion. The API sweeps expired draft text even during a worker outage and
 clears result records after ten minutes. Before production, measure end-to-end
 p95 from submit to result and Hit@5 on reviewed Vietnamese and English abstracts
 with internal Topic IDs. Record cold and warm runs separately on the intended server.
+
+## Chỉ mục toàn văn PDF Article (RES-179)
+
+Các giới hạn đang dùng là PDF tối đa 50 MiB, 1.000 trang, 5 triệu ký tự,
+20.000 ký tự mỗi chunk và concurrency 1. Worker tải PDF trong tối đa 30 giây.
+Parser chạy ở process riêng với heap V8 tối đa 256 MiB và thời hạn 120 giây,
+không nhận biến môi trường chứa thông tin DB, Redis hoặc S3.
+
+| Biến | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `ARTICLE_FULL_TEXT_MAX_RSS_MB` | `768` | Trần RSS tính theo MiB cho parser. Worker ghi trần và RAM phát hiện được khi khởi động, cảnh báo khi RAM thấp hơn hai lần trần. |
+| `ARTICLE_FULL_TEXT_BACKFILL_WINDOW` | `20` | Số job PENDING tối đa khi backfill, nhận số nguyên từ 0 đến 100. Đặt 0 để ngừng enqueue backfill. |
+
+Mọi worker cùng queue cần cấu hình S3. Worker thiếu cấu hình vẫn nhận job và
+tính một lượt `unavailable`.
+
+Khi job vào DLQ do vượt giới hạn tài nguyên, kiểm tra log theo ID job và giới
+hạn đã chạm. Chỉ trần RSS chỉnh được bằng cấu hình. Trần heap và thời hạn parse
+là hằng số trong code. Sau khi tăng trần RSS và khởi động lại worker, admin có
+thể retry để chạy bằng generation mới. Xem quy trình rollout
+và rollback tại [tài liệu queue](../../docs/queues.md).

@@ -18,6 +18,11 @@ export {
 } from './notification-locale.js';
 export { OutputType } from './output-type.js';
 export {
+  ARTICLE_FULL_TEXT_EXTRACTOR,
+  ARTICLE_FULL_TEXT_JOB,
+  enqueueArticleFullText,
+} from './article-full-text.js';
+export {
   BackgroundJobsService,
   OPPORTUNITY_EXPIRY_JOB,
   RESEARCH_UPDATE_JOB,

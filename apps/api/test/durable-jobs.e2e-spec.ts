@@ -150,6 +150,8 @@ describe('durable jobs: HTTP → PostgreSQL outbox → Redis → standalone work
           DATABASE_URL: config.getOrThrow<string>('DATABASE_URL'),
           REDIS_URL: config.getOrThrow<string>('REDIS_URL'),
           QUEUE_PREFIX: prefix,
+          // This suite shares the development database; do not backfill its files.
+          ARTICLE_FULL_TEXT_BACKFILL_WINDOW: '0',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       },

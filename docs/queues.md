@@ -114,6 +114,60 @@ trong outbox tới khi dispatcher mới chạy. Dispatcher và consumer cũ vẫ
 phục vụ các queue hiện tại và không nhận job PDF. Job PDF thất bại dùng
 `dead-letter-jobs` và cơ chế retry theo generation hiện có.
 
+### Đánh chỉ mục toàn văn PDF Article (RES-179)
+
+Khi tạo Article, thêm hoặc thay PDF đã xác minh, API ghi file, extraction
+`pdfjs-1`, job `article-full-text` và outbox WORK trong cùng transaction.
+Job mang `fileId` và chạy trên `article-full-text-v1`. API và worker dùng cùng
+`QUEUE_PREFIX`. Dispatcher cũ bỏ qua scope dành riêng cho queue này. Text
+được lưu theo trang và chunk trong PostgreSQL để phục vụ tìm kiếm nội bộ.
+
+Worker nhận PDF đã xác minh và đối chiếu lại kích thước, SHA-256 trước khi parse.
+Lỗi tài liệu, gồm quá giới hạn số trang hoặc ký tự, đánh dấu extraction FAILED
+và job COMPLETED. Lỗi tạm thời tự thử tối đa 3 lượt, với backoff exponential
+bắt đầu từ 10 giây. Vượt RAM hoặc thời hạn parse đưa job vào DLQ ngay. Khi job
+FAILED, admin có thể gọi `POST /jobs/:id/retry` kể cả khi chủ job là người khác.
+Quyền đọc trạng thái vẫn theo chủ job. File đã gỡ hoặc extraction đã bị thay thế
+bởi phiên bản mới sẽ từ chối retry.
+
+Backfill chạy khi khởi động và sau mỗi 10 giây, chọn PDF còn khả dụng đã được
+consume từ luồng xác minh và gắn với revision ARTICLE, ở mọi visibility.
+Đặt `ARTICLE_FULL_TEXT_BACKFILL_WINDOW=0` để tắt backfill. Khi có ít nhất 3 lỗi
+`unavailable` trong 5 phút trên cùng scope, worker tạm ngừng enqueue backfill.
+Dọn extraction của job FAILED vẫn chạy khi backfill tắt, đang tạm ngừng hoặc
+worker thiếu cấu hình S3.
+
+**Rollout** theo thứ tự migration `20261130000000_article_full_text`, worker,
+API. Migration tạo index trên `output_revision_files(file_id)` trong
+transaction. Lên lịch phù hợp với kích thước và lưu lượng ghi của bảng này,
+vào lúc ít thao tác tạo, thay hoặc gỡ file: migration có thể deadlock với các
+transaction đó. PostgreSQL hủy một bên. Nếu bên bị hủy là migration,
+transaction rollback toàn bộ; đánh dấu bằng `prisma migrate resolve
+--rolled-back 20261130000000_article_full_text` rồi chạy lại.
+
+Chunk chứa nội dung PDF, kể cả file private. Nếu PostgreSQL ghi log câu lệnh
+chậm hoặc câu lệnh lỗi, đặt `log_parameter_max_length = 0` và
+`log_parameter_max_length_on_error = 0` để tham số không vào log.
+
+**Rollback** bằng cách lùi bản triển khai API và worker, giữ migration,
+bảng, index và trigger. Trigger vẫn xóa chunk và vô hiệu hóa extraction khi
+file chuyển sang không khả dụng. Job v1 còn lại nằm trong PostgreSQL và có thể
+được xử lý tiếp khi triển khai lại worker tương thích. Trong lúc rollback,
+không retry job full-text: API cũ không đặt lại số lượt của extraction, nên
+worker mới sẽ đánh fail ngay. Nếu đã lỡ retry, retry lại sau khi triển khai lại.
+
+Phiên bản OCR ở PR 2 dùng version, rank và queue mới. Text v1 tiếp tục có thể
+tìm được tới khi bản rank cao hơn publish thành công. PR 2 chịu trách nhiệm
+dọn các job v1 còn dở. Dịch vụ OCR production cần nằm trong mạng riêng chỉ
+worker có thể truy cập.
+
+
+Để chạy e2e full-text, build API và worker, nạp `DATABASE_URL`, `REDIS_URL`
+và cấu hình `S3_*` loopback từ `.env`, rồi đặt
+`ARTICLE_UPLOAD_E2E_STORAGE=seaweedfs`. Chạy
+`pnpm --filter api test:e2e test/article-creation.e2e-spec.ts` và kiểm tra
+Vitest báo 0 test bị skip. Suite tạo database tạm và dùng Redis prefix riêng.
+
 ## Chạy và thử thủ công
 
 Sau khi có `.env` từ `.env.example`:

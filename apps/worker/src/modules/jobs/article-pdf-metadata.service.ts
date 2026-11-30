@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +19,10 @@ import {
   type GrobidSettings,
 } from './article-pdf-grobid.js';
 import type { PdfEvidence, PdfParserInput } from './article-pdf-parser.js';
+import {
+  PdfSourceIntegrityError,
+  readVerifiedPdfSource,
+} from './pdf-source.js';
 
 const errors = domainErrorCodes.storage;
 const extractionTimeoutMs = 15_000;
@@ -203,28 +206,20 @@ export class ArticlePdfMetadataService {
       return { error: errors.articlePdfMetadataUnsupported };
     }
     const storage = (this.storage ??= createS3Storage());
-    const stream = await storage.getObject(pdf.storage_key, signal);
-    const abortStream = () => stream.destroy(new Error('PDF read timed out'));
-    signal.addEventListener('abort', abortStream, { once: true });
-    const bytes = new Uint8Array(size);
-    const sha256 = createHash('sha256');
-    let offset = 0;
+    let bytes: Uint8Array<ArrayBuffer>;
     try {
-      signal.throwIfAborted();
-      for await (const chunk of stream as AsyncIterable<Buffer>) {
-        signal.throwIfAborted();
-        if (offset + chunk.length > size)
-          return { error: errors.articlePdfMetadataCorrupt };
-        bytes.set(chunk, offset);
-        sha256.update(chunk);
-        offset += chunk.length;
+      bytes = await readVerifiedPdfSource(
+        storage,
+        pdf.storage_key,
+        size,
+        pdf.sha256,
+        signal,
+      );
+    } catch (error) {
+      if (error instanceof PdfSourceIntegrityError) {
+        return { error: errors.articlePdfMetadataCorrupt };
       }
-    } finally {
-      signal.removeEventListener('abort', abortStream);
-      stream.destroy();
-    }
-    if (offset !== size || sha256.digest('hex') !== pdf.sha256) {
-      return { error: errors.articlePdfMetadataCorrupt };
+      throw error;
     }
     // The parser worker takes ownership of the ArrayBuffer. Keep an immutable
     // copy of the verified bytes only when the fallback is enabled.

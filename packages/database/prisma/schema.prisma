@@ -198,25 +198,61 @@ model article_creation_uploads {
   @@index([expires_at, id], map: "idx_article_creation_uploads_cleanup", where: raw("((consumed_at IS NULL) AND (storage_deleted_at IS NULL))"))
 }
 
+model article_full_text_extractions {
+  id                       String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  file_id                  String                          @db.Uuid
+  extractor_version        String                          @db.VarChar(32)
+  extractor_rank           Int
+  job_id                   String                          @unique @db.Uuid
+  status                   article_full_text_status        @default(PENDING)
+  failure_code             article_full_text_failure_code?
+  partial_reason           String?                         @db.VarChar(64)
+  format                   String?                         @db.VarChar(32)
+  page_count               Int?
+  character_count          Int?
+  attempts                 Int                             @default(0)
+  indexed_at               DateTime?                       @db.Timestamptz(6)
+  created_at               DateTime                        @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                        @default(now()) @db.Timestamptz(6)
+  output_files             output_files                    @relation(fields: [file_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  background_jobs          background_jobs                 @relation(fields: [job_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  article_full_text_chunks article_full_text_chunks[]
+
+  @@unique([file_id, extractor_version], map: "uq_full_text_file_version")
+  @@unique([file_id], map: "uq_full_text_searchable", where: raw("(status = ANY (ARRAY['INDEXED'::article_full_text_status, 'PARTIAL'::article_full_text_status]))"))
+}
+
+model article_full_text_chunks {
+  extraction_id                 String                        @db.Uuid
+  page_number                   Int
+  chunk_no                      Int
+  text_source                   article_full_text_source
+  content                       String
+  article_full_text_extractions article_full_text_extractions @relation(fields: [extraction_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([extraction_id, page_number, chunk_no])
+}
+
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model background_jobs {
-  queue_prefix             String                     @default("researchos") @db.VarChar(128)
-  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  owner_id                 String?                    @db.Uuid
-  kind                     String                     @db.VarChar(64)
-  idempotency_key          String                     @db.VarChar(128)
+  queue_prefix             String                         @default("researchos") @db.VarChar(128)
+  id                       String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id                 String?                        @db.Uuid
+  kind                     String                         @db.VarChar(64)
+  idempotency_key          String                         @db.VarChar(128)
   payload                  Json
-  status                   String                     @default("PENDING") @db.VarChar(16)
-  generation               Int                        @default(0)
-  attempts                 Int                        @default(0)
+  status                   String                         @default("PENDING") @db.VarChar(16)
+  generation               Int                            @default(0)
+  attempts                 Int                            @default(0)
   result                   Json?
-  error_code               String?                    @db.VarChar(64)
-  created_at               DateTime                   @default(now()) @db.Timestamptz(6)
-  updated_at               DateTime                   @default(now()) @db.Timestamptz(6)
-  users                    users?                     @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  error_code               String?                        @db.VarChar(64)
+  created_at               DateTime                       @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                       @default(now()) @db.Timestamptz(6)
+  users                    users?                         @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   outbox                   outbox[]
   pending_research_updates pending_research_updates?
   topic_suggestion_request topic_suggestion_requests?
+  article_full_text        article_full_text_extractions?
 
   @@unique([owner_id, kind, idempotency_key], map: "uq_background_job_request")
   @@unique([queue_prefix, kind, idempotency_key], map: "uq_system_background_job_request", where: raw("(owner_id IS NULL)"))
@@ -557,24 +593,25 @@ model output_external_ids {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model output_files {
-  id                       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  output_id                String                    @db.Uuid
-  uploaded_by              String                    @db.Uuid
-  storage_key              String                    @unique
-  file_name                String
-  mime_type                String                    @db.VarChar(100)
-  size_bytes               BigInt
-  sha256                   String                    @db.VarChar(64)
-  visibility               visibility_level          @default(PRIVATE)
-  access_group_id          String?                   @db.Uuid
-  is_available             Boolean                   @default(true)
-  uploaded_at              DateTime                  @default(now()) @db.Timestamptz(6)
-  research_groups          research_groups?          @relation(fields: [access_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  research_outputs         research_outputs          @relation(fields: [output_id], references: [id], onUpdate: NoAction)
-  users                    users                     @relation(fields: [uploaded_by], references: [id], onUpdate: NoAction)
-  article_creation_uploads article_creation_uploads?
-  output_revision_files    output_revision_files[]
-  file_access_requests     file_access_requests[]
+  id                            String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  output_id                     String                          @db.Uuid
+  uploaded_by                   String                          @db.Uuid
+  storage_key                   String                          @unique
+  file_name                     String
+  mime_type                     String                          @db.VarChar(100)
+  size_bytes                    BigInt
+  sha256                        String                          @db.VarChar(64)
+  visibility                    visibility_level                @default(PRIVATE)
+  access_group_id               String?                         @db.Uuid
+  is_available                  Boolean                         @default(true)
+  uploaded_at                   DateTime                        @default(now()) @db.Timestamptz(6)
+  research_groups               research_groups?                @relation(fields: [access_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_outputs              research_outputs                @relation(fields: [output_id], references: [id], onUpdate: NoAction)
+  users                         users                           @relation(fields: [uploaded_by], references: [id], onUpdate: NoAction)
+  article_creation_uploads      article_creation_uploads?
+  output_revision_files         output_revision_files[]
+  file_access_requests          file_access_requests[]
+  article_full_text_extractions article_full_text_extractions[]
 
   @@unique([output_id, id], map: "output_files_output_id_id_idx")
 }
@@ -589,6 +626,7 @@ model output_revision_files {
   output_revisions output_revisions @relation(fields: [output_id, revision_id], references: [output_id, id], onUpdate: NoAction)
 
   @@id([revision_id, file_id])
+  @@index([file_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1446,6 +1484,30 @@ enum PublicationStatus {
 enum access_role {
   RESEARCHER
   ADMIN
+}
+
+enum article_full_text_failure_code {
+  unsupported
+  encrypted
+  corrupt
+  over_limit
+  no_usable_text
+  unavailable
+}
+
+enum article_full_text_source {
+  embedded
+  ocr
+}
+
+enum article_full_text_status {
+  PENDING
+  PROCESSING
+  INDEXED
+  PARTIAL
+  FAILED
+  INVALIDATED
+  SUPERSEDED
 }
 
 enum article_pdf_metadata_status {
