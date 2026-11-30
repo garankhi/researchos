@@ -1,19 +1,27 @@
 import 'reflect-metadata';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { embeddedTextPdf } from '../../worker/test/fixtures/article-full-text-pdf.fixture.js';
+import {
+  startArticleStorageProxy,
+  holdArticleGet,
+} from './fixtures/article-storage-proxy.js';
 import { once } from 'node:events';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Socket } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { PrismaModule } from '@researchos/database';
+import { PrismaModule, PrismaService } from '@researchos/database';
 import {
+  ARTICLE_FULL_TEXT_QUEUE,
   ARTICLE_PDF_METADATA_JOB,
   ARTICLE_PDF_METADATA_QUEUE,
   BACKGROUND_QUEUE,
@@ -21,6 +29,7 @@ import {
   RESEARCH_UPDATES_QUEUE,
   SYSTEM_QUEUE,
   TOPIC_SUGGESTION_QUEUE,
+  articleFullTextScope,
   articlePdfMetadataScope,
   backgroundTransportId,
   createQueueOptions,
@@ -31,7 +40,7 @@ import {
   StorageObjectNotFoundError,
   type StorageAdapter,
 } from '@researchos/storage';
-import { Queue } from 'bullmq';
+import { Queue, UnrecoverableError, Worker } from 'bullmq';
 import cookieParser from 'cookie-parser';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FPT_UNIVERSITY_AFFILIATION } from '../src/modules/openalex/openalex.client.js';
@@ -115,6 +124,7 @@ describe('Article creation', () => {
     owner: randomUUID(),
     researcher: randomUUID(),
     reader: randomUUID(),
+    admin: randomUUID(),
   };
   type Actor = keyof typeof actors;
   const cookies = new Map<Actor, string>();
@@ -178,7 +188,7 @@ describe('Article creation', () => {
          VALUES ($1, $2, $3, $4, 'Integration')`,
         [
           id,
-          role === 'reader' ? 'STAFF' : 'FACULTY',
+          role === 'reader' || role === 'admin' ? 'STAFF' : 'FACULTY',
           `${role}@article.test.invalid`,
           role,
         ],
@@ -197,6 +207,11 @@ describe('Article creation', () => {
       );
       cookies.set(role, `researchos_session=${token}`);
     }
+
+    await db.query(
+      "INSERT INTO user_role_assignments (user_id, role, grant_source) VALUES ($1, 'ADMIN', 'SYSTEM')",
+      [actors.admin],
+    );
 
     await db.query(
       'INSERT INTO researcher_profiles (user_id, orcid_id) VALUES ($1, $2)',
@@ -306,6 +321,9 @@ describe('Article creation', () => {
     );
 
     process.env.DATABASE_URL = databaseUrl.href;
+    const { JobsModule } = await import('../dist/modules/jobs/jobs.module.js');
+    const { TaxonomyModule } =
+      await import('../dist/modules/taxonomy/taxonomy.module.js');
     const { IdentityModule } =
       await import('../dist/modules/identity/identity.module.js');
     const { OutputsModule } =
@@ -348,6 +366,8 @@ describe('Article creation', () => {
         ]),
         PrismaModule,
         IdentityModule,
+        JobsModule,
+        TaxonomyModule,
         OutputsModule,
         FileAccessModule,
         StorageModule,
@@ -420,6 +440,7 @@ describe('Article creation', () => {
     // The worker has already exited. Delete only queues in this run's UUID prefix.
     for (const name of [
       ARTICLE_PDF_METADATA_QUEUE,
+      ARTICLE_FULL_TEXT_QUEUE,
       TOPIC_SUGGESTION_QUEUE,
       BACKGROUND_QUEUE,
       DEAD_LETTER_QUEUE,
@@ -561,15 +582,23 @@ describe('Article creation', () => {
     return upload;
   }
 
-  function startArticleWorker(overrides: NodeJS.ProcessEnv = {}) {
+  function startArticleWorker(
+    overrides: NodeJS.ProcessEnv = {},
+    nodeArgs: string[] = [],
+  ) {
     const worker = spawn(
       process.execPath,
-      [fileURLToPath(new URL('../../worker/dist/main.js', import.meta.url))],
+      [
+        ...nodeArgs,
+        fileURLToPath(new URL('../../worker/dist/main.js', import.meta.url)),
+      ],
       {
         env: {
           ...process.env,
           DIGEST_SMTP_ENABLED: 'false',
           ARTICLE_PDF_GROBID_URL: '',
+          ARTICLE_FULL_TEXT_BACKFILL_WINDOW: '0',
+          ARTICLE_FULL_TEXT_MAX_RSS_MB: '768',
           ...overrides,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -587,10 +616,10 @@ describe('Article creation', () => {
       get logs() {
         return logs;
       },
-      async stop() {
+      async stop(signal: NodeJS.Signals = 'SIGTERM') {
         if (worker.exitCode === null && worker.signalCode === null) {
           const exited = once(worker, 'exit');
-          worker.kill();
+          worker.kill(signal);
           await exited;
         }
       },
@@ -897,6 +926,1092 @@ describe('Article creation', () => {
     30_000,
   );
 
+  describe.runIf(useLocalS3)('Article full-text indexing', () => {
+    const marker = 'res179privatepdfmarker';
+    const textPdf = Buffer.from(
+      embeddedTextPdf(['Five usable words for indexing ' + marker]),
+    );
+    let queue: Queue;
+    let dlq: Queue;
+    let metadata: Queue;
+    let proxy: Awaited<ReturnType<typeof startArticleStorageProxy>>;
+
+    beforeAll(async () => {
+      const redis = process.env.REDIS_URL;
+      if (!redis) throw new Error('REDIS_URL is required for full-text e2e');
+      const options = createQueueOptions(redis, databaseName);
+      queue = new Queue(ARTICLE_FULL_TEXT_QUEUE, options);
+      dlq = new Queue(DEAD_LETTER_QUEUE, options);
+      metadata = new Queue(ARTICLE_PDF_METADATA_QUEUE, options);
+      // Metadata jobs also read the upload key. Keep their GETs outside these races.
+      await metadata.pause();
+      proxy = await startArticleStorageProxy(process.env.S3_ENDPOINT!);
+    });
+
+    afterAll(async () => {
+      await metadata?.resume();
+      await Promise.all([
+        metadata?.close(),
+        queue?.close(),
+        dlq?.close(),
+        proxy?.stop(),
+      ]);
+    });
+
+    function worker(env: NodeJS.ProcessEnv = {}, nodeArgs: string[] = []) {
+      return startArticleWorker(
+        { S3_ENDPOINT: proxy.endpoint, ...env },
+        nodeArgs,
+      );
+    }
+
+    async function withWorker(
+      run: () => Promise<void>,
+      env: NodeJS.ProcessEnv = {},
+      nodeArgs: string[] = [],
+    ) {
+      const running = worker(env, nodeArgs);
+      try {
+        await run();
+      } finally {
+        await running.stop();
+      }
+    }
+
+    async function createArticle(bytes = textPdf) {
+      const upload = await verifiedPdf(bytes);
+      const created = await submit({
+        ...input,
+        uploadId: upload.uploadId,
+        fileVisibility: 'PRIVATE',
+      }).expect(201);
+      const { outputId, revisionId } = created.body.data as {
+        outputId: string;
+        revisionId: string;
+      };
+      const { rows } = await db.query(
+        'SELECT consumed_file_id FROM article_creation_uploads WHERE id = $1',
+        [upload.uploadId],
+      );
+      const fileId: string = rows[0].consumed_file_id;
+      return {
+        ...upload,
+        outputId,
+        revisionId,
+        fileId,
+        path: '/outputs/' + outputId + '/article-pdf',
+      };
+    }
+
+    async function extraction(fileId: string) {
+      const { rows } = await db.query(
+        `SELECT e.id, e.job_id, e.status, e.failure_code, e.attempts, e.character_count,
+                j.status AS job_status, j.generation,
+                (SELECT count(*)::int FROM article_full_text_chunks WHERE extraction_id = e.id) AS chunks
+         FROM article_full_text_extractions e JOIN background_jobs j ON j.id = e.job_id
+         WHERE e.file_id = $1 AND e.extractor_rank = 1`,
+        [fileId],
+      );
+      return rows[0];
+    }
+
+    async function waitFor(fileId: string, expected: object, timeout = 15_000) {
+      await expect
+        .poll(() => extraction(fileId), { timeout, interval: 100 })
+        .toMatchObject(expected);
+      return extraction(fileId);
+    }
+
+    async function waitForDlq(jobId: string, generation = 0) {
+      await expect
+        .poll(() => dlq.getJob(backgroundTransportId(jobId, generation)), {
+          timeout: 10_000,
+        })
+        .toBeDefined();
+    }
+
+    async function recoverLostJob(jobId: string) {
+      // Redis is gone, so age the already-dispatched row to enter normal outbox recovery.
+      await db.query(
+        `UPDATE outbox SET dispatched_at = now() - interval '31 seconds'
+         WHERE job_id = $1 AND destination = 'WORK' AND dispatched_at IS NOT NULL`,
+        [jobId],
+      );
+    }
+
+    async function waitBlocked(
+      blocker: number,
+      pattern: string,
+      timeout = 15_000,
+    ) {
+      await expect
+        .poll(
+          async () => {
+            const { rows } = await db.query(
+              `SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity a
+            WHERE a.datname = current_database() AND a.query ILIKE $2
+              AND $1 = ANY(pg_blocking_pids(a.pid))
+          ) AS blocked`,
+              [blocker, pattern],
+            );
+            return rows[0].blocked;
+          },
+          { timeout, interval: 40 },
+        )
+        .toBe(true);
+    }
+
+    async function lockConnection(sql: string) {
+      const socket = new Socket();
+      const connection = new Client({
+        connectionString: process.env.DATABASE_URL,
+        stream: socket,
+      });
+      await connection.connect();
+      try {
+        await connection.query('BEGIN');
+        const { rows } = await connection.query(
+          'SELECT pg_backend_pid() AS pid',
+        );
+        await connection.query(sql);
+        return {
+          pid: rows[0]!.pid,
+          async release() {
+            await connection.query('ROLLBACK');
+          },
+          async close() {
+            const closed = connection.end();
+            socket.destroy();
+            await closed;
+          },
+        };
+      } catch (error) {
+        const closed = connection.end();
+        socket.destroy();
+        await closed;
+        throw error;
+      }
+    }
+
+    it('AC4 and AC10 index once across redelivery and revision, keep consumed PDF and keep text out of API responses', async () => {
+      const article = await createArticle();
+      await withWorker(async () => {
+        const indexed = await waitFor(article.fileId, {
+          status: 'INDEXED',
+          job_status: 'COMPLETED',
+          attempts: 1,
+          chunks: 1,
+        });
+        const indexedChunks = () =>
+          db.query(
+            'SELECT * FROM article_full_text_chunks WHERE extraction_id = $1',
+            [indexed.id],
+          );
+        const before = (await indexedChunks()).rows;
+        expect(before[0].content).toContain(marker);
+        const id = backgroundTransportId(indexed.job_id, 0);
+        await expect
+          .poll(async () => (await queue.getJob(id))?.getState(), {
+            timeout: 10_000,
+          })
+          .toBe('completed');
+        await queue.remove(id);
+        const duplicate = await queue.add(
+          'execute',
+          { jobId: indexed.job_id, generation: 0 },
+          { jobId: id },
+        );
+        await expect
+          .poll(() => duplicate.getState(), { timeout: 10_000 })
+          .toBe('completed');
+        const revised = await request('owner')
+          .patch('/outputs/' + article.outputId + '/article-abstract')
+          .send({
+            expectedRevisionId: article.revisionId,
+            abstract: 'A successor revision.',
+          })
+          .expect(200);
+        const responses = [
+          revised,
+          await detail(article.outputId).expect(200),
+          await request('owner')
+            .get('/outputs/' + article.outputId + '/files')
+            .expect(200),
+          await request('owner')
+            .get(uploadEndpoint + '/' + article.uploadId)
+            .expect(200),
+          await request('owner')
+            .get('/jobs/' + indexed.job_id)
+            .expect(200),
+        ];
+        for (const response of responses)
+          expect(response.text).not.toContain(marker);
+        expect(await extraction(article.fileId)).toEqual(indexed);
+        await db.query(
+          `UPDATE article_creation_uploads
+           SET created_at = now() - interval '2 days', verified_at = now() - interval '36 hours',
+               consumed_at = now() - interval '30 hours', expires_at = now() - interval '1 day'
+           WHERE id = $1`,
+          [article.uploadId],
+        );
+        await sweepExpiredUploads();
+        const download = await request('owner')
+          .get('/output-files/' + article.fileId + '/download')
+          .expect(200);
+        expect(download.body).toEqual(textPdf);
+        expect((await indexedChunks()).rows).toEqual(before);
+        await request('owner')
+          .delete(article.path + '/' + article.fileId)
+          .expect(200);
+        await waitFor(article.fileId, { status: 'INVALIDATED', chunks: 0 });
+      });
+    });
+
+    it.each(['replace', 'remove'])(
+      'AC7 %s during a held storage GET fences publication',
+      async (action) => {
+        const article = await createArticle();
+        const replacement =
+          action === 'replace' ? await verifiedPdf(textPdf) : undefined;
+        const gate = holdArticleGet();
+        proxy.interceptGet(article.key, gate.run);
+        await withWorker(async () => {
+          try {
+            await waitFor(article.fileId, {
+              status: 'PROCESSING',
+              attempts: 1,
+            });
+            await gate.wait();
+            if (replacement) {
+              const response = await request('owner')
+                .put(article.path)
+                .send({
+                  uploadId: replacement.uploadId,
+                  fileVisibility: 'PRIVATE',
+                  expectedRevisionId: article.revisionId,
+                  replaceFileId: article.fileId,
+                })
+                .expect(200);
+              gate.release();
+              await waitFor(response.body.data.fileId, {
+                status: 'INDEXED',
+                chunks: 1,
+              });
+            } else {
+              await request('owner')
+                .delete(article.path + '/' + article.fileId)
+                .expect(200);
+            }
+            gate.release();
+            await waitFor(article.fileId, {
+              status: 'INVALIDATED',
+              job_status: 'COMPLETED',
+              chunks: 0,
+            });
+          } finally {
+            gate.release();
+          }
+        });
+      },
+    );
+
+    it.each([1, 3])(
+      'AC8 recovers a lost Redis job after %i interrupted claims',
+      { timeout: 75_000 },
+      async (claims) => {
+        const article = await createArticle();
+        const { job_id: jobId } = await extraction(article.fileId);
+        const transport = backgroundTransportId(jobId, 0);
+        for (let attempt = 1; attempt <= claims; attempt++) {
+          const gate = holdArticleGet();
+          proxy.interceptGet(article.key, gate.run);
+          const running = worker();
+          try {
+            await waitFor(article.fileId, {
+              status: 'PROCESSING',
+              attempts: attempt,
+            });
+            await gate.wait();
+            await running.stop('SIGKILL');
+            await queue.obliterate({ force: true });
+            await recoverLostJob(jobId);
+          } finally {
+            gate.release();
+            await running.stop();
+          }
+        }
+        await withWorker(async () => {
+          if (claims === 1) {
+            await waitFor(article.fileId, {
+              status: 'INDEXED',
+              job_status: 'COMPLETED',
+              attempts: 2,
+              chunks: 1,
+            });
+          } else {
+            await waitFor(article.fileId, {
+              status: 'FAILED',
+              job_status: 'FAILED',
+              attempts: 3,
+              failure_code: 'unavailable',
+              chunks: 0,
+            });
+            await waitForDlq(jobId);
+          }
+          expect((await queue.getJob(transport))?.id).toBe(transport);
+          const { rows } = await db.query(
+            'SELECT count(*)::int AS count FROM article_full_text_extractions WHERE file_id = $1',
+            [article.fileId],
+          );
+          expect(rows[0].count).toBe(1);
+        });
+      },
+    );
+
+    it('AC9 preserves the indexed higher rank when a lower rank publishes', async () => {
+      const article = await createArticle();
+      const own = await extraction(article.fileId);
+      const higher = randomUUID();
+      await db.query(
+        `INSERT INTO background_jobs (id, owner_id, kind, idempotency_key, payload, queue_prefix, status)
+         SELECT $2, owner_id, kind, idempotency_key || '-higher', payload, queue_prefix, 'COMPLETED'
+         FROM background_jobs WHERE id = $1`,
+        [own.job_id, higher],
+      );
+      const { rows } = await db.query(
+        `INSERT INTO article_full_text_extractions
+           (file_id, job_id, extractor_rank, extractor_version, status, indexed_at, page_count, character_count, format)
+         VALUES ($1, $2, 2, 'fixture-2', 'INDEXED', now(), 1, 17, 'pdf') RETURNING id`,
+        [article.fileId, higher],
+      );
+      await db.query(
+        `INSERT INTO article_full_text_chunks (extraction_id, page_number, chunk_no, text_source, content)
+         VALUES ($1, 1, 1, 'embedded', 'higher rank text')`,
+        [rows[0].id],
+      );
+      await withWorker(async () => {
+        await waitFor(article.fileId, {
+          status: 'SUPERSEDED',
+          job_status: 'COMPLETED',
+          chunks: 0,
+        });
+        const readHigher = () =>
+          db.query(
+            `SELECT e.status, c.content FROM article_full_text_extractions e
+           LEFT JOIN article_full_text_chunks c ON e.id = c.extraction_id WHERE e.id = $1`,
+            [rows[0].id],
+          );
+        expect((await readHigher()).rows).toEqual([
+          { status: 'INDEXED', content: 'higher rank text' },
+        ]);
+        await request('owner')
+          .delete(article.path + '/' + article.fileId)
+          .expect(200);
+        expect((await readHigher()).rows).toEqual([
+          { status: 'INVALIDATED', content: null },
+        ]);
+      });
+    });
+
+    it.each([0, 1])(
+      'AC12 rejects mutated bytes with size delta %i',
+      async (delta) => {
+        const article = await createArticle();
+        const altered = Buffer.concat([textPdf, Buffer.alloc(delta)]);
+        altered[altered.length - 1] = 32;
+        await storage.deleteObject(article.key);
+        await storage.putObject(article.key, altered, pdfInput.mimeType);
+        await withWorker(async () => {
+          await waitFor(article.fileId, {
+            status: 'FAILED',
+            failure_code: 'corrupt',
+            job_status: 'COMPLETED',
+            attempts: 1,
+            chunks: 0,
+          });
+        });
+      },
+    );
+
+    it('AC12 recovers one failed GET in the same generation with exponential backoff', async () => {
+      const article = await createArticle();
+      let failed = false;
+      proxy.interceptGet(article.key, (response) => {
+        if (failed) return;
+        failed = true;
+        response.writeHead(404).end();
+      });
+      await withWorker(async () => {
+        await waitFor(article.fileId, {
+          status: 'PENDING',
+          attempts: 1,
+          generation: 0,
+        });
+        const { job_id: id } = await waitFor(
+          article.fileId,
+          {
+            status: 'INDEXED',
+            attempts: 2,
+            generation: 0,
+            chunks: 1,
+          },
+          20_000,
+        );
+        const transport = await queue.getJob(backgroundTransportId(id, 0));
+        expect(transport?.opts.backoff).toEqual({
+          type: 'exponential',
+          delay: 10_000,
+        });
+        expect(transport?.opts.attempts).toBe(3);
+      });
+    });
+
+    it(
+      'AC6 exhausts missing-object attempts and restricts manual retry to admins',
+      { timeout: 65_000 },
+      async () => {
+        const article = await createArticle();
+        await storage.deleteObject(article.key);
+        const { job_id: id } = await extraction(article.fileId);
+        await withWorker(async () => {
+          const transportId = backgroundTransportId(id, 0);
+          for (const attempt of [1, 2]) {
+            await waitFor(article.fileId, {
+              status: 'PENDING',
+              attempts: attempt,
+            });
+            await expect
+              .poll(async () => (await queue.getJob(transportId))?.getState(), {
+                timeout: 5_000,
+              })
+              .toBe('delayed');
+            // AC12 separately verifies the backoff config and waits a real delay.
+            await (await queue.getJob(transportId))!.promote();
+          }
+          await waitFor(
+            article.fileId,
+            {
+              status: 'FAILED',
+              job_status: 'FAILED',
+              attempts: 3,
+              failure_code: 'unavailable',
+              chunks: 0,
+            },
+            50_000,
+          );
+          await waitForDlq(id);
+        });
+        const retryPath = '/jobs/' + id + '/retry';
+        await request('admin')
+          .get('/jobs/' + id)
+          .expect(403);
+        await request('owner').post(retryPath).expect(403);
+        const { rows } = await db.query(
+          `SELECT id FROM background_jobs WHERE kind = 'article-pdf-metadata' AND idempotency_key = $1`,
+          [article.uploadId],
+        );
+        await db.query(
+          "UPDATE background_jobs SET status = 'FAILED' WHERE id = $1",
+          [rows[0].id],
+        );
+        await request('admin')
+          .post('/jobs/' + rows[0].id + '/retry')
+          .expect(403);
+        await storage.putObject(article.key, textPdf, pdfInput.mimeType);
+        await request('admin').post(retryPath).expect(202);
+        expect(await extraction(article.fileId)).toMatchObject({
+          status: 'PENDING',
+          generation: 1,
+          attempts: 0,
+        });
+        await withWorker(async () => {
+          await waitFor(article.fileId, {
+            status: 'INDEXED',
+            generation: 1,
+            attempts: 1,
+          });
+        });
+        await request('owner')
+          .delete(article.path + '/' + article.fileId)
+          .expect(200);
+        // Model a job marked failed at the transport layer after file withdrawal.
+        await db.query(
+          "UPDATE background_jobs SET status = 'FAILED' WHERE id = $1",
+          [id],
+        );
+        await request('admin').post(retryPath).expect(409);
+        expect(await extraction(article.fileId)).toMatchObject({
+          status: 'INVALIDATED',
+          generation: 1,
+          chunks: 0,
+        });
+      },
+    );
+
+    it(
+      'AC6 dead-letters an RSS limit immediately and indexes after an admin raises it',
+      { timeout: 40_000 },
+      async () => {
+        const article = await createArticle();
+        const { job_id: id } = await extraction(article.fileId);
+        await withWorker(
+          async () => {
+            await waitFor(article.fileId, {
+              status: 'FAILED',
+              job_status: 'FAILED',
+              failure_code: 'over_limit',
+              attempts: 1,
+              chunks: 0,
+            });
+            await waitForDlq(id);
+          },
+          { ARTICLE_FULL_TEXT_MAX_RSS_MB: '1' },
+        );
+        await request('admin')
+          .post('/jobs/' + id + '/retry')
+          .expect(202);
+        await withWorker(async () => {
+          await waitFor(article.fileId, {
+            status: 'INDEXED',
+            generation: 1,
+            attempts: 1,
+            chunks: 1,
+          });
+        });
+      },
+    );
+
+    it('AC6 completes a document over the page limit without a DLQ or manual retry', async () => {
+      const article = await createArticle(
+        Buffer.from(
+          embeddedTextPdf(
+            Array<string>(1001).fill('Five usable words for indexing'),
+          ),
+        ),
+      );
+      await withWorker(async () => {
+        const { job_id: id } = await waitFor(article.fileId, {
+          status: 'FAILED',
+          job_status: 'COMPLETED',
+          failure_code: 'over_limit',
+          attempts: 1,
+          chunks: 0,
+        });
+        const rows = await db.query(
+          "SELECT id FROM outbox WHERE job_id = $1 AND destination = 'DLQ'",
+          [id],
+        );
+        expect(rows.rowCount).toBe(0);
+        await request('admin')
+          .post('/jobs/' + id + '/retry')
+          .expect(409);
+      });
+    });
+
+    async function seedTransportFailure(fileId: string) {
+      const { job_id: id } = await extraction(fileId);
+      await db.query(
+        "UPDATE background_jobs SET status = 'FAILED', error_code = 'job_failed' WHERE id = $1",
+        [id],
+      );
+      return id as string;
+    }
+
+    it('AC6 cleans transport failures with backfill off and S3 disabled', async () => {
+      const article = await createArticle();
+      const { job_id: id } = await extraction(article.fileId);
+      const options = createQueueOptions(
+        process.env.REDIS_URL!,
+        databaseName,
+        'worker',
+      );
+      // Produce a BullMQ terminal failure without entering the application handler.
+      const failingTransport = new Worker(
+        ARTICLE_FULL_TEXT_QUEUE,
+        () => {
+          throw new UnrecoverableError('Transport fixture');
+        },
+        options,
+      );
+      try {
+        const transport = await queue.add(
+          'execute',
+          { jobId: id, generation: 0 },
+          {
+            jobId: backgroundTransportId(id, 0),
+            removeOnFail: false,
+          },
+        );
+        await expect
+          .poll(() => transport.getState(), { timeout: 10_000 })
+          .toBe('failed');
+      } finally {
+        await failingTransport.close();
+      }
+      await withWorker(
+        async () => {
+          await waitFor(article.fileId, {
+            status: 'FAILED',
+            job_status: 'FAILED',
+            failure_code: 'unavailable',
+            attempts: 0,
+            chunks: 0,
+          });
+          await waitForDlq(id);
+        },
+        { S3_BUCKET: '', S3_REGION: '' },
+      );
+    });
+
+    it(
+      'AC6 sweep racing admin retry preserves the new generation',
+      { timeout: 40_000 },
+      async () => {
+        const article = await createArticle();
+        const id = await seedTransportFailure(article.fileId);
+        const lock = await lockConnection(
+          "SELECT id FROM output_files WHERE id = '" +
+            article.fileId +
+            "' FOR UPDATE",
+        );
+        const running = worker();
+        let retry: PromiseLike<unknown> | undefined;
+        try {
+          // Wait until sweep owns the failed job and is blocked on the file.
+          await waitBlocked(lock.pid, '%FROM output_files%FOR SHARE%');
+          const queued = request('admin')
+            .post('/jobs/' + id + '/retry')
+            .expect(202);
+          retry = queued.then((response) => response);
+          const { rows } = await db.query(
+            'SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+            [lock.pid],
+          );
+          expect(rows).toHaveLength(1);
+          await waitBlocked(rows[0].pid, '%background_jobs%FOR UPDATE%');
+          await lock.release();
+          await retry;
+          await waitFor(article.fileId, {
+            status: 'INDEXED',
+            generation: 1,
+            attempts: 1,
+            chunks: 1,
+          });
+        } finally {
+          await lock.close();
+          await Promise.allSettled([running.stop(), retry]);
+        }
+      },
+    );
+
+    it.each(['replace', 'remove'])(
+      'AC11 %s waits on real publication of a near-limit PDF',
+      { timeout: 75_000 },
+      async (action) => {
+        const bytes = Buffer.from(
+          embeddedTextPdf(
+            Array<string>(950).fill(
+              'publish fence article near limit '.repeat(150),
+            ),
+          ),
+        );
+        const article = await createArticle(bytes);
+        const replacement =
+          action === 'replace' ? await verifiedPdf(textPdf) : undefined;
+        const rssDir = await mkdtemp(join(tmpdir(), 'res179-e2e-'));
+        const rssFile = join(rssDir, 'rss.txt');
+        const gate = holdArticleGet();
+        proxy.interceptGet(article.key, gate.run);
+        let lock: Awaited<ReturnType<typeof lockConnection>> | undefined;
+        let change: Promise<{ body: { data: { fileId: string } } }> | undefined;
+        try {
+          await withWorker(
+            async () => {
+              try {
+                await gate.wait();
+                lock = await lockConnection(
+                  'LOCK TABLE article_full_text_chunks IN SHARE MODE',
+                );
+                gate.release();
+                await waitBlocked(
+                  lock.pid,
+                  '%DELETE%article_full_text_chunks%',
+                );
+                const { rows } = await db.query(
+                  'SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+                  [lock.pid],
+                );
+                expect(rows).toHaveLength(1);
+                const call = replacement
+                  ? request('owner').put(article.path).send({
+                      uploadId: replacement.uploadId,
+                      fileVisibility: 'PRIVATE',
+                      expectedRevisionId: article.revisionId,
+                      replaceFileId: article.fileId,
+                    })
+                  : request('owner').delete(
+                      article.path + '/' + article.fileId,
+                    );
+                const start = performance.now();
+                change = call
+                  .timeout({ deadline: 5_000 })
+                  .expect(200)
+                  .then((response) => response);
+                await waitBlocked(rows[0].pid, '%output_files%', 3_000);
+                await lock.release();
+                const changed = await change;
+                const elapsed = performance.now() - start;
+                expect(elapsed).toBeLessThan(5_000);
+                const indexed = await waitFor(article.fileId, {
+                  status: 'INVALIDATED',
+                  job_status: 'COMPLETED',
+                  chunks: 0,
+                });
+                expect(indexed.character_count).toBeGreaterThan(4_500_000);
+                const peakKb = Number(
+                  (await readFile(rssFile, 'utf8')).trim().split('\n')[0],
+                );
+                expect(peakKb).toBeGreaterThan(0);
+                console.info(
+                  'AC11 %s %d ms, parser peak RSS %d MiB',
+                  action,
+                  Math.round(elapsed),
+                  Math.round(peakKb / 1024),
+                );
+                if (replacement) {
+                  await waitFor(changed.body.data.fileId, {
+                    status: 'INDEXED',
+                    chunks: 1,
+                  });
+                }
+              } finally {
+                gate.release();
+                await lock?.close();
+                await Promise.allSettled([change]);
+              }
+            },
+            { RES179_E2E_PARSER_RSS_FILE: rssFile },
+            [
+              '--require',
+              fileURLToPath(
+                new URL('./fixtures/article-parser-rss.cjs', import.meta.url),
+              ),
+            ],
+          );
+        } finally {
+          await rm(rssDir, { recursive: true, force: true });
+        }
+      },
+    );
+
+    async function leaveForBackfill(fileId: string) {
+      await db.query(
+        `DELETE FROM background_jobs WHERE id IN (
+           SELECT job_id FROM article_full_text_extractions WHERE file_id = $1 AND extractor_rank = 1
+         )`,
+        [fileId],
+      );
+    }
+
+    function getBackfillCount(ids: string[]) {
+      return db
+        .query(
+          'SELECT file_id, count(*)::int AS count FROM article_full_text_extractions WHERE file_id = ANY($1::uuid[]) GROUP BY file_id ORDER BY file_id',
+          [ids],
+        )
+        .then(
+          ({ rows }: { rows: { file_id: string; count: number }[] }) => rows,
+        );
+    }
+
+    async function advancePastBackfillPause() {
+      // This suite owns the database. Preserve the five-minute window without
+      // sleeping through it or having the timestamp trigger undo the fixture.
+      await db.query(`
+        BEGIN;
+        ALTER TABLE article_full_text_extractions DISABLE TRIGGER touch_updated_at;
+        UPDATE article_full_text_extractions SET updated_at = now() - interval '6 minutes'
+          WHERE failure_code = 'unavailable';
+        ALTER TABLE article_full_text_extractions ENABLE TRIGGER touch_updated_at;
+        COMMIT;
+      `);
+    }
+
+    it(
+      'AC5 pauses backfill but cleans transport failure while already paused',
+      { timeout: 60_000 },
+      async () => {
+        // AC6 and AC8 produced failures above. Seed this case independently of them.
+        for (let outage = 0; outage < 3; outage++) {
+          const article = await createArticle();
+          await seedTransportFailure(article.fileId);
+          await db.query(
+            "UPDATE article_full_text_extractions SET status = 'FAILED', failure_code = 'unavailable', updated_at = now() WHERE file_id = $1",
+            [article.fileId],
+          );
+        }
+        const eligible = await createArticle();
+        const failed = await createArticle();
+        await leaveForBackfill(eligible.fileId);
+        await seedTransportFailure(failed.fileId);
+        try {
+          await withWorker(
+            async () => {
+              await waitFor(failed.fileId, {
+                status: 'FAILED',
+                failure_code: 'unavailable',
+              });
+              // Observe completed sweeps on both sides of clearing the pause.
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+              expect(await extraction(eligible.fileId)).toBeUndefined();
+              await advancePastBackfillPause();
+              // The next sweep can be a full interval away.
+              await waitFor(
+                eligible.fileId,
+                { status: 'INDEXED', chunks: 1 },
+                25_000,
+              );
+            },
+            { ARTICLE_FULL_TEXT_BACKFILL_WINDOW: '1' },
+          );
+        } finally {
+          await advancePastBackfillPause();
+        }
+      },
+    );
+
+    it(
+      'AC5 two workers fill only one backfill slot and skip ineligible files',
+      { timeout: 45_000 },
+      async () => {
+        // Backfill takes the oldest upload first, so a missing eligibility
+        // filter would fill the only slot with one of these two.
+        const withdrawn = await createArticle();
+        const notConsumed = await createArticle();
+        const first = await createArticle();
+        const second = await createArticle();
+        await request('owner')
+          .delete(withdrawn.path + '/' + withdrawn.fileId)
+          .expect(200);
+        await db.query('DELETE FROM article_creation_uploads WHERE id = $1', [
+          notConsumed.uploadId,
+        ]);
+        const eligible = [first.fileId, second.fileId];
+        const ineligible = [withdrawn.fileId, notConsumed.fileId];
+        for (const fileId of [...eligible, ...ineligible])
+          await leaveForBackfill(fileId);
+        const gate = holdArticleGet();
+        proxy.interceptGet(first.key, gate.run);
+        const env = { ARTICLE_FULL_TEXT_BACKFILL_WINDOW: '1' };
+        const other = worker(env);
+        try {
+          await withWorker(async () => {
+            await expect
+              .poll(() => other.logs.includes('Queue worker started'), {
+                timeout: 12_000,
+              })
+              .toBe(true);
+            try {
+              await gate.wait();
+              // Keep the first job PENDING through a subsequent sweep.
+              await new Promise((resolve) => setTimeout(resolve, 10_500));
+              expect(await getBackfillCount(eligible)).toEqual([
+                { file_id: first.fileId, count: 1 },
+              ]);
+              expect(await getBackfillCount(ineligible)).toEqual([]);
+            } finally {
+              gate.release();
+            }
+            for (const fileId of eligible)
+              await waitFor(fileId, { status: 'INDEXED', chunks: 1 });
+            expect(await getBackfillCount(eligible)).toEqual(
+              eligible.toSorted().map((file_id) => ({ file_id, count: 1 })),
+            );
+            expect(await getBackfillCount(ineligible)).toEqual([]);
+          }, env);
+        } finally {
+          gate.release();
+          await other.stop();
+        }
+      },
+    );
+
+    it(
+      'AC5 removal between sweep selection and enqueue leaves no pending extraction or text',
+      { timeout: 40_000 },
+      async () => {
+        const article = await createArticle();
+        await leaveForBackfill(article.fileId);
+        const lock = await lockConnection(
+          'LOCK TABLE article_full_text_extractions IN SHARE MODE',
+        );
+        let removal: PromiseLike<unknown> | undefined;
+        await withWorker(
+          async () => {
+            try {
+              await waitBlocked(
+                lock.pid,
+                '%INSERT%article_full_text_extractions%',
+              );
+              const { rows } = await db.query(
+                'SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+                [lock.pid],
+              );
+              expect(rows).toHaveLength(1);
+              removal = request('owner')
+                .delete(article.path + '/' + article.fileId)
+                .timeout({ deadline: 5_000 })
+                .expect(200)
+                .then((response) => response);
+              await waitBlocked(rows[0].pid, '%output_files%', 3_000);
+              await lock.release();
+              await removal;
+              await waitFor(article.fileId, {
+                status: 'INVALIDATED',
+                job_status: 'COMPLETED',
+                chunks: 0,
+              });
+            } finally {
+              await lock.close();
+              await Promise.allSettled([removal]);
+            }
+          },
+          { ARTICLE_FULL_TEXT_BACKFILL_WINDOW: '1' },
+        );
+      },
+    );
+
+    it(
+      'AC13 dispatches a new Topic suggestion before its deadline while backfill fills the window',
+      { timeout: 45_000 },
+      async () => {
+        const window = 12;
+        const gate = holdArticleGet();
+        const candidates: string[] = [];
+        for (let index = 0; index < window; index++) {
+          const article = await createArticle();
+          if (index === 0) proxy.interceptGet(article.key, gate.run);
+          candidates.push(article.fileId);
+          await leaveForBackfill(article.fileId);
+        }
+        const topicQueue = new Queue(
+          TOPIC_SUGGESTION_QUEUE,
+          createQueueOptions(process.env.REDIS_URL!, databaseName),
+        );
+        await topicQueue.pause();
+        try {
+          await withWorker(
+            async () => {
+              try {
+                await expect
+                  .poll(() => getBackfillCount(candidates), { timeout: 15_000 })
+                  .toHaveLength(window);
+                await gate.wait();
+                await db.query(
+                  `UPDATE outbox o SET available_at = now() - interval '2 hours',
+              dispatched_at = now() - interval '31 seconds'
+              FROM article_full_text_extractions e WHERE e.job_id = o.job_id AND e.file_id = ANY($1::uuid[])`,
+                  [candidates],
+                );
+                const accepted = await request('owner')
+                  .post('/taxonomy/topic-suggestions')
+                  .send({ title: 'River sample analysis' })
+                  .expect(202);
+                const id: string = accepted.body.data.requestId;
+                await expect
+                  .poll(() => topicQueue.getJob(backgroundTransportId(id, 0)), {
+                    timeout: 12_000,
+                  })
+                  .toBeDefined();
+                await expect
+                  .poll(
+                    async () => {
+                      const { rows } = await db.query(
+                        `SELECT o.dispatched_at < t.deadline_at AS in_time FROM outbox o
+                   JOIN topic_suggestion_requests t ON t.job_id = o.job_id WHERE o.job_id = $1`,
+                        [id],
+                      );
+                      return rows[0]?.in_time;
+                    },
+                    { timeout: 2_000 },
+                  )
+                  .toBe(true);
+                const { rows } = await db.query(
+                  `SELECT count(*)::int AS count FROM article_full_text_extractions e
+                 JOIN background_jobs j ON e.job_id = j.id
+                 WHERE e.file_id = ANY($1::uuid[]) AND j.status = 'PENDING'`,
+                  [candidates],
+                );
+                expect(rows).toEqual([{ count: window }]);
+              } finally {
+                gate.release();
+              }
+            },
+            {
+              ARTICLE_FULL_TEXT_BACKFILL_WINDOW: String(window),
+              OLLAMA_EMBEDDING_DIGEST: 'a'.repeat(64),
+              OLLAMA_BASE_URL: 'http://127.0.0.1:1',
+            },
+          );
+        } finally {
+          await topicQueue.obliterate({ force: true });
+          await topicQueue.close();
+          for (const fileId of candidates) await leaveForBackfill(fileId);
+          await queue.obliterate({ force: true });
+        }
+      },
+    );
+
+    it('AC14 a dispatcher with old scopes skips full-text work and dispatches a diagnostic job', async () => {
+      const article = await createArticle();
+      const { job_id: id } = await extraction(article.fileId);
+      const regular = await request('admin')
+        .post('/jobs/probes')
+        .send({ idempotencyKey: randomUUID(), failuresBeforeSuccess: 0 })
+        .expect(202);
+      const regularId: string = regular.body.data.id;
+      const { OutboxService } =
+        await import('../../worker/dist/modules/jobs/outbox.service.js');
+      const dispatcher = new OutboxService(
+        app.get(PrismaService),
+        app.get(ConfigService),
+      );
+      // Simulate the pre-RES-179 IN list using the real dispatcher and its other scopes.
+      Object.assign(dispatcher, {
+        articleFullTextScope: articleFullTextScope(randomUUID()),
+      });
+      const ordinary = new Queue(
+        BACKGROUND_QUEUE,
+        createQueueOptions(process.env.REDIS_URL!, databaseName),
+      );
+      try {
+        await dispatcher.dispatchBatch();
+        expect(
+          await ordinary.getJob(backgroundTransportId(regularId, 0)),
+        ).toBeDefined();
+        expect(
+          await queue.getJob(backgroundTransportId(id, 0)),
+        ).toBeUndefined();
+        const { rows } = await db.query(
+          "SELECT dispatched_at FROM outbox WHERE job_id = $1 AND destination = 'WORK'",
+          [id],
+        );
+        expect(rows).toEqual([{ dispatched_at: null }]);
+      } finally {
+        await dispatcher.onModuleDestroy();
+        await ordinary.close();
+      }
+      await withWorker(async () => {
+        await waitFor(article.fileId, {
+          status: 'INDEXED',
+          attempts: 1,
+          chunks: 1,
+        });
+      });
+    });
+  });
+
   it('distinguishes a completed job without a result from an empty extraction', async () => {
     const upload = await verifiedPdf();
     const path = `${uploadEndpoint}/${upload.uploadId}`;
@@ -984,6 +2099,72 @@ describe('Article creation', () => {
     }
   });
 
+  async function expectFullTextWork(fileId: string) {
+    const { rows } = await db.query(
+      `SELECT e.status, e.extractor_version, j.owner_id, j.payload, j.queue_prefix,
+              j.idempotency_key, o.destination, o.generation
+       FROM background_jobs j LEFT JOIN article_full_text_extractions e ON e.job_id = j.id
+       LEFT JOIN outbox o ON o.job_id = j.id
+       WHERE j.kind = 'article-full-text' AND (j.payload->>'fileId' = $1 OR e.file_id::text = $1)`,
+      [fileId],
+    );
+    expect(rows).toEqual([
+      {
+        status: 'PENDING',
+        extractor_version: 'pdfjs-1',
+        owner_id: actors.owner,
+        payload: { fileId },
+        queue_prefix: articleFullTextScope(databaseName),
+        idempotency_key: fileId + ':pdfjs-1',
+        destination: 'WORK',
+        generation: 0,
+      },
+    ]);
+  }
+
+  async function fullTextCounts() {
+    const { rows } = await db.query(`
+      SELECT (SELECT count(*)::int FROM article_full_text_extractions) AS extractions,
+             (SELECT count(*)::int FROM background_jobs WHERE kind = 'article-full-text') AS jobs,
+             (SELECT count(*)::int FROM outbox o JOIN background_jobs j ON o.job_id = j.id
+              WHERE j.kind = 'article-full-text' AND o.destination = 'WORK') AS work
+    `);
+    return rows[0];
+  }
+
+  it.runIf(useLocalS3)(
+    'AC2 generic output PDF upload produces no full-text extraction, job, or outbox work',
+    async () => {
+      // Generic uploads sign their token; CI does not configure this secret.
+      vi.stubEnv('S3_UPLOAD_TOKEN_SECRET', randomUUID() + randomUUID());
+      const { body } = await submit(input).expect(201);
+      const endpoint = '/outputs/' + body.data.outputId + '/file-uploads';
+      const prepared = await request('owner')
+        .post(endpoint)
+        .send(pdfInput)
+        .expect(201);
+      const { uploadUrl, headers, uploadToken } = prepared.body.data;
+      const objectKey = decodeURIComponent(
+        new URL(uploadUrl).pathname.split('/').slice(2).join('/'),
+      );
+      objectKeys.add(objectKey);
+      const response = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers,
+        body: pdf,
+      });
+      expect(response.ok).toBe(true);
+      await response.body?.cancel();
+      const before = await fullTextCounts();
+      await request('owner')
+        .post(endpoint + '/confirm')
+        .send({ uploadToken })
+        .expect(200);
+      expect(await fullTextCounts()).toEqual(before);
+      vi.unstubAllEnvs();
+    },
+  );
+
   it('verifies an owner upload and atomically releases a Private PDF with exactly-once create', async () => {
     await request('reader').post(uploadEndpoint).send(pdfInput).expect(403);
     const upload = await preparePdf();
@@ -1048,6 +2229,7 @@ describe('Article creation', () => {
       { visibility: 'PRIVATE', isCurrentReleaseAttachment: true },
     ]);
     const file = files.body.data[0];
+    await expectFullTextWork(file.id);
     const { rows } = await db.query(
       'SELECT revision_id FROM output_revision_files WHERE file_id = $1',
       [file.id],
@@ -1175,7 +2357,9 @@ describe('Article creation', () => {
       fileVisibility: 'PRIVATE',
     };
     try {
+      const before = await fullTextCounts();
       const failed = await submit(submission, key);
+      expect(await fullTextCounts()).toEqual(before);
       expect(failed.status).toBeGreaterThanOrEqual(400);
       const { rows } = await db.query(
         `SELECT f.id, u.consumed_at FROM article_creation_uploads u
@@ -1471,6 +2655,7 @@ describe('Article creation', () => {
       .send(attachment)
       .expect(200);
     const oldFile = added.body.data.fileId;
+    await expectFullTextWork(oldFile);
     const oldRevision = added.body.data.revisionId;
     expect(oldRevision).not.toBe(revisionId);
 
@@ -1537,6 +2722,7 @@ describe('Article creation', () => {
       .send(replacementInput)
       .expect(200);
     const newFile = replaced.body.data.fileId;
+    await expectFullTextWork(newFile);
     expect(newFile).not.toBe(oldFile);
     await request('reader')
       .get(`/output-files/${newFile}/download`)

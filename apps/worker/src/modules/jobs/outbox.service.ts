@@ -8,6 +8,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService, notificationQueueScope } from '@researchos/database';
 import {
+  ARTICLE_FULL_TEXT_BACKOFF_MS,
+  ARTICLE_FULL_TEXT_QUEUE,
   ARTICLE_PDF_METADATA_QUEUE,
   BACKGROUND_QUEUE,
   DEAD_LETTER_QUEUE,
@@ -17,6 +19,7 @@ import {
   RESEARCH_UPDATES_QUEUE,
   TOPIC_SUGGESTION_JOB,
   TOPIC_SUGGESTION_QUEUE,
+  articleFullTextScope,
   articlePdfMetadataScope,
   backgroundTransportId,
   createQueueOptions,
@@ -40,11 +43,13 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
   private readonly notifications: Queue;
   private readonly topicSuggestions: Queue;
   private readonly articlePdfMetadata: Queue;
+  private readonly articleFullText: Queue;
   private readonly deadLetters: Queue;
   private readonly prefix: string;
   private readonly digestWork?: Queue;
   private readonly researchScope: string;
   private readonly articlePdfScope: string;
+  private readonly articleFullTextScope: string;
   private readonly notificationScope: string;
 
   constructor(
@@ -60,6 +65,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
     this.prefix = options.prefix!;
     this.researchScope = researchUpdateScope(this.prefix);
     this.articlePdfScope = articlePdfMetadataScope(this.prefix);
+    this.articleFullTextScope = articleFullTextScope(this.prefix);
     this.notificationScope = notificationQueueScope(this.prefix);
     this.connection = new Redis(options.connection);
     const queueOptions = { ...options, connection: this.connection };
@@ -71,6 +77,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       ARTICLE_PDF_METADATA_QUEUE,
       queueOptions,
     );
+    this.articleFullText = new Queue(ARTICLE_FULL_TEXT_QUEUE, queueOptions);
     this.deadLetters = new Queue(DEAD_LETTER_QUEUE, queueOptions);
     if (config.get<string>('DIGEST_SMTP_ENABLED') === 'true') {
       this.digestWork = new Queue(DIGEST_QUEUE, queueOptions);
@@ -81,6 +88,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       this.notifications,
       this.topicSuggestions,
       this.articlePdfMetadata,
+      this.articleFullText,
       this.deadLetters,
       this.digestWork,
     ]) {
@@ -118,6 +126,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
           this.notifications.waitUntilReady(),
           this.topicModel?.version && this.topicSuggestions.waitUntilReady(),
           this.articlePdfMetadata.waitUntilReady(),
+          this.articleFullText.waitUntilReady(),
           this.deadLetters.waitUntilReady(),
           this.digestWork?.waitUntilReady(),
         ]),
@@ -154,7 +163,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
           WHEN j.kind = ${DIGEST_SEND_JOB} AND j.payload->>'deliveryId' ~*
             '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
           THEN (j.payload->>'deliveryId')::uuid END AND d.user_id = j.owner_id
-        WHERE j.queue_prefix IN (${this.prefix}, ${this.researchScope}, ${this.articlePdfScope}, ${this.notificationScope})
+        WHERE j.queue_prefix IN (${this.prefix}, ${this.researchScope}, ${this.articlePdfScope}, ${this.articleFullTextScope}, ${this.notificationScope})
           AND o.available_at <= now() AND (
           o.dispatched_at IS NULL OR (
             o.destination = 'WORK' AND j.status = 'PENDING'
@@ -179,8 +188,10 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       `;
         for (const row of rows) {
           const digest = row.kind === DIGEST_SEND_JOB;
-          const work =
-            row.queue_prefix === this.articlePdfScope
+          const fullText = row.queue_prefix === this.articleFullTextScope;
+          const work = fullText
+            ? this.articleFullText
+            : row.queue_prefix === this.articlePdfScope
               ? this.articlePdfMetadata
               : row.queue_prefix === this.researchScope
                 ? this.researchUpdates
@@ -246,7 +257,14 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
                         removeOnComplete: true,
                         removeOnFail: true,
                       }
-                    : {}),
+                    : fullText
+                      ? {
+                          backoff: {
+                            type: 'exponential',
+                            delay: ARTICLE_FULL_TEXT_BACKOFF_MS,
+                          },
+                        }
+                      : {}),
               },
             );
           }
@@ -271,6 +289,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       this.notifications.close(),
       this.topicSuggestions.close(),
       this.articlePdfMetadata.close(),
+      this.articleFullText.close(),
       this.deadLetters.close(),
       this.digestWork?.close(),
     ]);

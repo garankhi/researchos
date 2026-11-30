@@ -9,8 +9,10 @@ import {
   RESEARCH_UPDATES_QUEUE,
   TOPIC_SUGGESTION_QUEUE,
   ARTICLE_PDF_METADATA_QUEUE,
+  ARTICLE_FULL_TEXT_QUEUE,
 } from '@researchos/queue';
 import { ArticlePdfMetadataProcessor } from '../../processors/article-pdf-metadata.processor.js';
+import { ArticleFullTextProcessor } from '../../processors/article-full-text.processor.js';
 import { ProbeProcessor } from '../../processors/probe.processor.js';
 import {
   BackgroundJobProcessor,
@@ -20,6 +22,8 @@ import {
 } from '../../processors/background-job.processor.js';
 import { OutboxService } from './outbox.service.js';
 import { ArticlePdfMetadataService } from './article-pdf-metadata.service.js';
+import { ArticleFullTextService } from './article-full-text.service.js';
+import { ArticleFullTextSweepService } from './article-full-text-sweep.service.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OpportunityExpiryProcessor } from '../../processors/opportunity-expiry.processor.js';
 import {
@@ -48,6 +52,7 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
     BullModule.registerQueue({ name: RESEARCH_UPDATES_QUEUE }),
     BullModule.registerQueue({ name: TOPIC_SUGGESTION_QUEUE }),
     BullModule.registerQueue({ name: ARTICLE_PDF_METADATA_QUEUE }),
+    BullModule.registerQueue({ name: ARTICLE_FULL_TEXT_QUEUE }),
     BullModule.registerQueue({ name: OPPORTUNITY_EXPIRY_QUEUE }),
   ],
   providers: [
@@ -56,6 +61,9 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
     NotificationFanoutProcessor,
     ArticlePdfMetadataService,
     ArticlePdfMetadataProcessor,
+    ArticleFullTextService,
+    ArticleFullTextProcessor,
+    ArticleFullTextSweepService,
     BackgroundJobProcessor,
     ResearchUpdateProcessor,
     OutboxService,
