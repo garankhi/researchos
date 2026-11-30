@@ -13,6 +13,7 @@ import {
   NOTIFICATION_NAMESPACE,
   NotificationSocketEvent,
 } from '@researchos/chat';
+import { PrismaService } from '@researchos/database';
 import {
   createQueueOptions,
   isJobUuid,
@@ -37,6 +38,7 @@ export class NotificationGateway
 
   constructor(
     @Inject(SESSION_RESOLVER) private readonly sessions: SessionResolver,
+    private readonly prisma: PrismaService,
   ) {}
 
   onModuleInit(): void {
@@ -48,7 +50,11 @@ export class NotificationGateway
     this.subscriber.on('error', () =>
       this.logger.warn('Notification subscription unavailable'),
     );
-    this.subscriber.on('message', (_channel, payload) => this.relay(payload));
+    this.subscriber.on('message', (_channel, payload) => {
+      void this.relay(payload).catch(() =>
+        this.logger.warn('Could not relay notification event'),
+      );
+    });
     void this.subscriber
       .subscribe(notificationRedisChannel(prefix))
       .catch(() => {
@@ -82,20 +88,31 @@ export class NotificationGateway
     }
   }
 
-  private relay(payload: string): void {
+  private async relay(payload: string): Promise<void> {
+    let event: { recipientId?: unknown; notificationId?: unknown };
     try {
-      const { recipientId, notificationId } = JSON.parse(payload) as {
-        recipientId?: unknown;
-        notificationId?: unknown;
-      };
-      if (isJobUuid(recipientId) && isJobUuid(notificationId)) {
-        // Every API instance subscribes. Deliver only to sockets connected here.
-        this.server?.local
-          .to(userRoom(recipientId))
-          .emit(NotificationSocketEvent.CREATED, { id: notificationId });
-      }
+      event = JSON.parse(payload) as typeof event;
     } catch {
       this.logger.warn('Dropped malformed notification event');
+      return;
     }
+    const { recipientId, notificationId } = event ?? {};
+    if (!this.server || !isJobUuid(recipientId) || !isJobUuid(notificationId))
+      return;
+
+    const notification = await this.prisma.notifications.findFirst({
+      where: {
+        id: notificationId,
+        recipient_id: recipientId,
+        archived_at: null,
+      },
+      select: { id: true, title: true, body: true, link: true },
+    });
+    if (!notification) return;
+
+    // Every API instance subscribes. Deliver only to sockets connected here.
+    this.server.local
+      .to(userRoom(recipientId))
+      .emit(NotificationSocketEvent.CREATED, notification);
   }
 }
