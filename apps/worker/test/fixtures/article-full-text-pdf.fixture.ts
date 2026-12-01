@@ -10,11 +10,18 @@ function buildPdf(objects: string[], trailer = ''): Uint8Array {
   return new TextEncoder().encode(document);
 }
 
-function stream(content: string): string {
-  return `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+function stream(content: string, attributes = ''): string {
+  return `<< /Length ${content.length}${attributes} >>\nstream\n${content}\nendstream`;
 }
 
-export function embeddedTextPdf(pages: string[]): Uint8Array {
+export function imageOnlyPdf(): Uint8Array {
+  return embeddedTextPdf([''], [1]);
+}
+
+export function embeddedTextPdf(
+  pages: string[],
+  imagePages: readonly number[] = [],
+): Uint8Array {
   const glyphs = new Map<string, string>();
   let nextGlyph = 128;
   const distinctPages = new Set(pages);
@@ -55,23 +62,43 @@ end`;
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, index) => `${index + 5} 0 R`).join(' ')}] >>`,
     `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /ToUnicode 4 0 R /FirstChar 0 /LastChar 255 /Widths [${widths}] >>`,
     stream(toUnicode),
+    ...pages.map(() => ''),
   ];
   const streams = new Map<string, number>();
   for (const page of distinctPages) {
     const glyphRun = Array.from(page, (character) =>
       glyphs.get(character),
     ).join('');
-    streams.set(page, pages.length + objects.length + 1);
+    streams.set(page, objects.length + 1);
     objects.push(stream(`BT /F1 1 Tf 10 790 Td <${glyphRun}> Tj ET`));
   }
-  objects.splice(
-    4,
-    0,
-    ...pages.map(
-      (page) =>
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200000 800] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streams.get(page)} 0 R >>`,
-    ),
-  );
+  const image = objects.length + 1;
+  if (imagePages.length) {
+    // A 2×2 grayscale checkerboard encoded in ASCII to preserve byte offsets.
+    objects.push(
+      stream(
+        '00ffff00>',
+        ' /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode',
+      ),
+    );
+  }
+  for (const [index, page] of pages.entries()) {
+    const hasImage = imagePages.includes(index + 1);
+    const font = hasImage && !page ? '' : ' /Font << /F1 3 0 R >>';
+    const xObject = hasImage ? ` /XObject << /Im1 ${image} 0 R >>` : '';
+    let contents = `${streams.get(page)} 0 R`;
+    if (hasImage) {
+      const paintStream = objects.length + 1;
+      const size = page ? 24 : 600;
+      objects.push(stream(`q ${size} 0 0 ${size} 10 10 cm /Im1 Do Q`));
+      contents = page
+        ? `[${contents} ${paintStream} 0 R]`
+        : `${paintStream} 0 R`;
+    }
+    const width = hasImage && !page ? 620 : 200000;
+    objects[index + 4] =
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} 800] /Resources <<${font}${xObject} >> /Contents ${contents} >>`;
+  }
   return buildPdf(objects);
 }
 

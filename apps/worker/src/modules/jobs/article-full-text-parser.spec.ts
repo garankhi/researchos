@@ -1,4 +1,11 @@
-import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  rmdir,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
@@ -6,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   embeddedTextPdf,
   encryptedPdf,
+  imageOnlyPdf,
 } from '../../../test/fixtures/article-full-text-pdf.fixture.js';
 import type { runArticleFullTextProcess } from './article-full-text-process.js';
 
@@ -13,10 +21,12 @@ type RunParser = typeof runArticleFullTextProcess;
 
 const processFile = 'article-full-text-process.js';
 const parserFile = 'article-full-text-parser.js';
-const implementationFile = 'article-full-text-parser-implementation.js';
+const textFile = 'article-full-text-text.js';
+const failureDirectory = 'failure-scenarios';
 const usableText = 'alpha bravo charlie delta echo';
 let compiledDir: string | undefined;
 let runParser: RunParser;
+let runFailureScenario: RunParser;
 
 async function compileSource(filename: string): Promise<string> {
   const source = await readFile(new URL(filename, import.meta.url), 'utf8');
@@ -29,43 +39,60 @@ async function compileSource(filename: string): Promise<string> {
   }).outputText;
 }
 
+async function loadProcess(directory: string): Promise<RunParser> {
+  const url = pathToFileURL(join(directory, processFile)).href;
+  const module = (await import(
+    /* @vite-ignore */ url
+  )) as typeof import('./article-full-text-process.js');
+  return module.runArticleFullTextProcess;
+}
+
 beforeAll(async () => {
-  const [processSource, parserSource, fixtureSource] = await Promise.all([
-    compileSource('article-full-text-process.ts'),
-    compileSource('article-full-text-parser.ts'),
-    readFile(
-      new URL(
-        '../../../test/fixtures/article-full-text-failure.fixture.mjs',
-        import.meta.url,
+  const [processSource, parserSource, textSource, fixtureSource] =
+    await Promise.all([
+      compileSource('article-full-text-process.ts'),
+      compileSource('article-full-text-parser.ts'),
+      compileSource('article-full-text-text.ts'),
+      readFile(
+        new URL(
+          '../../../test/fixtures/article-full-text-failure.fixture.mjs',
+          import.meta.url,
+        ),
+        'utf8',
       ),
-      'utf8',
-    ),
-  ]);
+    ]);
   // Run plain Node ESM in the child, matching the build's module layout.
   const directory = await mkdtemp(
     fileURLToPath(new URL('../../../.article-full-text-', import.meta.url)),
   );
   compiledDir = directory;
+  const failureDir = join(directory, failureDirectory);
+  await mkdir(failureDir);
   await Promise.all([
     writeFile(join(directory, processFile), processSource),
-    writeFile(join(directory, parserFile), fixtureSource),
-    writeFile(join(directory, implementationFile), parserSource),
+    writeFile(join(directory, parserFile), parserSource),
+    writeFile(join(directory, textFile), textSource),
+    writeFile(join(failureDir, processFile), processSource),
+    writeFile(join(failureDir, parserFile), fixtureSource),
   ]);
-  const url = pathToFileURL(join(directory, processFile)).href;
-  const module = (await import(
-    /* @vite-ignore */ url
-  )) as typeof import('./article-full-text-process.js');
-  runParser = module.runArticleFullTextProcess;
+  [runParser, runFailureScenario] = await Promise.all([
+    loadProcess(directory),
+    loadProcess(failureDir),
+  ]);
 });
 
 afterAll(async () => {
   const directory = compiledDir;
   if (!directory) return;
+  const failureDir = join(directory, failureDirectory);
   await Promise.all(
-    [processFile, parserFile, implementationFile].map((file) =>
-      rm(join(directory, file), { force: true }),
+    [directory, failureDir].flatMap((dir) =>
+      [processFile, parserFile, textFile].map((file) =>
+        rm(join(dir, file), { force: true }),
+      ),
     ),
   );
+  await rmdir(failureDir);
   await rmdir(directory);
 });
 
@@ -163,6 +190,73 @@ describe('Article PDF full text', () => {
     expect(await runParser(makeBytes())).toEqual({ failureCode });
   });
 
+  it('returns OCR pages for a PDF that only contains an image when detection is enabled', async () => {
+    const bytes = imageOnlyPdf();
+    expect(await runParser(bytes)).toEqual({ failureCode: 'no_usable_text' });
+    expect(await runParser(bytes, { detectScanned: true })).toEqual({
+      pageCount: 1,
+      characterCount: 0,
+      chunks: [],
+      ocrPages: [1],
+    });
+  });
+
+  it('returns a blank page without scheduling it for OCR', async () => {
+    expect(
+      await runParser(embeddedTextPdf(['']), { detectScanned: true }),
+    ).toEqual({ pageCount: 1, characterCount: 0, chunks: [], ocrPages: [] });
+  });
+
+  it('keeps text with a logo out of OCR at the three-word threshold', async () => {
+    const text = 'alpha bravo charlie';
+    const bytes = embeddedTextPdf([text], [1]);
+    expect(await runParser(bytes, { detectScanned: true })).toEqual({
+      pageCount: 1,
+      characterCount: text.length,
+      chunks: [
+        { page_number: 1, chunk_no: 1, text_source: 'embedded', content: text },
+      ],
+      ocrPages: [],
+    });
+  });
+
+  it('selects only image pages with sparse text in a mixed PDF and retains their embedded text', async () => {
+    const sparseText = 'foxtrot golf 123';
+    const bytes = embeddedTextPdf([usableText, '', '', sparseText], [1, 3, 4]);
+    expect(await runParser(bytes, { detectScanned: true })).toEqual({
+      pageCount: 4,
+      characterCount: usableText.length + sparseText.length,
+      chunks: [
+        {
+          page_number: 1,
+          chunk_no: 1,
+          text_source: 'embedded',
+          content: usableText,
+        },
+        {
+          page_number: 4,
+          chunk_no: 1,
+          text_source: 'embedded',
+          content: sparseText,
+        },
+      ],
+      ocrPages: [3, 4],
+    });
+  });
+
+  it.each([
+    ['corrupt', () => Buffer.from('%PDF-1.7\ninvalid PDF')],
+    ['encrypted', () => encryptedPdf(true)],
+    ['encrypted', () => encryptedPdf(false)],
+  ])(
+    'preserves the %s classification when detection is enabled',
+    async (failureCode, makeBytes) => {
+      expect(await runParser(makeBytes(), { detectScanned: true })).toEqual({
+        failureCode,
+      });
+    },
+  );
+
   it('rejects oversized input before starting a child', async () => {
     const bytes = new Uint8Array(50 * 1024 * 1024 + 1);
     expect(await runParser(bytes, { timeoutMs: 1 })).toEqual({
@@ -195,7 +289,7 @@ describe('Article PDF full text', () => {
   ] as const)(
     'reports %s exhaustion and can parse another file',
     async (limit, options) => {
-      expect(await runParser(Buffer.from(limit), options)).toEqual({
+      expect(await runFailureScenario(Buffer.from(limit), options)).toEqual({
         failureCode: 'over_limit',
         limit,
       });
@@ -207,7 +301,7 @@ describe('Article PDF full text', () => {
   );
 
   it('reports an unexpected child exit as temporarily unavailable', async () => {
-    expect(await runParser(Buffer.from('crash'))).toEqual({
+    expect(await runFailureScenario(Buffer.from('crash'))).toEqual({
       failureCode: 'unavailable',
     });
   });
@@ -221,9 +315,12 @@ describe('Article PDF full text', () => {
         failureCode: 'over_limit',
         limit: 'rss',
       });
-      expect(await runParser(Buffer.from('env'), { maxRssMb: 768 })).toEqual({
-        failureCode: 'unsupported',
-      });
+      expect(
+        await runFailureScenario(Buffer.from('env'), {
+          detectScanned: true,
+          maxRssMb: 768,
+        }),
+      ).toEqual({ failureCode: 'unsupported' });
     } finally {
       vi.unstubAllEnvs();
     }

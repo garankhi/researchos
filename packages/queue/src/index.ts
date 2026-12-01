@@ -15,6 +15,8 @@ export const TOPIC_SUGGESTION_QUEUE = 'topic-suggestion-jobs';
 export const RESEARCH_UPDATES_QUEUE = 'research-updates';
 export const ARTICLE_PDF_METADATA_QUEUE = 'article-pdf-metadata';
 export const ARTICLE_FULL_TEXT_QUEUE = 'article-full-text-v1';
+/** Full text with OCR. Only workers with an OCR service publish to or read it. */
+export const ARTICLE_FULL_TEXT_V2_QUEUE = 'article-full-text-v2';
 /** First retry delay; storage outages outlast the default sub-second backoff. */
 export const ARTICLE_FULL_TEXT_BACKOFF_MS = 10_000;
 export const DEAD_LETTER_QUEUE = 'dead-letter-jobs';
@@ -38,9 +40,14 @@ export function articlePdfMetadataScope(prefix: string): string {
   return `@article-pdf-metadata:${createHash('sha256').update(prefix).digest('hex')}`;
 }
 
-export function articleFullTextScope(prefix: string): string {
+export function articleFullTextScope(
+  prefix: string,
+  queue:
+    | typeof ARTICLE_FULL_TEXT_QUEUE
+    | typeof ARTICLE_FULL_TEXT_V2_QUEUE = ARTICLE_FULL_TEXT_QUEUE,
+): string {
   // Versioned with the queue, so only workers that know it dispatch these jobs.
-  return `@${ARTICLE_FULL_TEXT_QUEUE}:${createHash('sha256').update(prefix).digest('hex')}`;
+  return `@${queue}:${createHash('sha256').update(prefix).digest('hex')}`;
 }
 
 export interface ArticlePdfMetadata {

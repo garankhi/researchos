@@ -19,6 +19,17 @@ import {
   type ArticleFullTextResult,
 } from './article-full-text-process.js';
 import {
+  flattenPages,
+  groupByPage,
+  mergeArticleFullTextOcr,
+  pageCharacters,
+  requestArticleFullTextOcr,
+  resolveArticleFullTextOcr,
+  type ArticleFullTextOcrSettings,
+  type ArticleFullTextOcrText,
+} from './article-full-text-ocr.js';
+import { maxCharacters } from './article-full-text-text.js';
+import {
   PdfSourceIntegrityError,
   readVerifiedPdfSource,
 } from './pdf-source.js';
@@ -30,7 +41,9 @@ const chunkBatchSize = 200;
 const mebibyte = 1024 * 1024;
 
 type Tx = Prisma.TransactionClient;
-type ParsedText = Extract<ArticleFullTextResult, { chunks: unknown }>;
+type ParsedText = Extract<ArticleFullTextResult, { chunks: unknown }> &
+  Partial<Pick<ArticleFullTextOcrText, 'partialReason' | 'unreadPages'>>;
+type Outcome = ArticleFullTextResult | ArticleFullTextOcrText;
 
 interface SourceFile {
   id: string;
@@ -51,6 +64,8 @@ interface ExtractionRow {
 interface Claim {
   source: SourceFile;
   attempt: number;
+  /** A PARTIAL record runs again and stays searchable until it publishes. */
+  reprocess: boolean;
 }
 
 @Injectable()
@@ -58,10 +73,12 @@ export class ArticleFullTextService implements OnModuleInit {
   private readonly logger = new Logger(ArticleFullTextService.name);
   private readonly maxRssMb: number;
   private storage?: StorageAdapter;
+  // One parser child at a time across both queues, so the RSS cap never doubles.
+  private parserTail: Promise<unknown> = Promise.resolve();
 
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(ConfigService) config: ConfigService,
+    @Inject(ConfigService) private readonly config: ConfigService,
   ) {
     this.maxRssMb = resolveArticleFullTextMaxRssMb(
       config.get<string>('ARTICLE_FULL_TEXT_MAX_RSS_MB'),
@@ -82,14 +99,31 @@ export class ArticleFullTextService implements OnModuleInit {
     } else {
       this.logger.log(message);
     }
+    if (resolveArticleFullTextOcr(this.config)) {
+      this.logger.log('Article full-text OCR is enabled');
+    } else if (this.config.get<string>('ARTICLE_FULL_TEXT_OCR_URL')?.trim()) {
+      this.logger.warn(
+        'Invalid ARTICLE_FULL_TEXT_OCR_URL; Article full-text OCR is disabled',
+      );
+    } else {
+      this.logger.log('Article full-text OCR is disabled');
+    }
   }
 
-  /** Returns only when this generation has a durable outcome or is obsolete. */
-  async process(ref: BackgroundJobPayload, scope: string): Promise<void> {
+  /**
+   * Returns only when this generation has a durable outcome or is obsolete.
+   * `ocr` selects the OCR extractor.
+   */
+  async process(
+    ref: BackgroundJobPayload,
+    scope: string,
+    ocr?: ArticleFullTextOcrSettings,
+  ): Promise<void> {
     const claim = await this.claim(ref, scope);
     if (!claim) return;
     if (claim === 'exhausted') throw new UnrecoverableError('unavailable');
-    await this.record(ref, scope, claim, await this.extract(claim.source));
+    const outcome = await this.extract(claim.source, ocr);
+    await this.record(ref, scope, claim, outcome);
   }
 
   private claim(
@@ -98,16 +132,39 @@ export class ArticleFullTextService implements OnModuleInit {
   ): Promise<Claim | 'exhausted' | null> {
     return this.prisma.$transaction(async (tx) => {
       if (!(await this.lockJob(tx, ref, scope))) return null;
-      const { source, own } = await this.lockExtraction(tx, ref.jobId);
+      const { source, own, extractions } = await this.lockExtraction(
+        tx,
+        ref.jobId,
+      );
       if (
         !source?.is_available ||
         !own ||
-        !['PENDING', 'PROCESSING', 'FAILED'].includes(own.status)
+        !['PENDING', 'PROCESSING', 'FAILED', 'PARTIAL'].includes(own.status)
       ) {
         await this.completeJob(tx, ref.jobId);
         return null;
       }
+      const reprocess = own.status === 'PARTIAL';
+      // A backfill can queue this extractor while a newer one publishes.
+      const outranked = extractions.some(
+        (row) =>
+          row.extractor_rank > own.extractor_rank &&
+          ['INDEXED', 'PARTIAL'].includes(row.status),
+      );
+      if (outranked && !reprocess) {
+        await tx.article_full_text_extractions.update({
+          where: { id: own.id },
+          data: { status: 'SUPERSEDED', failure_code: null },
+        });
+        await this.completeJob(tx, ref.jobId);
+        return null;
+      }
       if (own.attempts >= JOB_ATTEMPTS) {
+        if (reprocess) {
+          await this.delayReprocess(tx, own.id);
+          await this.completeJob(tx, ref.jobId);
+          return null;
+        }
         // Every allowed attempt stopped before it could record an outcome.
         await this.failExtraction(tx, own.id, 'unavailable');
         await this.failJob(tx, ref, 'unavailable');
@@ -116,17 +173,22 @@ export class ArticleFullTextService implements OnModuleInit {
       const attempt = own.attempts + 1;
       await tx.article_full_text_extractions.update({
         where: { id: own.id },
-        data: { status: 'PROCESSING', failure_code: null, attempts: attempt },
+        data: reprocess
+          ? { attempts: attempt }
+          : { status: 'PROCESSING', failure_code: null, attempts: attempt },
       });
       await tx.background_jobs.update({
         where: { id: ref.jobId },
         data: { attempts: attempt, updated_at: new Date() },
       });
-      return { source, attempt };
+      return { source, attempt, reprocess };
     });
   }
 
-  private async extract(source: SourceFile): Promise<ArticleFullTextResult> {
+  private async extract(
+    source: SourceFile,
+    ocr?: ArticleFullTextOcrSettings,
+  ): Promise<Outcome> {
     const size = Number(source.size_bytes);
     if (size > MAX_ARTICLE_PDF_BYTES) {
       return { failureCode: 'over_limit', limit: 'bytes' };
@@ -140,9 +202,21 @@ export class ArticleFullTextService implements OnModuleInit {
         source.sha256,
         AbortSignal.timeout(downloadTimeoutMs),
       );
-      return await runArticleFullTextProcess(bytes, {
-        maxRssMb: this.maxRssMb,
-      });
+      const parsed = await this.parse(bytes, ocr !== undefined);
+      if (!ocr || !('chunks' in parsed)) return parsed;
+
+      const pages = parsed.ocrPages ?? [];
+      const sent = pages.slice(0, ocr.maxPages);
+      // The request runs here: the parser child has no environment or network.
+      const response = sent.length
+        ? await requestArticleFullTextOcr(bytes, sent, ocr)
+        : { texts: new Map<number, string>() };
+      return mergeArticleFullTextOcr(
+        parsed,
+        pages,
+        response,
+        sent.length < pages.length,
+      );
     } catch (error) {
       return {
         failureCode:
@@ -151,11 +225,25 @@ export class ArticleFullTextService implements OnModuleInit {
     }
   }
 
+  private parse(
+    bytes: Uint8Array,
+    detectScanned: boolean,
+  ): Promise<ArticleFullTextResult> {
+    const run = this.parserTail.then(() =>
+      runArticleFullTextProcess(bytes, {
+        detectScanned,
+        maxRssMb: this.maxRssMb,
+      }),
+    );
+    this.parserTail = run.catch(() => undefined);
+    return run;
+  }
+
   private async record(
     ref: BackgroundJobPayload,
     scope: string,
     claim: Claim,
-    result: ArticleFullTextResult,
+    result: Outcome,
   ): Promise<void> {
     const thrown = await this.prisma.$transaction(async (tx) => {
       if (!(await this.lockJob(tx, ref, scope, claim.attempt))) {
@@ -175,12 +263,19 @@ export class ArticleFullTextService implements OnModuleInit {
         tx,
         ref.jobId,
       );
-      if (!source?.is_available || own?.status !== 'PROCESSING') {
+      const expected = claim.reprocess ? 'PARTIAL' : 'PROCESSING';
+      if (!source?.is_available || own?.status !== expected) {
         await this.completeJob(tx, ref.jobId);
         return null;
       }
       if ('chunks' in result) {
         await this.publish(tx, own, extractions, result);
+        await this.completeJob(tx, ref.jobId);
+        return null;
+      }
+      if (claim.reprocess) {
+        // The published text stays; the sweep decides whether to try again.
+        await this.delayReprocess(tx, own.id);
         await this.completeJob(tx, ref.jobId);
         return null;
       }
@@ -214,6 +309,10 @@ export class ArticleFullTextService implements OnModuleInit {
       this.logger.warn(
         `Article full-text job ${ref.jobId}: ${result.failureCode} ${limit}`.trim(),
       );
+    } else if ('partialReason' in result && result.partialReason) {
+      this.logger.warn(
+        `Article full-text job ${ref.jobId}: partial ${result.partialReason}`,
+      );
     }
     if (thrown) throw thrown;
   }
@@ -231,6 +330,12 @@ export class ArticleFullTextService implements OnModuleInit {
       (row) => row.extractor_rank > own.extractor_rank,
     );
     const superseded = outranked ? [own.id] : searchable.map((row) => row.id);
+    let content: Pick<ParsedText, 'chunks' | 'characterCount'> = text;
+    if (!outranked && own.status === 'PARTIAL' && text.unreadPages?.length) {
+      content = await this.keepEarlierOcr(tx, own.id, text, text.unreadPages);
+      // Both texts together do not fit, so the published one stays.
+      if (content.characterCount > maxCharacters) return;
+    }
     await tx.article_full_text_chunks.deleteMany({
       where: { extraction_id: { in: [own.id, ...superseded] } },
     });
@@ -241,9 +346,22 @@ export class ArticleFullTextService implements OnModuleInit {
     });
     if (outranked) return;
 
-    for (let start = 0; start < text.chunks.length; start += chunkBatchSize) {
+    // An unfinished older extractor can no longer add anything. Its job closes
+    // at its next claim or in the sweep, so its job row is not locked here.
+    const obsolete = extractions.filter(
+      (row) =>
+        row.extractor_rank < own.extractor_rank &&
+        ['PENDING', 'PROCESSING', 'FAILED'].includes(row.status),
+    );
+    await tx.article_full_text_extractions.updateMany({
+      where: { id: { in: obsolete.map((row) => row.id) } },
+      data: { status: 'SUPERSEDED', failure_code: null },
+    });
+
+    const { chunks, characterCount } = content;
+    for (let start = 0; start < chunks.length; start += chunkBatchSize) {
       await tx.article_full_text_chunks.createMany({
-        data: text.chunks
+        data: chunks
           .slice(start, start + chunkBatchSize)
           .map((chunk) => ({ extraction_id: own.id, ...chunk })),
       });
@@ -251,13 +369,44 @@ export class ArticleFullTextService implements OnModuleInit {
     await tx.article_full_text_extractions.update({
       where: { id: own.id },
       data: {
-        status: 'INDEXED',
+        status: text.partialReason ? 'PARTIAL' : 'INDEXED',
+        partial_reason: text.partialReason ?? null,
         format: 'pdf',
         page_count: text.pageCount,
-        character_count: text.characterCount,
+        character_count: characterCount,
         indexed_at: new Date(),
       },
     });
+  }
+
+  /** A page that this run could not read keeps the OCR text of an earlier run. */
+  private async keepEarlierOcr(
+    tx: Tx,
+    id: string,
+    text: ParsedText,
+    unreadPages: number[],
+  ): Promise<Pick<ParsedText, 'chunks' | 'characterCount'>> {
+    const earlier = groupByPage(
+      await tx.article_full_text_chunks.findMany({
+        where: { extraction_id: id, page_number: { in: unreadPages } },
+        select: {
+          page_number: true,
+          chunk_no: true,
+          text_source: true,
+          content: true,
+        },
+        orderBy: [{ page_number: 'asc' }, { chunk_no: 'asc' }],
+      }),
+    );
+    const pages = groupByPage(text.chunks);
+    let { characterCount } = text;
+    for (const [pageNumber, chunks] of earlier) {
+      if (!chunks.some((chunk) => chunk.text_source === 'ocr')) continue;
+      characterCount +=
+        pageCharacters(chunks) - pageCharacters(pages.get(pageNumber) ?? []);
+      pages.set(pageNumber, chunks);
+    }
+    return { chunks: flattenPages(pages), characterCount };
   }
 
   private async lockJob(
@@ -300,6 +449,14 @@ export class ArticleFullTextService implements OnModuleInit {
       extractions,
       own: extractions.find((row) => row.job_id === jobId),
     };
+  }
+
+  /** The next reprocess delay counts from this outcome. */
+  private async delayReprocess(tx: Tx, id: string): Promise<void> {
+    await tx.article_full_text_extractions.update({
+      where: { id },
+      data: { indexed_at: new Date() },
+    });
   }
 
   private async failExtraction(

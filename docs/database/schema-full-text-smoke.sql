@@ -48,6 +48,11 @@ BEGIN
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET extractor_rank=0 WHERE id=%L',e1),'23514');
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET attempts=4 WHERE id=%L',e1),'23514');
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET attempts=-1 WHERE id=%L',e1),'23514');
+ PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET reprocess_count=4 WHERE id=%L',e1),'23514');
+ PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET reprocess_count=-1 WHERE id=%L',e1),'23514');
+ SELECT reprocess_count INTO n FROM article_full_text_extractions WHERE id=e1;
+ PERFORM pg_temp.assert_true(n=0,'a new record has not been reprocessed');
+ UPDATE article_full_text_extractions SET reprocess_count=3 WHERE id=e1;
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET page_count=-1 WHERE id=%L',e1),'23514');
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET character_count=-1 WHERE id=%L',e1),'23514');
 
@@ -60,14 +65,17 @@ BEGIN
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET partial_reason=''x'' WHERE id=%L',e1),'23514');
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET status=''PARTIAL'',indexed_at=now(),partial_reason='' '' WHERE id=%L',e1),'23514');
  UPDATE article_full_text_extractions SET status='FAILED',failure_code='unavailable' WHERE id=e1;
- UPDATE article_full_text_extractions SET status='PARTIAL',failure_code=NULL,partial_reason='x',indexed_at=now() WHERE id=e1;
+ PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET status=''PARTIAL'',failure_code=NULL,partial_reason=''x'',indexed_at=now() WHERE id=%L',e1),'23514');
+ UPDATE article_full_text_extractions SET status='PARTIAL',failure_code=NULL,partial_reason='ocr_page_failed',indexed_at=now() WHERE id=e1;
+ UPDATE article_full_text_extractions SET partial_reason='ocr_page_limit' WHERE id=e1;
+ UPDATE article_full_text_extractions SET partial_reason='ocr_unavailable' WHERE id=e1;
  UPDATE article_full_text_extractions SET status='INDEXED',partial_reason=NULL WHERE id=e1;
 
  -- A file has at most one searchable extraction.
  INSERT INTO article_full_text_extractions(id,file_id,extractor_version,extractor_rank,job_id)
  VALUES(e2,file1,'next-1',2,job3);
  PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET status=''INDEXED'',indexed_at=now() WHERE id=%L',e2),'23505');
- PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET status=''PARTIAL'',partial_reason=''x'',indexed_at=now() WHERE id=%L',e2),'23505');
+ PERFORM pg_temp.expect_error(format('UPDATE article_full_text_extractions SET status=''PARTIAL'',partial_reason=''ocr_unavailable'',indexed_at=now() WHERE id=%L',e2),'23505');
 
  -- Chunk constraints. The largest chunk, made of distinct words, still fits
  -- in the expression index.

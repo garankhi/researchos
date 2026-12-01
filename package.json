@@ -16,6 +16,7 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:ocr": "node --test services/ocr/contract.test.mjs",
     "test:queue": "turbo run test:queue --filter=api",
     "test:e2e": "turbo run test:e2e --filter=api",
     "queue:probe": "turbo run queue:probe --filter=api",

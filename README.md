@@ -71,6 +71,19 @@ sẽ có Docker, biến môi trường và volume riêng; không dùng lại d�
 Xem [thiết lập database](./docs/database.md) và [GitHub](./docs/github.md).
 Luồng session/đổi mật khẩu và handoff frontend: [authentication.md](./docs/authentication.md).
 
+## OCR cho PDF Article
+
+Với worker chạy trên máy dev, khởi động dịch vụ OCR qua proxy loopback.
+
+```bash
+docker compose --profile ocr up -d --build --wait ocr-proxy
+```
+
+Đặt `ARTICLE_FULL_TEXT_OCR_URL=http://127.0.0.1:8884` trong môi trường worker
+rồi khởi động lại. Worker sẽ xử lý trang scan trên queue
+`article-full-text-v2`. Xem cấu hình, cách xử lý PARTIAL, rollout và rollback
+trong [tài liệu queue](./docs/queues.md#ocr-cho-trang-scan).
+
 ## S3 local
 
 `pnpm infra:up` khởi động SeaweedFS cùng PostgreSQL và Redis. Để chỉ khởi động
