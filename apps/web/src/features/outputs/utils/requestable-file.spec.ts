@@ -20,11 +20,7 @@ describe('toRequestablePdf', () => {
       { ...pdfFile, id: 'zip-1', mimeType: 'application/zip' },
       pdfFile,
     ]);
-    expect(result).toEqual({
-      id: 'file-1',
-      fileName: 'paper.pdf',
-      isRequested: false,
-    });
+    expect(result).toEqual(pdfFile);
   });
 
   it('matches the PDF regardless of the mime type casing', () => {
@@ -34,17 +30,10 @@ describe('toRequestablePdf', () => {
     expect(result?.id).toBe('file-1');
   });
 
-  it('marks a file as requested when a request is pending', () => {
-    const result = toRequestablePdf([
-      { ...pdfFile, myRequest: { id: 'req-1', status: 'PENDING' } },
-    ]);
-    expect(result?.isRequested).toBe(true);
-  });
-
-  it('does not mark a file as requested when the request was declined', () => {
-    const result = toRequestablePdf([
-      { ...pdfFile, myRequest: { id: 'req-1', status: 'DECLINED' } },
-    ]);
-    expect(result?.isRequested).toBe(false);
+  // The card tells a pending request from one that can be sent again.
+  it('keeps the latest request of the reader', () => {
+    const myRequest = { id: 'req-1', status: 'DECLINED' as const };
+    const result = toRequestablePdf([{ ...pdfFile, myRequest }]);
+    expect(result?.myRequest).toEqual(myRequest);
   });
 });

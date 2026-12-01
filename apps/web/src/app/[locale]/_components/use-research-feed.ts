@@ -30,6 +30,8 @@ export function useResearchFeed(userId: string) {
       ),
     getNextPageParam: ({ meta }) => meta.nextCursor,
     staleTime: 60_000,
+    // A card's request state can change on another page.
+    refetchOnMount: 'always',
   });
 
   const cards = useMemo(() => {

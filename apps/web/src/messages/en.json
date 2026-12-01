@@ -141,7 +141,7 @@
     "groups": "Groups",
     "updates": "Update notifications",
     "messages": "Messages",
-    "requests": "Request notifications",
+    "requests": "Requests",
     "primary": "Main navigation",
     "profile": "Profile",
     "account": "Account",
@@ -767,7 +767,6 @@
       "filesLoadError": "Could not load the files. Please try again.",
       "retryAction": "Try again",
       "noFilesMessage": "No files are attached to this output yet.",
-      "requestFileUnavailable": "This PDF is private. File requests are not available yet.",
       "requestFullText": "Request full text",
       "requestFullTextPending": "Request sent",
       "requestFullTextFor": "Request full text ({fileName})",
@@ -851,6 +850,7 @@
       "not_implemented": "This action is not available yet.",
       "service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
       "fields": {
+        "file_access_message_too_long": "Use 1,000 characters or fewer.",
         "title_required": "Title is required.",
         "title_invalid": "Title must be a string.",
         "title_too_long": "Title must not exceed 200 characters.",
@@ -1604,5 +1604,94 @@
     "projectOption": "A research project",
     "containerNote": "The group or project owns this post. Its leads decide who may read it.",
     "fixedNote": "The posting context is fixed once the work is created."
+  },
+  "fileAccess": {
+    "requestFile": "Request file",
+    "requestFileNamed": "Request file {fileName}",
+    "myRequests": "My Requests",
+    "requestSent": "Your request was sent.",
+    "requestError": "Could not send the request. Please try again.",
+    "state": {
+      "none": "Private file. Ask the owner for access.",
+      "pending": "Request sent. Waiting for the owner.",
+      "declined": "Your request was declined. You can ask again.",
+      "revoked": "Your access was revoked. You can ask again."
+    },
+    "dialog": {
+      "title": "Request this file",
+      "description": "The owner will review your request for {fileName}.",
+      "messageLabel": "Message to the owner",
+      "messageHelp": "Optional. Up to 1,000 characters.",
+      "submit": "Send request"
+    },
+    "requests": {
+      "title": "File access requests",
+      "received": "Received",
+      "sent": "Sent",
+      "empty": {
+        "received": "You haven’t received any file access requests.",
+        "sent": "You haven’t sent any file access requests."
+      },
+      "loadFailed": "Couldn’t load file access requests",
+      "loadFailedDescription": "Please try again.",
+      "unknownFile": "File name unavailable",
+      "unknownArticle": "Article title unavailable",
+      "unknownOwner": "Owner unavailable",
+      "requester": "Requester",
+      "owner": "Owner",
+      "article": "Article",
+      "sentAt": "Sent",
+      "decidedAt": "Decision time",
+      "message": "Message",
+      "response": "Response",
+      "responseHelp": "Optional. Up to 1,000 characters.",
+      "cancelReason": "Cancellation reason",
+      "reason": {
+        "FILE_UNAVAILABLE": "The file is no longer available.",
+        "FILE_NOT_PRIVATE": "The file is no longer private.",
+        "unknown": "The reason is unavailable."
+      },
+      "status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "DECLINED": "Declined",
+        "WITHDRAWN": "Withdrawn",
+        "CANCELLED": "Cancelled",
+        "REVOKED": "Access revoked"
+      },
+      "action": {
+        "approve": "Approve",
+        "decline": "Decline",
+        "revoke": "Revoke access",
+        "withdraw": "Withdraw request"
+      },
+      "decision": {
+        "approve": {
+          "title": "Approve file access",
+          "description": "Give {person} access to {file}?",
+          "success": "File access approved.",
+          "alreadyRevoked": "This access has since been revoked. No new access was granted."
+        },
+        "decline": {
+          "title": "Decline file access",
+          "description": "Decline the request from {person} for {file}?",
+          "success": "File access request declined."
+        },
+        "revoke": {
+          "title": "Revoke file access",
+          "description": "Remove {person}’s access to {file}?",
+          "success": "File access revoked."
+        },
+        "withdraw": {
+          "title": "Withdraw file access request",
+          "description": "Withdraw your request for {file}?",
+          "success": "File access request withdrawn."
+        },
+        "failed": "Couldn’t update the request. Please try again."
+      },
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {total}"
+    }
   }
 }

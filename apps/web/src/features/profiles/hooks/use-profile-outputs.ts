@@ -16,6 +16,7 @@ export function useProfileOutputs({
       query: {
         enabled: enabled && Boolean(userId),
         staleTime: 60 * 1000,
+        refetchOnMount: 'always',
       },
     },
   );
@@ -26,6 +27,7 @@ export function useProfileOutputs({
       query: {
         enabled: enabled && Boolean(userId),
         staleTime: 60 * 1000,
+        refetchOnMount: 'always',
       },
     },
   );

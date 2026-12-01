@@ -30,7 +30,7 @@ const linkedPages = ['groups'] as const;
 
 const activityActions = [
   { label: 'messages', icon: Mail, href: '/chat' },
-  { label: 'requests', icon: ListChecks, href: undefined },
+  { label: 'requests', icon: ListChecks, href: '/requests' },
 ] as const;
 
 type MoreMenuProps = {
@@ -172,6 +172,7 @@ function HeaderActions({
   children: ReactNode;
 }) {
   const t = useTranslations('nav');
+  const pathname = usePathname();
 
   return (
     <Flex
@@ -184,42 +185,24 @@ function HeaderActions({
     >
       {mobileSearch}
       <NotificationBell />
-      {activityActions.map(({ label, icon: Icon, href }) => {
-        const actionLabel = t(label);
-
-        if (href) {
-          return (
-            <IconButton
-              key={label}
-              asChild
-              variant="ghost"
-              size="sm"
-              data-header-icon="compact"
-              aria-label={actionLabel}
-              title={actionLabel}
-            >
-              <NextLink href={href}>
-                <Icon aria-hidden />
-              </NextLink>
-            </IconButton>
-          );
-        }
-
-        return (
-          <IconButton
-            key={label}
-            type="button"
-            variant="ghost"
-            size="sm"
-            data-header-icon="compact"
-            aria-label={actionLabel}
-            title={actionLabel}
-            aria-disabled="true"
+      {activityActions.map(({ label, icon: Icon, href }) => (
+        <IconButton
+          key={label}
+          asChild
+          variant="ghost"
+          size="sm"
+          data-header-icon="compact"
+          aria-label={t(label)}
+          title={t(label)}
+        >
+          <NextLink
+            href={href}
+            aria-current={pathname === href ? 'page' : undefined}
           >
             <Icon aria-hidden />
-          </IconButton>
-        );
-      })}
+          </NextLink>
+        </IconButton>
+      ))}
       {children}
     </Flex>
   );

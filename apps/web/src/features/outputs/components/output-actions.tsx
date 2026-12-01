@@ -8,6 +8,7 @@ import { outputDownloadControllerDownloadFile } from '@/lib/api';
 import { apiErrorCode } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
+import { RequestableFiles, type RequestableFile } from '@/features/file-access';
 import type { OutputFile } from '../types';
 
 function fileSizeLabel(bytes: number): string {
@@ -30,21 +31,23 @@ function downloadBlob(blob: Blob, fileName: string) {
 
 export function OutputFiles({
   files,
-  hasRestrictedPdf,
   isLoading,
   isFailed,
   onRetry,
+  access,
+  onDownloadError,
 }: {
   files?: OutputFile[];
-  /**
-   * The current release has a PDF the caller may not download. The
-   * request-file action stays visible but disabled, so the reader knows
-   * the file exists and that access has to be asked for.
-   */
-  hasRestrictedPdf?: boolean;
+  /** Private files the reader cannot download yet, and how to ask for one. */
+  access?: {
+    requestableFiles: RequestableFile[];
+    onRequest: (fileId: string, message: string) => Promise<void>;
+  };
   isLoading: boolean;
   isFailed: boolean;
   onRetry: () => void;
+  /** A refused download can mean the access shown here is out of date. */
+  onDownloadError?: () => void;
 }) {
   const t = useTranslations('outputs');
   const tError = useTranslations('errors');
@@ -78,14 +81,6 @@ export function OutputFiles({
     );
   }
 
-  if (!files?.length && !hasRestrictedPdf) {
-    return (
-      <Text textStyle="sm" color="fg.muted">
-        {t('detail.noFilesMessage')}
-      </Text>
-    );
-  }
-
   async function handleDownload(file: OutputFile) {
     setDownloadingId(file.id);
     setDownloadError(null);
@@ -104,6 +99,7 @@ export function OutputFiles({
           t('detail.downloadError'),
         ),
       );
+      onDownloadError?.();
     } finally {
       setDownloadingId(null);
     }
@@ -111,6 +107,11 @@ export function OutputFiles({
 
   return (
     <Flex direction="column" gap="2">
+      {!files?.length && !access?.requestableFiles.length ? (
+        <Text textStyle="sm" color="fg.muted">
+          {t('detail.noFilesMessage')}
+        </Text>
+      ) : null}
       {files?.map((file) => (
         <Flex
           key={file.id}
@@ -142,13 +143,11 @@ export function OutputFiles({
           </Button>
         </Flex>
       ))}
-      {hasRestrictedPdf ? (
-        <Flex direction="column" gap="2" align="start">
-          <Text textStyle="sm" color="fg.muted">
-            {t('detail.requestFileUnavailable')}
-          </Text>
-          <OutputRequestFullTextButton />
-        </Flex>
+      {access ? (
+        <RequestableFiles
+          files={access.requestableFiles}
+          onRequest={access.onRequest}
+        />
       ) : null}
       {downloadError ? (
         <Text textStyle="sm" color="fg.error" role="alert">
@@ -163,6 +162,7 @@ export function OutputDownloadPrimaryButton({
   file,
   label,
   buttonProps,
+  onDownloadError,
 }: {
   /**
    * The file to download. The download endpoint only needs the id and the
@@ -172,6 +172,7 @@ export function OutputDownloadPrimaryButton({
   file?: Pick<OutputFile, 'id' | 'fileName'>;
   label?: string;
   buttonProps?: Pick<ButtonProps, 'variant' | 'size' | 'layerStyle'>;
+  onDownloadError?: () => void;
 }) {
   const t = useTranslations('outputs');
   const tError = useTranslations('errors');
@@ -203,6 +204,7 @@ export function OutputDownloadPrimaryButton({
           t('detail.downloadError'),
         ),
       });
+      onDownloadError?.();
     } finally {
       setDownloading(false);
     }
@@ -223,22 +225,20 @@ export function OutputDownloadPrimaryButton({
 }
 
 /**
- * The button that stands in for asking the owner for a private full text.
+ * The card's button for asking the owner for a private full text.
  *
  * A work can carry a PDF the reader may not download — the file is private
  * and only the owner can grant it. The reader still has to learn that a
- * full text exists, so the card and the detail view offer the same action
- * in the same place as the download button.
- *
- * The button is styled like the download button, because it is the same
- * kind of action: the one way to reach the full text of the work. It is
- * disabled for now — the request flow is not wired up yet — so it reads as
- * "this exists, and asking for it is coming" rather than as a dead end.
+ * full text exists, so the card offers the action in the same place and the
+ * same style as the download button. A pending request is already with the
+ * owner, so it cannot be sent again.
  */
 export function OutputRequestFullTextButton({
   fileName,
   requested,
+  onClick,
 }: {
+  onClick: () => void;
   /** The name of the file the request is about. */
   fileName?: string;
   /** Whether a request for this file is already pending. */
@@ -250,9 +250,12 @@ export function OutputRequestFullTextButton({
     <Button
       variant="solid"
       size="sm"
-      disabled
+      disabled={requested}
+      onClick={onClick}
       aria-label={
-        fileName ? t('detail.requestFullTextFor', { fileName }) : undefined
+        fileName && !requested
+          ? t('detail.requestFullTextFor', { fileName })
+          : undefined
       }
     >
       {requested
