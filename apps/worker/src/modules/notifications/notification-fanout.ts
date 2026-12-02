@@ -322,9 +322,10 @@ async function loadNotificationContext(
       const output = await tx.research_outputs.findUnique({
         where: { id: event.subject_id },
         select: {
-          output_revisions_research_outputs_id_current_release_idTooutput_revisions: {
-            select: { title: true },
-          },
+          output_revisions_research_outputs_id_current_release_idTooutput_revisions:
+            {
+              select: { title: true },
+            },
           output_revisions_output_revisions_output_idToresearch_outputs: {
             orderBy: { revision_no: 'desc' },
             take: 1,
@@ -336,7 +337,8 @@ async function loadNotificationContext(
         output
           ?.output_revisions_research_outputs_id_current_release_idTooutput_revisions
           ?.title ??
-        output?.output_revisions_output_revisions_output_idToresearch_outputs?.[0]
+        output
+          ?.output_revisions_output_revisions_output_idToresearch_outputs?.[0]
           ?.title;
     }
 
@@ -645,7 +647,11 @@ export async function fanOutNotification(
         select: { full_name: true },
       })
     : null;
-  const ctx = await loadNotificationContext(tx, event, actor?.full_name ?? null);
+  const ctx = await loadNotificationContext(
+    tx,
+    event,
+    actor?.full_name ?? null,
+  );
   const rendered = recipients.map(({ id }) => {
     const locale = resolveLocale({
       device: devicesByUser.get(id)?.[0]?.locale,

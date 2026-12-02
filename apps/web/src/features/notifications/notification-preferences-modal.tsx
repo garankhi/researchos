@@ -153,10 +153,7 @@ export function NotificationPreferencesModal({
                     >
                       {t('timezone')}
                     </chakra.label>
-                    <NativeSelect.Root
-                      size="sm"
-                      disabled={action.isPending}
-                    >
+                    <NativeSelect.Root size="sm" disabled={action.isPending}>
                       <NativeSelect.Field
                         id="notification-modal-timezone"
                         value={preferences.data.timezone}
@@ -178,7 +175,12 @@ export function NotificationPreferencesModal({
                   </Stack>
 
                   <chakra.fieldset disabled={action.isPending}>
-                    <Text as="legend" fontWeight="semibold" textStyle="sm" mb="2">
+                    <Text
+                      as="legend"
+                      fontWeight="semibold"
+                      textStyle="sm"
+                      mb="2"
+                    >
                       {t('mutedTypes')}
                     </Text>
                     <Stack gap="2">

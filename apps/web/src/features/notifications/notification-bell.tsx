@@ -43,9 +43,7 @@ export function notificationQueryKey(userId: string) {
 }
 
 function isSafeRelativeLink(link: string): boolean {
-  return (
-    link.startsWith('/') && !link.startsWith('//') && !link.includes('\\')
-  );
+  return link.startsWith('/') && !link.startsWith('//') && !link.includes('\\');
 }
 
 export function NotificationBell() {
@@ -272,7 +270,12 @@ export function NotificationBell() {
                       {t('loadFailed')}
                     </Text>
                   ) : dropdownList.data.items.length === 0 ? (
-                    <Text p="6" textAlign="center" textStyle="sm" color="fg.muted">
+                    <Text
+                      p="6"
+                      textAlign="center"
+                      textStyle="sm"
+                      color="fg.muted"
+                    >
                       {filter === 'unread' ? t('emptyUnread') : t('empty')}
                     </Text>
                   ) : (

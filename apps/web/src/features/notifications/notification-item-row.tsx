@@ -44,7 +44,11 @@ export function NotificationItemRow({
     item.body && item.body !== item.title ? item.body : item.title;
 
   return (
-    <Tooltip.Root openDelay={350} closeDelay={100} positioning={{ placement: 'left' }}>
+    <Tooltip.Root
+      openDelay={350}
+      closeDelay={100}
+      positioning={{ placement: 'left' }}
+    >
       <Tooltip.Trigger asChild>
         <Flex
           role="group"
@@ -58,13 +62,7 @@ export function NotificationItemRow({
           _hover={{ bg: 'bg.muted' }}
           transition="background-color 0.15s ease"
         >
-          <Box
-            asChild
-            flex="1"
-            minW="0"
-            textAlign="start"
-            cursor="pointer"
-          >
+          <Box asChild flex="1" minW="0" textAlign="start" cursor="pointer">
             <button
               type="button"
               disabled={disabled}

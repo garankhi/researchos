@@ -1,5 +1,6 @@
 import type { Preview } from '@storybook/nextjs-vite';
 import { NextIntlClientProvider } from 'next-intl';
+import { SnackbarProvider } from '../src/components/providers/snackbar-provider';
 import { ChakraThemeProvider } from '../src/components/providers/theme-provider';
 import { LOCALE_LABELS, isLocale, routing } from '../src/i18n/routing';
 import en from '../src/messages/en.json';
@@ -58,7 +59,9 @@ const preview: Preview = {
       return (
         <ChakraThemeProvider>
           <NextIntlClientProvider locale={locale} messages={messages[locale]}>
-            <Story />
+            <SnackbarProvider>
+              <Story />
+            </SnackbarProvider>
           </NextIntlClientProvider>
         </ChakraThemeProvider>
       );
