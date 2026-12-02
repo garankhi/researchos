@@ -18,9 +18,18 @@ import {
   MIN_SEARCH_QUERY_LENGTH,
   SEARCH_STATEMENT_TIMEOUT_MS,
   searchTerm,
+  titleMatches,
   visibleSearchFrom,
   visibleSearchWhere,
 } from '../../common/search/search-index.js';
+import {
+  FULL_TEXT_JOIN,
+  FULL_TEXT_MATCH,
+  fullTextMembersCte,
+  fullTextPages,
+  fullTextRankedCte,
+  prepareFullTextQuery,
+} from '../../common/search/full-text-search.js';
 import { SearchQueryDto, SearchTab } from './dto/search-query.dto.js';
 import { SearchCountsQueryDto } from './dto/search-counts-query.dto.js';
 import { SearchCountsResponseDto } from './dto/search-counts-response.dto.js';
@@ -63,6 +72,8 @@ interface RawSearchIndexRow {
   updated_at: Date | string;
   subtitle_entity_type: SearchEntityType | null;
   subtitle_entity_id: string | null;
+  ft_file_id?: string | null;
+  ft_extraction_id?: string | null;
 }
 
 /**
@@ -91,6 +102,8 @@ function toCount(value: bigint | number | null | undefined): number {
  *   so unauthorized records never enter the result set and `PRIVATE` shared works
  *   remain findable by their owner.
  * - Ranking uses `ts_rank` on text relevance only (`BR-11`, `S-33`).
+ * - The research tab also matches Article PDF full text the reader may open
+ *   (`full-text-search.ts`) and ranks in tiers (`researchRank`).
  */
 @Injectable()
 export class DiscoveryService {
@@ -129,33 +142,51 @@ export class DiscoveryService {
     actorId: string,
     query: SearchCountsQueryDto,
   ): Promise<SearchCountsResponseDto> {
-    const from = visibleSearchFrom(actorId, query.q);
-    const where = visibleSearchWhere(actorId, query.q);
+    const term = searchTerm(query.q);
+    const from = visibleSearchFrom(actorId, term);
 
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe(
-        `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
-      );
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
+        );
 
-      const rows = await tx.$queryRaw<RawSearchCountRow[]>(Prisma.sql`
+        // Only OUTPUT rows join a PDF match, so the other counts are unchanged.
+        const fullText = await prepareFullTextQuery(tx, term);
+        const withFt = fullText
+          ? fullTextMembersCte(actorId, fullText)
+          : Prisma.empty;
+        const join = fullText ? FULL_TEXT_JOIN : Prisma.empty;
+        const where = visibleSearchWhere(
+          actorId,
+          term,
+          fullText ? FULL_TEXT_MATCH : undefined,
+        );
+
+        const rows = await tx.$queryRaw<RawSearchCountRow[]>(Prisma.sql`
+        ${withFt}
         SELECT
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OUTPUT}::search_entity_type)::bigint AS research,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.RESEARCHER}::search_entity_type)::bigint AS people,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.GROUP}::search_entity_type)::bigint AS group_count,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OPPORTUNITY}::search_entity_type)::bigint AS opportunity
         ${from}
+        ${join}
         ${where}
       `);
 
-      const row = rows[0];
+        const row = rows[0];
 
-      return {
-        research: toCount(row?.research),
-        people: toCount(row?.people),
-        group: toCount(row?.group_count),
-        opportunity: toCount(row?.opportunity),
-      };
-    });
+        return {
+          research: toCount(row?.research),
+          people: toCount(row?.people),
+          group: toCount(row?.group_count),
+          opportunity: toCount(row?.opportunity),
+        };
+        // One snapshot for the phrase lookup and the count, as in search().
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 
   /**
@@ -204,8 +235,9 @@ export class DiscoveryService {
     entityType: SearchEntityType,
     query: SearchQueryDto,
   ): Promise<PaginatedSearchResultsResponseDto> {
-    const from = visibleSearchFrom(actorId, query.q);
-    const where = visibleSearchWhere(actorId, query.q);
+    const term = searchTerm(query.q);
+    const from = visibleSearchFrom(actorId, term);
+    const isResearch = entityType === SearchEntityType.OUTPUT;
     /**
      * The slice is part of the match, so it sits next to the term. It is
      * a `WHERE` condition, which is why the join that resolves the
@@ -239,9 +271,22 @@ export class DiscoveryService {
           `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
         );
 
+        // The research tab also matches Article PDFs; the other tabs do not.
+        const fullText = isResearch
+          ? await prepareFullTextQuery(tx, term)
+          : null;
+        const join = fullText ? FULL_TEXT_JOIN : Prisma.empty;
+        const where = visibleSearchWhere(
+          actorId,
+          term,
+          fullText ? FULL_TEXT_MATCH : undefined,
+        );
+
         const countRows = await tx.$queryRaw<{ total: bigint }[]>(Prisma.sql`
+          ${fullText ? fullTextMembersCte(actorId, fullText) : Prisma.empty}
           SELECT COUNT(*)::bigint AS total
           ${from}
+          ${join}
           ${where}
           ${slice}
         `);
@@ -257,6 +302,7 @@ export class DiscoveryService {
         }
 
         const rows = await tx.$queryRaw<RawSearchIndexRow[]>(Prisma.sql`
+          ${fullText ? fullTextRankedCte(actorId, fullText) : Prisma.empty}
           SELECT
             v.entity_type,
             v.entity_id,
@@ -270,11 +316,13 @@ export class DiscoveryService {
             v.title,
             v.body,
             sub.authors_text,
-            ts_rank(v.doc, q)::float8 AS rank,
+            ${isResearch ? this.researchRank(term) : Prisma.sql`ts_rank(v.doc, q)::float8`} AS rank,
             v.updated_at,
             sub.entity_type AS subtitle_entity_type,
             sub.entity_id AS subtitle_entity_id
+            ${fullText ? Prisma.sql`, ft.file_id AS ft_file_id, ft.extraction_id AS ft_extraction_id` : Prisma.empty}
           ${from}
+          ${join}
           LEFT JOIN LATERAL ${this.subtitleJoin()} sub ON TRUE
           ${where}
           ${slice}
@@ -283,7 +331,17 @@ export class DiscoveryService {
           OFFSET ${offset}
         `);
 
-        const items = rows.map((row) => this.mapRowToDto(row));
+        const pages = fullText
+          ? await fullTextPages(
+              tx,
+              fullText,
+              rows.flatMap((row) =>
+                row.ft_extraction_id ? [row.ft_extraction_id] : [],
+              ),
+            )
+          : new Map<string, number[]>();
+
+        const items = rows.map((row) => this.mapRowToDto(row, pages));
 
         return {
           items,
@@ -337,6 +395,25 @@ export class DiscoveryService {
     )`;
   }
 
+  /**
+   * Relevance of a research-tab row, in tiers that never overlap:
+   * a title match (20+), an abstract or author match (10+), a PDF-only
+   * match (0+).
+   *
+   * Inside a tier, `ts_rank` with normalization 32 (`rank / (rank + 1)`)
+   * stays below 1, so it cannot lift a row into the tier above.
+   */
+  private researchRank(term: string): Prisma.Sql {
+    return Prisma.sql`(
+      10 * CASE
+        WHEN to_tsvector('simple', v.title) @@ q OR ${titleMatches(term)} THEN 2
+        WHEN v.doc @@ q THEN 1
+        ELSE 0
+      END
+      + ts_rank(v.doc, q, 32)
+    )::float8`;
+  }
+
   private buildOrderByClause(
     sort: Partial<Record<SearchSortColumn, 'asc' | 'desc'>>,
   ): Prisma.Sql {
@@ -359,8 +436,19 @@ export class DiscoveryService {
     return Prisma.sql`rank DESC, v.updated_at DESC, v.entity_id ASC`;
   }
 
-  private mapRowToDto(row: RawSearchIndexRow): SearchResultItemDto {
+  private mapRowToDto(
+    row: RawSearchIndexRow,
+    pages: Map<string, number[]>,
+  ): SearchResultItemDto {
+    const fullTextMatch =
+      row.ft_file_id && row.ft_extraction_id
+        ? {
+            fileId: row.ft_file_id,
+            pages: pages.get(row.ft_extraction_id) ?? [],
+          }
+        : null;
     return {
+      fullTextMatch,
       entityType: row.entity_type,
       entityId: row.entity_id,
       revisionId: row.revision_id ?? null,

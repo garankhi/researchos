@@ -50,12 +50,15 @@ export function searchTerm(query: string): string {
  * The `WHERE` clause is built separately so a caller can join another
  * table between the two. A join written after the `WHERE` is a syntax
  * error, so the two halves have to be kept apart.
+ *
+ * The term is joined with `CROSS JOIN`, not a comma: a comma binds looser
+ * than `JOIN`, so a later `JOIN ... ON v.x` could not see `v`.
  */
 export function visibleSearchFrom(actorId: string, query: string): Prisma.Sql {
   const term = searchTerm(query);
   return Prisma.sql`
-    FROM visible_search_index(${actorId}::uuid) v,
-         websearch_to_tsquery('simple', ${term}) q
+    FROM visible_search_index(${actorId}::uuid) v
+    CROSS JOIN websearch_to_tsquery('simple', ${term}) q
   `;
 }
 
@@ -64,11 +67,26 @@ export function visibleSearchFrom(actorId: string, query: string): Prisma.Sql {
  *
  * @param actorId The reader the rows are filtered for.
  * @param query The term the reader typed.
+ * @param alsoMatches Another way a row can match, such as a joined
+ *   full-text hit; it is OR-ed with the index match.
  */
-export function visibleSearchWhere(actorId: string, query: string): Prisma.Sql {
+export function visibleSearchWhere(
+  actorId: string,
+  query: string,
+  alsoMatches?: Prisma.Sql,
+): Prisma.Sql {
   const term = searchTerm(query);
-  const likePattern = `%${escapeLikePattern(term)}%`;
+  const extra = alsoMatches ? Prisma.sql`OR ${alsoMatches}` : Prisma.empty;
   return Prisma.sql`
-    WHERE (v.doc @@ q OR v.title ILIKE ${likePattern} ESCAPE '\\')
+    WHERE (v.doc @@ q OR ${titleMatches(term)} ${extra})
   `;
+}
+
+/**
+ * The title half of the match: a literal substring of the title, served by
+ * the trigram index.
+ */
+export function titleMatches(term: string): Prisma.Sql {
+  const likePattern = `%${escapeLikePattern(term)}%`;
+  return Prisma.sql`v.title ILIKE ${likePattern} ESCAPE '\\'`;
 }

@@ -170,6 +170,13 @@ export function SearchResultCard({
               })}
             </time>
           </Text>
+          {entityType === 'OUTPUT' && item.fullTextMatch && (
+            <Text textStyle="sm" color="fg.muted">
+              {t('fullTextMatch', {
+                pages: item.fullTextMatch.pages.join(', '),
+              })}
+            </Text>
+          )}
         </Stack>
         {isResearcher && (
           <Box flexShrink="0" boxSize={{ base: '12', lg: '16' }}>

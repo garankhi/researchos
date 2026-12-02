@@ -213,6 +213,125 @@ describe('Search API', () => {
     return `researchos_session=${token}`;
   }
 
+  async function createArticle(
+    audience: 'FPTU_COMMUNITY' | 'PRIVATE' = 'FPTU_COMMUNITY',
+  ) {
+    const id = randomUUID();
+    await database.query(
+      'INSERT INTO research_outputs (id, owner_id, created_by, audience) VALUES ($1, $2, $2, $3)',
+      [id, ownerId, audience],
+    );
+    return id;
+  }
+
+  async function publishArticle(
+    outputId: string,
+    title: string,
+    files: string[],
+    revisionNo = 1,
+  ) {
+    const revisionId = randomUUID();
+    await database.query(
+      `INSERT INTO output_revisions (id, output_id, revision_no, title, created_by)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [revisionId, outputId, revisionNo, title, ownerId],
+    );
+    await database.query(
+      `INSERT INTO output_revision_files (output_id, revision_id, file_id)
+       SELECT $1, $2, file_id FROM unnest($3::uuid[]) AS file_id`,
+      [outputId, revisionId, files],
+    );
+    await database.query(
+      'UPDATE output_revisions SET released_at = now(), released_by = $2 WHERE id = $1',
+      [revisionId, ownerId],
+    );
+    await database.query(
+      `UPDATE research_outputs
+       SET current_release_id = $2, sharing_status = 'SHARED',
+           first_shared_at = coalesce(first_shared_at, now())
+       WHERE id = $1`,
+      [outputId, revisionId],
+    );
+  }
+
+  async function createIndexedPdf(
+    outputId: string,
+    content: string,
+    pages: number[],
+    visibility:
+      'FPTU_COMMUNITY' | 'PRIVATE' | 'RESEARCH_GROUP' = 'FPTU_COMMUNITY',
+  ) {
+    const fileId = randomUUID();
+    const jobId = randomUUID();
+    const extractionId = randomUUID();
+    await database.query(
+      `INSERT INTO output_files
+         (id, output_id, uploaded_by, storage_key, file_name, mime_type, size_bytes, sha256,
+          visibility, access_group_id)
+       VALUES ($1, $2, $3, $1::uuid::text, 'fixture.pdf', 'application/pdf', 10, repeat('a', 64),
+               $4, $5)`,
+      [
+        fileId,
+        outputId,
+        ownerId,
+        visibility,
+        visibility === 'RESEARCH_GROUP' ? groupId : null,
+      ],
+    );
+    await database.query(
+      `INSERT INTO background_jobs (id, owner_id, kind, idempotency_key, payload, status)
+       VALUES ($1, $2, 'article-full-text-v1', $1::uuid::text, '{}', 'COMPLETED')`,
+      [jobId, ownerId],
+    );
+    await database.query(
+      `INSERT INTO article_full_text_extractions (id, file_id, extractor_version, extractor_rank, job_id)
+       VALUES ($1, $2, 'fixture-v1', 1, $3)`,
+      [extractionId, fileId, jobId],
+    );
+    await database.query(
+      `INSERT INTO article_full_text_chunks (extraction_id, page_number, chunk_no, text_source, content)
+       SELECT $1, page, 1, 'embedded', $2 FROM unnest($3::int[]) AS page`,
+      [extractionId, content, pages],
+    );
+    await database.query(
+      "UPDATE article_full_text_extractions SET status = 'INDEXED', indexed_at = now() WHERE id = $1",
+      [extractionId],
+    );
+    return fileId;
+  }
+
+  async function grantFile(
+    outputId: string,
+    fileId: string,
+    granteeId: string,
+  ) {
+    const requestId = randomUUID();
+    const grantId = randomUUID();
+    await database.query(
+      'INSERT INTO file_access_requests (id, output_id, file_id, requester_id) VALUES ($1, $2, $3, $4)',
+      [requestId, outputId, fileId, granteeId],
+    );
+    await database.query(
+      `UPDATE file_access_requests
+       SET status = 'APPROVED', decided_by = $2, decided_at = now() WHERE id = $1`,
+      [requestId, ownerId],
+    );
+    await database.query(
+      `INSERT INTO file_access_grants (id, request_id, file_id, grantee_id, granted_by)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [grantId, requestId, fileId, granteeId, ownerId],
+    );
+    return grantId;
+  }
+
+  function getSearch(url: string, cookie: string) {
+    return http
+      .request(app.getHttpServer())
+      .get(url)
+      .set('Cookie', cookie)
+      .expect(200);
+  }
+
   it.each([
     {
       actor: 'owner',
@@ -316,6 +435,199 @@ describe('Search API', () => {
         hasPreviousPage: true,
       },
     });
+  });
+
+  it('keeps paginated results, ranks, PDF matches and all counts stable for an unreadable PDF', async () => {
+    const competitor = await createArticle();
+    const competitorFile = await createIndexedPdf(competitor, term, [4, 5]);
+    await publishArticle(competitor, 'A competing publication', [
+      competitorFile,
+    ]);
+    const output = await createArticle();
+    const publicFile = await createIndexedPdf(output, term, [2]);
+    await publishArticle(output, 'Z public publication', [publicFile]);
+    // PDF-only hits share one rank, so the update time orders them: the work
+    // published last comes first. The index trigger sets that time itself.
+
+    const snapshots = async () => {
+      const counts = (await getSearch(countsUrl, outsiderCookie)).body.data;
+      const pages = [];
+      for (const sort of ['-rank', 'title', '-updatedAt']) {
+        // Compare the visible hits as well as an out-of-range page, for every sort.
+        for (const page of [1, 2, 3, 4]) {
+          const { body } = await getSearch(
+            `${resultsUrl}&sort=${sort}&limit=1&page=${page}`,
+            outsiderCookie,
+          );
+          pages.push({
+            meta: body.data.meta,
+            items: body.data.items.map(
+              ({
+                entityId,
+                rank,
+                fullTextMatch,
+              }: {
+                entityId: string;
+                rank: number;
+                fullTextMatch: { fileId: string; pages: number[] } | null;
+              }) => ({ entityId, rank, fullTextMatch }),
+            ),
+          });
+        }
+      }
+      return { counts, pages };
+    };
+
+    const before = await snapshots();
+    expect(before.counts).toEqual({
+      research: 3,
+      people: 1,
+      group: 1,
+      opportunity: 1,
+    });
+    expect(before.pages[1].items).toMatchObject([
+      { entityId: output, fullTextMatch: { fileId: publicFile, pages: [2] } },
+    ]);
+    expect(before.pages[2].items).toMatchObject([
+      {
+        entityId: competitor,
+        fullTextMatch: { fileId: competitorFile, pages: [4, 5] },
+      },
+    ]);
+    expect(before.pages[1].items[0].rank).toBe(before.pages[2].items[0].rank);
+    expect(before.pages[3]).toMatchObject({
+      items: [],
+      meta: { page: 4, total: 3 },
+    });
+
+    const hiddenFile = await createIndexedPdf(
+      output,
+      term,
+      [6, 7, 8, 9],
+      'PRIVATE',
+    );
+    await publishArticle(
+      output,
+      'Z public publication',
+      [publicFile, hiddenFile],
+      2,
+    );
+    const hiddenOnlyOutput = await createArticle();
+    const hiddenOnlyFile = await createIndexedPdf(
+      hiddenOnlyOutput,
+      term,
+      [3],
+      'PRIVATE',
+    );
+    await publishArticle(hiddenOnlyOutput, 'Private PDF only', [
+      hiddenOnlyFile,
+    ]);
+    expect(await snapshots()).toEqual(before);
+
+    const grantId = await grantFile(output, hiddenFile, outsiderId);
+    const hiddenOnlyGrantId = await grantFile(
+      hiddenOnlyOutput,
+      hiddenOnlyFile,
+      outsiderId,
+    );
+    const granted = await snapshots();
+    expect(granted.counts).toEqual({ ...before.counts, research: 4 });
+    // Once readable, the granted files take part: the shown file is the
+    // smallest matching id, and the PDF-only output appears.
+    const grantedByRank = granted.pages
+      .slice(0, 4)
+      .flatMap((page) => page.items);
+    const shown = [publicFile, hiddenFile].sort()[0];
+    expect(grantedByRank).toContainEqual(
+      expect.objectContaining({
+        entityId: output,
+        fullTextMatch: {
+          fileId: shown,
+          pages: shown === publicFile ? [2] : [6, 7, 8],
+        },
+      }),
+    );
+    expect(grantedByRank).toContainEqual(
+      expect.objectContaining({
+        entityId: hiddenOnlyOutput,
+        fullTextMatch: { fileId: hiddenOnlyFile, pages: [3] },
+      }),
+    );
+
+    await database.query(
+      'UPDATE file_access_grants SET revoked_at = now(), revoked_by = $2 WHERE id = ANY($1::uuid[])',
+      [[grantId, hiddenOnlyGrantId], ownerId],
+    );
+    expect(await snapshots()).toEqual(before);
+  });
+
+  it('requires output access even for a grantee and enforces file-level group membership', async () => {
+    const q = 'audiencepdfneedle';
+    const marker = 'unreturnedchunkmarker';
+    const privateOutput = await createArticle('PRIVATE');
+    const privateFile = await createIndexedPdf(
+      privateOutput,
+      `${q} ${marker}`,
+      [3],
+      'PRIVATE',
+    );
+    await publishArticle(privateOutput, 'Restricted publication', [
+      privateFile,
+    ]);
+    await grantFile(privateOutput, privateFile, outsiderId);
+
+    const groupOutput = await createArticle();
+    const groupFile = await createIndexedPdf(
+      groupOutput,
+      `${q} ${marker}`,
+      [8],
+      'RESEARCH_GROUP',
+    );
+    await publishArticle(groupOutput, 'Group PDF publication', [groupFile]);
+
+    for (const [cookie, hits] of [
+      [
+        ownerCookie,
+        [
+          {
+            entityId: groupOutput,
+            fullTextMatch: { fileId: groupFile, pages: [8] },
+          },
+          {
+            entityId: privateOutput,
+            fullTextMatch: { fileId: privateFile, pages: [3] },
+          },
+        ],
+      ],
+      [
+        memberCookie,
+        [
+          {
+            entityId: groupOutput,
+            fullTextMatch: { fileId: groupFile, pages: [8] },
+          },
+        ],
+      ],
+      [outsiderCookie, []],
+    ] as const) {
+      const results = await getSearch(
+        `/search?tab=research&q=${q}&sort=title`,
+        cookie,
+      );
+      const counts = await getSearch(`/search/counts?q=${q}`, cookie);
+      expect(results.body.data).toMatchObject({
+        items: hits,
+        meta: { total: hits.length },
+      });
+      expect(counts.body.data).toEqual({
+        research: hits.length,
+        people: 0,
+        group: 0,
+        opportunity: 0,
+      });
+      expect(results.text).not.toContain(marker);
+      expect(counts.text).not.toContain(marker);
+    }
   });
 
   afterAll(async () => {

@@ -52,7 +52,7 @@ export class DiscoveryController {
     summary:
       'Search across research outputs, people, groups, and opportunities by tab',
     description:
-      'Queries the requested tab slice (`research`, `people`, `group`, or `opportunity`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`).',
+      'Queries the requested tab slice (`research`, `people`, `group`, or `opportunity`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`). The research tab also matches the indexed full text of Article PDFs the caller may open on the current revision, ranks title over abstract over PDF-only matches, and reports the matching pages in `fullTextMatch`; the text itself is never returned.',
   })
   @ApiOkResponse({
     description: 'Paginated search results for the selected tab.',

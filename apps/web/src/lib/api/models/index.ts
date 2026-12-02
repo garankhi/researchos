@@ -144,6 +144,7 @@ export * from './followDto';
 export * from './followDtoEnvelope';
 export * from './followEntityType';
 export * from './followTargetDto';
+export * from './fullTextMatchDto';
 export * from './grantRoleDto';
 export * from './grantRoleDtoRole';
 export * from './groupApplicationPageDto';

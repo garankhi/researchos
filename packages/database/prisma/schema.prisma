@@ -213,6 +213,7 @@ model article_full_text_extractions {
   attempts                 Int                             @default(0)
   reprocess_count          Int                             @default(0) @db.SmallInt
   indexed_at               DateTime?                       @db.Timestamptz(6)
+  search_doc               Unsupported("tsvector")?
   created_at               DateTime                        @default(now()) @db.Timestamptz(6)
   updated_at               DateTime                        @default(now()) @db.Timestamptz(6)
   output_files             output_files                    @relation(fields: [file_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -221,6 +222,7 @@ model article_full_text_extractions {
 
   @@unique([file_id, extractor_version], map: "uq_full_text_file_version")
   @@unique([file_id], map: "uq_full_text_searchable", where: raw("(status = ANY (ARRAY['INDEXED'::article_full_text_status, 'PARTIAL'::article_full_text_status]))"))
+  @@index([search_doc], map: "idx_full_text_search_doc", type: Gin)
 }
 
 model article_full_text_chunks {
@@ -229,9 +231,11 @@ model article_full_text_chunks {
   chunk_no                      Int
   text_source                   article_full_text_source
   content                       String
+  content_tsv                   Unsupported("tsvector")?      @default(dbgenerated("to_tsvector('simple'::regconfig, content)"))
   article_full_text_extractions article_full_text_extractions @relation(fields: [extraction_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([extraction_id, page_number, chunk_no])
+  @@index([content_tsv], map: "idx_full_text_chunk_tsv", type: Gin)
 }
 
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.

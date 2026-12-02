@@ -7,6 +7,30 @@ import {
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
 
 /**
+ * Where a research result matched in the full text of one of its PDFs.
+ *
+ * Only page numbers are returned: the text is indexed for search and never
+ * leaves the server.
+ */
+export class FullTextMatchDto {
+  @ApiProperty({
+    description:
+      'The output file whose text matched: of the matching PDFs the reader may open on the current revision, the one with the smallest id.',
+    format: 'uuid',
+    example: '55555555-5555-4555-8555-555555555555',
+  })
+  fileId: string;
+
+  @ApiProperty({
+    description:
+      'Up to three page numbers (from 1, ascending, distinct) where a positive word of the query occurs in that file.',
+    type: [Number],
+    example: [3, 7],
+  })
+  pages: number[];
+}
+
+/**
  * A single permission-filtered search result item from `search_index`.
  *
  * The item is deliberately one flat shape for all four entity types: the
@@ -136,10 +160,22 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Text relevance score computed strictly from `ts_rank` on the full-text vector (`BR-11`, `S-33`).',
-    example: 0.0607927,
+      'Text relevance score, computed from the text alone (`BR-11`, `S-33`). ' +
+      'Other tabs: `ts_rank` on the index vector. Research tab: ' +
+      '`10 × tier + ts_rank(doc, q, 32)`, where the tier is 2 for a title ' +
+      'match, 1 for an abstract or author match and 0 for a match in the ' +
+      'PDF full text only. Tiers never overlap.',
+    example: 20.0607927,
   })
   rank: number;
+
+  @ApiProperty({
+    description:
+      'Research tab: where the work matched in the full text of a PDF the reader may open on its current revision; `null` when it did not, and for the other tabs.',
+    type: () => FullTextMatchDto,
+    nullable: true,
+  })
+  fullTextMatch: FullTextMatchDto | null;
 
   @ApiProperty({
     description: 'Timestamp when the search index entry was last updated.',
