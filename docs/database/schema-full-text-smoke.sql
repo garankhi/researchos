@@ -82,12 +82,14 @@ BEGIN
  PERFORM pg_temp.expect_error(format('INSERT INTO article_full_text_chunks VALUES(%L,3,1,''embedded'',repeat(''a'',20001))',e1),'23514');
 
  SELECT count(*) INTO n FROM article_full_text_chunks
-  WHERE to_tsvector('simple',content) @@ plainto_tsquery('simple','zzmarker');
+  WHERE content_tsv @@ plainto_tsquery('simple','zzmarker');
  PERFORM pg_temp.assert_true(n=1,'the simple query finds the chunk');
 
  SELECT pg_get_indexdef(i.indexrelid), i.indisvalid INTO definition, valid
-   FROM pg_index i WHERE i.indexrelid=to_regclass('idx_full_text_chunk_fts');
- PERFORM pg_temp.assert_true(valid AND definition LIKE '%USING gin (to_tsvector(''simple''::regconfig, content))%','the GIN index is valid and uses the simple expression');
+   FROM pg_index i WHERE i.indexrelid=to_regclass('idx_full_text_chunk_tsv');
+ PERFORM pg_temp.assert_true(valid AND definition LIKE '%USING gin (content_tsv)%','the GIN index is valid and covers the stored vector');
+ PERFORM pg_temp.assert_true((SELECT content_tsv FROM article_full_text_chunks WHERE extraction_id=e1 AND page_number=2)
+   = to_tsvector('simple','Nghiên cứu zzmarker toàn văn'),'the stored vector is the simple vector of the content, with positions');
  PERFORM pg_temp.assert_true(EXISTS(SELECT 1 FROM pg_indexes WHERE tablename='output_revision_files' AND indexdef LIKE '%(file_id)%'),'output_revision_files is indexed by file');
 
  -- Releasing, a new revision and a visibility change keep the text.

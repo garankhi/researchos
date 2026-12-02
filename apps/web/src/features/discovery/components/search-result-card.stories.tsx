@@ -16,6 +16,7 @@ function item(
     subtitleEntityType: SearchResultItemDto['subtitleEntityType'];
     subtitleEntityId: string;
   },
+  fullTextMatch: SearchResultItemDto['fullTextMatch'] = null,
 ): SearchResultItemDto {
   return {
     entityType,
@@ -36,6 +37,7 @@ function item(
     subtitleEntityType: subtitle?.subtitleEntityType ?? null,
     subtitleEntityId: (subtitle?.subtitleEntityId ??
       null) as unknown as SearchResultItemDto['subtitleEntityId'],
+    fullTextMatch,
   };
 }
 
@@ -180,5 +182,45 @@ export const SubtitleLinksToItsEntity: Story = {
     await expect(
       canvas.getByRole('link', { name: 'AI & Robotics Lab' }),
     ).toHaveAttribute('href', '/en/groups/group-2');
+  },
+};
+
+export const FullTextMatchPages: Story = {
+  args: {
+    item: item('OUTPUT', 'output-1', 'A published output', undefined, {
+      fileId: 'file-1',
+      pages: [3, 7],
+    }),
+  },
+  globals: { locale: 'en' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('Full text match · pages 3, 7'),
+    ).toBeVisible();
+  },
+};
+
+export const FullTextMatchPagesVietnamese: Story = {
+  args: {
+    item: item('OUTPUT', 'output-1', 'Một công trình', undefined, {
+      fileId: 'file-1',
+      pages: [3, 7],
+    }),
+  },
+  globals: { locale: 'vi' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('Khớp trong toàn văn · trang 3, 7'),
+    ).toBeVisible();
+  },
+};
+
+export const NoFullTextMatch: Story = {
+  args: {
+    item: item('OUTPUT', 'output-1', 'A published output'),
+  },
+  globals: { locale: 'en' },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/Full text match/)).toBeNull();
   },
 };

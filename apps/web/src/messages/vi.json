@@ -198,7 +198,8 @@
     "unfollowed": "Đã bỏ theo dõi {title}",
     "followError": "Không cập nhật được lượt theo dõi.",
     "followingLoadError": "Không tải được danh sách đang theo dõi.",
-    "groupLeaderLabel": "Chủ nhóm:"
+    "groupLeaderLabel": "Chủ nhóm:",
+    "fullTextMatch": "Khớp trong toàn văn · trang {pages}"
   },
   "entityPreview": {
     "unavailable": "Không có thông tin xem trước.",

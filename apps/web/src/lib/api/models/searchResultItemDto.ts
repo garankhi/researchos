@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { FullTextMatchDto } from './fullTextMatchDto';
 import type { SearchResultItemDtoAccessGroupId } from './searchResultItemDtoAccessGroupId';
 import type { SearchResultItemDtoAudience } from './searchResultItemDtoAudience';
 import type { SearchResultItemDtoAuthorsText } from './searchResultItemDtoAuthorsText';
@@ -62,8 +63,13 @@ export interface SearchResultItemDto {
    * @nullable
    */
   subtitleEntityId: SearchResultItemDtoSubtitleEntityId;
-  /** Text relevance score computed strictly from `ts_rank` on the full-text vector (`BR-11`, `S-33`). */
+  /** Text relevance score, computed from the text alone (`BR-11`, `S-33`). Other tabs: `ts_rank` on the index vector. Research tab: `10 × tier + ts_rank(doc, q, 32)`, where the tier is 2 for a title match, 1 for an abstract or author match and 0 for a match in the PDF full text only. Tiers never overlap. */
   rank: number;
+  /**
+   * Research tab: where the work matched in the full text of a PDF the reader may open on its current revision; `null` when it did not, and for the other tabs.
+   * @nullable
+   */
+  fullTextMatch: FullTextMatchDto | null;
   /** Timestamp when the search index entry was last updated. */
   updatedAt: string;
 }

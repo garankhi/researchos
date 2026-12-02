@@ -85,6 +85,7 @@ function seededClient() {
           title: outputTitle,
           body: 'We measured a change in the spectrum of coupled resonators.',
           authorsText: 'Minh Nguyen, Linh Tran',
+          fullTextMatch: { fileId: 'file-1', pages: [3, 7] },
           updatedAt: '2026-02-01T12:00:00.000Z',
         },
       ],
@@ -196,6 +197,9 @@ export const OutputResults: StoryObj<typeof meta> = {
       canvas.getByRole('heading', { name: outputTitle }),
     ).toBeVisible();
     await expect(canvas.getByText('Minh Nguyen, Linh Tran')).toBeVisible();
+    await expect(
+      canvas.getByText('Full text match · pages 3, 7'),
+    ).toBeVisible();
     await expect(canvas.getByRole('combobox', { name: 'Sort by' })).toHaveValue(
       '-rank',
     );

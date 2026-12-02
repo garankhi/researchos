@@ -198,7 +198,8 @@
     "unfollowed": "Unfollowed {title}",
     "followError": "Could not update this follow.",
     "followingLoadError": "Could not load followed accounts and groups.",
-    "groupLeaderLabel": "Leader:"
+    "groupLeaderLabel": "Leader:",
+    "fullTextMatch": "Full text match · pages {pages}"
   },
   "entityPreview": {
     "unavailable": "No preview available.",

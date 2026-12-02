@@ -910,6 +910,7 @@ CREATE TABLE "article_full_text_extractions" (
   "character_count" int,
   "attempts" int NOT NULL DEFAULT 0,
   "indexed_at" timestamptz,
+  "search_doc" tsvector,
   "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   CONSTRAINT "ck_full_text_extractor" CHECK (length(btrim(extractor_version)) > 0 AND extractor_rank > 0),
@@ -926,6 +927,9 @@ CREATE TABLE "article_full_text_chunks" (
   "chunk_no" int NOT NULL,
   "text_source" article_full_text_source NOT NULL,
   "content" text NOT NULL,
+  -- RES-180: stored with positions, so a phrase check reads it instead of
+  -- parsing the text again.
+  "content_tsv" tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED,
   PRIMARY KEY ("extraction_id", "page_number", "chunk_no"),
   CONSTRAINT "ck_full_text_chunk_position" CHECK (page_number >= 1 AND chunk_no >= 1),
   CONSTRAINT "ck_full_text_chunk_content" CHECK (char_length(content) BETWEEN 1 AND 20000)
@@ -1474,6 +1478,8 @@ COMMENT ON TABLE "output_files" IS 'Immutable payload metadata; visibility/avail
 
 COMMENT ON TABLE "article_full_text_extractions" IS 'One text extraction of a stored Article PDF per extractor version. The text is for search indexing only and is never returned by the API.';
 
+COMMENT ON COLUMN "article_full_text_extractions"."search_doc" IS 'Distinct lexemes of every chunk, without positions. NULL when not searchable, when the snapshot has no chunks, or when it exceeds the tsvector size limit; search then falls back to the chunks.';
+
 COMMENT ON TABLE "article_creation_uploads" IS 'Owner-scoped temporary Article PDF. Consumption links the verified object to its durable file record. Cleanup deletes only expired unconsumed objects.';
 
 COMMENT ON TABLE "output_revision_files" IS 'Reuse one immutable stored file in multiple revisions. Composite FKs ensure revision and file belong to the same output. Frozen after release.';
@@ -1793,7 +1799,8 @@ CREATE INDEX idx_handover_output_history ON resource_handovers(output_id, perfor
 CREATE INDEX idx_handover_group_history ON resource_handovers(group_id, performed_at) WHERE group_id IS NOT NULL;
 CREATE INDEX idx_revision_fts ON output_revisions USING gin(to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(abstract,''))) WHERE released_at IS NOT NULL;
 CREATE UNIQUE INDEX uq_full_text_searchable ON article_full_text_extractions(file_id) WHERE status IN ('INDEXED','PARTIAL');
-CREATE INDEX idx_full_text_chunk_fts ON article_full_text_chunks USING gin(to_tsvector('simple', content));
+CREATE INDEX idx_full_text_chunk_tsv ON article_full_text_chunks USING gin(content_tsv);
+CREATE INDEX idx_full_text_search_doc ON article_full_text_extractions USING gin(search_doc);
 CREATE INDEX idx_output_audience_lookup ON research_outputs(audience, sharing_status) WHERE sharing_status = 'SHARED';
 CREATE INDEX idx_output_scope_lookup ON research_outputs(scope_type, scope_group_id, scope_project_id);
 CREATE INDEX idx_search_index_doc ON search_index USING gin(doc);
@@ -2333,6 +2340,46 @@ CREATE TRIGGER invalidate_article_full_text AFTER UPDATE OF is_available ON outp
   EXECUTE FUNCTION invalidate_article_full_text();
 CREATE TRIGGER touch_updated_at BEFORE UPDATE ON article_full_text_extractions
   FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+-- The lexemes of one extraction's chunks. A document whose lexemes exceed
+-- the 1 MB tsvector limit gets NULL instead of failing the publish.
+CREATE FUNCTION article_full_text_search_doc(extraction uuid) RETURNS tsvector LANGUAGE plpgsql AS $$
+DECLARE doc tsvector;
+BEGIN
+ BEGIN
+  SELECT array_to_tsvector(array_agg(DISTINCT t.lexeme)) INTO doc
+    FROM article_full_text_chunks c, unnest(c.content_tsv) t
+   WHERE c.extraction_id = extraction;
+ EXCEPTION WHEN program_limit_exceeded THEN
+  RETURN NULL;
+ END;
+ RETURN doc;
+END $$;
+-- The searchable extractions with one chunk matching a query, for the phrase
+-- check of Article PDF search (RES-180). A phrase needs word positions, which
+-- only the chunk vectors hold. The planner reads the GIN index only for rare
+-- words: it does not count the cost of detoasting every stored vector, so for
+-- common words it picks a sequential scan that is about three times slower.
+-- The SET clause holds for this function only.
+CREATE FUNCTION article_full_text_chunk_matches(q tsquery) RETURNS SETOF uuid
+LANGUAGE sql STABLE SET enable_seqscan = off AS $$
+ SELECT DISTINCT c.extraction_id
+   FROM article_full_text_chunks c
+   JOIN article_full_text_extractions e ON e.id = c.extraction_id
+  WHERE c.content_tsv @@ q AND e.status IN ('INDEXED','PARTIAL');
+$$;
+-- Workers write the chunks first, then publish by setting the status or a
+-- new indexed_at. Leaving the searchable states clears the document.
+CREATE FUNCTION set_full_text_search_doc() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NEW.status NOT IN ('INDEXED','PARTIAL') THEN
+   NEW.search_doc := NULL;
+ ELSIF OLD.status NOT IN ('INDEXED','PARTIAL') OR NEW.indexed_at IS DISTINCT FROM OLD.indexed_at THEN
+   NEW.search_doc := article_full_text_search_doc(NEW.id);
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER set_full_text_search_doc BEFORE UPDATE OF status, indexed_at ON article_full_text_extractions
+  FOR EACH ROW EXECUTE FUNCTION set_full_text_search_doc();
 CREATE FUNCTION guard_output_release() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.current_release_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM output_revisions

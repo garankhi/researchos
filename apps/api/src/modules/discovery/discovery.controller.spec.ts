@@ -25,6 +25,12 @@ describe('DiscoveryController & DiscoveryService', () => {
   const opportunityId = '66666666-6666-4666-8666-666666666666';
   const leadId = '77777777-7777-4777-8777-777777777777';
 
+  /**
+   * The answer of the full-text preparation query when the term has no PDF
+   * branch: no row, so the research tab runs without it.
+   */
+  const NO_PDF: unknown[] = [];
+
   const createTxMock = () => ({
     $executeRawUnsafe: vi.fn().mockResolvedValue(0),
     $queryRaw: vi.fn(),
@@ -64,6 +70,7 @@ describe('DiscoveryController & DiscoveryService', () => {
     it('queries the OUTPUT slice via visible_search_index(actor) for tab=research, including PRIVATE owner works', async () => {
       const prismaMock = createPrismaMock();
       prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(NO_PDF)
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([
           {
@@ -97,9 +104,9 @@ describe('DiscoveryController & DiscoveryService', () => {
       expect(prismaMock.tx.$executeRawUnsafe).toHaveBeenCalledWith(
         `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
       );
-      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(3);
 
-      const countSql = prismaMock.tx.$queryRaw.mock.calls[0][0];
+      const countSql = prismaMock.tx.$queryRaw.mock.calls[1][0];
       expect(countSql.strings.join(' ')).toContain('visible_search_index(');
       expect(countSql.strings.join(' ')).toContain('websearch_to_tsquery(');
       expect(countSql.values).toContain(actorId);
@@ -123,6 +130,7 @@ describe('DiscoveryController & DiscoveryService', () => {
           subtitleEntityId: null,
           rank: 0.75,
           updatedAt: '2026-11-10T10:00:00.000Z',
+          fullTextMatch: null,
         },
       ]);
       expect(result.meta).toEqual({
@@ -313,7 +321,9 @@ describe('DiscoveryController & DiscoveryService', () => {
 
     it('returns an empty list with pagination metadata (not 404) when no rows match', async () => {
       const prismaMock = createPrismaMock();
-      prismaMock.tx.$queryRaw.mockResolvedValueOnce([{ total: 0n }]);
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(NO_PDF)
+        .mockResolvedValueOnce([{ total: 0n }]);
 
       const { controller } = await setupController(prismaMock);
       const result = await controller.search(actorId, {
@@ -323,7 +333,7 @@ describe('DiscoveryController & DiscoveryService', () => {
         limit: 15,
       });
 
-      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(2);
       expect(result).toEqual({
         items: [],
         meta: {
@@ -340,6 +350,7 @@ describe('DiscoveryController & DiscoveryService', () => {
     it('supports sorting by title and updatedAt and rejects unknown sort keys with 400', async () => {
       const prismaMock = createPrismaMock();
       prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(NO_PDF)
         .mockResolvedValueOnce([{ total: 1n }])
         .mockResolvedValueOnce([
           {
@@ -371,7 +382,7 @@ describe('DiscoveryController & DiscoveryService', () => {
         sort: 'title',
       });
 
-      const selectSql = prismaMock.tx.$queryRaw.mock.calls[1][0];
+      const selectSql = prismaMock.tx.$queryRaw.mock.calls[2][0];
       expect(selectSql.strings.join(' ')).toContain('v.title ASC');
 
       await expect(
@@ -389,14 +400,16 @@ describe('DiscoveryController & DiscoveryService', () => {
   describe('per-tab counts', () => {
     it('returns one permission-filtered total per tab for the term', async () => {
       const prismaMock = createPrismaMock();
-      prismaMock.tx.$queryRaw.mockResolvedValueOnce([
-        {
-          research: 12n,
-          people: 3n,
-          group_count: 2n,
-          opportunity: 7n,
-        },
-      ]);
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(NO_PDF)
+        .mockResolvedValueOnce([
+          {
+            research: 12n,
+            people: 3n,
+            group_count: 2n,
+            opportunity: 7n,
+          },
+        ]);
 
       const { controller } = await setupController(prismaMock);
       const result = await controller.counts(actorId, {
@@ -406,9 +419,9 @@ describe('DiscoveryController & DiscoveryService', () => {
       expect(prismaMock.tx.$executeRawUnsafe).toHaveBeenCalledWith(
         `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
       );
-      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(2);
 
-      const countSql = prismaMock.tx.$queryRaw.mock.calls[0][0];
+      const countSql = prismaMock.tx.$queryRaw.mock.calls[1][0];
       expect(countSql.strings.join(' ')).toContain('visible_search_index(');
       expect(countSql.strings.join(' ')).toContain('websearch_to_tsquery(');
       expect(countSql.strings.join(' ')).toContain('COUNT(*) FILTER');
@@ -426,14 +439,16 @@ describe('DiscoveryController & DiscoveryService', () => {
 
     it('returns zero for every tab when nothing matches', async () => {
       const prismaMock = createPrismaMock();
-      prismaMock.tx.$queryRaw.mockResolvedValueOnce([
-        {
-          research: 0n,
-          people: 0n,
-          group_count: 0n,
-          opportunity: 0n,
-        },
-      ]);
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(NO_PDF)
+        .mockResolvedValueOnce([
+          {
+            research: 0n,
+            people: 0n,
+            group_count: 0n,
+            opportunity: 0n,
+          },
+        ]);
 
       const { controller } = await setupController(prismaMock);
       const result = await controller.counts(actorId, { q: 'nonexistentterm' });
@@ -457,6 +472,271 @@ describe('DiscoveryController & DiscoveryService', () => {
         controller.counts(actorId, { q: 'x'.repeat(201) }),
       ).rejects.toThrow(BadRequestException);
       expect(prismaMock.tx.$queryRaw).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Article full text in the research tab (RES-180)', () => {
+    const fileId = '88888888-8888-4888-8888-888888888888';
+    const extractionId = '99999999-9999-4999-8999-999999999999';
+    const prepared = (phrase = false) => [
+      {
+        enabled: true,
+        phrase,
+        qf: phrase ? "'alpha' <-> 'beta'" : "'alpha'",
+        qd: phrase ? "'alpha' & 'beta'" : "'alpha'",
+        pq: phrase ? "'alpha' | 'beta'" : "'alpha'",
+      },
+    ];
+    const outputRow = (withPdf: boolean) => ({
+      entity_type: SearchEntityType.OUTPUT,
+      entity_id: outputId,
+      revision_id: revisionId,
+      owner_id: actorId,
+      scope_type: OutputScopeType.PERSONAL,
+      scope_group_id: null,
+      scope_project_id: null,
+      audience: OutputAudience.FPTU_COMMUNITY,
+      access_group_id: null,
+      title: 'Plain title',
+      body: null,
+      authors_text: null,
+      subtitle_entity_type: null,
+      subtitle_entity_id: null,
+      rank: 0.02,
+      updated_at: new Date('2026-11-10T10:00:00.000Z'),
+      ft_file_id: withPdf ? fileId : null,
+      ft_extraction_id: withPdf ? extractionId : null,
+    });
+    const sqlOf = (call: unknown[]) =>
+      call[0] as { strings: string[]; values: unknown[] };
+    const sqlText = (call: unknown[]) => sqlOf(call).strings.join(' ');
+    const occurrences = (text: string, needle: string) =>
+      text.split(needle).length - 1;
+    const chunkMatch = 'c.content_tsv @@';
+
+    it('matches PDFs the reader may open on the visible revision and reports their pages, never the text', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(prepared())
+        .mockResolvedValueOnce([{ total: 1n }])
+        .mockResolvedValueOnce([outputRow(true)])
+        .mockResolvedValueOnce([
+          { extraction_id: extractionId, pages: [2, 9] },
+        ]);
+
+      const { controller } = await setupController(prismaMock);
+      const result = await controller.search(actorId, {
+        tab: SearchTab.RESEARCH,
+        q: 'alpha',
+        page: 1,
+        limit: 20,
+      });
+
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(4);
+      const [prepareCall, countCall, pageCall, pagesCall] =
+        prismaMock.tx.$queryRaw.mock.calls;
+
+      expect(sqlText(prepareCall)).toContain('querytree(');
+      expect(sqlOf(prepareCall).values).toContain('alpha');
+
+      const count = sqlText(countCall);
+      expect(count).toContain("e.status IN ('INDEXED', 'PARTIAL')");
+      expect(count).toContain('e.search_doc @@');
+      expect(count).toContain('e.search_doc IS NULL');
+      expect(count).toContain('vv.revision_id = rf.revision_id');
+      expect(count).toContain('ft_file AS MATERIALIZED');
+      expect(count).toContain('can_view_output_file(');
+      // A community file on the visible release skips the permission call.
+      // It is read from the work itself, never from search_index, which a
+      // concurrent rebuild can leave stale.
+      expect(count).toMatch(
+        /WHEN f\.visibility = 'FPTU_COMMUNITY'\s+AND f\.is_available\s+AND f\.output_id = o\.id\s+AND o\.current_release_id = c\.revision_id\s+AND \(\s+o\.owner_id = /,
+      );
+      expect(count).toContain('JOIN research_outputs o ON o.id = c.output_id');
+      expect(count).toContain(
+        "OR (o.sharing_status = 'SHARED' AND o.audience = 'FPTU_COMMUNITY')",
+      );
+      expect(count).toMatch(/THEN true\s+ELSE can_view_output_file\(/);
+      expect(count).toContain('ft.output_id IS NOT NULL');
+      // Without a phrase only the fallback branch reads the chunks, through
+      // their stored vectors.
+      expect(occurrences(count, chunkMatch)).toBe(1);
+      expect(count).not.toContain('to_tsvector');
+      expect(count).not.toContain('= ANY(');
+      expect(sqlOf(countCall).values).toContain(actorId);
+
+      const page = sqlText(pageCall);
+      expect(page).toContain('DISTINCT ON (f.output_id, f.revision_id)');
+      expect(page).toContain(
+        'ORDER BY f.output_id, f.revision_id, f.file_id ASC',
+      );
+      expect(page).toContain('10 * CASE');
+      expect(page).toContain('ts_rank(v.doc, q, 32)');
+      // The rank no longer reads the matching pages.
+      expect(page).not.toContain('ft.pages');
+      expect(page).not.toContain('page_number');
+      // The chunk text is matched, never selected.
+      expect(page).not.toMatch(/c\.content\s*(,|AS\b|FROM\b)/);
+
+      expect(sqlText(pagesCall)).toContain('array_agg(DISTINCT c.page_number');
+      expect(sqlOf(pagesCall).values).toContainEqual([extractionId]);
+
+      expect(result.items[0].fullTextMatch).toEqual({
+        fileId,
+        pages: [2, 9],
+      });
+    });
+
+    it('checks a phrase on a single chunk as well as on the whole file', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(prepared(true))
+        .mockResolvedValueOnce([{ id: extractionId }])
+        .mockResolvedValueOnce([{ total: 1n }])
+        .mockResolvedValueOnce([outputRow(true)])
+        .mockResolvedValueOnce([{ extraction_id: extractionId, pages: [3] }]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.search(actorId, {
+        tab: SearchTab.RESEARCH,
+        q: '"alpha beta"',
+        page: 1,
+        limit: 20,
+      });
+
+      // The phrase is matched on the chunks once, before the count and the
+      // page, which both reuse the extractions it found.
+      const [, phraseCall, countCall, pageCall] =
+        prismaMock.tx.$queryRaw.mock.calls;
+      expect(sqlText(phraseCall)).toContain('article_full_text_chunk_matches(');
+      expect(sqlOf(phraseCall).values).toContain("'alpha' <-> 'beta'");
+      for (const call of [countCall, pageCall]) {
+        const text = sqlText(call);
+        expect(occurrences(text, 'e.id = ANY(')).toBe(2);
+        expect(text).not.toContain(chunkMatch);
+        expect(sqlOf(call).values).toEqual(
+          expect.arrayContaining(["'alpha' & 'beta'", [extractionId]]),
+        );
+      }
+    });
+
+    it('leaves the PDF branch out when the term has no positive word', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            enabled: false,
+            phrase: false,
+            qf: "!'alpha'",
+            qd: "!'alpha'",
+            pq: null,
+          },
+        ])
+        .mockResolvedValueOnce([{ total: 0n }]);
+
+      const { controller } = await setupController(prismaMock);
+      const result = await controller.search(actorId, {
+        tab: SearchTab.RESEARCH,
+        q: '-alpha',
+        page: 1,
+        limit: 20,
+      });
+
+      const count = sqlText(prismaMock.tx.$queryRaw.mock.calls[1]);
+      expect(count).not.toContain('ft_file');
+      expect(count).not.toContain('ft.output_id');
+      expect(result.items).toEqual([]);
+    });
+
+    it('returns a null fullTextMatch for a row matched by its title or abstract only', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(prepared())
+        .mockResolvedValueOnce([{ total: 1n }])
+        .mockResolvedValueOnce([outputRow(false)]);
+
+      const { controller } = await setupController(prismaMock);
+      const result = await controller.search(actorId, {
+        tab: SearchTab.RESEARCH,
+        q: 'alpha',
+        page: 1,
+        limit: 20,
+      });
+
+      // No row needs pages, so the pages query is skipped.
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(3);
+      expect(result.items[0].fullTextMatch).toBeNull();
+    });
+
+    it('normalizes the PDF term to NFKC and skips the branch when it grows too long', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(NO_PDF)
+        .mockResolvedValueOnce([{ total: 0n }])
+        .mockResolvedValueOnce([{ total: 0n }]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.search(actorId, {
+        tab: SearchTab.RESEARCH,
+        q: 'nghiên'.normalize('NFD'),
+        page: 1,
+        limit: 20,
+      });
+      expect(sqlOf(prismaMock.tx.$queryRaw.mock.calls[0]).values).toContain(
+        'nghiên'.normalize('NFC'),
+      );
+
+      // 70 ligatures pass the length check but expand to 210 characters.
+      await controller.search(actorId, {
+        tab: SearchTab.RESEARCH,
+        q: 'ﬃ'.repeat(70),
+        page: 1,
+        limit: 20,
+      });
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(3);
+      expect(sqlText(prismaMock.tx.$queryRaw.mock.calls[2])).toContain(
+        'SELECT COUNT(*)::bigint AS total',
+      );
+    });
+
+    it('adds PDF matches to OUTPUT rows of the counts only', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce(prepared())
+        .mockResolvedValueOnce([
+          { research: 1n, people: 0n, group_count: 0n, opportunity: 0n },
+        ]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.counts(actorId, { q: 'alpha' });
+
+      const count = sqlText(prismaMock.tx.$queryRaw.mock.calls[1]);
+      expect(count).toContain("ON v.entity_type = 'OUTPUT'");
+      expect(count).toContain('can_view_output_file(');
+      expect(count).not.toContain('page_number');
+      // The phrase lookup and the count read one snapshot.
+      expect(prismaMock.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: 'RepeatableRead' },
+      );
+    });
+
+    it('does not prepare a PDF query for the other tabs', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw.mockResolvedValueOnce([{ total: 0n }]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.search(actorId, {
+        tab: SearchTab.PEOPLE,
+        q: 'alpha',
+        page: 1,
+        limit: 20,
+      });
+
+      expect(prismaMock.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(sqlText(prismaMock.tx.$queryRaw.mock.calls[0])).not.toContain(
+        'ft_file',
+      );
     });
   });
 

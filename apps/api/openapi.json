@@ -3048,7 +3048,7 @@
     },
     "/search": {
       "get": {
-        "description": "Queries the requested tab slice (`research`, `people`, `group`, or `opportunity`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`).",
+        "description": "Queries the requested tab slice (`research`, `people`, `group`, or `opportunity`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`). The research tab also matches the indexed full text of Article PDFs the caller may open on the current revision, ranks title over abstract over PDF-only matches, and reports the matching pages in `fullTextMatch`; the text itself is never returned.",
         "operationId": "DiscoveryController_search",
         "parameters": [
           {
@@ -12933,6 +12933,32 @@
           "opportunity"
         ]
       },
+      "FullTextMatchDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "description": "The output file whose text matched: of the matching PDFs the reader may open on the current revision, the one with the smallest id.",
+            "format": "uuid",
+            "example": "55555555-5555-4555-8555-555555555555"
+          },
+          "pages": {
+            "description": "Up to three page numbers (from 1, ascending, distinct) where a positive word of the query occurs in that file.",
+            "example": [
+              3,
+              7
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "fileId",
+          "pages"
+        ]
+      },
       "SearchResultItemDto": {
         "type": "object",
         "properties": {
@@ -13032,8 +13058,18 @@
           },
           "rank": {
             "type": "number",
-            "description": "Text relevance score computed strictly from `ts_rank` on the full-text vector (`BR-11`, `S-33`).",
-            "example": 0.0607927
+            "description": "Text relevance score, computed from the text alone (`BR-11`, `S-33`). Other tabs: `ts_rank` on the index vector. Research tab: `10 × tier + ts_rank(doc, q, 32)`, where the tier is 2 for a title match, 1 for an abstract or author match and 0 for a match in the PDF full text only. Tiers never overlap.",
+            "example": 20.0607927
+          },
+          "fullTextMatch": {
+            "description": "Research tab: where the work matched in the full text of a PDF the reader may open on its current revision; `null` when it did not, and for the other tabs.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullTextMatchDto"
+              }
+            ]
           },
           "updatedAt": {
             "type": "string",
@@ -13056,6 +13092,7 @@
           "subtitleEntityType",
           "subtitleEntityId",
           "rank",
+          "fullTextMatch",
           "updatedAt"
         ]
       },
