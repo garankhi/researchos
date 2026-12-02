@@ -187,10 +187,21 @@ export class OpenAlexPullService {
    * step, where the researcher picked an author from the candidate list.
    * Without one, the lookup resolves the researcher through the confirmed
    * chain.
+   *
+   * The name may be given as well, and it is the *draft* name: the one
+   * the researcher typed in the profile step, which is not stored until
+   * the onboarding is finalized. It is what the byline fallback has to
+   * search on during the wizard — the stored name is still the
+   * pre-onboarding one, so the preview would otherwise show the works of
+   * the name the researcher had before they corrected it.
+   *
+   * The author id wins over the name: a confirmed author is a stronger
+   * signal than a byline, and the researcher confirmed it on purpose.
    */
   async findAvailableWorks(
     userId: string,
     authorId?: string,
+    authorName?: string,
   ): Promise<OpenAlexWorkPreviewDto[]> {
     const picked = shortAuthorId(authorId);
     if (picked !== null) {
@@ -216,7 +227,9 @@ export class OpenAlexPullService {
         return works.map(toPreviewFromWork);
       }
     }
-    const works = await this.lookup.findWorksByAuthorName(identity.name);
+    const works = await this.lookup.findWorksByAuthorName(
+      authorName?.trim() || identity.name,
+    );
     return works.map(toWorkPreview);
   }
 

@@ -6743,6 +6743,17 @@
               "example": "A5023888391",
               "type": "string"
             }
+          },
+          {
+            "name": "authorName",
+            "required": false,
+            "in": "query",
+            "description": "The byline name to preview the works of, used when no author id is given. Defaults to the name the account carries.",
+            "schema": {
+              "maxLength": 200,
+              "example": "Nguyen Van An",
+              "type": "string"
+            }
           }
         ],
         "responses": {

@@ -9,6 +9,12 @@ import { IsOptional, IsString, MaxLength } from 'class-validator';
  * the profile, then the ORCID, then the byline name. With it, the
  * preview uses that author, which is the onboarding step where the
  * researcher picked one from the candidate list.
+ *
+ * The name is optional too, and it is the *draft* name — the one the
+ * researcher typed in the onboarding profile step, which is not stored
+ * until the onboarding is finalized. Without it, the preview falls back
+ * to the name the account carries, which is the pre-onboarding name
+ * during the wizard.
  */
 export class AvailableWorksQueryDto {
   @ApiPropertyOptional({
@@ -21,4 +27,15 @@ export class AvailableWorksQueryDto {
   @IsString()
   @MaxLength(50)
   authorId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The byline name to preview the works of, used when no author id is given. Defaults to the name the account carries.',
+    example: 'Nguyen Van An',
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  authorName?: string;
 }

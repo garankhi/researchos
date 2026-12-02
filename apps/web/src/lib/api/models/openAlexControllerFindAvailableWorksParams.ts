@@ -12,4 +12,9 @@ export type OpenAlexControllerFindAvailableWorksParams = {
    * @maxLength 50
    */
   authorId?: string;
+  /**
+   * The byline name to preview the works of, used when no author id is given. Defaults to the name the account carries.
+   * @maxLength 200
+   */
+  authorName?: string;
 };
