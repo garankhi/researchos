@@ -35,6 +35,9 @@ interface ReleasedOutput {
 interface AuthorizedDigest {
   email: string;
   language: string;
+  timezone: string;
+  periodStart: Date;
+  periodEnd: Date;
   outputs: ReleasedOutput[];
 }
 
@@ -97,9 +100,10 @@ export class DigestSender {
         return null;
 
       if (
-        delivery.last_error === 'smtp_permanent' ||
-        delivery.attempts >= DIGEST_MAX_ATTEMPTS
+        delivery.status === 'PROCESSING' ||
+        isTerminalFailure(delivery.last_error, delivery.attempts)
       ) {
+        // An expired lease may belong to a worker that already submitted mail.
         const code =
           delivery.status === 'PROCESSING'
             ? 'smtp_unknown'
@@ -139,8 +143,8 @@ export class DigestSender {
     });
     if (!claim) return;
 
-    const { email, language, outputs } = claim.content;
-    const message = this.template.render(language, outputs);
+    const { email, ...digest } = claim.content;
+    const message = this.template.render(digest);
     // Snapshot writes can block while access changes elsewhere. Read current
     // permissions and the address after commit, immediately before submission.
     const current = await this.readAuthorizedDigest(
@@ -173,7 +177,8 @@ export class DigestSender {
     attempt: number | null = null,
   ): Promise<AuthorizedDigest | null> {
     const [content] = await db.$queryRaw<AuthorizedDigest[]>`
-      SELECT u.email::text AS email, p.language,
+      SELECT u.email::text AS email, p.language, p.timezone,
+        d.period_start AS "periodStart", d.period_end AS "periodEnd",
         COALESCE((
           SELECT jsonb_agg(jsonb_build_object(
             'output_id', r.output_id, 'revision_id', r.revision_id, 'title', r.title
@@ -282,8 +287,7 @@ export class DigestSender {
 
       const errorCode =
         'contentChanged' in outcome ? 'digest_content_changed' : outcome.code;
-      const terminal =
-        errorCode === 'smtp_permanent' || claim.attempt >= DIGEST_MAX_ATTEMPTS;
+      const terminal = isTerminalFailure(errorCode, claim.attempt);
       await tx.digest_deliveries.update({
         where: { id: claim.id },
         data: {
@@ -358,6 +362,17 @@ export class DigestSender {
       },
     });
   }
+}
+
+function isTerminalFailure(
+  errorCode: string | null,
+  attempts: number,
+): boolean {
+  return (
+    errorCode === 'smtp_unknown' ||
+    errorCode === 'smtp_permanent' ||
+    attempts >= DIGEST_MAX_ATTEMPTS
+  );
 }
 
 function backoff(attempt: number): number {
