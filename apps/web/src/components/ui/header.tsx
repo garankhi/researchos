@@ -19,15 +19,6 @@ import NextLink from './link';
 
 const morePages = ['opportunities', 'groups'] as const;
 
-/**
- * The pages of the primary navigation that already have a screen.
- *
- * A page that is not listed here is shown as a disabled placeholder, so
- * the navigation does not advertise a destination that does not exist
- * yet.
- */
-const linkedPages = ['groups'] as const;
-
 const activityActions = [
   { label: 'messages', icon: Mail, href: '/chat' },
   { label: 'requests', icon: ListChecks, href: '/requests' },
@@ -58,7 +49,7 @@ function PrimaryNavigation({ moreAction, moreTriggerRef }: MoreMenuProps) {
           fontSize: '14px',
           position: 'relative',
         },
-        '& > a, & > button[aria-disabled]': {
+        '& > a': {
           _after: {
             content: '""',
             position: 'absolute',
@@ -85,40 +76,24 @@ function PrimaryNavigation({ moreAction, moreTriggerRef }: MoreMenuProps) {
           {t('home')}
         </NextLink>
       </Link>
-      {morePages.map((page) =>
-        linkedPages.includes(page as (typeof linkedPages)[number]) ? (
-          <Link
-            key={page}
-            asChild
-            fontWeight="normal"
-            color="fg"
-            whiteSpace="nowrap"
-            hideBelow="lg"
-            _hover={{ textDecoration: 'none', color: 'fg.muted' }}
-          >
-            <NextLink
-              href={`/${page}`}
-              aria-current={pathname === `/${page}` ? 'page' : undefined}
-            >
-              {t(page)}
-            </NextLink>
-          </Link>
-        ) : (
-          <Button
-            key={page}
-            type="button"
-            variant="plain"
-            size="sm"
-            px="0"
-            borderWidth="0"
-            color="fg"
-            aria-disabled="true"
-            hideBelow="lg"
+      {morePages.map((page) => (
+        <Link
+          key={page}
+          asChild
+          fontWeight="normal"
+          color="fg"
+          whiteSpace="nowrap"
+          hideBelow="lg"
+          _hover={{ textDecoration: 'none', color: 'fg.muted' }}
+        >
+          <NextLink
+            href={`/${page}`}
+            aria-current={pathname === `/${page}` ? 'page' : undefined}
           >
             {t(page)}
-          </Button>
-        ),
-      )}
+          </NextLink>
+        </Link>
+      ))}
       <Menu.Root positioning={{ placement: 'bottom-start' }}>
         <Menu.Trigger asChild>
           <Button
@@ -138,17 +113,16 @@ function PrimaryNavigation({ moreAction, moreTriggerRef }: MoreMenuProps) {
         <Portal>
           <Menu.Positioner hideFrom="lg">
             <Menu.Content aria-label={t('more')} boxShadow="overlayPanel">
-              {morePages.map((page) =>
-                linkedPages.includes(page as (typeof linkedPages)[number]) ? (
-                  <Menu.Item key={page} value={page} asChild>
-                    <NextLink href={`/${page}`}>{t(page)}</NextLink>
-                  </Menu.Item>
-                ) : (
-                  <Menu.Item key={page} value={page} disabled>
-                    {t(page)}
-                  </Menu.Item>
-                ),
-              )}
+              {morePages.map((page) => (
+                <Menu.Item
+                  key={page}
+                  value={page}
+                  asChild
+                  layerStyle="interactiveRow"
+                >
+                  <NextLink href={`/${page}`}>{t(page)}</NextLink>
+                </Menu.Item>
+              ))}
               <Menu.Item
                 value="header-action"
                 layerStyle="interactiveRow"

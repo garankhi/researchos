@@ -1522,6 +1522,16 @@
     }
   },
   "opportunities": {
+    "discovery": {
+      "title": "Cơ hội",
+      "statusFilter": "Trạng thái",
+      "loadError": "Không thể tải danh sách cơ hội",
+      "empty": "Không tìm thấy cơ hội",
+      "emptyHint": "Thử chọn trạng thái khác hoặc quay lại trang trước.",
+      "pagination": "Các trang cơ hội",
+      "page": "Trang {page} / {total}",
+      "previous": "Trang trước"
+    },
     "applicationStatus": "Hồ sơ của bạn: {status}",
     "loadError": "Không tải được cơ hội này",
     "accessDeniedTitle": "Bạn không thể xem cơ hội này",
