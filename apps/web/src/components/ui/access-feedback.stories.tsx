@@ -19,7 +19,8 @@ export const Unauthorized: Story = {
     ).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
-      '/en/login',
+      // The locale lives in a cookie, so the URL carries no locale prefix.
+      '/login',
     );
   },
 };
@@ -33,7 +34,7 @@ export const Forbidden: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole('link', { name: 'Về trang chủ' }),
-    ).toHaveAttribute('href', '/vi');
+    ).toHaveAttribute('href', '/');
   },
 };
 

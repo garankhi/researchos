@@ -8,7 +8,7 @@ const meta = {
   component: CreateGroupButton,
   globals: { locale: 'en' },
   parameters: {
-    nextjs: { navigation: { pathname: '/en/groups' } },
+    nextjs: { navigation: { pathname: '/groups' } },
   },
 } satisfies Meta<typeof CreateGroupButton>;
 
@@ -26,6 +26,6 @@ export const LinksToTheCreationFlow: Story = {
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: en.groups.newGroup });
 
-    await expect(link).toHaveAttribute('href', '/en/groups/new');
+    await expect(link).toHaveAttribute('href', '/groups/new');
   },
 };

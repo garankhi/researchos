@@ -100,8 +100,10 @@ export function isSafeReturnTo(value: string): boolean {
 /**
  * Removes a leading locale prefix from a path.
  *
- * The locale-aware router adds the prefix itself, so a value that already
- * carries one would end up doubled  `/vi/login` becoming `/vi/vi/login`.
+ * The locale lives in a cookie now, so the router does not add a prefix
+ * of its own. The strip is still worth doing: a link from an older
+ * bookmark, an old email or a chat message can still carry `/vi/...`, and
+ * that prefix would otherwise be treated as a page that does not exist.
  *
  * The prefix is only stripped when the rest of the path is still a safe
  * path, so stripping can never turn an unsafe value into a different
@@ -153,8 +155,8 @@ export function resolveReturnTo(
  * reads it back. Without this the visitor signs in and lands on the home
  * page, having lost the page they came for.
  *
- * The path is the **locale-free** pathname, because the locale-aware
- * router adds the prefix itself — `/vi/login` would become `/vi/vi/login`.
+ * The path is the **locale-free** pathname: the locale lives in a cookie,
+ * so a path that still carries an old `/vi` prefix would be a dead link.
  *
  * The value is sanitized on the way in as well as on the way out. A
  * hostile value is harmless here — it is the reader that has to trust

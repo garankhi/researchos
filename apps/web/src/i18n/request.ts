@@ -13,9 +13,10 @@ import { routing } from './routing';
  * The locale is read from the `[locale]` route segment through
  * `next/root-params`, not from the request headers:
  *
- * - The URL is the source of truth. The proxy resolves the locale and puts
- *   it in the path; reading it back keeps the server and the client on the
- *   same locale.
+ * - The segment is the source of truth. The proxy resolves the locale
+ *   from the cookie and rewrites the request to `/<locale>/<path>`
+ *   before the route renders, so the server and the client are always
+ *   on the same locale.
  * - Reading a header would opt the whole route into dynamic rendering,
  *   which breaks the prerender of each locale under `cacheComponents`.
  */

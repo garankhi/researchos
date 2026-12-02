@@ -81,9 +81,9 @@ describe('resolveReturnTo', () => {
     expect(resolveReturnTo(searchParams)).toBe(DEFAULT_RETURN_TO);
   });
 
-  it('strips a locale prefix, because the router adds it back', () => {
-    // The locale-aware router prepends the locale itself, so a value
-    // that already carries one would end up doubled.
+  it('strips a locale prefix, because the URL no longer carries one', () => {
+    // The locale lives in a cookie now, so a value that still carries
+    // a prefix names a page that does not exist.
     expect(
       resolveReturnTo(new URLSearchParams({ returnTo: '/vi/outputs' })),
     ).toBe('/outputs');
@@ -112,9 +112,9 @@ describe('buildLoginHref', () => {
     expect(buildLoginHref('/outputs')).toBe('/login?returnTo=%2Foutputs');
   });
 
-  it('strips the locale prefix, because the router adds it back', () => {
-    // The locale-aware router prepends the locale itself, so a value
-    // that already carries one would end up doubled.
+  it('strips the locale prefix, because the URL no longer carries one', () => {
+    // The locale lives in a cookie now, so a value that still carries
+    // a prefix names a page that does not exist.
     expect(buildLoginHref('/vi/outputs')).toBe('/login?returnTo=%2Foutputs');
     expect(buildLoginHref('/en/outputs')).toBe('/login?returnTo=%2Foutputs');
   });

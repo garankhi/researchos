@@ -103,7 +103,7 @@ export const Sidebar: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole('link', { name: 'Photonics Lab' }),
-    ).toHaveAttribute('href', '/en/groups/group-1');
+    ).toHaveAttribute('href', '/groups/group-1');
   },
 };
 
@@ -146,7 +146,7 @@ export const Applications: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole('link', { name: 'Trần Thị B' }),
-    ).toHaveAttribute('href', '/en/profile/researcher-2');
+    ).toHaveAttribute('href', '/profile/researcher-2');
     // The department and the email share one metadata line, separated by
     // a middot.
     await expect(
@@ -180,6 +180,6 @@ export const ApplicationWithoutProfile: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole('link', { name: 'Unknown applicant' }),
-    ).toHaveAttribute('href', '/en/profile/researcher-2');
+    ).toHaveAttribute('href', '/profile/researcher-2');
   },
 };

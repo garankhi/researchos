@@ -88,6 +88,9 @@ export default async function RootLayout({
  * Without this, the build fails under `cacheComponents: true` — the
  * `[locale]` segment is a root parameter, and a root parameter needs at
  * least one value or the build cannot resolve the route.
+ *
+ * The proxy rewrites the user's URL to one of these routes, so the
+ * prerendered page is the one that gets served.
  */
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

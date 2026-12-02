@@ -70,7 +70,8 @@ import { Flex, Heading } from '@chakra-ui/react';
 ## Links
 
 Compose the locale-aware link with Chakra's `asChild`. The resulting
-element is an anchor with the correct locale prefix.
+element is an anchor with the correct path — the locale lives in a
+cookie, so the URL carries no locale prefix.
 
 ```tsx
 import { Button } from '@chakra-ui/react';
@@ -81,8 +82,9 @@ import NextLink from '@/components/ui/link';
 </Button>
 ```
 
-Use the router from `@/i18n/navigation` for programmatic navigation. When
-changing locales, carry the current pathname, search parameters, and fragment.
+Use the router from `@/i18n/navigation` for programmatic navigation. The
+locale rides in a cookie, so a navigation carries the path, the search
+parameters and the fragment, and the locale follows on its own.
 
 ## Light and dark mode
 
