@@ -6,10 +6,15 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService, notificationQueueScope } from '@researchos/database';
+import {
+  PrismaService,
+  notificationQueueScope,
+  type Prisma,
+} from '@researchos/database';
 import {
   ARTICLE_FULL_TEXT_BACKOFF_MS,
   ARTICLE_FULL_TEXT_QUEUE,
+  ARTICLE_FULL_TEXT_V2_QUEUE,
   ARTICLE_PDF_METADATA_QUEUE,
   BACKGROUND_QUEUE,
   DEAD_LETTER_QUEUE,
@@ -26,6 +31,7 @@ import {
 } from '@researchos/queue';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
+import { resolveArticleFullTextOcr } from './article-full-text-ocr.js';
 import { researchUpdateScope } from './research-update-scope.js';
 import { TopicEmbeddingModel } from './topic-embedding-model.js';
 
@@ -44,12 +50,15 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
   private readonly topicSuggestions: Queue;
   private readonly articlePdfMetadata: Queue;
   private readonly articleFullText: Queue;
+  /** Absent without an OCR service, so OCR jobs wait in the database. */
+  private readonly articleFullTextOcr?: Queue;
   private readonly deadLetters: Queue;
   private readonly prefix: string;
   private readonly digestWork?: Queue;
   private readonly researchScope: string;
   private readonly articlePdfScope: string;
   private readonly articleFullTextScope: string;
+  private readonly articleFullTextOcrScope: string;
   private readonly notificationScope: string;
 
   constructor(
@@ -66,6 +75,10 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
     this.researchScope = researchUpdateScope(this.prefix);
     this.articlePdfScope = articlePdfMetadataScope(this.prefix);
     this.articleFullTextScope = articleFullTextScope(this.prefix);
+    this.articleFullTextOcrScope = articleFullTextScope(
+      this.prefix,
+      ARTICLE_FULL_TEXT_V2_QUEUE,
+    );
     this.notificationScope = notificationQueueScope(this.prefix);
     this.connection = new Redis(options.connection);
     const queueOptions = { ...options, connection: this.connection };
@@ -79,6 +92,12 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
     );
     this.articleFullText = new Queue(ARTICLE_FULL_TEXT_QUEUE, queueOptions);
     this.deadLetters = new Queue(DEAD_LETTER_QUEUE, queueOptions);
+    if (resolveArticleFullTextOcr(config)) {
+      this.articleFullTextOcr = new Queue(
+        ARTICLE_FULL_TEXT_V2_QUEUE,
+        queueOptions,
+      );
+    }
     if (config.get<string>('DIGEST_SMTP_ENABLED') === 'true') {
       this.digestWork = new Queue(DIGEST_QUEUE, queueOptions);
     }
@@ -89,6 +108,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       this.topicSuggestions,
       this.articlePdfMetadata,
       this.articleFullText,
+      this.articleFullTextOcr,
       this.deadLetters,
       this.digestWork,
     ]) {
@@ -127,6 +147,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
           this.topicModel?.version && this.topicSuggestions.waitUntilReady(),
           this.articlePdfMetadata.waitUntilReady(),
           this.articleFullText.waitUntilReady(),
+          this.articleFullTextOcr?.waitUntilReady(),
           this.deadLetters.waitUntilReady(),
           this.digestWork?.waitUntilReady(),
         ]),
@@ -163,7 +184,9 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
           WHEN j.kind = ${DIGEST_SEND_JOB} AND j.payload->>'deliveryId' ~*
             '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
           THEN (j.payload->>'deliveryId')::uuid END AND d.user_id = j.owner_id
-        WHERE j.queue_prefix IN (${this.prefix}, ${this.researchScope}, ${this.articlePdfScope}, ${this.articleFullTextScope}, ${this.notificationScope})
+        WHERE j.queue_prefix IN (${this.prefix}, ${this.researchScope}, ${this.articlePdfScope}, ${this.articleFullTextScope}, ${this.notificationScope},
+          -- Repeats a listed scope when OCR is off.
+          ${this.articleFullTextOcr ? this.articleFullTextOcrScope : this.articleFullTextScope})
           AND o.available_at <= now() AND (
           o.dispatched_at IS NULL OR (
             o.destination = 'WORK' AND j.status = 'PENDING'
@@ -188,9 +211,13 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       `;
         for (const row of rows) {
           const digest = row.kind === DIGEST_SEND_JOB;
-          const fullText = row.queue_prefix === this.articleFullTextScope;
+          const fullTextOcr = row.queue_prefix === this.articleFullTextOcrScope;
+          const fullText =
+            fullTextOcr || row.queue_prefix === this.articleFullTextScope;
           const work = fullText
-            ? this.articleFullText
+            ? fullTextOcr
+              ? this.articleFullTextOcr
+              : this.articleFullText
             : row.queue_prefix === this.articlePdfScope
               ? this.articlePdfMetadata
               : row.queue_prefix === this.researchScope
@@ -217,6 +244,8 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
           ) {
             // Includes jobs BullMQ failed after exceeding its stalled-job limit,
             // or a process/database failure on the final attempt.
+            if (fullText) await this.settleFullText(tx, row);
+            // The FAILED update below needs PENDING, so it skips a closed job.
             const changed = await tx.background_jobs.updateMany({
               where: {
                 id: row.job_id,
@@ -278,6 +307,42 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /**
+   * Runs before a failed full-text delivery turns into a dead letter. A newer
+   * extractor or a file removal can end the record first. Those states are
+   * final, so the job closes as COMPLETED. The locks wait for a publish that is
+   * still open, in the shared order: job, then extraction.
+   */
+  private async settleFullText(
+    tx: Prisma.TransactionClient,
+    { job_id, generation }: { job_id: string; generation: number },
+  ): Promise<void> {
+    const jobs = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM background_jobs
+      WHERE id = ${job_id}::uuid AND generation = ${generation}
+        AND status = 'PENDING'
+      FOR UPDATE
+    `;
+    if (!jobs.length) return;
+    const [record] = await tx.$queryRaw<{ id: string; status: string }[]>`
+      SELECT id, status::text AS status FROM article_full_text_extractions
+      WHERE job_id = ${job_id}::uuid
+      FOR UPDATE
+    `;
+    if (record?.status === 'SUPERSEDED' || record?.status === 'INVALIDATED') {
+      await tx.background_jobs.update({
+        where: { id: job_id },
+        data: { status: 'COMPLETED', error_code: null, updated_at: new Date() },
+      });
+    } else if (record?.status === 'PARTIAL') {
+      // A failed reprocess: the next delay counts from now.
+      await tx.article_full_text_extractions.update({
+        where: { id: record.id },
+        data: { indexed_at: new Date() },
+      });
+    }
+  }
+
   async onModuleDestroy(): Promise<void> {
     this.stopping = true;
     clearTimeout(this.timer);
@@ -290,6 +355,7 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
       this.topicSuggestions.close(),
       this.articlePdfMetadata.close(),
       this.articleFullText.close(),
+      this.articleFullTextOcr?.close(),
       this.deadLetters.close(),
       this.digestWork?.close(),
     ]);

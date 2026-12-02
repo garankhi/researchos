@@ -25,6 +25,28 @@ function jobAccess(callerId: string) {
   )`;
 }
 
+/**
+ * Starts a new generation of a finished job and queues its delivery. The caller
+ * holds the job row and has checked that the job may run again.
+ */
+export function reopenJobInTransaction(
+  tx: Prisma.TransactionClient,
+  job: { id: string; generation: number },
+) {
+  return tx.background_jobs.update({
+    where: { id: job.id },
+    data: {
+      status: 'PENDING',
+      generation: { increment: 1 },
+      attempts: 0,
+      error_code: null,
+      result: Prisma.DbNull,
+      updated_at: new Date(),
+      outbox: { create: { generation: job.generation + 1 } },
+    },
+  });
+}
+
 /** Durable job identity and transactional submission, shared by API and worker. */
 @Injectable()
 export class BackgroundJobsService {
@@ -110,18 +132,7 @@ export class BackgroundJobsService {
         if (job.kind === ARTICLE_FULL_TEXT_JOB) {
           await resetArticleFullTextForRetry(tx, job.id);
         }
-        return tx.background_jobs.update({
-          where: { id },
-          data: {
-            status: 'PENDING',
-            generation: { increment: 1 },
-            attempts: 0,
-            error_code: null,
-            result: Prisma.DbNull,
-            updated_at: new Date(),
-            outbox: { create: { generation: job.generation + 1 } },
-          },
-        });
+        return reopenJobInTransaction(tx, job);
       }
       const exists = await tx.background_jobs.findUnique({
         where: { id },

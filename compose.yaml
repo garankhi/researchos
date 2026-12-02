@@ -92,6 +92,74 @@ services:
     ports:
       - "127.0.0.1:${GROBID_PORT:-8070}:8070"
 
+  ocr:
+    build: ./services/ocr
+    profiles: [ocr]
+    init: true
+    ulimits:
+      core: 0
+    mem_limit: 1g
+    cpus: 1
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
+    restart: unless-stopped
+    # Internal: no route to the host, the internet or the other services.
+    networks: [ocr]
+    environment:
+      ARTICLE_FULL_TEXT_OCR_PAGE_TIMEOUT_MS: ${ARTICLE_FULL_TEXT_OCR_PAGE_TIMEOUT_MS:-60000}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:8884/healthz')
+          .then(r => { if (!r.ok) process.exit(1) })
+          .catch(() => process.exit(1))
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # The only way into OCR. It forwards TCP and never reads the PDF.
+  ocr-proxy:
+    build: ./services/ocr
+    profiles: [ocr]
+    command: [node, proxy.mjs]
+    init: true
+    ulimits:
+      core: 0
+    mem_limit: 128m
+    cpus: 0.5
+    read_only: true
+    restart: unless-stopped
+    depends_on:
+      ocr:
+        condition: service_healthy
+    networks: [ocr, ocr_edge]
+    ports:
+      - "127.0.0.1:${OCR_PORT:-8884}:8884"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:8884/healthz')
+          .then(r => { if (!r.ok) process.exit(1) })
+          .catch(() => process.exit(1))
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  ocr:
+    internal: true
+    # No host address on the bridge. Needs Docker Engine 28 or newer.
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  ocr_edge:
+
 volumes:
   ollama_models:
   postgres_data:

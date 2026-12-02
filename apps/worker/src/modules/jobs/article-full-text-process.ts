@@ -15,6 +15,7 @@ const defaultTimeoutMs = 120_000;
 const orphanGraceMs = 5_000;
 const mebibyte = 1024 * 1024;
 const childMode = '--article-full-text-child';
+const detectScannedFlag = '--detect-scanned';
 const rssWatchdogMode = 'article-full-text-rss';
 const rssLimitMarker = 'RESEARCHOS_ARTICLE_FULL_TEXT_RSS_LIMIT';
 const heapLimitPattern =
@@ -24,7 +25,7 @@ const unavailable = { failureCode: 'unavailable' } as const;
 export interface ArticleFullTextChunk {
   page_number: number;
   chunk_no: number;
-  text_source: 'embedded';
+  text_source: 'embedded' | 'ocr';
   content: string;
 }
 
@@ -36,6 +37,7 @@ export type ArticleFullTextResult =
       pageCount: number;
       characterCount: number;
       chunks: ArticleFullTextChunk[];
+      ocrPages?: number[];
     }
   | {
       failureCode:
@@ -48,6 +50,7 @@ export type ArticleFullTextResult =
   | { failureCode: 'over_limit'; limit: ContentLimit | ResourceLimit };
 
 interface ArticleFullTextProcessOptions {
+  detectScanned?: boolean;
   maxRssMb?: number;
   timeoutMs?: number;
 }
@@ -62,6 +65,7 @@ export function resolveArticleFullTextMaxRssMb(
 export async function runArticleFullTextProcess(
   bytes: Uint8Array,
   {
+    detectScanned = false,
     maxRssMb,
     timeoutMs = defaultTimeoutMs,
   }: ArticleFullTextProcessOptions = {},
@@ -76,15 +80,18 @@ export async function runArticleFullTextProcess(
       : defaultTimeoutMs;
 
   return new Promise((resolve) => {
-    const child = fork(
-      new URL(import.meta.url),
-      [childMode, String(rssMb), String(bytes.byteLength), String(deadlineMs)],
-      {
-        execArgv: ['--max-old-space-size=256'],
-        env: {},
-        stdio: ['pipe', 'ignore', 'pipe', 'ipc'],
-      },
-    );
+    const args = [
+      childMode,
+      String(rssMb),
+      String(bytes.byteLength),
+      String(deadlineMs),
+    ];
+    if (detectScanned) args.push(detectScannedFlag);
+    const child = fork(new URL(import.meta.url), args, {
+      execArgv: ['--max-old-space-size=256'],
+      env: {},
+      stdio: ['pipe', 'ignore', 'pipe', 'ipc'],
+    });
     let result: ArticleFullTextResult | undefined;
     let resourceLimit: ResourceLimit | undefined;
     let stderrTail = '';
@@ -177,7 +184,10 @@ async function runChild(): Promise<void> {
   const bytes = await readPdf(Number(process.argv[4]));
   const { extractArticleFullText } =
     await import('./article-full-text-parser.js');
-  const result = await extractArticleFullText(bytes);
+  const result = await extractArticleFullText(
+    bytes,
+    process.argv.includes(detectScannedFlag, 6),
+  );
   process.send?.(result, (error) => {
     if (error) process.exitCode = 1;
     process.disconnect?.();

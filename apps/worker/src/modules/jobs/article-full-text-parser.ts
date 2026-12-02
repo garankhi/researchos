@@ -1,70 +1,55 @@
 import { fileURLToPath } from 'node:url';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import type { PDFPageProxy } from 'pdfjs-dist';
 import type {
   ArticleFullTextChunk,
   ArticleFullTextResult,
 } from './article-full-text-process.js';
+import {
+  chunkPage,
+  countLetterWords,
+  maxCharacters,
+  minWords,
+  normalizePage,
+} from './article-full-text-text.js';
 
 const maxPages = 1_000;
-const maxCharacters = 5_000_000;
-const maxChunkCharacters = 20_000;
-const minWords = 5;
+const minWordsPerEmbeddedPage = 3;
+const imageOperators = new Set<number>([
+  OPS.paintImageXObject,
+  OPS.paintInlineImageXObject,
+  OPS.paintInlineImageXObjectGroup,
+  OPS.paintImageXObjectRepeat,
+  OPS.paintImageMaskXObject,
+  OPS.paintImageMaskXObjectGroup,
+  OPS.paintImageMaskXObjectRepeat,
+  OPS.paintSolidColorImageMask,
+]);
 
 const pdfjs = import.meta.resolve('pdfjs-dist/legacy/build/pdf.mjs');
 const standardFontDataUrl =
   fileURLToPath(new URL('../../standard_fonts', pdfjs)) + '/';
 const cMapUrl = fileURLToPath(new URL('../../cmaps', pdfjs)) + '/';
 
-function normalizePage(text: string): string {
-  return text
-    .normalize('NFKC')
-    .replace(/[\s\p{White_Space}]+/gu, ' ')
-    .replace(/[\p{Cc}\p{Cs}]/gu, '')
-    .replace(/ +/gu, ' ')
-    .trim();
-}
-
-function chunkPage(
-  text: string,
-  pageNumber: number,
-  remainingCharacters: number,
-  chunks: ArticleFullTextChunk[],
-): number | undefined {
-  let characterCount = 0;
-  let chunkNo = 1;
-  for (let start = 0; start < text.length;) {
-    let end = start;
-    let length = 0;
-    let lastSpace = -1;
-    let lengthBeforeSpace = 0;
-    while (end < text.length && length < maxChunkCharacters) {
-      const unit = text.charCodeAt(end);
-      if (unit === 32) {
-        lastSpace = end;
-        lengthBeforeSpace = length;
+async function readPageText(page: PDFPageProxy): Promise<string> {
+  const reader = page
+    .streamTextContent({ disableNormalization: true })
+    .getReader();
+  const runs: string[] = [];
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (const item of value.items) {
+        if (!('str' in item)) continue;
+        runs.push(item.str);
+        if (item.hasEOL) runs.push(' ');
       }
-      // The normalized text contains only complete surrogate pairs.
-      end += unit >= 0xd800 && unit <= 0xdbff ? 2 : 1;
-      length++;
     }
-
-    if (end < text.length && text[end] !== ' ' && lastSpace > start) {
-      end = lastSpace;
-      length = lengthBeforeSpace;
-    }
-    const next = text[end] === ' ' ? end + 1 : end;
-    characterCount += length + next - end;
-    if (characterCount > remainingCharacters) return undefined;
-
-    chunks.push({
-      page_number: pageNumber,
-      chunk_no: chunkNo++,
-      text_source: 'embedded',
-      content: text.slice(start, end),
-    });
-    start = next;
+  } finally {
+    reader.releaseLock();
   }
-  return characterCount;
+  return normalizePage(runs.join(''));
 }
 
 function classifyPdfError(error: unknown): ArticleFullTextResult {
@@ -88,6 +73,7 @@ function classifyPdfError(error: unknown): ArticleFullTextResult {
 
 export async function extractArticleFullText(
   bytes: Uint8Array<ArrayBuffer>,
+  detectScanned = false,
 ): Promise<ArticleFullTextResult> {
   const header = Buffer.from(bytes.subarray(0, 1024)).toString('latin1');
   if (!header.includes('%PDF-')) return { failureCode: 'unsupported' };
@@ -111,48 +97,44 @@ export async function extractArticleFullText(
       }
 
       const chunks: ArticleFullTextChunk[] = [];
+      const ocrPages: number[] | undefined = detectScanned ? [] : undefined;
       let characterCount = 0;
       let wordCount = 0;
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         const page = await pdf.getPage(pageNumber);
-        const reader = page
-          .streamTextContent({ disableNormalization: true })
-          .getReader();
-        const runs: string[] = [];
         try {
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            for (const item of value.items) {
-              if (!('str' in item)) continue;
-              runs.push(item.str);
-              if (item.hasEOL) runs.push(' ');
+          const text = await readPageText(page);
+          const pageCharacters = chunkPage(
+            text,
+            pageNumber,
+            maxCharacters - characterCount,
+            chunks,
+          );
+          if (pageCharacters === undefined) {
+            return { failureCode: 'over_limit', limit: 'characters' };
+          }
+          characterCount += pageCharacters;
+          if (ocrPages) {
+            if (
+              countLetterWords(text, minWordsPerEmbeddedPage) <
+              minWordsPerEmbeddedPage
+            ) {
+              const { fnArray } = await page.getOperatorList();
+              if (fnArray.some((operator) => imageOperators.has(operator))) {
+                ocrPages.push(pageNumber);
+              }
             }
+          } else if (wordCount < minWords) {
+            wordCount += countLetterWords(text, minWords - wordCount);
           }
         } finally {
-          reader.releaseLock();
           page.cleanup();
-        }
-
-        const text = normalizePage(runs.join(''));
-        const pageCharacters = chunkPage(
-          text,
-          pageNumber,
-          maxCharacters - characterCount,
-          chunks,
-        );
-        if (pageCharacters === undefined) {
-          return { failureCode: 'over_limit', limit: 'characters' };
-        }
-        characterCount += pageCharacters;
-        if (wordCount < minWords) {
-          for (const [word] of text.matchAll(/\S+/gu)) {
-            if (/\p{L}/u.test(word)) wordCount++;
-            if (wordCount === minWords) break;
-          }
         }
       }
 
+      if (ocrPages) {
+        return { pageCount: pdf.numPages, characterCount, chunks, ocrPages };
+      }
       if (wordCount < minWords) return { failureCode: 'no_usable_text' };
       return { pageCount: pdf.numPages, characterCount, chunks };
     } finally {

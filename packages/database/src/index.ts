@@ -18,14 +18,16 @@ export {
 } from './notification-locale.js';
 export { OutputType } from './output-type.js';
 export {
-  ARTICLE_FULL_TEXT_EXTRACTOR,
+  ARTICLE_FULL_TEXT_EXTRACTORS,
   ARTICLE_FULL_TEXT_JOB,
   enqueueArticleFullText,
+  type ArticleFullTextExtractor,
 } from './article-full-text.js';
 export {
   BackgroundJobsService,
   OPPORTUNITY_EXPIRY_JOB,
   RESEARCH_UPDATE_JOB,
+  reopenJobInTransaction,
 } from './background-jobs.service.js';
 
 // The generated enums are part of the domain contract: feature modules use

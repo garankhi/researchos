@@ -251,3 +251,17 @@ hạn đã chạm. Chỉ trần RSS chỉnh được bằng cấu hình. Trần 
 là hằng số trong code. Sau khi tăng trần RSS và khởi động lại worker, admin có
 thể retry để chạy bằng generation mới. Xem quy trình rollout
 và rollback tại [tài liệu queue](../../docs/queues.md).
+
+### Bật OCR cho trang scan
+
+```bash
+docker compose --profile ocr up -d --build --wait ocr-proxy
+```
+
+Đặt `ARTICLE_FULL_TEXT_OCR_URL=http://127.0.0.1:8884` cho worker chạy trên
+máy host rồi khởi động lại. OCR worker publish và consume
+`article-full-text-v2`. Kết quả PARTIAL vẫn tìm được trong lúc sweep xử lý
+lại các lỗi OCR đủ điều kiện. Để tắt, bỏ URL trên mọi replica đã bật rồi
+khởi động lại. Production dùng mạng OCR riêng, chỉ worker được truy cập và
+chặn egress của OCR. Xem bảng cấu hình, PARTIAL, rollout và rollback trong
+[tài liệu queue](../../docs/queues.md#ocr-cho-trang-scan).

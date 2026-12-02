@@ -211,6 +211,7 @@ model article_full_text_extractions {
   page_count               Int?
   character_count          Int?
   attempts                 Int                             @default(0)
+  reprocess_count          Int                             @default(0) @db.SmallInt
   indexed_at               DateTime?                       @db.Timestamptz(6)
   created_at               DateTime                        @default(now()) @db.Timestamptz(6)
   updated_at               DateTime                        @default(now()) @db.Timestamptz(6)

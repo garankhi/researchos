@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   BackgroundJobsService,
   PrismaService,
+  ARTICLE_FULL_TEXT_EXTRACTORS,
   enqueueArticleFullText,
 } from '@researchos/database';
 import type {
@@ -178,6 +179,7 @@ export class ArticleCreationUploadService {
       this.jobs,
       { id: file.id, uploadedBy: ownerId },
       articleFullTextScope(this.queuePrefix()),
+      ARTICLE_FULL_TEXT_EXTRACTORS.v1,
     );
     return file;
   }

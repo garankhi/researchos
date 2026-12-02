@@ -156,17 +156,76 @@ file chuyển sang không khả dụng. Job v1 còn lại nằm trong PostgreSQL
 không retry job full-text: API cũ không đặt lại số lượt của extraction, nên
 worker mới sẽ đánh fail ngay. Nếu đã lỡ retry, retry lại sau khi triển khai lại.
 
-Phiên bản OCR ở PR 2 dùng version, rank và queue mới. Text v1 tiếp tục có thể
-tìm được tới khi bản rank cao hơn publish thành công. PR 2 chịu trách nhiệm
-dọn các job v1 còn dở. Dịch vụ OCR production cần nằm trong mạng riêng chỉ
-worker có thể truy cập.
+#### OCR cho trang scan
+
+Worker có OCR dùng extractor `pdfjs-tesseract-1` (rank 2), job
+`article-full-text` và queue `article-full-text-v2`. API tiếp tục enqueue v1.
+Sweep v2 backfill cả file đã INDEXED bằng v1. Worker gửi PDF một lần cùng danh
+sách trang cần OCR. Kết quả v1 vẫn tìm được tới khi v2 publish INDEXED hoặc
+PARTIAL. V2 thay bản v1 và dọn chunk v1 trong cùng transaction. Sweep đóng các
+job v1 còn mở có extraction SUPERSEDED.
+
+Với worker chạy trên máy dev, khởi động service rồi đặt
+`ARTICLE_FULL_TEXT_OCR_URL=http://127.0.0.1:8884` trong môi trường worker.
+Nếu đổi `OCR_PORT`, cập nhật port trong URL tương ứng.
+
+```bash
+docker compose --profile ocr up -d --build --wait ocr-proxy
+```
+
+`ocr` chỉ tham gia mạng Compose internal và dùng cổng nội bộ 8884.
+`ocr-proxy` nối mạng đó với `ocr_edge` và publish ra loopback máy dev.
+Trong production, đặt OCR trong mạng riêng, chỉ cho worker truy cập và chặn
+egress từ OCR.
+
+| Biến | Mặc định | Giá trị |
+| --- | --- | --- |
+| `ARTICLE_FULL_TEXT_OCR_URL` | Trống | Base URL HTTP(S), không có username/password. URL trống hoặc sai sẽ tắt OCR. |
+| `ARTICLE_FULL_TEXT_OCR_BACKFILL_WINDOW` | `5` | Số job PENDING tối đa khi sweep cấp việc v2, dùng chung cho backfill và xử lý lại. Số nguyên 0–100. Đặt 0 để dừng cả hai. |
+| `ARTICLE_FULL_TEXT_OCR_JOB_TIMEOUT_MS` | `1800000` | Deadline của request OCR cho một job, tính bằng ms, số nguyên 1–2147483647. Giá trị sai dùng mặc định. |
+| `ARTICLE_FULL_TEXT_OCR_MAX_PAGES` | `200` | Số trang tối đa gửi OCR trong một PDF, số nguyên 1–2147483647. Giá trị sai dùng mặc định. |
+| `ARTICLE_FULL_TEXT_OCR_PAGE_TIMEOUT_MS` | `60000` | Deadline từng trang tại service, tính bằng ms, số nguyên 1–2147483647. Service từ chối khởi động khi giá trị sai. |
+| `OCR_PORT` | `8884` | Cổng loopback của proxy trên máy host. Dùng cổng TCP còn trống từ 1 đến 65535. |
+
+PARTIAL vẫn tìm kiếm được theo nội dung đã publish và có thể có 0 ký tự nếu
+PDF chỉ gồm ảnh. Các lý do theo thứ tự ưu tiên là `ocr_unavailable`
+(dịch vụ hoặc toàn bộ phản hồi lỗi), `ocr_page_failed` (trang lỗi, timeout hoặc
+chưa xong khi hết deadline job), rồi `ocr_page_limit` (vượt trần số trang OCR).
+Worker đóng job COMPLETED khi publish PARTIAL. Sau 3 lỗi hạ tầng trong 5 phút
+trên scope v2, tính cả PARTIAL `ocr_unavailable` theo `indexed_at`, sweep tạm
+dừng cấp việc mới cho scope.
+
+Sweep tự xử lý lại PARTIAL do `ocr_unavailable` hoặc `ocr_page_failed`, tối đa
+3 lần sau 1, 2 và 4 giờ tính từ lần publish gần nhất. Mỗi lần mở generation mới.
+Trong lúc xử lý lại, snapshot còn tìm được. Nếu một trang OCR lại thất bại,
+worker giữ text OCR cũ của trang đó. Khi đầy đủ, extraction thành INDEXED và
+xóa `partial_reason`. PARTIAL chỉ do trần số trang không được sweep mở lại.
+Admin có thể retry job v2 FAILED bằng route retry hiện có nếu file còn khả dụng
+và extraction chưa bị thay thế.
+
+**Rollout OCR** theo thứ tự migration `20261130120000_article_full_text_ocr`,
+service OCR, rồi worker có `ARTICLE_FULL_TEXT_OCR_URL`. Nâng **mọi** replica
+worker lên bản có OCR trước khi đặt URL cho bất kỳ replica nào. Dispatcher của
+bản cũ không biết SUPERSEDED, nên có thể biến job v1 đã bị thay thế thành FAILED
+và đưa vào DLQ. Theo dõi tồn đọng
+`article-full-text-v2`, PARTIAL theo `partial_reason` và DLQ khi bật.
+
+**Tắt OCR hoặc rollback OCR** bằng cách bỏ `ARTICLE_FULL_TEXT_OCR_URL` và
+khởi động lại mọi replica đã bật. Worker dừng publish và consume v2, dừng
+backfill và xử lý lại v2. Giữ migration để kết quả v2 đã publish vẫn tìm được.
+Work v2 đang chờ có thể tiếp tục khi bật lại.
+
+Khi database đã có hàng v2, **không** hạ image worker xuống bản trước OCR, kể cả
+khi đã bỏ URL. Sweep của bản cũ coi file có bất kỳ bản rank cao hơn là đã xử lý,
+nên file chỉ có v2 PENDING hoặc FAILED sẽ không bao giờ được index v1.
 
 
 Để chạy e2e full-text, build API và worker, nạp `DATABASE_URL`, `REDIS_URL`
 và cấu hình `S3_*` loopback từ `.env`, rồi đặt
 `ARTICLE_UPLOAD_E2E_STORAGE=seaweedfs`. Chạy
-`pnpm --filter api test:e2e test/article-creation.e2e-spec.ts` và kiểm tra
-Vitest báo 0 test bị skip. Suite tạo database tạm và dùng Redis prefix riêng.
+`pnpm --filter api test:e2e test/article-creation.e2e-spec.ts test/article-full-text-ocr.e2e-spec.ts`
+và kiểm tra Vitest báo 0 test bị skip. Các suite tạo database tạm và dùng Redis
+prefix riêng. Suite v2 dùng fake OCR HTTP nên CI không cần build image OCR.
 
 ## Chạy và thử thủ công
 

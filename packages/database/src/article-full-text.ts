@@ -4,22 +4,29 @@ import type { Prisma } from './generated/prisma/client.js';
 
 export const ARTICLE_FULL_TEXT_JOB = 'article-full-text';
 /** A new extractor needs a new version, a higher rank and a new queue. */
-export const ARTICLE_FULL_TEXT_EXTRACTOR = {
-  version: 'pdfjs-1',
-  rank: 1,
+export const ARTICLE_FULL_TEXT_EXTRACTORS = {
+  /** Embedded text only. Runs on `ARTICLE_FULL_TEXT_QUEUE`. */
+  v1: { version: 'pdfjs-1', rank: 1 },
+  /** Embedded text plus OCR. Runs on `ARTICLE_FULL_TEXT_V2_QUEUE`. */
+  v2: { version: 'pdfjs-tesseract-1', rank: 2 },
 } as const;
+
+export type ArticleFullTextExtractor =
+  (typeof ARTICLE_FULL_TEXT_EXTRACTORS)[keyof typeof ARTICLE_FULL_TEXT_EXTRACTORS];
 
 /**
  * Records a pending extraction and its job in the caller's transaction. Safe to
- * repeat: a file has at most one record per extractor version.
+ * repeat: a file has at most one record per extractor version. `queueScope` must
+ * belong to the queue of `extractor`.
  */
 export async function enqueueArticleFullText(
   tx: Prisma.TransactionClient,
   jobs: BackgroundJobsService,
   file: { id: string; uploadedBy: string },
   queueScope: string,
+  extractor: ArticleFullTextExtractor,
 ): Promise<void> {
-  const { version, rank } = ARTICLE_FULL_TEXT_EXTRACTOR;
+  const { version, rank } = extractor;
   const job = await jobs.submitInTransaction(
     tx,
     file.uploadedBy,

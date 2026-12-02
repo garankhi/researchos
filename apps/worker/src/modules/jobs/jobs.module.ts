@@ -10,8 +10,10 @@ import {
   TOPIC_SUGGESTION_QUEUE,
   ARTICLE_PDF_METADATA_QUEUE,
   ARTICLE_FULL_TEXT_QUEUE,
+  ARTICLE_FULL_TEXT_V2_QUEUE,
 } from '@researchos/queue';
 import { ArticlePdfMetadataProcessor } from '../../processors/article-pdf-metadata.processor.js';
+import { ArticleFullTextOcrProcessor } from '../../processors/article-full-text-ocr.processor.js';
 import { ArticleFullTextProcessor } from '../../processors/article-full-text.processor.js';
 import { ProbeProcessor } from '../../processors/probe.processor.js';
 import {
@@ -53,6 +55,7 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
     BullModule.registerQueue({ name: TOPIC_SUGGESTION_QUEUE }),
     BullModule.registerQueue({ name: ARTICLE_PDF_METADATA_QUEUE }),
     BullModule.registerQueue({ name: ARTICLE_FULL_TEXT_QUEUE }),
+    BullModule.registerQueue({ name: ARTICLE_FULL_TEXT_V2_QUEUE }),
     BullModule.registerQueue({ name: OPPORTUNITY_EXPIRY_QUEUE }),
   ],
   providers: [
@@ -63,6 +66,7 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
     ArticlePdfMetadataProcessor,
     ArticleFullTextService,
     ArticleFullTextProcessor,
+    ArticleFullTextOcrProcessor,
     ArticleFullTextSweepService,
     BackgroundJobProcessor,
     ResearchUpdateProcessor,
