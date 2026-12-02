@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { NotificationLocale, NotificationType } from '@researchos/database';
+import { Transform } from 'class-transformer';
 import {
   ArrayUnique,
   IsBoolean,
@@ -7,11 +8,40 @@ import {
   IsOptional,
   IsTimeZone,
 } from 'class-validator';
-import { PaginatedResultDto } from '../../common/dto/pagination.dto.js';
+import {
+  PaginationQueryDto,
+  PaginatedResultDto,
+} from '../../common/dto/pagination.dto.js';
+
+export class NotificationQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({
+    description: 'When true, returns only unread notifications.',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ obj, key }) => {
+    const raw = (obj as Record<string, unknown>)[key];
+    return raw === true || raw === 'true';
+  })
+  @IsBoolean()
+  unreadOnly?: boolean;
+}
 
 export class NotificationDto {
   @ApiProperty({ description: 'Unique notification ID.', format: 'uuid' })
   id!: string;
+  @ApiProperty({
+    description: 'Type of notification event.',
+    enum: NotificationType,
+    enumName: 'NotificationType',
+  })
+  eventType!: NotificationType;
+  @ApiPropertyOptional({
+    description: 'Display name of the user who triggered the notification.',
+    type: String,
+    nullable: true,
+  })
+  actorName!: string | null;
   @ApiProperty({ description: 'Title in the recipient’s preferred language.' })
   title!: string;
   @ApiProperty({ description: 'Notification detail or actor name.' })
