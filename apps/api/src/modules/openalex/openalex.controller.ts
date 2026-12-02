@@ -98,7 +98,11 @@ export class OpenAlexController {
     @CurrentUserId() userId: string,
     @Query() query: AvailableWorksQueryDto,
   ): Promise<OpenAlexWorkPreviewDto[]> {
-    return this.pull.findAvailableWorks(userId, query.authorId);
+    return this.pull.findAvailableWorks(
+      userId,
+      query.authorId,
+      query.authorName,
+    );
   }
 
   @ApiOperation({

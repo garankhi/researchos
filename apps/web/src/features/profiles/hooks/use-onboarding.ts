@@ -160,6 +160,7 @@ export function useOnboarding({
   const confirmedAuthorId = useOnboardingConfirmedAuthorId(draft);
   const openAlexOrcid = useOnboardingOpenAlexOrcid(draft);
   const workDecisions = useOnboardingWorkDecisions(draft);
+  const draftFullName = useOnboardingDraftFullName(draft);
 
   const authorsQuery = useOpenAlexControllerFindAuthors({
     query: {
@@ -179,9 +180,21 @@ export function useOnboarding({
    * and the server resolves the researcher through the name fallback.
    * That is the path a researcher who skipped the author step takes,
    * and it is the same preview the platform has always shown.
+   *
+   * The name travels with the request, because the name the researcher
+   * typed in the profile step is not stored until the onboarding is
+   * finalized. Without it the server would search on the account's
+   * pre-onboarding name, and a researcher who corrected their name would
+   * be shown the works of the name they had before.
+   *
+   * The name is part of the query key, so correcting it re-runs the
+   * search rather than serving the previous list from the cache.
    */
   const worksQuery = useOpenAlexControllerFindAvailableWorks(
-    { authorId: confirmedAuthorId ?? undefined },
+    {
+      authorId: confirmedAuthorId ?? undefined,
+      authorName: draftFullName ?? undefined,
+    },
     {
       query: {
         enabled: enabled && (step === 'works' || confirmedAuthorId !== null),
@@ -358,6 +371,20 @@ export function useOnboardingWorkDecisions(
   draft: OnboardingDraftStore,
 ): Record<string, OnboardingDraftWorkDecision> {
   return draft((state) => state.workDecisions);
+}
+
+/**
+ * The name the researcher typed in the profile step, or null.
+ *
+ * It is the *draft* name — the one that is not stored until the
+ * onboarding is finalized. The works preview has to search on it rather
+ * than on the account's name, which is still the pre-onboarding one
+ * while the wizard runs.
+ */
+export function useOnboardingDraftFullName(
+  draft: OnboardingDraftStore,
+): string | null {
+  return draft((state) => state.profileValues?.fullName ?? null);
 }
 
 /**
