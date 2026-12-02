@@ -7,7 +7,7 @@
  */
 
 /**
- * Event types excluded from notification delivery.
+ * Type of notification event.
  */
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];

@@ -5,10 +5,18 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { NotificationType } from './notificationType';
 
 export interface NotificationDto {
   /** Unique notification ID. */
   id: string;
+  /** Type of notification event. */
+  eventType: NotificationType;
+  /**
+   * Display name of the user who triggered the notification.
+   * @nullable
+   */
+  actorName?: string | null;
   /** Title in the recipient’s preferred language. */
   title: string;
   /** Notification detail or actor name. */

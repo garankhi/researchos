@@ -22,4 +22,8 @@ export type NotificationsControllerListParams = {
    * Sort key, e.g. `createdAt` or `-createdAt` for descending. The fields a resource accepts are the ones its service allows.
    */
   sort?: string;
+  /**
+   * When true, returns only unread notifications.
+   */
+  unreadOnly?: boolean;
 };
