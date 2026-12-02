@@ -30,7 +30,7 @@ export const HoverMenu: Story = {
     );
     await expect(
       within(menu).getByRole('menuitem', { name: 'Your profile' }),
-    ).toHaveAttribute('href', '/en/profile/my-profile');
+    ).toHaveAttribute('href', '/profile/my-profile');
     await expect(menu).toHaveStyle({ borderRadius: '0px' });
     await userEvent.click(trigger);
     await expect(menu).toBeVisible();

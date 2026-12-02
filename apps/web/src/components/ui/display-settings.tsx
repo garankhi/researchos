@@ -15,8 +15,13 @@ import { Check, Moon, Settings2, Sun } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { usePathname, useRouter } from '@/i18n/navigation';
-import { type Locale, LOCALE_LABELS, routing } from '@/i18n/routing';
+import {
+  type Locale,
+  LOCALE_COOKIE_MAX_AGE,
+  LOCALE_COOKIE_NAME,
+  LOCALE_LABELS,
+  routing,
+} from '@/i18n/routing';
 import { LanguageFlag } from './language-flag';
 
 const colorModes = [
@@ -60,16 +65,23 @@ function ColorModeOptions({ onSelect }: { onSelect: () => void }) {
 function LanguageOptions({ onSelect }: { onSelect: () => void }) {
   const t = useTranslations('language');
   const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
+  /*
+   * The locale lives in a cookie, not in the URL, so switching language
+   * means writing the cookie and re-rendering the current page.
+   *
+   * A full reload is what makes it work: the server renders the page
+   * from the cookie, so a client-side navigation would keep the server's
+   * locale and the page would show the old language in the parts that
+   * come from the server.
+   */
   function selectLocale(option: Locale) {
     onSelect();
     if (option === locale) return;
     startTransition(() => {
-      const { search, hash } = window.location;
-      router.replace(pathname + search + hash, { locale: option });
+      document.cookie = `${LOCALE_COOKIE_NAME}=${option}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+      window.location.reload();
     });
   }
 

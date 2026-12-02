@@ -119,7 +119,7 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     nextjs: {
-      navigation: { pathname: '/en/search', query: { q: term, tab: 'people' } },
+      navigation: { pathname: '/search', query: { q: term, tab: 'people' } },
     },
   },
 } satisfies Meta<typeof SearchPage>;
@@ -152,7 +152,7 @@ export const Results: StoryObj<typeof meta> = {
 
     await userEvent.click(canvas.getByRole('tab', { name: /Outputs/ }));
     await expect(getRouter().push).toHaveBeenCalledWith(
-      '/en/search?q=quantum&tab=research',
+      '/search?q=quantum&tab=research',
       expect.anything(),
     );
 
@@ -160,7 +160,7 @@ export const Results: StoryObj<typeof meta> = {
     await expect(canvas.getByRole('searchbox')).toHaveValue('');
     await expect(canvas.getByRole('searchbox')).toHaveFocus();
     await expect(getRouter().replace).toHaveBeenCalledWith(
-      '/en/search?q=&tab=people',
+      '/search?q=&tab=people',
       expect.anything(),
     );
   },
@@ -176,7 +176,7 @@ export const MobileResults: StoryObj<typeof meta> = {
     await expect(canvas.getByRole('article')).toBeVisible();
     await userEvent.selectOptions(category, 'group');
     await expect(getRouter().push).toHaveBeenCalledWith(
-      '/en/search?q=quantum&tab=group',
+      '/search?q=quantum&tab=group',
       expect.anything(),
     );
   },
@@ -187,7 +187,7 @@ export const OutputResults: StoryObj<typeof meta> = {
   parameters: {
     nextjs: {
       navigation: {
-        pathname: '/en/search',
+        pathname: '/search',
         query: { q: term, tab: 'research' },
       },
     },
@@ -213,7 +213,7 @@ export const RecoverRemovedPage: StoryObj<typeof meta> = {
   parameters: {
     nextjs: {
       navigation: {
-        pathname: '/en/search',
+        pathname: '/search',
         query: { q: 'changing results', tab: 'people' },
       },
     },

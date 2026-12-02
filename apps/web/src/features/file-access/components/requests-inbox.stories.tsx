@@ -145,7 +145,7 @@ export const ApproveByKeyboard: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(
       await canvas.findByRole('link', { name: 'Solar cell inspection' }),
-    ).toHaveAttribute('href', '/en/outputs/article');
+    ).toHaveAttribute('href', '/outputs/article');
     const approve = canvas.getByRole('button', { name: 'Approve' });
     approve.focus();
     await userEvent.keyboard('{Enter}');

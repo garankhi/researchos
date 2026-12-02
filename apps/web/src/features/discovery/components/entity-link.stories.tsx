@@ -92,7 +92,7 @@ export const Researcher: Story = {
   globals: { locale: 'en', colorMode: 'light' },
   play: async ({ canvas, userEvent }) => {
     const link = canvas.getByRole('link', { name: 'Trần Thị B' });
-    await expect(link).toHaveAttribute('href', `/en/profile/${userId}`);
+    await expect(link).toHaveAttribute('href', `/profile/${userId}`);
 
     await userEvent.hover(link);
 
@@ -126,7 +126,7 @@ export const Group: Story = {
   globals: { locale: 'en', colorMode: 'light' },
   play: async ({ canvas, userEvent }) => {
     const link = canvas.getByRole('link', { name: 'AI and Data Systems Lab' });
-    await expect(link).toHaveAttribute('href', `/en/groups/${groupId}`);
+    await expect(link).toHaveAttribute('href', `/groups/${groupId}`);
 
     await userEvent.hover(link);
 
@@ -157,7 +157,7 @@ export const Output: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole('link', { name: 'Coupled optical resonators' }),
-    ).toHaveAttribute('href', '/en/outputs/output-1');
+    ).toHaveAttribute('href', '/outputs/output-1');
   },
 };
 

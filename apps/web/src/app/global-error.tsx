@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
-import messages from '@/messages/vi.json';
-import { routing } from '@/i18n/routing';
+import en from '@/messages/en.json';
+import vi from '@/messages/vi.json';
+import { isLocale, LOCALE_COOKIE_NAME, routing } from '@/i18n/routing';
 
 /**
  * Global error boundary.
@@ -17,9 +18,9 @@ import { routing } from '@/i18n/routing';
  * the layout is gone too. This component mounts its own provider so the
  * copy is still readable instead of showing raw message ids.
  *
- * The provider uses the default locale: the root layout that owns the
- * `[locale]` segment is exactly what failed, so the active locale cannot be
- * read from here.
+ * The locale is read from the cookie in the browser: the root layout that
+ * would have supplied it is exactly what failed, but the cookie is still
+ * there and it names the language the user picked.
  */
 export default function GlobalError({
   error,
@@ -33,8 +34,15 @@ export default function GlobalError({
     console.error(error);
   }, [error]);
 
+  const locale = useSyncExternalStore(
+    subscribeToNothing,
+    readLocaleCookie,
+    readDefaultLocale,
+  );
+  const catalogs = { en, vi } as const;
+
   return (
-    <html lang={routing.defaultLocale}>
+    <html lang={locale}>
       <body
         style={{
           margin: 0,
@@ -46,15 +54,48 @@ export default function GlobalError({
             'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
         }}
       >
-        <NextIntlClientProvider
-          locale={routing.defaultLocale}
-          messages={messages}
-        >
+        <NextIntlClientProvider locale={locale} messages={catalogs[locale]}>
           <GlobalErrorCopy onRetry={() => retry()} />
         </NextIntlClientProvider>
       </body>
     </html>
   );
+}
+
+/**
+ * The cookie cannot change while the error screen is up, so there is
+ * nothing to subscribe to. The snapshot is read on every render instead.
+ */
+function subscribeToNothing() {
+  return () => {};
+}
+
+/**
+ * Reads the locale cookie from `document.cookie`.
+ *
+ * Returns the default locale when the cookie is absent or holds a value
+ * that is not a supported locale.
+ */
+function readLocaleCookie() {
+  if (typeof document === 'undefined') return routing.defaultLocale;
+
+  const match = document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${LOCALE_COOKIE_NAME}=`));
+
+  if (!match) return routing.defaultLocale;
+
+  const value = decodeURIComponent(match.slice(LOCALE_COOKIE_NAME.length + 1));
+
+  return isLocale(value) ? value : routing.defaultLocale;
+}
+
+/**
+ * The server has no cookie to read here — the layout that would have
+ * supplied the locale is the thing that failed.
+ */
+function readDefaultLocale() {
+  return routing.defaultLocale;
 }
 
 /**

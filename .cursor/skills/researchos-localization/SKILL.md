@@ -1,17 +1,18 @@
 ---
 name: researchos-localization
-description: Explains how ResearchOS is localized — the URL-prefixed locale routing (next-intl), the message catalogs under src/messages, the translation APIs for Server and Client Components, the language toggle, and the rule that backend messages arrive as codes the frontend resolves. Use when adding a screen, adding a language, adding a translated string, wiring a locale-aware link or redirect, or when the user mentions i18n, locale, translation, messages, next-intl, language switcher, or "tiếng Việt / English".
+description: Explains how ResearchOS is localized — the cookie-based locale (next-intl), the message catalogs under src/messages, the translation APIs for Server and Client Components, the language toggle, and the rule that backend messages arrive as codes the frontend resolves. Use when adding a screen, adding a language, adding a translated string, wiring a locale-aware link or redirect, or when the user mentions i18n, locale, translation, messages, next-intl, language switcher, or "tiếng Việt / English".
 ---
 
 # ResearchOS localization
 
-Two locales, one URL scheme, one message catalog per locale.
+Two locales, one cookie, one message catalog per locale.
 
 | | |
 | --- | --- |
 | Library | `next-intl` |
 | Locales | `vi` (default), `en` |
-| Routing | `localePrefix: 'always'` — `/vi/...`, `/en/...` |
+| Locale source | A **cookie** (`NEXT_LOCALE`), not the URL |
+| URLs | Clean — `/login`, not `/vi/login` |
 | Catalogs | `apps/web/src/messages/{vi,en}.json` |
 | Config | `apps/web/src/i18n/` |
 | Proxy | `apps/web/src/proxy.ts` |
@@ -21,21 +22,66 @@ Two locales, one URL scheme, one message catalog per locale.
 ```text
 apps/web/src/
   i18n/
-    routing.ts         # locales, default, prefix mode, locale labels
+    routing.ts         # locales, default, cookie config, locale labels
     request.ts         # which catalog to load for this request
     navigation.ts      # locale-aware Link / useRouter / usePathname
   messages/
     vi.json            # the Vietnamese catalog
     en.json            # the English catalog
-  proxy.ts             # locale routing for every request
+  proxy.ts             # resolves the locale, rewrites the URL
   components/ui/
-    language-toggle.tsx
+    display-settings.tsx   # holds the language options
   app/
     [locale]/          # every route lives under the locale segment
 ```
 
 Everything below `app/` that renders UI is under `app/[locale]/`. The root
 `app/global-error.tsx` stays outside it, because it replaces the root layout.
+
+## The locale lives in a cookie
+
+The user's URL never carries the locale. It is `/login`, not `/vi/login`.
+
+The proxy reads the locale from the `NEXT_LOCALE` cookie and **rewrites**
+the request to `/vi/login` before the route renders. The rewrite is
+internal: the browser keeps showing `/login`, while the server renders
+the `[locale]` segment with the right catalog.
+
+### Why the `[locale]` segment is still there
+
+The segment has to stay, because the locale decides which catalog the
+server renders with — and a cookie is a request-time value. A route that
+read the cookie directly could not be prerendered, so every page would be
+rendered per request.
+
+As a route segment the locale is known ahead of time, so each locale is
+prerendered on its own and the proxy picks the right one:
+
+```text
+├   /[locale]
+│ ├ ◐ /[locale]
+│ ├ ○ /vi
+│ └ ○ /en
+```
+
+The rewrite is what makes this work without the URL changing. A
+**redirect** would send the browser to `/vi/login` and put the locale
+back in the URL.
+
+### The precedence
+
+1. the `NEXT_LOCALE` cookie — the choice the user made,
+2. the `Accept-Language` header — only while the cookie is absent,
+3. the default locale (`vi`).
+
+The proxy writes the cookie when it is missing or holds a value that is
+not a supported locale, so the choice sticks.
+
+### The language toggle
+
+The toggle writes the cookie and reloads the page. A client-side
+navigation would keep the server's locale, so the parts of the page that
+come from the server would still be in the old language.
 
 ## The rule that matters most
 
@@ -185,11 +231,16 @@ import { useRouter, usePathname } from '@/i18n/navigation';
 const router = useRouter();
 const pathname = usePathname();
 
-router.push('/login');                        // keeps the current locale
-router.push('/login', { locale: 'en' });      // switches locale
+router.push('/login');
 ```
 
-`usePathname()` returns the pathname **without** the locale prefix.
+`usePathname()` returns the pathname as the user sees it — no locale
+prefix, because the URL does not carry one.
+
+`@/i18n/navigation` is built with `localePrefix: 'never'` even though
+`routing.localePrefix` is `'always'`. The route tree needs the locale as
+a segment; the URL must not have it. The helpers therefore write plain
+paths, and the locale rides along in the cookie.
 
 ## Redirects
 
@@ -199,8 +250,8 @@ import { redirect } from '@/i18n/navigation';
 redirect('/login');
 ```
 
-The locale-aware `redirect` keeps the user in their language. `redirect`
-from `next/navigation` does not.
+The redirect goes to a plain path, and the proxy rewrites it to the
+locale the cookie names.
 
 ## Adding a locale
 
@@ -465,11 +516,9 @@ covers both. The form conventions are in the `researchos-forms` skill.
 - Each locale is labelled in **its own language** (`Tiếng Việt`,
   `English`), because a reader who does not read the current UI language
   still has to recognise their own.
-- Switching keeps the user on the same page: the pathname is read without
-  the prefix and re-applied with the new one.
-- It uses `router.replace`, not `push` — a language change is a
-  preference, not a step in the history, so the back button should not
-  walk through it.
+- Switching writes the cookie and reloads the page. A reload is required:
+  the server renders the page from the cookie, so a client-side
+  navigation would leave the server-rendered parts in the old language.
 - The active locale is marked with a check icon.
 
 ## Server boundaries and the locale
@@ -489,14 +538,13 @@ owns the `[locale]` segment is exactly what failed.
 
 ## The proxy
 
-`src/proxy.ts` handles locale routing for every request:
+`src/proxy.ts` resolves the locale for every request:
 
-- redirects `/` to `/vi` (or the locale negotiated from the cookie and the
-  `Accept-Language` header),
-- redirects `/about` to `/vi/about`,
-- sets the locale header the server reads,
-- emits `Link` headers for the alternate locales, so search engines can
-  index each language separately.
+- reads the locale from the `NEXT_LOCALE` cookie, falling back to the
+  `Accept-Language` header and then the default locale,
+- **rewrites** the request to `/<locale>/<path>`, which is the route the
+  app actually has — the browser never sees the prefix,
+- writes the cookie when it is missing or stale.
 
 The matcher excludes `_next`, `/api` and any path with a file extension,
 so the proxy does not try to localise `favicon.ico`.
@@ -546,9 +594,9 @@ its own prerendered route.
 
 Check in a browser too:
 
-- `/vi` and `/en` render their own language.
-- `/` redirects to `/vi`.
-- The language toggle keeps you on the same page.
+- `/` renders in the language the cookie names.
+- The URL never gains a locale prefix.
+- The language toggle keeps you on the same page and switches the copy.
 - Switching language does not produce a hydration mismatch in the console.
 
 ## Common mistakes
@@ -560,15 +608,16 @@ Check in a browser too:
 | A `<` or `>` in a message | ICU rich-text tag — the build fails with `UNCLOSED_TAG`. Wrap it: `'<html>'` |
 | Looking a validation message up in the catalog | Validation codes live under `errors.codes.fields`, not at the top level |
 | Adding a key to only one catalog | The typecheck fails, or the other locale renders the raw key |
-| `next/link` instead of `components/ui/link` | The link drops the locale prefix |
-| `usePathname` from `next/navigation` | Returns the prefixed path, so the link double-prefixes |
-| `redirect` from `next/navigation` | Redirects to the unprefixed path; the proxy redirects again |
+| `next/link` instead of `components/ui/link` | The link bypasses the locale-aware helpers |
+| `usePathname` from `next/navigation` | Returns the raw path, which is not what the locale-aware helpers return |
+| `redirect` from `next/navigation` | Redirects to a path the proxy may not rewrite the way the app expects |
 | `toLocaleString()` with no locale argument | Uses the browser locale, not the app locale |
 | Concatenating translated fragments | Wrong word order in every language but one |
 | Showing a raw error code to the user | The user reads `title_invalid` instead of a sentence — always resolve it with `resolveErrorCode()` |
 | Renaming an existing error code | Every translation referencing it breaks |
 | Adding `middleware.ts` | Deprecated in Next 16; use `src/proxy.ts` |
-| A `page.tsx` outside `app/[locale]/` | The route is not localized and the proxy redirects it |
+| Reading the locale cookie in a Server Component | Opts the route into dynamic rendering and breaks the prerender of each locale |
+| A `page.tsx` outside `app/[locale]/` | The route is not localized, so the proxy rewrite lands nowhere |
 | A locale added to `routing.locales` but not to `LOCALE_LABELS` | The toggle renders `undefined` |
 
 ## Reference

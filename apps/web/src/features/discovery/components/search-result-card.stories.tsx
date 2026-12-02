@@ -118,16 +118,16 @@ export const EveryResultLinksToItsScreen: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole('link', { name: 'A researcher' }),
-    ).toHaveAttribute('href', '/en/profile/researcher-1');
+    ).toHaveAttribute('href', '/profile/researcher-1');
     await expect(
       canvas.getByRole('link', { name: 'A research group' }),
-    ).toHaveAttribute('href', '/en/groups/group-1');
+    ).toHaveAttribute('href', '/groups/group-1');
     await expect(
       canvas.getByRole('link', { name: 'A published output' }),
-    ).toHaveAttribute('href', '/en/outputs/output-1');
+    ).toHaveAttribute('href', '/outputs/output-1');
     await expect(
       canvas.getByRole('link', { name: 'An opportunity' }),
-    ).toHaveAttribute('href', '/en/opportunities/opportunity-1');
+    ).toHaveAttribute('href', '/opportunities/opportunity-1');
   },
 };
 
@@ -176,12 +176,12 @@ export const SubtitleLinksToItsEntity: Story = {
     await expect(canvas.getByText('Leader:')).toBeVisible();
     await expect(
       canvas.getByRole('link', { name: 'Dr. Lead' }),
-    ).toHaveAttribute('href', '/en/profile/researcher-9');
+    ).toHaveAttribute('href', '/profile/researcher-9');
 
     // An opportunity names the group that published it, without a label.
     await expect(
       canvas.getByRole('link', { name: 'AI & Robotics Lab' }),
-    ).toHaveAttribute('href', '/en/groups/group-2');
+    ).toHaveAttribute('href', '/groups/group-2');
   },
 };
 

@@ -4,7 +4,7 @@ import { connection } from 'next/server';
 /**
  * Catch-all for unmatched URLs under a valid locale.
  *
- * Without this, `/vi/nope` matches no route, so Next.js renders its
+ * Without this, `/nope` matches no route, so Next.js renders its
  * default 404 instead of `app/[locale]/not-found.tsx` — a nested
  * `not-found.tsx` only renders when `notFound()` is called inside its
  * segment. This route calls it for any unmatched path, so the localized

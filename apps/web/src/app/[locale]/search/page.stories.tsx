@@ -37,7 +37,7 @@ const meta = {
     layout: 'fullscreen',
     nextjs: {
       navigation: {
-        pathname: '/en/search',
+        pathname: '/search',
         query: { q: 'expired', tab: 'people' },
       },
     },
@@ -91,7 +91,7 @@ export const ExpiredSession: StoryObj<typeof meta> = {
     const returnTo = encodeURIComponent('/search?q=expired&tab=people');
     await expect(canvas.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
-      `/en/login?returnTo=${returnTo}`,
+      `/login?returnTo=${returnTo}`,
     );
     expect(
       request.mock.calls.filter(([url]) => url !== '/search/counts'),

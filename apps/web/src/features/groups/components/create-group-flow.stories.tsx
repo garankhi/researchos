@@ -19,7 +19,7 @@ const meta = {
     ),
   ],
   parameters: {
-    nextjs: { navigation: { pathname: '/en/groups/new' } },
+    nextjs: { navigation: { pathname: '/groups/new' } },
   },
 } satisfies Meta<typeof CreateGroupFlow>;
 

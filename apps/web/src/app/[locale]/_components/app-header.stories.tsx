@@ -21,7 +21,7 @@ const meta = {
   ],
   parameters: {
     layout: 'fullscreen',
-    nextjs: { navigation: { pathname: '/en' } },
+    nextjs: { navigation: { pathname: '/' } },
   },
 } satisfies Meta<typeof AppHeader>;
 
@@ -35,7 +35,7 @@ export const Desktop: Story = {
       canvas.getByRole('navigation', { name: 'Main navigation' }),
     );
     const home = navigation.getByRole('link', { name: 'Home' });
-    await expect(home).toHaveAttribute('href', '/en');
+    await expect(home).toHaveAttribute('href', '/');
     await expect(home).toHaveAttribute('aria-current', 'page');
     const search = canvas.getByRole('searchbox', { name: 'Search' });
     await expect(search).toBeEnabled();
@@ -58,7 +58,7 @@ export const Desktop: Story = {
     );
     await userEvent.keyboard('{Enter}');
     await expect(getRouter().push).toHaveBeenCalledWith(
-      '/en/search?q=quantum&tab=opportunity',
+      '/search?q=quantum&tab=opportunity',
     );
     await userEvent.type(search, ' optics');
     const people = await canvas.findByRole('button', {
@@ -70,7 +70,7 @@ export const Desktop: Story = {
     await expect(people).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect(getRouter().push).toHaveBeenLastCalledWith(
-      '/en/search?q=quantum+optics&tab=people',
+      '/search?q=quantum+optics&tab=people',
     );
     await expect(navigation.getAllByRole('link')).toHaveLength(2);
     /*
@@ -80,16 +80,16 @@ export const Desktop: Story = {
      */
     await expect(
       navigation.getByRole('link', { name: 'Groups' }),
-    ).toHaveAttribute('href', '/en/groups');
+    ).toHaveAttribute('href', '/groups');
     await expect(
       navigation.getByRole('button', { name: 'Opportunities' }),
     ).toHaveAttribute('aria-disabled', 'true');
     await expect(
       canvas.getByRole('link', { name: 'Messages' }),
-    ).toHaveAttribute('href', '/en/chat');
+    ).toHaveAttribute('href', '/chat');
     await expect(
       canvas.getByRole('link', { name: 'Requests' }),
-    ).toHaveAttribute('href', '/en/requests');
+    ).toHaveAttribute('href', '/requests');
     await expect(
       canvas.queryByRole('link', { name: /notifications/i }),
     ).toBeNull();
@@ -98,7 +98,7 @@ export const Desktop: Story = {
 
 export const Vietnamese: Story = {
   globals: { locale: 'vi', colorMode: 'light' },
-  parameters: { nextjs: { navigation: { pathname: '/vi' } } },
+  parameters: { nextjs: { navigation: { pathname: '/' } } },
 };
 
 export const Mobile: Story = {
@@ -117,7 +117,7 @@ export const Mobile: Story = {
     colorMode: 'dark',
     viewport: { value: 'mobile1' },
   },
-  parameters: { nextjs: { navigation: { pathname: '/vi' } } },
+  parameters: { nextjs: { navigation: { pathname: '/' } } },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
     const header = canvas.getByRole('banner');
@@ -155,7 +155,8 @@ export const Mobile: Story = {
       }),
     );
     await expect(getRouter().push).toHaveBeenCalledWith(
-      '/vi/search?q=quang+h%E1%BB%8Dc&tab=group',
+      // The locale lives in a cookie, so the URL carries no locale prefix.
+      '/search?q=quang+h%E1%BB%8Dc&tab=group',
     );
     await waitFor(() =>
       expect(body.queryByRole('dialog', { name: 'Tìm kiếm' })).toBeNull(),

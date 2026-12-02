@@ -388,6 +388,12 @@ export const routing = defineRouting({
   locales: ['vi', 'en'],
   defaultLocale: 'vi',
   localePrefix: 'always',
+  localeCookie: {
+    name: LOCALE_COOKIE_NAME,
+    maxAge: LOCALE_COOKIE_MAX_AGE,
+    sameSite: 'lax',
+    path: '/',
+  },
 });
 ```
 
@@ -395,20 +401,30 @@ export const routing = defineRouting({
 | --- | --- | --- |
 | `locales` | `['vi', 'en']` | The supported languages |
 | `defaultLocale` | `'vi'` | Used when nothing matches |
-| `localePrefix` | `'always'` | Every URL carries its locale |
-| `localeDetection` | default (`true`) | Uses the cookie, then `Accept-Language` |
-| `alternateLinks` | default (`true`) | Emits `Link` headers for the other locales |
+| `localePrefix` | `'always'` | The **route tree** needs the locale as a segment |
+| `localeCookie` | `NEXT_LOCALE` | The **URL** carries no locale; the cookie does |
+
+`localePrefix` is `'always'` and the URL still shows no locale, because
+the two are not the same thing. The route tree needs the locale as a
+segment — a cookie is a request-time value, and a route that read it
+directly could not be prerendered. The proxy rewrites the request to the
+segment, so the prefix is an implementation detail the browser never
+sees.
+
+`@/i18n/navigation` is built separately with `localePrefix: 'never'`, so
+the links and the router write plain paths.
 
 ### Prefix modes
 
 | Mode | URLs | Note |
 | --- | --- | --- |
-| `always` | `/vi/login`, `/en/login` | What ResearchOS uses |
+| `always` | `/vi/login`, `/en/login` | The route tree — what ResearchOS uses |
 | `as-needed` | `/login`, `/en/login` | The default locale is unprefixed — two URLs reach one page |
 | `never` | `/login` | The locale comes from a cookie only; not shareable |
 
-`always` is chosen because every page is then addressable in both
-languages and a shared link carries its language.
+The app is used internally, so there is no SEO requirement for a page
+to be addressable in more than one language. One URL per page is the
+point of the change.
 
 ## Locale labels
 
@@ -426,43 +442,42 @@ not read the current UI language still has to recognise their own.
 
 ```typescript
 // src/i18n/navigation.ts
+const navigation = createNavigation({ ...routing, localePrefix: 'never' });
+
 export const { Link, redirect, usePathname, useRouter, getPathname } =
-  createNavigation(routing);
+  navigation;
 ```
 
 | Helper | Locale-aware | Notes |
 | --- | --- | --- |
-| `Link` | ✅ | Keeps the prefix in the href |
-| `useRouter` | ✅ | `push` / `replace` keep the locale; pass `{ locale }` to switch |
-| `usePathname` | ✅ | Returns the path **without** the prefix |
-| `redirect` | ✅ | Redirects within the current locale |
-| `getPathname` | ✅ | Builds a pathname for a locale, on the server |
+| `Link` | ✅ | Writes a plain path — no locale prefix |
+| `useRouter` | ✅ | `push` / `replace` write plain paths |
+| `usePathname` | ✅ | Returns the path as the user sees it |
+| `redirect` | ✅ | Redirects to a plain path; the proxy rewrites it |
+| `getPathname` | ✅ | Builds a pathname, on the server |
 
 ### Switching locale
 
-```typescript
-const router = useRouter();
-const pathname = usePathname();
-
-router.replace(pathname, { locale: 'en' });
-```
-
-`usePathname()` returns `/login`, and the router writes `/en/login`.
-
-### Preserving the query string
+The locale is a cookie, so switching writes the cookie and reloads:
 
 ```typescript
-router.replace({ pathname, query: { tab: 'api' } }, { locale: 'en' });
+document.cookie = `NEXT_LOCALE=${target}; path=/; max-age=${maxAge}; samesite=lax`;
+window.location.reload();
 ```
+
+The reload is required. A client-side navigation would leave the
+server-rendered parts of the page in the old language.
 
 ## The proxy
 
 ```typescript
 // src/proxy.ts
-import createProxy from 'next-intl/middleware';
-import { routing } from './i18n/routing';
-
-export default createProxy(routing);
+export function proxy(request: NextRequest) {
+  const locale = resolveLocale(request);
+  const url = request.nextUrl.clone();
+  url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
+  return NextResponse.rewrite(url);
+}
 
 export const config = {
   matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
@@ -478,15 +493,15 @@ export const config = {
 
 ### What it does
 
-| Request | Response |
-| --- | --- |
-| `/` | Redirect to `/vi` (or the negotiated locale) |
-| `/login` | Redirect to `/vi/login` |
-| `/vi/login` | Pass through, with the locale header set |
-| `/en/login` | Pass through, with the locale header set |
+| Request | Cookie | Response |
+| --- | --- | --- |
+| `/` | absent | Rewrite to `/vi`, set the cookie |
+| `/login` | `NEXT_LOCALE=en` | Rewrite to `/en/login` |
+| `/login` | `NEXT_LOCALE=xx` | Rewrite to `/vi`, correct the cookie |
+| `/vi/login` | any | Pass through — the prefix is already there |
 
-It also emits a `Link` header listing the alternate locales, so search
-engines can index each language separately.
+The browser's URL never changes: a rewrite is internal, a redirect is
+not.
 
 ## The layout
 
