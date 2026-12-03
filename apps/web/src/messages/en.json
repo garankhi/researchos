@@ -1523,6 +1523,16 @@
     }
   },
   "opportunities": {
+    "discovery": {
+      "title": "Opportunities",
+      "statusFilter": "Status",
+      "loadError": "Could not load opportunities",
+      "empty": "No opportunities found",
+      "emptyHint": "Try a different status or go back to an earlier page.",
+      "pagination": "Opportunity pages",
+      "page": "Page {page} of {total}",
+      "previous": "Previous"
+    },
     "applicationStatus": "Your application: {status}",
     "loadError": "Could not load this opportunity",
     "accessDeniedTitle": "You cannot view this opportunity",

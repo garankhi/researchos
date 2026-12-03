@@ -6,6 +6,7 @@
  * so the internal layout can change without rippling through the app.
  */
 
+export { OpportunitiesPage } from './components/opportunities-page';
 export { OpportunityDetailShell } from './components/opportunity-detail-shell';
 export {
   OpportunityApplicationsSkeleton,
