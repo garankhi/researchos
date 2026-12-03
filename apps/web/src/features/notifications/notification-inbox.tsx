@@ -4,42 +4,31 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Box,
   Button,
-  Checkbox,
   Container,
   Flex,
   Heading,
-  Input,
   Stack,
-  Switch,
   Text,
-  chakra,
 } from '@chakra-ui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { useLocale, useTranslations } from 'next-intl';
 import { FieldError } from '@/components/ui/feedback';
-import { FormSubmitButton } from '@/components/ui/form';
 import { useSession } from '@/features/identity';
 import { useRouter } from '@/i18n/navigation';
 import {
   notificationsControllerArchive,
   notificationsControllerList,
-  notificationsControllerPreferences,
   notificationsControllerRead,
   notificationsControllerReadAll,
   notificationsControllerUpdatePreferences,
 } from '@/lib/api';
-import type {
-  NotificationDto,
-  NotificationType,
-  UpdateNotificationPreferencesDto,
-} from '@/lib/api/models';
-import { browserPushConfigured, registerBrowserPush } from './browser-push';
+import type { NotificationDto } from '@/lib/api/models';
 import { notificationQueryKey } from './notification-bell';
+import { NotificationItemRow } from './notification-item-row';
+import { NotificationPreferencesModal } from './notification-preferences-modal';
 
 export function NotificationInbox() {
   const t = useTranslations('notifications');
-  const format = useFormatter();
   const locale = useLocale();
   const { user } = useSession();
   const userId = user?.id ?? '';
@@ -47,21 +36,21 @@ export function NotificationInbox() {
   const queryClient = useQueryClient();
   const key = notificationQueryKey(userId);
   const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [showPreferences, setShowPreferences] = useState(false);
   const [error, setError] = useState(false);
+
   const items = useQuery({
-    queryKey: [...key, 'items', page],
-    queryFn: () => notificationsControllerList({ page, limit: 20 }),
+    queryKey: [...key, 'items', filter, page],
+    queryFn: () =>
+      notificationsControllerList({
+        page,
+        limit: 20,
+        ...(filter === 'unread' ? { unreadOnly: true } : {}),
+      }),
     enabled: Boolean(userId),
   });
-  const preferences = useQuery({
-    queryKey: [...key, 'preferences'],
-    queryFn: () => notificationsControllerPreferences(),
-    enabled: Boolean(userId) && showPreferences,
-  });
-  const timezoneForm = useForm({
-    values: { timezone: preferences.data?.timezone ?? '' },
-  });
+
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
   const action = useMutation({
     mutationFn: (operation: () => Promise<unknown>) => operation(),
@@ -88,10 +77,6 @@ export function NotificationInbox() {
     );
   }, [locale, userId]);
 
-  function updatePreferences(values: UpdateNotificationPreferencesDto) {
-    action.mutate(() => notificationsControllerUpdatePreferences(values));
-  }
-
   function open(notification: NotificationDto) {
     action.mutate(async () => {
       if (!notification.readAt)
@@ -117,8 +102,7 @@ export function NotificationInbox() {
             <Button
               size="sm"
               variant="outline"
-              aria-expanded={showPreferences}
-              onClick={() => setShowPreferences(!showPreferences)}
+              onClick={() => setShowPreferences(true)}
             >
               {t('preferences')}
             </Button>
@@ -132,196 +116,78 @@ export function NotificationInbox() {
             </Button>
           </Flex>
         </Flex>
+
+        <Flex gap="2">
+          <Button
+            type="button"
+            size="xs"
+            rounded="full"
+            variant={filter === 'all' ? 'solid' : 'outline'}
+            colorPalette={filter === 'all' ? 'blue' : undefined}
+            onClick={() => {
+              setFilter('all');
+              setPage(1);
+            }}
+          >
+            {t('all')}
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            rounded="full"
+            variant={filter === 'unread' ? 'solid' : 'outline'}
+            colorPalette={filter === 'unread' ? 'blue' : undefined}
+            onClick={() => {
+              setFilter('unread');
+              setPage(1);
+            }}
+          >
+            {t('unreadTab')}
+          </Button>
+        </Flex>
+
         {error && <FieldError>{t('actionFailed')}</FieldError>}
-        {showPreferences && (
-          <Box borderWidth="1px" bg="bg.panel" p="4">
-            {preferences.isPending ? (
-              <Text role="status">{t('loading')}</Text>
-            ) : preferences.isError ? (
-              <Text role="alert">{t('loadFailed')}</Text>
-            ) : (
-              <Stack gap="4">
-                <Heading as="h2" size="sm">
-                  {t('preferences')}
-                </Heading>
-                <Switch.Root
-                  checked={preferences.data.websocketEnabled}
-                  disabled={action.isPending}
-                  onCheckedChange={({ checked }) =>
-                    updatePreferences({ websocketEnabled: checked })
-                  }
-                >
-                  <Switch.HiddenInput />
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Switch.Label>{t('live')}</Switch.Label>
-                </Switch.Root>
-                <Switch.Root
-                  checked={preferences.data.pushEnabled}
-                  disabled={action.isPending}
-                  onCheckedChange={({ checked }) =>
-                    updatePreferences({ pushEnabled: checked })
-                  }
-                >
-                  <Switch.HiddenInput />
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Switch.Label>{t('push')}</Switch.Label>
-                </Switch.Root>
-                {browserPushConfigured && (
-                  <Button
-                    size="sm"
-                    alignSelf="start"
-                    variant="outline"
-                    disabled={action.isPending}
-                    onClick={() =>
-                      action.mutate(() => registerBrowserPush(locale))
-                    }
-                  >
-                    {t('registerDevice')}
-                  </Button>
-                )}
-                <form
-                  onSubmit={timezoneForm.handleSubmit(({ timezone }) =>
-                    updatePreferences({ timezone: timezone.trim() }),
-                  )}
-                >
-                  <Stack gap="1" maxW="sm">
-                    <chakra.label htmlFor="notification-timezone">
-                      {t('timezone')}
-                    </chakra.label>
-                    <Flex gap="2">
-                      <Input
-                        id="notification-timezone"
-                        aria-invalid={Boolean(
-                          timezoneForm.formState.errors.timezone,
-                        )}
-                        {...timezoneForm.register('timezone', {
-                          validate: (value) => {
-                            try {
-                              new Intl.DateTimeFormat(undefined, {
-                                timeZone: value.trim(),
-                              });
-                              return true;
-                            } catch {
-                              return t('timezoneInvalid');
-                            }
-                          },
-                        })}
-                      />
-                      <FormSubmitButton
-                        mutation={action}
-                        label={t('save')}
-                        disabled={
-                          action.isPending || !timezoneForm.formState.isDirty
-                        }
-                      />
-                    </Flex>
-                    {timezoneForm.formState.errors.timezone && (
-                      <FieldError>{t('timezoneInvalid')}</FieldError>
-                    )}
-                  </Stack>
-                </form>
-                <chakra.fieldset disabled={action.isPending}>
-                  <Text as="legend" fontWeight="semibold" mb="2">
-                    {t('mutedTypes')}
-                  </Text>
-                  <Stack gap="2">
-                    {(Object.keys(t.raw('types')) as NotificationType[]).map(
-                      (type) => (
-                        <Checkbox.Root
-                          key={type}
-                          checked={preferences.data.mutedTypes.includes(type)}
-                          disabled={action.isPending}
-                          onCheckedChange={({ checked }) => {
-                            const current = preferences.data.mutedTypes;
-                            updatePreferences({
-                              mutedTypes:
-                                checked === true
-                                  ? [...current, type]
-                                  : current.filter((item) => item !== type),
-                            });
-                          }}
-                        >
-                          <Checkbox.HiddenInput />
-                          <Checkbox.Control>
-                            <Checkbox.Indicator />
-                          </Checkbox.Control>
-                          <Checkbox.Label>{t(`types.${type}`)}</Checkbox.Label>
-                        </Checkbox.Root>
-                      ),
-                    )}
-                  </Stack>
-                </chakra.fieldset>
-              </Stack>
-            )}
-          </Box>
-        )}
+
         {items.isPending ? (
           <Text role="status">{t('loading')}</Text>
         ) : items.isError ? (
           <Text role="alert">{t('loadFailed')}</Text>
         ) : items.data.items.length === 0 ? (
-          <Text color="fg.muted">{t('empty')}</Text>
+          <Box borderWidth="1px" bg="bg.panel" p="6" rounded="lg">
+            <Text color="fg.muted" textAlign="center">
+              {filter === 'unread' ? t('emptyUnread') : t('empty')}
+            </Text>
+          </Box>
         ) : (
-          <Stack gap="0" borderWidth="1px" bg="bg.panel">
+          <Stack
+            gap="0"
+            borderWidth="1px"
+            bg="bg.panel"
+            rounded="lg"
+            overflow="hidden"
+            divideY="1px"
+          >
             {items.data.items.map((item) => (
-              <Flex
+              <NotificationItemRow
                 key={item.id}
-                gap="3"
-                align="center"
-                borderBottomWidth="1px"
-                bg={item.readAt ? undefined : 'bg.subtle'}
-              >
-                <Box
-                  asChild
-                  flex="1"
-                  minW="0"
-                  textAlign="start"
-                  px="4"
-                  py="3"
-                  layerStyle="interactiveRow"
-                >
-                  <button
-                    type="button"
-                    disabled={action.isPending}
-                    onClick={() => open(item)}
-                  >
-                    <Text fontWeight={item.readAt ? 'medium' : 'bold'}>
-                      {item.title}
-                    </Text>
-                    <Text textStyle="sm" color="fg.muted">
-                      {item.body}
-                    </Text>
-                    <Text textStyle="xs" color="fg.muted">
-                      {format.dateTime(new Date(item.createdAt), {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </Text>
-                  </button>
-                </Box>
-                <Button
-                  mr="3"
-                  size="xs"
-                  variant="ghost"
-                  disabled={action.isPending}
-                  onClick={() =>
-                    action.mutate(async () => {
-                      await notificationsControllerArchive(item.id);
-                      if (page > 1 && items.data.items.length === 1)
-                        setPage(page - 1);
-                    })
-                  }
-                >
-                  {t('archive')}
-                </Button>
-              </Flex>
+                item={item}
+                disabled={action.isPending}
+                onOpen={open}
+                onMarkRead={(target) =>
+                  action.mutate(() => notificationsControllerRead(target.id))
+                }
+                onArchive={(target) =>
+                  action.mutate(async () => {
+                    await notificationsControllerArchive(target.id);
+                    if (page > 1 && items.data.items.length === 1)
+                      setPage(page - 1);
+                  })
+                }
+              />
             ))}
           </Stack>
         )}
+
         {items.data && (items.data.meta.hasNextPage || page > 1) && (
           <Flex justify="space-between" gap="2">
             <Button
@@ -341,6 +207,13 @@ export function NotificationInbox() {
           </Flex>
         )}
       </Stack>
+
+      <NotificationPreferencesModal
+        open={showPreferences}
+        onClose={() => setShowPreferences(false)}
+        queryKey={key}
+        userId={userId}
+      />
     </Container>
   );
 }

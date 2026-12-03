@@ -2527,6 +2527,16 @@
               "example": "-createdAt",
               "type": "string"
             }
+          },
+          {
+            "name": "unreadOnly",
+            "required": false,
+            "in": "query",
+            "description": "When true, returns only unread notifications.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -12962,6 +12972,35 @@
           "metadataErrorCode"
         ]
       },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "OUTPUT_SHARED",
+          "REVISION_RELEASED",
+          "OUTPUT_LINKED",
+          "OPPORTUNITY_OPENED",
+          "SEMINAR_PUBLISHED",
+          "CHAT_MENTION",
+          "DIRECT_MESSAGE",
+          "GROUP_MEMBER_ADDED",
+          "GROUP_MEMBER_REMOVED",
+          "GROUP_OUTPUT_REQUESTED",
+          "GROUP_OUTPUT_ACCEPTED",
+          "GROUP_OUTPUT_REJECTED",
+          "APPLICATION_RECEIVED",
+          "APPLICATION_ACCEPTED",
+          "APPLICATION_DECLINED",
+          "APPLICATION_WITHDRAWN",
+          "OPPORTUNITY_EXPIRED",
+          "FOLLOW",
+          "CONVERSATION_PARTICIPANT_ADDED",
+          "FILE_ACCESS_REQUESTED",
+          "FILE_ACCESS_APPROVED",
+          "FILE_ACCESS_DECLINED",
+          "FILE_ACCESS_REVOKED"
+        ],
+        "description": "Type of notification event."
+      },
       "NotificationDto": {
         "type": "object",
         "properties": {
@@ -12969,6 +13008,19 @@
             "type": "string",
             "description": "Unique notification ID.",
             "format": "uuid"
+          },
+          "eventType": {
+            "description": "Type of notification event.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationType"
+              }
+            ]
+          },
+          "actorName": {
+            "type": "string",
+            "description": "Display name of the user who triggered the notification.",
+            "nullable": true
           },
           "title": {
             "type": "string",
@@ -12996,6 +13048,7 @@
         },
         "required": [
           "id",
+          "eventType",
           "title",
           "body",
           "link",
@@ -13039,35 +13092,6 @@
         "required": [
           "count"
         ]
-      },
-      "NotificationType": {
-        "type": "string",
-        "enum": [
-          "OUTPUT_SHARED",
-          "REVISION_RELEASED",
-          "OUTPUT_LINKED",
-          "OPPORTUNITY_OPENED",
-          "SEMINAR_PUBLISHED",
-          "CHAT_MENTION",
-          "DIRECT_MESSAGE",
-          "GROUP_MEMBER_ADDED",
-          "GROUP_MEMBER_REMOVED",
-          "GROUP_OUTPUT_REQUESTED",
-          "GROUP_OUTPUT_ACCEPTED",
-          "GROUP_OUTPUT_REJECTED",
-          "APPLICATION_RECEIVED",
-          "APPLICATION_ACCEPTED",
-          "APPLICATION_DECLINED",
-          "APPLICATION_WITHDRAWN",
-          "OPPORTUNITY_EXPIRED",
-          "FOLLOW",
-          "CONVERSATION_PARTICIPANT_ADDED",
-          "FILE_ACCESS_REQUESTED",
-          "FILE_ACCESS_APPROVED",
-          "FILE_ACCESS_DECLINED",
-          "FILE_ACCESS_REVOKED"
-        ],
-        "description": "Event types excluded from notification delivery."
       },
       "NotificationLocale": {
         "type": "string",

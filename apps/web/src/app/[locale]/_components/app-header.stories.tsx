@@ -3,6 +3,7 @@ import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { expect, waitFor, within } from 'storybook/test';
 import { Button } from '@chakra-ui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SnackbarProvider } from '@/components/providers/snackbar-provider';
 import { AppHeader } from './app-header';
 
 const meta = {
@@ -15,7 +16,9 @@ const meta = {
           new QueryClient({ defaultOptions: { queries: { enabled: false } } })
         }
       >
-        <Story />
+        <SnackbarProvider>
+          <Story />
+        </SnackbarProvider>
       </QueryClientProvider>
     ),
   ],

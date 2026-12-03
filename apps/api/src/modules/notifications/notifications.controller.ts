@@ -26,14 +26,12 @@ import {
   normalizeNotificationLocale,
 } from '@researchos/database';
 import { CurrentUserId } from '../../common/decorators/current-user-id.decorator.js';
-import {
-  PaginationQueryDto,
-  buildPaginationMeta,
-} from '../../common/dto/pagination.dto.js';
+import { buildPaginationMeta } from '../../common/dto/pagination.dto.js';
 import {
   NotificationCountDto,
   NotificationPageDto,
   NotificationPreferencesDto,
+  NotificationQueryDto,
   UpdateNotificationPreferencesDto,
 } from './notifications.dto.js';
 
@@ -70,30 +68,59 @@ export class NotificationsController {
   })
   async list(
     @CurrentUserId() userId: string,
-    @Query() query: PaginationQueryDto,
+    @Query() query: NotificationQueryDto,
   ): Promise<NotificationPageDto> {
     if (query.sort && !['createdAt', '-createdAt'].includes(query.sort))
       throw new BadRequestException();
     const direction = query.sort === 'createdAt' ? 'asc' : 'desc';
-    const where = visibility(userId);
+    const where = {
+      ...visibility(userId),
+      ...(query.unreadOnly ? { read_at: null } : {}),
+    };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.notifications.findMany({
         where,
         orderBy: [{ created_at: direction }, { id: direction }],
         skip: (query.page - 1) * query.limit,
         take: query.limit,
+        include: {
+          actor: { select: { full_name: true } },
+        },
       }),
       this.prisma.notifications.count({ where }),
     ]);
     return {
-      items: rows.map(({ id, title, body, link, created_at, read_at }) => ({
-        id,
-        title,
-        body,
-        link,
-        createdAt: created_at.toISOString(),
-        readAt: read_at?.toISOString() ?? null,
-      })),
+      items: rows.map(
+        ({
+          id,
+          event_type,
+          actor,
+          content_snapshot,
+          title,
+          body,
+          link,
+          created_at,
+          read_at,
+        }) => {
+          const snapshotActor =
+            content_snapshot &&
+            typeof content_snapshot === 'object' &&
+            !Array.isArray(content_snapshot) &&
+            typeof content_snapshot.actorName === 'string'
+              ? content_snapshot.actorName
+              : null;
+          return {
+            id,
+            eventType: event_type,
+            actorName: actor?.full_name ?? snapshotActor,
+            title,
+            body,
+            link,
+            createdAt: created_at.toISOString(),
+            readAt: read_at?.toISOString() ?? null,
+          };
+        },
+      ),
       meta: buildPaginationMeta(query, rows.length, total),
     };
   }

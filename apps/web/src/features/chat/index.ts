@@ -1,3 +1,4 @@
+export { ChatHeaderLink } from './components/chat-header-link';
 export { ChatShell } from './components/chat-shell';
 export {
   ChatWorkspaceSkeleton,
