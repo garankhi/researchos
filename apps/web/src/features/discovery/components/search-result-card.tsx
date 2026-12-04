@@ -1,11 +1,19 @@
 'use client';
 
-import { Box, Button, Flex, Heading, Stack, Text } from '@chakra-ui/react';
-import Image from 'next/image';
+import {
+  Avatar,
+  Box,
+  Button,
+  Flex,
+  Heading,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { FieldError } from '@/components/ui/feedback';
 import type { FollowTargetDto, SearchResultItemDto } from '@/lib/api/models';
+import { resolveApiUrl } from '@/lib/api-url';
 import { followKey } from '@/features/follow';
 import { entityHref } from '../entity-href';
 import { EntityLink } from './entity-link';
@@ -179,14 +187,21 @@ export function SearchResultCard({
           )}
         </Stack>
         {isResearcher && (
-          <Box flexShrink="0" boxSize={{ base: '12', lg: '16' }}>
-            <Image
-              src="/default-avatar.webp"
-              alt=""
-              width={64}
-              height={64}
-              unoptimized
-            />
+          <Box flexShrink={0} boxSize={{ base: '12', lg: '16' }}>
+            {/*
+             * The avatar of a researcher is a private object, so the API
+             * streams it under the session cookie. A researcher without
+             * one falls back to their initials.
+             */}
+            <Avatar.Root size="full">
+              {item.avatarUrl ? (
+                <Avatar.Image
+                  src={resolveApiUrl(item.avatarUrl) ?? ''}
+                  alt={item.title}
+                />
+              ) : null}
+              <Avatar.Fallback name={item.title} />
+            </Avatar.Root>
           </Box>
         )}
       </Flex>

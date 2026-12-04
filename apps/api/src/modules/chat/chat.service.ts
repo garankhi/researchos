@@ -21,6 +21,7 @@ import {
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 import {
   ChatAttachmentsService,
   mapChatAttachmentToDto,
@@ -49,6 +50,7 @@ const USER_SUMMARY_SELECT = {
   full_name: true,
   email: true,
   department_unit: true,
+  researcher_profiles: { select: { avatar_storage_key: true } },
 } as const;
 
 const MESSAGE_HYDRATED_INCLUDE = {
@@ -1482,12 +1484,14 @@ export class ChatService {
     full_name: string;
     email: string;
     department_unit: string;
+    researcher_profiles?: { avatar_storage_key: string | null } | null;
   }): ChatUserSummaryDto {
     return {
       id: u.id,
       fullName: u.full_name,
       email: u.email,
       departmentUnit: u.department_unit,
+      avatarUrl: avatarUrlFor(u.id, u.researcher_profiles?.avatar_storage_key),
     };
   }
 
@@ -1504,6 +1508,7 @@ export class ChatService {
       full_name: string;
       email: string;
       department_unit: string;
+      researcher_profiles?: { avatar_storage_key: string | null } | null;
     };
   }): ChatParticipantResponseDto {
     return {

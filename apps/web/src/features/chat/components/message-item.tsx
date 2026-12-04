@@ -35,6 +35,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import NextLink from '@/components/ui/link';
 import { resolveErrorCode } from '@/utils/error-messages';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { ChatParticipantPayload, ChatUiMessage } from '../types';
 import { resolveAuthorizedAttachmentUrl } from '../utils/attachment-upload';
 import { initialsForChatName } from '../utils/message-state';
@@ -94,6 +95,19 @@ export function MessageItem({
     message.sender?.fullName ??
     participants.find((p) => p.userId === message.senderId)?.user.fullName ??
     'Researcher';
+
+  /*
+   * The avatar of the sender.
+   *
+   * The picture of a researcher is a private object, so the API streams
+   * it under the session cookie and the client resolves the path against
+   * the API origin. A sender who is not a researcher of the platform has
+   * no picture, and the initials stand in for one.
+   */
+  const senderAvatarUrl =
+    message.sender?.avatarUrl ??
+    participants.find((p) => p.userId === message.senderId)?.user.avatarUrl ??
+    null;
 
   const otherReads = message.reads.filter((r) => r.userId !== message.senderId);
   const hasDelivered = message.receipts.some((r) => r.status === 'DELIVERED');
@@ -382,6 +396,12 @@ export function MessageItem({
               >
                 <NextLink href={`/profile/${message.senderId}`}>
                   <Avatar.Root size="sm">
+                    {senderAvatarUrl ? (
+                      <Avatar.Image
+                        src={resolveApiUrl(senderAvatarUrl) ?? ''}
+                        alt={senderName}
+                      />
+                    ) : null}
                     <Avatar.Fallback name={senderName}>
                       {initialsForChatName(senderName)}
                     </Avatar.Fallback>

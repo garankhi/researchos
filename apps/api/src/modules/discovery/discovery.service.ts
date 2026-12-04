@@ -37,6 +37,7 @@ import {
   PaginatedSearchResultsResponseDto,
   SearchResultItemDto,
 } from './dto/search-result-response.dto.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 
 export {
   escapeLikePattern,
@@ -68,6 +69,11 @@ interface RawSearchIndexRow {
   title: string;
   body: string | null;
   authors_text: string | null;
+  /**
+   * The researcher's avatar storage key. `null` for every entity type but
+   * `RESEARCHER`, and `null` for a researcher whose profile has no avatar.
+   */
+  avatar_storage_key: string | null;
   rank: number | string;
   updated_at: Date | string;
   subtitle_entity_type: SearchEntityType | null;
@@ -316,6 +322,7 @@ export class DiscoveryService {
             v.title,
             v.body,
             sub.authors_text,
+            rp.avatar_storage_key,
             ${isResearch ? this.researchRank(term) : Prisma.sql`ts_rank(v.doc, q)::float8`} AS rank,
             v.updated_at,
             sub.entity_type AS subtitle_entity_type,
@@ -324,6 +331,9 @@ export class DiscoveryService {
           ${from}
           ${join}
           LEFT JOIN LATERAL ${this.subtitleJoin()} sub ON TRUE
+          LEFT JOIN researcher_profiles rp
+            ON v.entity_type = 'RESEARCHER'::search_entity_type
+            AND rp.user_id = v.entity_id
           ${where}
           ${slice}
           ORDER BY ${orderBySql}
@@ -459,6 +469,7 @@ export class DiscoveryService {
       title: row.title,
       body: row.body ?? null,
       authorsText: row.authors_text ?? null,
+      avatarUrl: avatarUrlFor(row.entity_id, row.avatar_storage_key),
       subtitleEntityType: row.subtitle_entity_type ?? null,
       subtitleEntityId: row.subtitle_entity_id ?? null,
       rank: typeof row.rank === 'number' ? row.rank : Number(row.rank),

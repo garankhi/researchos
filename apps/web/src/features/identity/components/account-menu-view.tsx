@@ -1,25 +1,47 @@
 'use client';
 
-import { Button, Icon, Menu, Portal } from '@chakra-ui/react';
+import { Avatar, Button, Icon, Menu, Portal } from '@chakra-ui/react';
 import { BadgeCheck } from 'lucide-react';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import NextLink from '@/components/ui/link';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { CurrentUser } from '../types';
 
 const HOVER_CLOSE_DELAY_MS = 150;
 
-export function AccountAvatar() {
+/**
+ * The picture of the account in the header.
+ *
+ * The avatar of the signed-in researcher is served by the API under the
+ * session cookie, so it is a path resolved against the API origin — never
+ * a bucket URL. A signed-out visitor has no account and therefore no
+ * picture, so the placeholder is all there is to show.
+ *
+ * The fallback is the person icon rather than the initials. The button
+ * that holds the picture is named by its own label, and initials drawn
+ * inside it would be a second, visible name for the button — a name that
+ * its label does not carry.
+ */
+export function AccountAvatar({
+  avatarUrl,
+  fullName,
+}: {
+  /** The path of the avatar, or `null` when there is none. */
+  avatarUrl?: string | null;
+  /** The account's name, used as the alternative text of the picture. */
+  fullName?: string;
+}) {
   return (
-    <Image
-      src="/default-avatar.webp"
-      alt=""
-      width={44}
-      height={44}
-      loading="eager"
-      unoptimized
-    />
+    <Avatar.Root size="full">
+      {avatarUrl ? (
+        <Avatar.Image
+          src={resolveApiUrl(avatarUrl) ?? ''}
+          alt={fullName ?? ''}
+        />
+      ) : null}
+      <Avatar.Fallback />
+    </Avatar.Root>
   );
 }
 
@@ -28,7 +50,7 @@ export function AccountMenuView({
   isLoggingOut,
   onLogout,
 }: {
-  user: Pick<CurrentUser, 'fullName'>;
+  user: Pick<CurrentUser, 'fullName' | 'avatarUrl'>;
   isLoggingOut: boolean;
   onLogout: () => void;
 }) {
@@ -88,7 +110,7 @@ export function AccountMenuView({
             }
           }}
         >
-          <AccountAvatar />
+          <AccountAvatar avatarUrl={user.avatarUrl} fullName={user.fullName} />
         </Button>
       </Menu.Trigger>
       <Portal>

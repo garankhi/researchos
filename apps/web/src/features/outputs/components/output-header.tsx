@@ -1,8 +1,8 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import {
+  Avatar,
   Badge,
   Box,
   Button,
@@ -19,6 +19,7 @@ import type { ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { parsePublicationDate } from '@researchos/publication-metadata';
 import { doiUrl } from '@/lib/doi-url';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { OutputDetail } from '../types';
 import { EntityLink } from '@/features/discovery';
 import {
@@ -211,13 +212,21 @@ export function OutputHeader({
             {visibleAuthors.map((author) => (
               <Flex key={author.id} align="center" gap="2" minW="0">
                 <Box flexShrink={0} boxSize="8">
-                  <Image
-                    src="/default-avatar.webp"
-                    alt=""
-                    width={32}
-                    height={32}
-                    unoptimized
-                  />
+                  {/*
+                   * The byline names its authors by user id, and the API
+                   * answers with the path of their avatar. An author who
+                   * is not a researcher of the platform has no picture,
+                   * so the initials stand in for one.
+                   */}
+                  <Avatar.Root size="full">
+                    {author.authorAvatarUrl ? (
+                      <Avatar.Image
+                        src={resolveApiUrl(author.authorAvatarUrl) ?? ''}
+                        alt={author.authorNameString}
+                      />
+                    ) : null}
+                    <Avatar.Fallback name={author.authorNameString} />
+                  </Avatar.Root>
                 </Box>
                 <Box minW="0">
                   {author.userId ? (

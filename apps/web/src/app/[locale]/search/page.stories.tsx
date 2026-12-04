@@ -16,6 +16,7 @@ const me: MeDto = {
   academicRank: 'NONE',
   academicDegree: 'NONE',
   roles: ['ADMIN'],
+  avatarUrl: null,
   onboardingCompleted: true,
   profileConfirmed: true,
   mustChangePassword: false,

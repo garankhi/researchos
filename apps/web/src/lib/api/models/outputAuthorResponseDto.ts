@@ -19,6 +19,11 @@ export interface OutputAuthorResponseDto {
   userId: OutputAuthorResponseDtoUserId;
   /** Display name string of the author. */
   authorNameString: string;
+  /**
+   * Path of the author's avatar image, served by the API. `null` when the author is not a researcher of the platform, or when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
+   * @nullable
+   */
+  authorAvatarUrl: string | null;
   /** 1-based authorship order. */
   authorOrder: number;
   /** Whether this author is a corresponding author. */

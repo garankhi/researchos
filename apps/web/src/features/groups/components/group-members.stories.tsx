@@ -21,7 +21,7 @@ const query = {
       academicRank: 'ASSOC_PROF' as const,
       academicDegree: 'PHD' as const,
       userType: 'FACULTY',
-      avatarStorageKey: null,
+      avatarUrl: null,
       bio: 'Research in human-centered computing.',
     },
   ],

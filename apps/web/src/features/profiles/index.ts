@@ -1,6 +1,7 @@
 export * from './types';
 export * from './components/profile-header';
 export * from './components/profile-edit-dialog';
+export * from './components/profile-avatar-editor';
 export * from './components/profile-shell';
 export * from './components/onboarding/onboarding-flow';
 export * from './components/onboarding/onboarding-skeletons';
@@ -16,6 +17,7 @@ export * from './components/tabs/profile-interests-tab';
 export * from './components/tabs/profile-openalex-tab';
 export * from './hooks/use-profile';
 export * from './hooks/use-update-profile';
+export * from './hooks/use-avatar-upload';
 export * from './hooks/use-profile-groups';
 export * from './hooks/use-profile-outputs';
 export * from './hooks/use-profile-output-capability';

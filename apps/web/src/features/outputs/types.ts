@@ -45,6 +45,14 @@ export interface OutputAuthor {
   authorOrder: number;
   isCorrespondingAuthor: boolean;
   userId: string | null;
+  /**
+   * The path of the author's avatar image, served by the API.
+   *
+   * `null` when the author is not a researcher of the platform, or when
+   * the researcher has no avatar. The path is resolved against the API
+   * origin by the client.
+   */
+  authorAvatarUrl: string | null;
 }
 
 export interface OutputTopic {
@@ -156,6 +164,7 @@ export function mapAuthor(dto: OutputAuthorResponseDto): OutputAuthor {
     authorOrder: dto.authorOrder,
     isCorrespondingAuthor: dto.isCorrespondingAuthor,
     userId: asString(dto.userId),
+    authorAvatarUrl: asString(dto.authorAvatarUrl),
   };
 }
 

@@ -50,6 +50,7 @@ import {
   useChatControllerUpdateConversation,
 } from '@/lib/api';
 import { apiErrorCode } from '@/lib/api-error';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { ChatConversationResponseDto } from '@/lib/api/models';
 import { resolveErrorCode } from '@/utils/error-messages';
 import type {
@@ -342,6 +343,12 @@ export function ConversationDetailsPanel({
         {/* Messenger Identity Hero */}
         <Stack align="center" textAlign="center" gap="2.5" px="4" py="5">
           <Avatar.Root size="xl">
+            {directPartner?.user.avatarUrl ? (
+              <Avatar.Image
+                src={resolveApiUrl(directPartner.user.avatarUrl) ?? ''}
+                alt={displayTitle}
+              />
+            ) : null}
             <Avatar.Fallback name={displayTitle}>
               {isGroup ? (
                 <Users size={24} />
@@ -610,6 +617,12 @@ export function ConversationDetailsPanel({
                     >
                       <HStack gap="2.5" minW="0" flex="1">
                         <Avatar.Root size="xs" flexShrink={0}>
+                          {p.user.avatarUrl ? (
+                            <Avatar.Image
+                              src={resolveApiUrl(p.user.avatarUrl) ?? ''}
+                              alt={p.user.fullName}
+                            />
+                          ) : null}
                           <Avatar.Fallback name={p.user.fullName}>
                             {initialsForChatName(p.user.fullName)}
                           </Avatar.Fallback>

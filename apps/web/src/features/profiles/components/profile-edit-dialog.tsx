@@ -21,6 +21,7 @@ import {
 } from '../schemas/profile-form.schema';
 import { useUpdateProfile } from '../hooks/use-update-profile';
 import { MajorPickerField } from './major-picker-field';
+import { ProfileAvatarEditor } from './profile-avatar-editor';
 import type { ProfileResponseDto } from '../types';
 
 /**
@@ -119,6 +120,17 @@ export function ProfileEditDialog({
       {submitError ? (
         <ErrorState title={t('updateError')} message={submitError} />
       ) : null}
+
+      {/*
+       * The avatar is not part of the form. It has its own endpoints and
+       * its own upload flow — the image travels to the object storage
+       * directly — so it is saved the moment it is chosen, not when the
+       * dialog is submitted.
+       */}
+      <ProfileAvatarEditor
+        avatarUrl={profile.avatarUrl}
+        fullName={profile.fullName}
+      />
 
       <FormTextField name="fullName" label={t('fullName')} required />
 

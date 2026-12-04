@@ -25,6 +25,7 @@ import {
 } from '../../common/dto/pagination.dto.js';
 import { ProvenanceService } from '../provenance/provenance.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 import {
   completeArticleByline,
   readArticleByline,
@@ -741,6 +742,7 @@ export class OutputsService {
       capabilityMap,
       restrictedFiles,
       groupMap,
+      authorAvatars,
     ] = await Promise.all([
       pinnedRevisionIds.length > 0
         ? tx.output_revisions.findMany({
@@ -783,6 +785,12 @@ export class OutputsService {
       this.findVisibilityCapabilities(tx, outputIds, callerId),
       this.findRestrictedFiles(tx, outputIds, callerId),
       this.findOutputGroups(tx, outputIds, callerId),
+      this.resolveAuthorAvatars(
+        tx,
+        orderedOutputs.flatMap((o) =>
+          o.output_authors.map((a) => a.user_id ?? ''),
+        ),
+      ),
     ]);
 
     const revisionMap = new Map<string, (typeof pinnedRevisions)[number]>();
@@ -824,6 +832,7 @@ export class OutputsService {
         o.output_authors,
         (pinnedRev && topicMap.get(pinnedRev.id)) ?? [],
         capabilityMap.get(o.id) ?? false,
+        authorAvatars,
       );
       const downloadablePdf = pdfs.get(o.id);
       const restricted = this.toRestrictedFileFields(
@@ -1094,12 +1103,18 @@ export class OutputsService {
       fieldName: ot.research_topics.research_subfields.research_fields.name,
     }));
 
+    const authorAvatars = await this.resolveAuthorAvatars(
+      this.prisma,
+      exists.output_authors.map((a) => a.user_id ?? ''),
+    );
+
     const output = this.mapToOutputResponse(
       exists,
       revision,
       exists.output_authors,
       topics,
       capability?.allowed ?? false,
+      authorAvatars,
     );
 
     // The research group the work is affiliated with, so the client can
@@ -2422,11 +2437,18 @@ export class OutputsService {
       fieldName: ot.research_topics.research_subfields.research_fields.name,
     }));
 
+    const authorAvatars = await this.resolveAuthorAvatars(
+      tx,
+      output.output_authors.map((a) => a.user_id ?? ''),
+    );
+
     return this.mapToOutputResponse(
       output,
       revision,
       output.output_authors,
       topics,
+      false,
+      authorAvatars,
     );
   }
 
@@ -2472,6 +2494,7 @@ export class OutputsService {
     authors: OutputAuthor[],
     topics: OutputTopicResponseDto[],
     canChangeVisibility = false,
+    authorAvatars: Map<string, string | null> = new Map(),
   ): OutputResponseDto {
     // Older releases may have no byline snapshot. Keep their authors readable.
     const byline =
@@ -2494,10 +2517,46 @@ export class OutputsService {
       firstSharedAt: output.first_shared_at?.toISOString() ?? null,
       currentRevision: revision ? this.mapToRevisionResponse(revision) : null,
       authors: byline.length
-        ? byline
-        : authors.map((a) => this.mapToAuthorResponse(a)),
+        ? byline.map((author) => ({
+            ...author,
+            authorAvatarUrl: author.userId
+              ? (authorAvatars.get(author.userId) ?? null)
+              : null,
+          }))
+        : authors.map((a) => this.mapToAuthorResponse(a, authorAvatars)),
       topics,
     };
+  }
+
+  /**
+   * The avatar paths of a set of researchers.
+   *
+   * A byline names its authors by user id, and the picture of a person is
+   * shown next to their name on every screen that lists a work. The paths
+   * are resolved in one query for the whole page, so a list of a hundred
+   * works does not ask the database a hundred times.
+   *
+   * The key of the map is the user id; the value is the path, or `null`
+   * when the researcher has no avatar.
+   */
+  private async resolveAuthorAvatars(
+    tx: Prisma.TransactionClient,
+    userIds: string[],
+  ): Promise<Map<string, string | null>> {
+    const ids = [...new Set(userIds.filter((id) => Boolean(id)))];
+    if (ids.length === 0) return new Map();
+
+    const rows = await tx.researcher_profiles.findMany({
+      where: { user_id: { in: ids } },
+      select: { user_id: true, avatar_storage_key: true },
+    });
+
+    return new Map(
+      rows.map((row) => [
+        row.user_id,
+        avatarUrlFor(row.user_id, row.avatar_storage_key),
+      ]),
+    );
   }
 
   private mapToRevisionResponse(r: OutputRevision): OutputRevisionResponseDto {
@@ -2524,12 +2583,18 @@ export class OutputsService {
     };
   }
 
-  private mapToAuthorResponse(a: OutputAuthor): OutputAuthorResponseDto {
+  private mapToAuthorResponse(
+    a: OutputAuthor,
+    authorAvatars: Map<string, string | null> = new Map(),
+  ): OutputAuthorResponseDto {
     return {
       id: a.id,
       outputId: a.output_id,
       userId: a.user_id ?? null,
       authorNameString: a.author_name_string,
+      authorAvatarUrl: a.user_id
+        ? (authorAvatars.get(a.user_id) ?? null)
+        : null,
       authorOrder: a.author_order,
       isCorrespondingAuthor: a.is_corresponding_author,
     };

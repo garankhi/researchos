@@ -11,6 +11,7 @@ import type { ProfileMajorResponseDto } from './dto/profile-major-response.dto.j
 import type { ProfilePreviewResponseDto } from './dto/profile-preview-response.dto.js';
 import type { ProfileResponseDto } from './dto/profile-response.dto.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { avatarUrlFor } from './avatar-url.js';
 import { mapCitationMetrics } from './profile-citation-metrics.js';
 
 /**
@@ -159,7 +160,7 @@ export class ProfilesService {
       academicRank: user.academic_rank as AcademicRankEnum,
       academicDegree: user.academic_degree as AcademicDegreeEnum,
       bio: profile?.bio ?? null,
-      avatarStorageKey: profile?.avatar_storage_key ?? null,
+      avatarUrl: avatarUrlFor(targetUserId, profile?.avatar_storage_key),
     };
   }
 
@@ -564,7 +565,7 @@ export class ProfilesService {
       orcidId: profile?.orcid_id ?? null,
       googleScholarUrl: profile?.google_scholar_url ?? null,
       scopusAuthorId: profile?.scopus_author_id ?? null,
-      avatarStorageKey: profile?.avatar_storage_key ?? null,
+      avatarUrl: avatarUrlFor(user.id, profile?.avatar_storage_key),
       profileConfirmedAt: profile?.profile_confirmed_at?.toISOString() ?? null,
       papersReviewedAt: profile?.papers_reviewed_at?.toISOString() ?? null,
       onboardingCompletedAt:

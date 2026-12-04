@@ -3,12 +3,29 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, fn, waitFor, within } from 'storybook/test';
 import { AddResearchDrawer } from '@/features/identity';
+import { AXIOS_INSTANCE } from '@/lib/axios-instance';
 import type { ArticlePdfReader } from '../hooks/use-article-pdf-preview';
 import { ArticleCreationBasics } from './article-creation-basics';
 import { ArticleCreationDetails } from './article-creation-details';
 import { ArticleCreationSuccess } from './article-creation-success';
 
 const articleId = '73300f56-725f-441e-90b5-de66578dc2e1';
+
+/**
+ * The researchers the people search answers with.
+ *
+ * The byline picker searches the platform's researchers, so the stories
+ * need a search endpoint to answer — there is no network in Storybook.
+ */
+const researchers = [
+  {
+    entityType: 'RESEARCHER',
+    entityId: '73300f56-725f-441e-90b5-de66578dc2e1',
+    title: 'Minh An',
+    authorsText: 'Minh An',
+    avatarUrl: null,
+  },
+];
 const water = {
   id: '12f85c47-e5a6-4f91-98de-2a2bb050b634',
   name: 'Water quality',
@@ -55,6 +72,31 @@ const meta = {
     suggestions: [water, hydrology],
     onBack: fn(),
     onSubmit: fn(),
+  },
+  beforeEach() {
+    const interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => {
+      if (config.url === '/search') {
+        config.adapter = async () => ({
+          config,
+          data: {
+            items: researchers,
+            meta: {
+              page: 1,
+              limit: 20,
+              total: researchers.length,
+              totalPages: 1,
+              hasPreviousPage: false,
+              hasNextPage: false,
+            },
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+        });
+      }
+      return config;
+    });
+    return () => AXIOS_INSTANCE.interceptors.request.eject(interceptor);
   },
 } satisfies Meta<typeof ArticleCreationDetails>;
 export default meta;
@@ -166,7 +208,6 @@ export const CompleteFlow: Story = {
         <div hidden={step !== 'basics'}>
           <ArticleCreationBasics
             reader={reader}
-            accounts={[]}
             scope={{ scopeType: 'PERSONAL' }}
             onScopeChange={() => {}}
             onContinue={(values) => {
@@ -219,12 +260,12 @@ export const FromDrawerToSuccess: Story = {
       'Mekong Delta research',
     );
     await userEvent.type(
-      canvas.getByPlaceholderText(/Enter a name|Nhập tên/),
-      'Minh An',
+      canvas.getByPlaceholderText(/Search for an author|Tìm tác giả/),
+      'Minh',
     );
-    await userEvent.click(
-      canvas.getByRole('button', { name: /^(Add name|Thêm tên)$/ }),
-    );
+    // The picker floats over the page, so its list is outside the canvas.
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole('option', { name: /Minh An/ }));
     await userEvent.type(
       canvas.getByRole('textbox', { name: /^(Year|Năm)$/ }),
       '2025',

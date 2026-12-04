@@ -415,6 +415,15 @@ export class ChatUserSummaryDto {
 
   @ApiProperty({ description: 'Department or academic unit.' })
   departmentUnit!: string;
+
+  @ApiProperty({
+    description:
+      "Path of the user's avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+    type: 'string',
+    nullable: true,
+    example: '/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar',
+  })
+  avatarUrl!: string | null;
 }
 
 export class ChatParticipantResponseDto {

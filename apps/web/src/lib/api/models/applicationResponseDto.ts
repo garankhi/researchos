@@ -32,10 +32,10 @@ export interface ApplicationResponseDto {
   /** Department or administrative unit of the applicant. */
   applicantDepartmentUnit: string;
   /**
-   * Storage key referencing the applicant avatar image.
+   * Path of the applicant avatar image, served by the API. `null` when the applicant has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
    * @nullable
    */
-  applicantAvatarStorageKey: string | null;
+  applicantAvatarUrl: string | null;
   /** Researcher application note. */
   applicantNote: string;
   /** Current application state. */

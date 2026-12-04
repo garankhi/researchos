@@ -29,11 +29,11 @@
     "title": "Tiêu đề",
     "titlePlaceholder": "Nhập tiêu đề bài báo",
     "authors": "Tác giả",
-    "authorPlaceholder": "Nhập tên hoặc tìm tài khoản",
+    "authorPlaceholder": "Tìm tác giả",
+    "authorSearchHint": "Nhập ít nhất hai ký tự để tìm nhà nghiên cứu.",
+    "noPeopleFound": "Không có nhà nghiên cứu nào khớp với tên đó.",
     "searchingAccounts": "Đang tìm tài khoản…",
     "accountSearchFailed": "Chưa tìm được tài khoản. Bạn vẫn có thể thêm tên.",
-    "addName": "Thêm tên",
-    "selectAccount": "Chọn tài khoản {name}",
     "up": "Đưa {name} lên",
     "down": "Đưa {name} xuống",
     "removeAuthor": "Gỡ {name}",
@@ -700,6 +700,21 @@
       "previous": "Trước",
       "next": "Sau",
       "page": "Trang {page}"
+    },
+    "avatar": {
+      "change": "Đổi ảnh đại diện",
+      "upload": "Tải ảnh đại diện lên",
+      "replace": "Thay ảnh đại diện",
+      "remove": "Xoá ảnh đại diện",
+      "select": "Chọn ảnh đại diện",
+      "hint": "Ảnh được chuyển sang WebP ngay trong trình duyệt, nên metadata của ảnh không bao giờ được gửi lên hệ thống.",
+      "uploading": "Đang tải ảnh đại diện lên… {percent}%",
+      "removing": "Đang xoá ảnh đại diện…",
+      "updated": "Ảnh đại diện đã được cập nhật.",
+      "removed": "Ảnh đại diện đã được xoá.",
+      "uploadFailed": "Không thể tải ảnh đại diện lên. Vui lòng thử lại.",
+      "removeTitle": "Xoá ảnh đại diện?",
+      "removeDescription": "Ảnh đã lưu sẽ bị xoá và ảnh đại diện mặc định sẽ hiển thị lại."
     }
   },
   "outputs": {
@@ -946,7 +961,17 @@
         "group_direction_description_too_long": "Mô tả định hướng không được vượt quá 10000 ký tự.",
         "group_direction_topic_invalid": "Hãy chọn một chủ đề nghiên cứu hợp lệ.",
         "group_member_id_required": "Mã nhà nghiên cứu là bắt buộc.",
-        "group_member_id_invalid": "Nhập một mã nhà nghiên cứu hợp lệ."
+        "group_member_id_invalid": "Nhập một mã nhà nghiên cứu hợp lệ.",
+        "avatar_file_name_invalid": "Tên tệp không hợp lệ.",
+        "avatar_file_name_required": "Tên tệp là bắt buộc.",
+        "avatar_file_name_too_long": "Tên tệp không được vượt quá 255 ký tự.",
+        "avatar_mime_type_invalid": "Định dạng ảnh không hợp lệ.",
+        "avatar_mime_type_unsupported": "Chỉ chấp nhận ảnh WebP.",
+        "avatar_size_invalid": "Kích thước ảnh không hợp lệ.",
+        "avatar_size_too_large": "Ảnh không được vượt quá 2 MB.",
+        "avatar_sha256_invalid": "Mã kiểm tra ảnh không hợp lệ.",
+        "avatar_upload_token_invalid": "Token tải lên không hợp lệ.",
+        "avatar_upload_token_required": "Token tải lên là bắt buộc."
       },
       "domain": {
         "follow_self": "Bạn không thể tự theo dõi mình.",
@@ -1072,7 +1097,10 @@
         "onboarding_affiliation_years_invalid": "Một cơ quan không thể kết thúc trước khi bắt đầu.",
         "interest_topic_not_found": "Một trong các lĩnh vực nghiên cứu đã chọn không còn tồn tại.",
         "interest_topic_inactive": "Một trong các lĩnh vực nghiên cứu đã chọn không còn khả dụng.",
-        "interests_required": "Hãy chọn ít nhất một lĩnh vực nghiên cứu trước khi hoàn tất quá trình thiết lập."
+        "interests_required": "Hãy chọn ít nhất một lĩnh vực nghiên cứu trước khi hoàn tất quá trình thiết lập.",
+        "profile_avatar_not_found": "Nhà nghiên cứu chưa có ảnh đại diện.",
+        "profile_avatar_invalid_type": "Định dạng ảnh đại diện không được hỗ trợ.",
+        "profile_avatar_size_exceeded": "Ảnh đại diện vượt quá 2 MB."
       }
     }
   },

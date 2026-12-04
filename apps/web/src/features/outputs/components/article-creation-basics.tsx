@@ -30,7 +30,6 @@ import {
   articleBasicsSchema,
   emptyBasics,
   type ArticleBasics,
-  type AuthorOption,
 } from './article-basics';
 import { ArticleIllustration } from './article-illustration';
 import { ArticlePdfSummary, ArticlePdfUpload } from './article-pdf-field';
@@ -48,10 +47,8 @@ export type ArticleDraft = ArticleBasics & {
 };
 type Props = {
   reader: ArticlePdfReader;
-  accounts: AuthorOption[];
-  onSearchAccounts?: (query: string) => void;
-  accountsLoading?: boolean;
-  accountsFailed?: boolean;
+  /** The caller, whose permissions decide which researchers are found. */
+  userId?: string;
   onSuggestionTitleChange?: (title: string) => void;
   onSuggestedAbstractChange?: (abstract: string | undefined) => void;
   scope: OutputScopeSelection;
@@ -61,10 +58,7 @@ type Props = {
 
 export function ArticleCreationBasics({
   reader,
-  accounts,
-  onSearchAccounts,
-  accountsLoading,
-  accountsFailed,
+  userId,
   onSuggestionTitleChange,
   onSuggestedAbstractChange,
   scope,
@@ -226,10 +220,7 @@ export function ArticleCreationBasics({
                       required
                     />
                     <ArticleAuthorsField
-                      options={accounts}
-                      onSearch={onSearchAccounts}
-                      isLoading={accountsLoading}
-                      isFailed={accountsFailed}
+                      userId={userId}
                       onEdit={() => edited.current.add('authors')}
                     />
                     <ArticlePublicationDate

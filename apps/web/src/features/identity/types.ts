@@ -46,6 +46,13 @@ export interface CurrentUser {
   academicDegree: MeDtoAcademicDegree;
   /** The roles the account currently holds. */
   roles: MeDtoRolesItem[];
+  /**
+   * The path of the account's avatar image, served by the API.
+   *
+   * `null` when the researcher has no avatar. The path is resolved
+   * against the API origin by the client — it is never a storage key.
+   */
+  avatarUrl: string | null;
   /** Whether the account finished the onboarding. */
   onboardingCompleted: boolean;
   /** Whether the account confirmed its profile. */
@@ -73,6 +80,7 @@ export function toCurrentUser(dto: MeDto): CurrentUser {
     academicRank: dto.academicRank,
     academicDegree: dto.academicDegree,
     roles: [...dto.roles],
+    avatarUrl: dto.avatarUrl ?? null,
     onboardingCompleted: dto.onboardingCompleted,
     profileConfirmed: dto.profileConfirmed,
     mustChangePassword: dto.mustChangePassword,

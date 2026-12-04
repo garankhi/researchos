@@ -86,6 +86,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             title: 'Private Shared Quantum Paper',
             body: 'Quantum computing abstract',
             authors_text: 'Dr. Owner',
+            avatar_storage_key: null,
             subtitle_entity_type: null,
             subtitle_entity_id: null,
             rank: 0.75,
@@ -126,6 +127,7 @@ describe('DiscoveryController & DiscoveryService', () => {
           title: 'Private Shared Quantum Paper',
           body: 'Quantum computing abstract',
           authorsText: 'Dr. Owner',
+          avatarUrl: null,
           subtitleEntityType: null,
           subtitleEntityId: null,
           rank: 0.75,
@@ -161,6 +163,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             title: 'Dr. Nguyen Van A',
             body: 'Researcher in NLP and speech recognition',
             authors_text: 'Nguyen Van A',
+            avatar_storage_key: 'avatars/nguyen-van-a.png',
             subtitle_entity_type: null,
             subtitle_entity_id: null,
             rank: '0.42',
@@ -183,6 +186,12 @@ describe('DiscoveryController & DiscoveryService', () => {
       expect(selectSql.values).toContain(SearchEntityType.RESEARCHER);
       expect(result.items[0].entityType).toBe(SearchEntityType.RESEARCHER);
       expect(result.items[0].rank).toBe(0.42);
+      // A researcher carries their avatar, so a picker can show the face
+      // beside the name. The wire carries the path that serves it, never
+      // the storage key that names the object.
+      expect(result.items[0].avatarUrl).toBe(
+        `/profiles/${researcherId}/avatar`,
+      );
     });
 
     it('queries the GROUP slice for tab=group', async () => {
@@ -203,6 +212,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             title: 'AI & Robotics Lab',
             body: 'Autonomous systems research group',
             authors_text: 'Dr. Lead',
+            avatar_storage_key: null,
             subtitle_entity_type: SearchEntityType.RESEARCHER,
             subtitle_entity_id: leadId,
             rank: 0.61,
@@ -249,6 +259,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             title: 'AI & Robotics Lab',
             body: 'Autonomous systems research group',
             authors_text: 'Dr. Lead',
+            avatar_storage_key: null,
             subtitle_entity_type: SearchEntityType.RESEARCHER,
             subtitle_entity_id: leadId,
             rank: 0.61,
@@ -293,6 +304,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             title: 'RA Position in Computer Vision',
             body: 'Seeking student researchers',
             authors_text: 'AI & Robotics Lab',
+            avatar_storage_key: null,
             subtitle_entity_type: SearchEntityType.GROUP,
             subtitle_entity_id: groupId,
             rank: 0.55,
@@ -366,6 +378,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             title: 'Alpha Paper',
             body: null,
             authors_text: null,
+            avatar_storage_key: null,
             subtitle_entity_type: null,
             subtitle_entity_id: null,
             rank: 0.2,
@@ -500,6 +513,7 @@ describe('DiscoveryController & DiscoveryService', () => {
       title: 'Plain title',
       body: null,
       authors_text: null,
+      avatar_storage_key: null,
       subtitle_entity_type: null,
       subtitle_entity_id: null,
       rank: 0.02,

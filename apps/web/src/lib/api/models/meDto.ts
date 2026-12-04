@@ -27,6 +27,11 @@ export interface MeDto {
   academicDegree: MeDtoAcademicDegree;
   /** The roles the account currently holds. `RESEARCHER` and `ADMIN` are the two roles; a faculty account is a researcher through the baseline rule, without an explicit grant. */
   roles: MeDtoRolesItem[];
+  /**
+   * Path of the account's avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
+   * @nullable
+   */
+  avatarUrl: string | null;
   /** Whether the account finished the onboarding. A missing profile row means false — it never creates one. */
   onboardingCompleted: boolean;
   /** Whether the account confirmed its profile. A missing profile row means false. */

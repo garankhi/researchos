@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
+import { StorageServicesModule } from '../storage/storage-services.module.js';
 import { OpenAlexModule } from '../openalex/openalex.module.js';
+import { AvatarsController } from './avatars.controller.js';
+import { AvatarsService } from './avatars.service.js';
 import { OnboardingFinalizeService } from './onboarding-finalize.service.js';
 import { ProfilesController } from './profiles.controller.js';
 import { ProfilesService } from './profiles.service.js';
@@ -11,11 +14,16 @@ import { ProfilesService } from './profiles.service.js';
  * part of the profile: it writes the profile, the account and the
  * research interests. It imports the OpenAlex module because the
  * finalize pulls the works the researcher decided on.
+ *
+ * The avatar service lives here because the avatar is a column of the
+ * profile row, and the avatar routes live beside the profile routes for
+ * the same reason. The module imports the storage services module because
+ * the avatar bytes live in the object storage.
  */
 @Module({
-  imports: [OpenAlexModule],
-  controllers: [ProfilesController],
-  providers: [ProfilesService, OnboardingFinalizeService],
+  imports: [OpenAlexModule, StorageServicesModule],
+  controllers: [ProfilesController, AvatarsController],
+  providers: [ProfilesService, OnboardingFinalizeService, AvatarsService],
   exports: [ProfilesService],
 })
 export class ProfilesModule {}

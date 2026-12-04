@@ -29,11 +29,11 @@
     "title": "Title",
     "titlePlaceholder": "Enter the article title",
     "authors": "Authors",
-    "authorPlaceholder": "Enter a name or find an account",
+    "authorPlaceholder": "Search for an author",
+    "authorSearchHint": "Type at least two characters to find a researcher.",
+    "noPeopleFound": "No researcher matches that name.",
     "searchingAccounts": "Searching accounts…",
     "accountSearchFailed": "Accounts could not be loaded. You can still enter a name.",
-    "addName": "Add name",
-    "selectAccount": "Select account {name}",
     "up": "Move {name} up",
     "down": "Move {name} down",
     "removeAuthor": "Remove {name}",
@@ -700,6 +700,21 @@
       "previous": "Previous",
       "next": "Next",
       "page": "Page {page}"
+    },
+    "avatar": {
+      "change": "Change avatar",
+      "upload": "Upload avatar",
+      "replace": "Replace avatar",
+      "remove": "Remove avatar",
+      "select": "Select an avatar image",
+      "hint": "The image is converted to WebP in your browser, so its metadata never reaches the platform.",
+      "uploading": "Uploading the avatar… {percent}%",
+      "removing": "Removing the avatar…",
+      "updated": "The avatar has been updated.",
+      "removed": "The avatar has been removed.",
+      "uploadFailed": "The avatar could not be uploaded. Please try again.",
+      "removeTitle": "Remove the avatar?",
+      "removeDescription": "The stored image is deleted and the default avatar is shown again."
     }
   },
   "outputs": {
@@ -946,7 +961,17 @@
         "group_direction_description_too_long": "Direction description must not exceed 10000 characters.",
         "group_direction_topic_invalid": "Select a valid research topic.",
         "group_member_id_required": "Researcher ID is required.",
-        "group_member_id_invalid": "Enter a valid researcher ID."
+        "group_member_id_invalid": "Enter a valid researcher ID.",
+        "avatar_file_name_invalid": "The file name is invalid.",
+        "avatar_file_name_required": "The file name is required.",
+        "avatar_file_name_too_long": "The file name must not exceed 255 characters.",
+        "avatar_mime_type_invalid": "The image type is invalid.",
+        "avatar_mime_type_unsupported": "Only WebP images are accepted.",
+        "avatar_size_invalid": "The image size is invalid.",
+        "avatar_size_too_large": "The image must not exceed 2 MB.",
+        "avatar_sha256_invalid": "The image checksum is invalid.",
+        "avatar_upload_token_invalid": "The upload token is invalid.",
+        "avatar_upload_token_required": "The upload token is required."
       },
       "domain": {
         "follow_self": "You cannot follow yourself.",
@@ -1072,7 +1097,10 @@
         "onboarding_affiliation_years_invalid": "An affiliation cannot end before it starts.",
         "interest_topic_not_found": "One of the selected research topics no longer exists.",
         "interest_topic_inactive": "One of the selected research topics is no longer available.",
-        "interests_required": "Pick at least one research interest before finishing the onboarding."
+        "interests_required": "Pick at least one research interest before finishing the onboarding.",
+        "profile_avatar_not_found": "The researcher has no avatar.",
+        "profile_avatar_invalid_type": "The avatar image type is not supported.",
+        "profile_avatar_size_exceeded": "The avatar image is larger than 2 MB."
       }
     }
   },

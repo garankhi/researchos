@@ -45,6 +45,7 @@ export class OutputUploadService {
     await this.assertCanManage(userId, outputId, accessGroupId);
 
     const intent: UploadIntent = {
+      kind: 'output',
       userId,
       outputId,
       key: `outputs/${outputId}/${randomUUID()}`,

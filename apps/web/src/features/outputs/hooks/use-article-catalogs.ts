@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  getDiscoveryControllerSearchQueryKey,
-  useDiscoveryControllerSearch,
-  useTaxonomyControllerFindAllTopics,
-} from '@/lib/api';
+import { useTaxonomyControllerFindAllTopics } from '@/lib/api';
 
 function useSearchText() {
   const [input, setInput] = useState('');
@@ -16,51 +12,20 @@ function useSearchText() {
   return { query, search, isDebouncing: query !== search, setInput };
 }
 
-export function useArticleCatalogs(
-  onBasics: boolean,
-  onDetails: boolean,
-  userId: string,
-) {
-  const peopleSearch = useSearchText();
+/**
+ * The taxonomy the details step offers.
+ *
+ * The suggestions of an article come from the platform, and the topics
+ * the author picks come from the same taxonomy the onboarding offers —
+ * so the two lists are the same list, queried the same way.
+ */
+export function useArticleCatalogs(onDetails: boolean) {
   const topicSearch = useSearchText();
-  const searchPeople =
-    onBasics &&
-    peopleSearch.search.length >= 2 &&
-    peopleSearch.search.length <= 200;
-  const peopleParams = {
-    tab: 'people',
-    q: peopleSearch.query,
-    limit: 8,
-  } as const;
-  const people = useDiscoveryControllerSearch(peopleParams, {
-    query: {
-      enabled: searchPeople && !peopleSearch.isDebouncing,
-      queryKey: [...getDiscoveryControllerSearchQueryKey(peopleParams), userId],
-    },
-  });
   const topics = useTaxonomyControllerFindAllTopics(
     { search: topicSearch.query || undefined, limit: 12, isActive: true },
     { query: { enabled: onDetails && !topicSearch.isDebouncing } },
   );
   return {
-    people: {
-      items:
-        !searchPeople || peopleSearch.isDebouncing
-          ? []
-          : (people.data?.items ?? [])
-              .filter((result) => result.entityType === 'RESEARCHER')
-              .map((result) => ({
-                displayName:
-                  typeof result.authorsText === 'string'
-                    ? result.authorsText
-                    : result.title,
-                userId: result.entityId,
-              })),
-      isLoading:
-        searchPeople && (peopleSearch.isDebouncing || people.isPending),
-      isFailed: searchPeople && !peopleSearch.isDebouncing && people.isError,
-      search: peopleSearch.setInput,
-    },
     topics: {
       items: topicSearch.isDebouncing ? [] : (topics.data?.items ?? []),
       isLoading: topicSearch.isDebouncing || topics.isPending,

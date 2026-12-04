@@ -10,7 +10,7 @@ import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import type { useArticleCatalogs } from '../hooks/use-article-catalogs';
 import { ArticleAuthorsField } from './article-authors-field';
-import { articleBasicsSchema, type AuthorOption } from './article-basics';
+import { articleBasicsSchema } from './article-basics';
 import {
   ArticleAbstractField,
   ArticleJournalFields,
@@ -36,20 +36,21 @@ export type ArticleEditValues = z.infer<typeof articleEditSchema>;
 export function ArticleEditDialog({
   open,
   article,
-  accounts,
   topics,
   savedTopics,
   catalogs,
+  userId,
   isSubmitting,
   onClose,
   onSave,
 }: {
   open: boolean;
   article: ArticleEditValues;
-  accounts: AuthorOption[];
   topics: ArticleTopic[];
   savedTopics?: ArticleTopic[];
   catalogs?: ReturnType<typeof useArticleCatalogs>;
+  /** The caller, whose permissions decide which researchers are found. */
+  userId?: string;
   isSubmitting?: boolean;
   onClose: () => void;
   onSave: (values: ArticleEditValues) => void | Promise<void>;
@@ -129,12 +130,7 @@ export function ArticleEditDialog({
           maxLength={500}
           required
         />
-        <ArticleAuthorsField
-          options={accounts}
-          onSearch={catalogs?.people.search}
-          isLoading={catalogs?.people.isLoading}
-          isFailed={catalogs?.people.isFailed}
-        />
+        <ArticleAuthorsField userId={userId} />
         <ArticleAbstractField />
         <ArticlePublicationDate />
         <ArticleJournalFields />
@@ -157,6 +153,13 @@ export function ArticleEditDialog({
   );
 }
 
+/**
+ * The topics of the article.
+ *
+ * The names of the topics that are already on the article come from the
+ * article itself — they are not in the current results, and a topic that
+ * is no longer in the taxonomy still has to be shown under its name.
+ */
 function EditTopics({
   topics,
   savedTopics,

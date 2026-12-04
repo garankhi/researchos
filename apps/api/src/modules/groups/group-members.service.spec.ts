@@ -129,7 +129,7 @@ describe('Group membership policies', () => {
       academicRank: 'ASSOC_PROF',
       academicDegree: 'PHD',
       userType: 'FACULTY',
-      avatarStorageKey: null,
+      avatarUrl: null,
       bio: null,
     });
     expect(tx.group_members.create).toHaveBeenCalledWith({
@@ -168,7 +168,7 @@ describe('Group membership policies', () => {
       academicRank: 'NONE',
       academicDegree: 'NONE',
       userType: 'STUDENT',
-      avatarStorageKey: null,
+      avatarUrl: null,
       bio: null,
     });
   });
@@ -194,7 +194,7 @@ describe('Group membership policies', () => {
     );
 
     expect(result.items[0]).toMatchObject({
-      avatarStorageKey: 'avatars/abc.png',
+      avatarUrl: `/profiles/${userId}/avatar`,
       bio: 'Researcher on distributed systems.',
     });
   });
@@ -214,7 +214,7 @@ describe('Group membership policies', () => {
     expect(result.items).toHaveLength(1);
     expect(result.items[0]).toMatchObject({
       fullName: 'Nguyễn Văn A',
-      avatarStorageKey: null,
+      avatarUrl: null,
       bio: null,
     });
   });

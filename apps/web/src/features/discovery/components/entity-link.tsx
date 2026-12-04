@@ -152,7 +152,7 @@ function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
     academicRank,
     academicDegree,
     bio,
-    avatarStorageKey,
+    avatarUrl,
   } = preview;
 
   /*
@@ -178,13 +178,17 @@ function ResearcherCardBody({ preview }: { preview: ResearcherPreview }) {
     <Stack gap="3">
       <Flex align="center" gap="2.5" minW="0">
         <Avatar.Root size="md" flexShrink={0}>
-          {avatarStorageKey ? (
-            <Avatar.Image
-              src={avatarStorageKey}
-              alt={fullName}
-              width={40}
-              height={40}
-            />
+          {avatarUrl ? (
+            /*
+             * The picture fills the frame the root defines.
+             *
+             * The recipe already sizes the image to the root
+             * (`width: 100%; height: 100%`), so an explicit width or
+             * height here would be redundant — and worse, it would be
+             * an unlayered rule that outranks the recipe, stretching
+             * the picture into an ellipse that overflows the frame.
+             */
+            <Avatar.Image src={avatarUrl} alt={fullName} />
           ) : null}
           <Avatar.Fallback name={fullName} />
         </Avatar.Root>

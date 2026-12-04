@@ -1,6 +1,7 @@
 'use client';
 
 import { Avatar, Box, Flex, Heading, Stack, Text } from '@chakra-ui/react';
+import { resolveApiUrl } from '@/lib/api-url';
 import { EntityLink } from '@/features/discovery';
 import { useAcademicLabel } from '@/features/profiles';
 import type { Member } from '../types';
@@ -55,6 +56,12 @@ export function GroupMemberCard({
          * display name, because the fallback derives the initials from
          * it and a composed name would give the wrong initials.
          */}
+        {member.avatarUrl ? (
+          <Avatar.Image
+            src={resolveApiUrl(member.avatarUrl) ?? ''}
+            alt={member.fullName}
+          />
+        ) : null}
         <Avatar.Fallback name={member.fullName} />
       </Avatar.Root>
       <Stack flex="1" minW="0" gap="2">

@@ -39,11 +39,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
   const [result, setResult] = useState<Success>();
   const [submitError, setSubmitError] = useState<string>();
   const activeScreen = useRef<HTMLElement>(null);
-  const { people, topics } = useArticleCatalogs(
-    step === 'basics',
-    step === 'details',
-    userId,
-  );
+  const { topics } = useArticleCatalogs(step === 'details');
   const { create, isPending } = useCreateArticle();
   const topicSuggestions = useArticleTopicSuggestions(
     step === 'success'
@@ -115,7 +111,6 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
             setEditedAbstract(undefined);
             setSuggestionTitle('');
             setResult(undefined);
-            people.search('');
             topics.search('');
             setStep('basics');
           }}
@@ -125,10 +120,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
           <div hidden={step !== 'basics'}>
             <ArticleCreationBasics
               reader={articlePdfReader}
-              accounts={people.items}
-              onSearchAccounts={people.search}
-              accountsLoading={people.isLoading}
-              accountsFailed={people.isFailed}
+              userId={userId}
               onSuggestionTitleChange={setSuggestionTitle}
               onSuggestedAbstractChange={setAbstract}
               scope={scope}

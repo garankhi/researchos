@@ -13,6 +13,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { applicationsControllerRespond } from '@/lib/api';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { Application } from '../types';
 import { HubEditor, HubList, HubMenu, HubSection } from './hub-controls';
 import { EntityLink } from '@/features/discovery';
@@ -90,6 +91,14 @@ export function GroupApplications({
 
                   <Flex gap="4" align="flex-start" minW="0">
                     <Avatar.Root size="md" flexShrink={0}>
+                      {application.applicantAvatarUrl ? (
+                        <Avatar.Image
+                          src={
+                            resolveApiUrl(application.applicantAvatarUrl) ?? ''
+                          }
+                          alt={name}
+                        />
+                      ) : null}
                       <Avatar.Fallback name={name} />
                     </Avatar.Root>
 

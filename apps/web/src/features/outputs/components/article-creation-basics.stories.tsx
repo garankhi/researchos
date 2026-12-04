@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, fn, mocked, waitFor, within } from 'storybook/test';
 import { AddResearchDrawer } from '@/features/identity';
+import { AXIOS_INSTANCE } from '@/lib/axios-instance';
 import type { ArticlePdfReader } from '../hooks/use-article-pdf-preview';
 import { ArticleCreationBasics } from './article-creation-basics';
 
@@ -11,6 +12,29 @@ const suggestions = {
   publicationDate: '2025-11',
   authorNames: ['Minh An'],
 };
+
+/**
+ * The researchers the people search answers with.
+ *
+ * The byline picker searches the platform's researchers, so the stories
+ * need a search endpoint to answer — there is no network in Storybook.
+ */
+const researchers = [
+  {
+    entityType: 'RESEARCHER',
+    entityId: '73300f56-725f-441e-90b5-de66578dc2e1',
+    title: 'Minh An',
+    authorsText: 'Minh An',
+    avatarUrl: null,
+  },
+  {
+    entityType: 'RESEARCHER',
+    entityId: '4a0f7b3e-1c52-4f8a-9d61-2b8e5c07f913',
+    title: 'Lan Nguyen',
+    authorsText: 'Lan Nguyen',
+    avatarUrl: '/profiles/lan-nguyen/avatar',
+  },
+];
 
 // Only Storybook supplies simulated uploads and accounts.
 const reader: ArticlePdfReader = {
@@ -30,9 +54,9 @@ const meta = {
   title: 'Outputs/Article creation/First steps',
   component: ArticleCreationBasics,
   parameters: { layout: 'fullscreen' },
-  // The scope picker reads the groups and the projects of the caller, so the
-  // stories need a query client. The queries are disabled, so they resolve
-  // empty and the picker offers the personal scope only.
+  // The scope picker reads the groups and the projects of the caller, and
+  // the byline picker searches the researchers, so the stories need a
+  // query client and a search endpoint that answers.
   decorators: [
     (Story) => (
       <QueryClientProvider
@@ -46,15 +70,35 @@ const meta = {
   ],
   args: {
     reader,
-    accounts: [
-      {
-        displayName: 'Minh An',
-        userId: '73300f56-725f-441e-90b5-de66578dc2e1',
-      },
-    ],
+    userId: '73300f56-725f-441e-90b5-de66578dc2e1',
     scope: { scopeType: 'PERSONAL' },
     onScopeChange: fn(),
     onContinue: fn(),
+  },
+  beforeEach() {
+    const interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => {
+      if (config.url === '/search') {
+        config.adapter = async () => ({
+          config,
+          data: {
+            items: researchers,
+            meta: {
+              page: 1,
+              limit: 20,
+              total: researchers.length,
+              totalPages: 1,
+              hasPreviousPage: false,
+              hasNextPage: false,
+            },
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+        });
+      }
+      return config;
+    });
+    return () => AXIOS_INSTANCE.interceptors.request.eject(interceptor);
   },
 } satisfies Meta<typeof ArticleCreationBasics>;
 export default meta;
@@ -142,15 +186,18 @@ export const ManualEntry: Story = {
     await expect(
       canvas.getByText(/Confirm at least one author|ít nhất một tác giả/i),
     ).toBeVisible();
-    const authors = canvas.getByPlaceholderText(/Enter a name|Nhập tên/);
-    await userEvent.type(authors, 'Lan Nguyen');
-    await userEvent.click(
-      canvas.getByRole('button', { name: /^(Add name|Thêm tên)$/ }),
+    const authors = canvas.getByPlaceholderText(
+      /Search for an author|Tìm tác giả/,
     );
+    // The picker floats over the page, so its list is outside the canvas.
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.type(authors, 'Lan');
+    await userEvent.click(
+      await page.findByRole('option', { name: /Lan Nguyen/ }),
+    );
+    await expect(canvas.getByText('Lan Nguyen')).toBeVisible();
     await userEvent.type(authors, 'Minh');
-    await userEvent.click(
-      canvas.getByRole('button', { name: /^(Select account|Chọn tài khoản)/ }),
-    );
+    await userEvent.click(await page.findByRole('option', { name: /Minh An/ }));
     await userEvent.type(
       canvas.getByRole('textbox', { name: /^(Year|Năm)$/ }),
       '2025',
@@ -161,7 +208,10 @@ export const ManualEntry: Story = {
     await expect(args.onContinue).toHaveBeenCalledWith(
       expect.objectContaining({
         publicationDate: '2025',
-        authors: [{ displayName: 'Lan Nguyen' }, args.accounts[0]],
+        authors: [
+          { displayName: 'Lan Nguyen', userId: researchers[1].entityId },
+          { displayName: 'Minh An', userId: researchers[0].entityId },
+        ],
       }),
     );
   },
