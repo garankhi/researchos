@@ -128,8 +128,8 @@ export interface OpenAlexWork {
   /** Raw OpenAlex `type`, e.g. `article`. */
   rawType: string | null;
   /**
-   * Platform `output_type` vocabulary. Defaults to `ARTICLE`; see
-   * `OPENALEX_TYPE_MAP` for the mapping.
+   * Platform `output_type` vocabulary. An OpenAlex type the platform
+   * does not know becomes `OTHER`; see `OPENALEX_TYPE_MAP`.
    */
   outputType: string;
   /** Landing page URL when OpenAlex provides one. */

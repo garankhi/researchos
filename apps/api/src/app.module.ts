@@ -20,6 +20,7 @@ import { OpenAlexModule } from './modules/openalex/openalex.module.js';
 import { OpportunitiesModule } from './modules/opportunities/opportunities.module.js';
 import { OutputsModule } from './modules/outputs/outputs.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
+import { RecordsModule } from './modules/records/records.module.js';
 import { ProfilesModule } from './modules/profiles/profiles.module.js';
 import { InterestsModule } from './modules/interests/interests.module.js';
 import { ProvenanceModule } from './modules/provenance/provenance.module.js';
@@ -83,6 +84,7 @@ import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
     OpportunitiesModule,
     OutputsModule,
     ProjectsModule,
+    RecordsModule,
     ProfilesModule,
     InterestsModule,
     ProvenanceModule,

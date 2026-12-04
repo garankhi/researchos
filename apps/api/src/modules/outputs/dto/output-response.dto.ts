@@ -210,6 +210,17 @@ export class OutputResponseDto {
   currentReleaseId: string | null;
 
   @ApiProperty({
+    description:
+      'The research record this work was written from — the validated ' +
+      'finding the work reports. Null for a work that has no finding ' +
+      'behind it, such as a work imported from OpenAlex.',
+    format: 'uuid',
+    nullable: true,
+    example: null,
+  })
+  sourceRecordId: string | null;
+
+  @ApiProperty({
     description: 'Timestamp when the output was first shared publicly.',
     format: 'date-time',
     nullable: true,

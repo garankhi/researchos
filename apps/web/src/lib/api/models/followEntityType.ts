@@ -18,4 +18,5 @@ export const FollowEntityType = {
   PROJECT: 'PROJECT',
   TOPIC: 'TOPIC',
   OUTPUT: 'OUTPUT',
+  RESEARCH_RECORD: 'RESEARCH_RECORD',
 } as const;

@@ -466,7 +466,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Taxonomy | `research_subfields` | Subfield thuộc một Field |
 | Taxonomy | `research_topics` | Topic thuộc một Subfield; LOCAL/OPENALEX |
 | Taxonomy | `research_interests` | Quan tâm của user, nguồn khai báo/suy luận và phản hồi |
-| Publications | `research_outputs` | Một danh tính công trình, owner, visibility, current release |
+| Publications | `research_outputs` | Một danh tính công trình, owner, visibility, current release; `source_record_id` trỏ về record gốc (nullable) |
 | Publications | `output_revisions` | Nội dung phiên bản, authors snapshot, mốc phát hành |
 | Publications | `output_external_ids` | ID metadata công trình tại các nguồn ngoài |
 | Publications | `output_authors` | Tác giả nội/ngoại bộ và mapping tài khoản hiện tại |
@@ -475,6 +475,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Publications | `output_files` | File storage bất biến, scope và availability |
 | Publications | `output_revision_files` | File thuộc revision nào, composite FK cùng công trình |
 | Publications | `group_output_links` | Đề nghị và pin revision đã chấp nhận của từng group |
+| Publications | `output_links` | Quan hệ **giữa hai công trình**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |
 | Publications | `achievement_posts` | Tin/thành tựu; không thay cơ chế phát hành bài |
 | Groups | `research_groups` | Profile group; thông tin chung của group, không cột Leader riêng |
 | Groups | `group_members` | Thành viên group và vai trò trong group; `role='GROUP_LEADER'` là Leader; không cấp researcher |
@@ -494,7 +495,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Phase sau | `mentoring_records` | Hướng dẫn sinh viên/đề tài |
 | Phase sau | `interest_circles` | Nhóm quan tâm sơ khởi, có thể nâng thành group |
 | Phase sau | `interest_circle_members` | Thành viên circle |
-| Phase sau | `research_records` | Ghi chép nghiên cứu có cấu trúc, không phải publication |
+| Phase sau | `research_records` | Ghi chép nghiên cứu có cấu trúc, không phải publication; **phát hiện**, không phải công trình |
 | Phase sau | `record_lineage` | Liên hệ kế thừa giữa record |
 | Phase sau | `knowledge_graph_edges` | Quan hệ tri thức đa hình; không bắt buộc cho AI search |
 
@@ -526,14 +527,14 @@ Ba nhóm object này trước đây được thêm trực tiếp vào `ResearchO
 | `output_import_state` | enum | NONE / CANDIDATE / ACCEPTED — trạng thái **của công trình**, không phải của người review; xem mục "Từ chối theo từng researcher" bên dưới |
 | `research_outputs.import_state` + `ck_output_import_owner` | cột + CHECK | ACCEPTED bắt buộc có `owner_id` |
 | `field_provenance` | bảng | PK 4 cột `(entity_type, entity_id, field_name, source_ref)` để giữ lịch sử khi ghi đè; `ck_field_provenance_ref` chặn `source_ref` trắng |
-| `search_entity_type` | enum | 4 giá trị: OUTPUT / RESEARCHER / GROUP / OPPORTUNITY |
+| `search_entity_type` | enum | 5 giá trị: OUTPUT / RESEARCHER / GROUP / OPPORTUNITY / RESEARCH_RECORD |
 | `search_index` | bảng | PK `(entity_type, entity_id)`; `entity_id` đa hình nên không có FK, trigger `guard_search_index_entity` canh giữ |
 | `owner_output_versions` + `visible_owner_output_versions` | view + function | Bản làm việc của owner: công trình ACCEPTED chưa publish, không vào Discovery/Search |
-| `visible_search_index` | view | Lọc quyền theo đúng `can_view_output` cho cả 4 loại entity, kể cả điều kiện tài khoản active |
+| `visible_search_index` | view | Lọc quyền theo đúng `can_view_output` cho cả 5 loại entity, kể cả điều kiện tài khoản active |
 | `sync_search_index` + trigger | function + trigger | Index là bảng thường nên publish thấy ngay, không chờ lịch refresh |
 | `sync_search_index_output` | function | Hàm dựng lại dòng index OUTPUT cho một bài; dùng chung cho nhánh publish, cho thay đổi tác giả và cho rebuild |
 | `sync_researcher_search_index`, `sync_group_search_index`, `sync_opportunity_search_index` | function | Hàm dựng lại dòng index cho một researcher / group / opportunity; trigger và rebuild cùng gọi |
-| `rebuild_search_index` | function | Dựng lại toàn bộ index từ bảng nguồn; dùng chung hàm phụ với trigger nên hai đường không lệch nhau |
+| `rebuild_search_index` | function | Dựng lại toàn bộ index từ bảng nguồn; dùng chung hàm phụ với trigger nên hai đường không lệch nhau; giữ `updated_at` của dòng không đổi |
 | `sync_search_index_authors` | trigger | Trigger `output_authors` insert/update/delete → dựng lại document của bài |
 | `sync_search_index_profile_del` | trigger | Trigger `researcher_profiles` delete → xoá dòng index RESEARCHER kể cả khi account còn lại |
 | `idx_revision_fts`, `idx_output_visibility_lookup`, `idx_search_index_*` | index | GIN FTS, GIN trigram và index lọc theo scope |
@@ -566,7 +567,15 @@ Hàm xoá các dòng index không còn dựa trên bản ghi nguồn hợp lệ,
 
 Thay đổi này **không** đổi schema: không bảng, cột, index hay ràng buộc nào bị đụng, nên `schema.prisma` không đổi. Migration `20261107160000_search_index_rebuild` chỉ dùng `CREATE OR REPLACE` cho các hàm, nên áp lên database đang có là an toàn.
 
-Smoke test mới `schema-search-rebuild-smoke.sql` kiểm tra: rebuild trên database rỗng không tạo dòng nào; index bị xoá hết thì rebuild dựng lại đủ; gọi hai lần cho kết quả giống nhau; dòng của bản nháp, tài khoản bị vô hiệu hoá, group đã archive và opportunity đã đóng đều bị gỡ; và index do trigger tạo giống hệt index do rebuild tạo.
+Smoke test mới `schema-search-rebuild-smoke.sql` kiểm tra: rebuild trên database rỗng không tạo dòng nào; index bị xoá hết thì rebuild dựng lại đủ; gọi hai lần cho kết quả giống nhau; dòng của bản nháp, tài khoản bị vô hiệu hoá, group đã archive và opportunity đã đóng đều bị gỡ; index do trigger tạo giống hệt index do rebuild tạo; và **rebuild không đụng vào `updated_at` của một dòng mà nội dung không đổi**.
+
+### Rebuild không đụng vào mốc thời gian — 05/12/2026
+
+`updated_at` của dòng `search_index` là thời điểm **nội dung** thay đổi lần cuối, và Search sắp xếp theo nó. Các hàm phụ tự ghi `updated_at = clock_timestamp()` trong câu upsert, nên tắt trigger `touch_updated_at` không đủ để giữ mốc cũ — giá trị do câu lệnh ghi, không phải do trigger.
+
+Vì vậy `rebuild_search_index()` chụp lại index trước khi dựng lại, rồi trả lại mốc cũ cho mọi dòng mà nội dung không đổi. Dòng mà nội dung có đổi thì giữ mốc mới, vì thời điểm nó được sửa là thời điểm nội dung của nó thay đổi.
+
+Lý do sửa: migration `20261205000000_research_record_output_link` gọi `rebuild_search_index()` lần đầu tiên trên database thật, biến hạn chế đã biết thành lỗi thật — mọi công trình đã xuất bản bị đẩy lên đầu Search, và e2e `preserves the Discovery timestamp when migrating a shared PAPER revision` fail.
 
 ## Từ chối theo từng researcher — 09/11/2026 (RES-13)
 
@@ -589,6 +598,55 @@ Mỗi function join claim **của riêng actor**, nên một công trình là **
 
 Migration `20261109090000_per_researcher_rejection` dựng lại kiểu enum (Postgres không có `ALTER TYPE ... DROP VALUE`), nên nó phải bỏ `ck_output_import_owner`, `owner_output_versions` và `visible_owner_output_versions` trước rồi tạo lại. `ResearchOS.sql` và `schema.prisma` được sinh lại từ nguồn.
 
+## Phát hiện và công trình: hai thứ khác nhau — 05/12/2026
+
+`research_outputs` và `research_records` từ trước tới nay dùng chung một ý niệm "kết quả nghiên cứu", nhưng chúng là hai thứ khác nhau, và schema giờ nói rõ điều đó:
+
+| | `research_outputs` | `research_records` |
+|---|---|---|
+| Là gì | **Tác phẩm**: bài báo, dataset, phần mềm, poster | **Phát hiện**: điều đã học được |
+| Cột đặc trưng | DOI, venue, năm, file | `problem_statement`, `research_questions`, `methodology`, `claim`, `evidence`, `finding`, khai báo AI, trạng thái kiểm chứng |
+| Quan hệ | một record có thể sinh ra **nhiều** tác phẩm | mỗi tác phẩm trỏ về **nhiều nhất một** record |
+
+| Thành phần | Loại | Ghi chú |
+|---|---|---|
+| `research_outputs.source_record_id` | cột + FK | FK nullable tới `research_records(id)`, `ON DELETE SET NULL`. Xem ghi chú bên dưới về vì sao nullable |
+| `output_links` | bảng | Quan hệ **giữa hai tác phẩm**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |
+| `output_link_type` | enum | PREPRINT_OF / PUBLISHED_VERSION_OF / SUPPLEMENTS / SUPPLEMENTED_BY / DERIVED_FROM / CONCURRENT_WITH |
+| `search_entity_type` | enum | Thêm `RESEARCH_RECORD` — record cũng tìm kiếm được |
+| `entity_types` | enum | Thêm `RESEARCH_RECORD` — record cũng theo dõi được |
+
+**Vì sao `source_record_id` nullable.** Cả hai chiều "thiếu" đều bình thường:
+
+- Tác phẩm import từ OpenAlex không có record nào đứng sau: không có gì được học bên trong ResearchOS, bài báo chỉ đơn giản là tồn tại.
+- Record được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một phát hiện đang được viết thành công trình có record và chưa có tác phẩm.
+
+Vì vậy FK là `ON DELETE SET NULL`: tác phẩm sống lâu hơn record của nó. Xoá record thì mất liên kết, còn bài bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá.
+
+**Vì sao `output_links` là bảng riêng.** Nó chứa quan hệ **giữa các tác phẩm** — vòng đời vật lý của một công trình, không phải tri thức mà nó mang:
+
+| Từ vựng | Nghĩa |
+|---|---|
+| `PREPRINT_OF` / `PUBLISHED_VERSION_OF` | Cùng một công trình ở hai phiên bản |
+| `SUPPLEMENTS` / `SUPPLEMENTED_BY` | Dataset đi kèm một bài báo |
+| `DERIVED_FROM` | Công trình này dựng từ công trình kia |
+| `CONCURRENT_WITH` | Hai công trình cùng xuất hiện, không cái nào dẫn xuất từ cái nào |
+
+Đây **không** phải quan hệ tri thức. Một record trích dẫn record khác nằm ở `record_lineage`; một công trình trích dẫn công trình khác nằm ở `knowledge_graph_edges`. Trộn hai thứ vào một chỗ sẽ làm "là preprint của" không còn phân biệt được với "được trích dẫn bởi" — cái thứ nhất là một sự thật về hai phiên bản của một việc, cái thứ hai là một tuyên bố về nội dung.
+
+Hướng của một dòng nói lên điều người khai đã khẳng định: `source` là công trình sau hoặc chứa, `target` là công trình trước hoặc bị chứa. Chiều ngược lại là một dòng **khác** với từ nghịch đảo, vì "bản preprint của" và "bản đã xuất bản của" là hai tuyên bố khác nhau. Một liên kết **không cấp quyền gì**: cả hai công trình giữ audience, owner và luật truy cập riêng.
+
+`ck_output_link_not_self` chặn tự liên kết, `uq_output_link` chặn lặp cùng một cặp và cùng loại, `ck_output_link_note` chặn ghi chú rỗng. Cả hai đầu FK tới `research_outputs` với `ON DELETE CASCADE` — xoá một tác phẩm thì các quan hệ nhắc tới nó cũng đi, vì liên kết tới một tác phẩm đã xoá mô tả không còn gì.
+
+**Vì sao record cũng tìm kiếm được.** Một phát hiện chỉ tới được qua tác phẩm báo cáo nó thì thực chất là không tới được. `search_entity_type` và `entity_types` vì vậy cùng học thêm `RESEARCH_RECORD`. Search index có thêm một loại entity thứ năm:
+
+- `sync_research_record_search_index` giữ luật index của record: record đã archive thì rời index; record private vẫn ở lại với audience `PRIVATE`, nên chính owner tìm thấy bản nháp của mình — y như owner tìm thấy bài private của mình.
+- `audience` được chép từ `visibility` của record, nên phần lọc quyền không cần join ngược về `research_records`. `FPTU_COMMUNITY` là tầng trên cùng của trục visibility: sản phẩm nội bộ FPTU, nên không có tầng nào cao hơn.
+- `visible_search_index` phải biết record là **tác phẩm có scope** như output: record thuộc group thì người ngoài group không đọc được. Cùng cơ chế `CONTAINER` với group/project.
+- `rebuild_search_index()` biết loại entity thứ năm, nên đường rebuild và đường trigger không lệch nhau.
+
+Migration `20261205000000_research_record_output_link` thêm hai giá trị enum trong **một transaction riêng**, trước phần còn lại. PostgreSQL không cho dùng giá trị enum mới trong đúng transaction thêm nó ("unsafe use of new value"), mà các ràng buộc CHECK bên dưới lại phải nêu tên giá trị mới, nên giá trị phải được commit trước rồi mới tạo bảng, cột, ràng buộc và trigger.
+
 ## Kiểm chứng thực tế và cách tái chạy
 
 Đã kiểm tra lại bản 4.3 ngày 30/10/2026:
@@ -599,7 +657,7 @@ Migration `20261109090000_per_researcher_rejection` dựng lại kiểu enum (Po
 - `schema-smoke.sql`: PASS các nhóm identity/session, taxonomy/interest, publication A–D, opportunity/application, follow/digest. Bao gồm FK, unique, normalization, upsert, LOCAL/imported cùng tồn tại, immutable release, scope file, private/group, SLA, withdrawal/resubmission, opt-out và terminal delivery.
 - `schema-search-smoke.sql` (mới, 31/10/2026; mở rộng 01/11/2026): PASS `output_import_state` mặc định NONE và chặn ACCEPTED không owner; `field_provenance` giữ một dòng cho mỗi `source_ref` và chặn ref trắng; `search_index` chặn `RESEARCH_GROUP` thiếu `access_group_id`, chặn entity đa hình trỏ về bản ghi không tồn tại, index/không index theo vòng đời DRAFT → SHARED → ARCHIVED, và payload FTS tra được; `owner_output_versions` hiện bản làm việc của owner nhưng không phải released version, chỉ owner thấy, và không có trong search index. Ba khối mới: `visible_search_index` yêu cầu tài khoản active (actor NULL / không tồn tại / inactive thì không thấy dòng nào, kể cả dòng PRIVATE của chính mình); `output_authors` insert/update/delete dựng lại document ngay (tên thêm vào tra được, tên xoá không còn khớp); xoá `researcher_profiles` xoá dòng index RESEARCHER nhưng account vẫn còn.
 - `schema-concurrency.py`: hai kết nối thực; chỉ một đơn chưa rút khi nộp trùng; rút/phản hồi chỉ một bên thắng; insert chờ đóng rồi bị từ chối; hai bàn giao cùng người cũ chỉ một lần thành công; hai transaction dùng helper khóa admin giữ admin cuối cùng. Bổ sung LOCAL/OIDC login–deactivation theo cả hai thứ tự, mở lại tài khoản không hồi sinh phiên; login–reset theo thứ tự khóa user → credentials, login đọc hash mới hoặc session vừa tạo bị revoke. Hash trong test là dữ liệu giả, không phải kiểm thử xác thực mật khẩu.
-- `schema-search-rebuild-smoke.sql` (mới, 07/11/2026): PASS rebuild trên index rỗng, dựng lại sau khi xoá sạch index, idempotent khi gọi hai lần, gỡ dòng của bản nháp/tài khoản bị vô hiệu hoá/group đã archive/opportunity đã đóng, và cho index giống hệt index do trigger tạo.
+- `schema-search-rebuild-smoke.sql` (mới, 07/11/2026; mở rộng 05/12/2026): PASS rebuild trên index rỗng, dựng lại sau khi xoá sạch index, idempotent khi gọi hai lần, gỡ dòng của bản nháp/tài khoản bị vô hiệu hoá/group đã archive/opportunity đã đóng, cho index giống hệt index do trigger tạo, và **giữ `updated_at` của dòng mà nội dung không đổi** (dòng nội dung có đổi thì mốc mới được giữ).
 - `pnpm db:smoke` (mới, 07/11/2026): PASS toàn bộ 5 file smoke test trên **cả hai** bản dựng schema — `ResearchOS.sql` và chuỗi migration — trên PostgreSQL 18.3. Migration mới `20261107160000_search_index_rebuild` áp sạch trên database trống, và `rebuild_search_index()` tồn tại sau khi áp chuỗi migration.
 - **Kiểm tra âm:** gỡ vòng lặp `OPPORTUNITY` trong `rebuild_search_index()` rồi sửa `ResearchOS.sql` làm smoke test **fail** với `Assertion failed: the rebuild indexes the open opportunity`. Cùng lúc đó, bản dựng từ chuỗi migration vẫn pass — đúng như mong đợi, vì migration không bị đổi. Đây là lý do `pnpm db:smoke` phải chạy cả hai bản dựng.
 - Chưa chạy giao diện dbdiagram.io; xác nhận bằng parser chính thức, không khẳng định đã thao tác trên website.

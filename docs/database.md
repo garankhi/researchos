@@ -523,6 +523,62 @@ pnpm --filter @researchos/database db:validate
 pnpm --filter @researchos/database exec prisma migrate dev --create-only --name ten_thay_doi
 ```
 
+### 5.6.1 Phát hiện và công trình: hai thứ khác nhau
+
+`research_outputs` và `research_records` từ trước tới nay dùng chung một ý
+niệm "kết quả nghiên cứu", nhưng chúng là hai thứ khác nhau:
+
+| | `research_outputs` | `research_records` |
+| --- | --- | --- |
+| Là gì | **Tác phẩm**: bài báo, dataset, phần mềm, poster | **Phát hiện**: điều đã học được |
+| Cột đặc trưng | DOI, venue, năm, file | `problem_statement`, `research_questions`, `methodology`, `claim`, `evidence`, `finding`, khai báo AI, trạng thái kiểm chứng |
+
+Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm. Mỗi tác phẩm
+trỏ về **nhiều nhất một** record qua `research_outputs.source_record_id`.
+
+**FK nullable, `ON DELETE SET NULL`.** Cả hai chiều "thiếu" đều bình thường:
+
+- Tác phẩm import từ OpenAlex không có record nào đứng sau: không có gì được
+  học bên trong ResearchOS, bài báo chỉ đơn giản là tồn tại.
+- Record được kiểm chứng **trước khi** có bài báo nào viết ra nó.
+
+Tác phẩm sống lâu hơn record của nó. Xoá record thì mất liên kết, còn bài vẫn
+còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội
+bộ phía sau nó bị xoá.
+
+**`output_links` là bảng riêng, không dùng chung với quan hệ tri thức.** Nó
+chứa quan hệ **giữa các tác phẩm** — vòng đời vật lý của một công trình:
+
+| `link_type` | Nghĩa |
+| --- | --- |
+| `PREPRINT_OF` / `PUBLISHED_VERSION_OF` | Cùng một công trình ở hai phiên bản |
+| `SUPPLEMENTS` / `SUPPLEMENTED_BY` | Dataset đi kèm một bài báo |
+| `DERIVED_FROM` | Công trình này dựng ra từ công trình kia |
+| `CONCURRENT_WITH` | Hai công trình cùng xuất hiện, không cái nào dẫn xuất từ cái nào |
+
+Một record trích dẫn record khác nằm ở `record_lineage`; một công trình trích
+dẫn công trình khác nằm ở `knowledge_graph_edges`. Trộn hai thứ vào một chỗ sẽ
+làm "là preprint của" không còn phân biệt được với "được trích dẫn bởi" — cái
+thứ nhất là một sự thật về hai phiên bản của một việc, cái thứ hai là một tuyên
+bố về nội dung.
+
+Hướng của một dòng nói lên điều người khai đã khẳng định: `source_output_id`
+là công trình sau hoặc chứa, `target_output_id` là công trình trước hoặc bị
+chứa. Chiều ngược lại là một dòng **khác** với từ nghịch đảo, vì "bản
+preprint của" và "bản đã xuất bản của" là hai tuyên bố khác nhau.
+
+Một liên kết **không cấp quyền gì**: cả hai công trình giữ audience, owner và
+luật truy cập riêng. Ràng buộc: `ck_output_link_not_self` (chặn tự liên kết),
+`uq_output_link` (chặn lặp cùng cặp và cùng loại), `ck_output_link_note`
+(chặn ghi chú rỗng). Cả hai đầu FK tới `research_outputs` với
+`ON DELETE CASCADE`.
+
+Migration `20261205000000_research_record_output_link` thêm hai giá trị enum
+trong **một transaction riêng**, trước phần còn lại. PostgreSQL không cho dùng
+giá trị enum mới trong đúng transaction thêm nó (`unsafe use of new value`),
+mà các ràng buộc CHECK bên dưới lại phải nêu tên giá trị mới, nên giá trị phải
+được commit trước rồi mới tạo bảng, cột, ràng buộc và trigger.
+
 ### 5.7 Search index
 
 Bảng `search_index` là nguồn dữ liệu cho màn hình Search. Mô hình:
@@ -564,11 +620,12 @@ Bảng `search_index` là nguồn dữ liệu cho màn hình Search. Mô hình:
   Nếu không có trigger này, tên mới thêm vào sẽ không tra được và tên đã xoá
   vẫn còn khớp cho tới lần update bài sau đó.
 
-#### 5.7.1 Các loại entity trong một index
+#### 5.7.1 Sáu loại entity trong một index
 
-`search_index` phục vụ các tab của màn hình Search, nên `entity_type` có
-nhiều giá trị. Kiểu dữ liệu là enum `search_entity_type`
-(`OUTPUT` / `RESEARCHER` / `GROUP` / `PROJECT` / `OPPORTUNITY`); check
+`search_index` phục vụ **6 tab** của màn hình Search, nên `entity_type` có 6
+giá trị. Kiểu dữ liệu là enum `search_entity_type`
+(`OUTPUT` / `RESEARCHER` / `GROUP` / `PROJECT` / `OPPORTUNITY` /
+`RESEARCH_RECORD`); check
 `ck_search_index_entity_type` giữ thêm một ràng buộc tường minh và trả lỗi
 `23514` khi có giá trị lạ.
 
@@ -582,6 +639,12 @@ nhưng thiếu `OPPORTUNITY`), vì tập giá trị của hai bảng khác nhau.
 | `GROUP` | `research_groups` | `is_active` và chưa `archived_at` | `FPTU_COMMUNITY` | Leader chính của group, lấy từ `group_members` (`role='GROUP_LEADER'`, `joined_at` cũ nhất) |
 | `PROJECT` | `research_projects` | chưa `archived_at` và `status <> 'CANCELLED'` | `FPTU_COMMUNITY` | Leader chính của project, lấy từ `project_members` (`membership_role='PROJECT_LEADER'`, `joined_at` cũ nhất) |
 | `OPPORTUNITY` | `research_opportunities` | `status = 'OPEN'` và chưa `archived_at` | `FPTU_COMMUNITY` (luôn) | `creator_id` |
+| `RESEARCH_RECORD` | `research_records` | `record_status <> 'ARCHIVED'` | theo `research_records.visibility` | `research_records.owner_id` |
+
+> **`RESEARCH_RECORD` là loại thứ sáu, thêm vào 05/12/2026.** Một phát hiện
+> chỉ tới được qua tác phẩm báo cáo nó thì thực chất là không tới được, nên
+> record cũng phải là một tab của Search. `entity_types` (enum follow) cũng học
+> thêm `RESEARCH_RECORD` cho cùng lý do.
 
 `owner_id` của dòng `GROUP` không còn đọc từ một cột chỉ định Leader: Leadership của
 group nằm trong `group_members`, nên dòng index lấy Leader chính — hàng
@@ -595,7 +658,7 @@ index chỉ gắn một owner là Leader chính.
 Ba điểm phải giữ:
 
 1. **`entity_id` đa dạng nên không có foreign key.** Một FK cứng
-   (`entity_id → research_outputs`) sẽ loại được 3 loại còn lại. Thay vào đó:
+   (`entity_id → research_outputs`) sẽ loại được 5 loại còn lại. Thay vào đó:
    - trigger `guard_search_index_entity` kiểm tra entity tồn tại trước khi insert/update
    - trigger `sync_search_index_delete` xoá dòng index khi dòng nguồn bị xoá
    - `entity_type` ràng buộc bởi enum `search_entity_type` và check `ck_search_index_entity_type`
@@ -613,8 +676,18 @@ Ba điểm phải giữ:
      `OUTPUT` — xem migration
      `20261108120000_opportunity_public_visibility`.
 
-3. **Một bảng, một hàm lọc quyền.** Cả 4 loại dùng chung bộ ba giá trị
+   > `RESEARCH_RECORD` là ngoại lệ thứ tư: record **có** cột `visibility`
+   > thật của riêng nó, nên audience của dòng index được chép thẳng từ
+   > record. Record `PRIVATE` vẫn được index với audience `PRIVATE`, nên
+   > chính owner tìm thấy bản nháp của mình — y như owner tìm thấy bài
+   > private của mình.
+
+3. **Một bảng, một hàm lọc quyền.** Cả 6 loại dùng chung bộ ba giá trị
    visibility, nên `visible_search_index(actor)` áp cùng một quy tắc cho tất cả.
+   `RESEARCH_RECORD` còn có scope group/project, nên nó được lọc y như
+   `OUTPUT`: `ck_search_index_scope` phải kiểm tra nó cùng `OUTPUT`, và
+   `visible_search_index` phải xử lý `entity_type IN ('OUTPUT',
+   'RESEARCH_RECORD')` chứ không chỉ `OUTPUT`.
 
 > Trước khi mở rộng, index chỉ có `OUTPUT`. Đó là lý do RES-85 và RES-95
 > (4 tab) không khớp với schema — xem §5.7.2.
@@ -702,8 +775,7 @@ bảng `search_index` ban đầu chỉ chứa OUTPUT — và FK cứng
 kiểm tra toàn vẹn (xem §5.7.1). Ba entity không có cột `visibility` nên quyền
 được suy ra từ trạng thái.
 
-> `search_index` phủ 5 loại trên. Seminar, research record và topic chưa vào
-> Search trong MVP.
+> `search_index` phủ 6 loại trên. Seminar và topic chưa vào Search trong MVP.
 
 #### 5.7.3 Dựng lại index: `rebuild_search_index()` (RES-94)
 
@@ -722,10 +794,38 @@ Hàm làm hai việc, theo thứ tự:
    trên bản ghi nguồn hợp lệ (output đã archive, tài khoản bị vô hiệu hoá,
    group đã archive, opportunity đã đóng) là dòng thừa, bất kể ai đã ghi
    nó.
-2. **Dựng lại mọi dòng hợp lệ** từ bảng nguồn, cho cả 5 loại entity.
+2. **Dựng lại mọi dòng hợp lệ** từ bảng nguồn, cho cả 6 loại entity.
 
 Mỗi lần gọi là **upsert** theo khoá `(entity_type, entity_id)`, nên gọi hai
 lần cho kết quả giống nhau — hàm idempotent, có thể chạy lại an toàn.
+
+#### 5.7.3.1 `updated_at` của dòng index không bị rebuild đụng vào
+
+`updated_at` trên dòng `search_index` là **thời điểm nội dung thay đổi lần
+cuối**, và màn hình Search sắp xếp theo nó. Nếu rebuild mà đụng vào mọi
+dòng, thì mọi công trình sẽ bị đẩy lên đầu danh sách như vừa được sửa —
+và công trình sẽ mất thời điểm "đã xuất bản" mà nó giữ từ lúc được đăng.
+
+Các hàm phụ **tự** ghi `updated_at = clock_timestamp()` trong câu upsert của
+chúng, nên tắt trigger `touch_updated_at` không đủ để giữ mốc cũ: giá trị
+do câu lệnh ghi, không phải do trigger. Vì vậy `rebuild_search_index()`:
+
+1. Chụp lại index trước khi dựng lại.
+2. Dựng lại như bình thường.
+3. Trả lại mốc cũ cho mọi dòng mà **nội dung không đổi**.
+
+Một dòng mà nội dung **có** đổi thì giữ mốc mới: rebuild tìm thấy nó sai,
+và thời điểm nó được sửa chính là thời điểm nội dung của nó thay đổi. So
+sánh nằm trên đúng các cột mà hàm phụ ghi, nên một dòng vốn đã đúng được
+giữ nguyên y hệt.
+
+> **Sửa 05/12/2026.** Trước đây rebuild ghi đè mốc của mọi dòng, và
+> `docs/database.md` ghi lại đó là hạn chế đã biết. Migration
+> `20261205000000_research_record_output_link` gọi `rebuild_search_index()`
+> lần đầu tiên trên database thật, nên hạn chế đó biến thành lỗi thật:
+> mọi công trình đã xuất bản bị đẩy lên đầu Search, và e2e
+> `preserves the Discovery timestamp when migrating a shared PAPER revision`
+> fail. Hàm nay tự giữ mốc cũ cho dòng không đổi.
 
 #### 5.7.4 Vì sao trigger và hàm rebuild không lệch nhau
 
@@ -738,6 +838,7 @@ hàm mà trigger gọi:
 | `sync_researcher_search_index(target uuid)` | một tài khoản (`RESEARCHER`) |
 | `sync_group_search_index(target uuid)` | một group (`GROUP`) |
 | `sync_opportunity_search_index(target uuid)` | một cơ hội (`OPPORTUNITY`) |
+| `sync_research_record_search_index(target uuid)` | một phát hiện (`RESEARCH_RECORD`) |
 
 Trigger `sync_search_index()` chỉ còn làm việc rẽ nhánh theo bảng và gọi
 đúng hàm tương ứng. Luật "dòng này có được index hay không" nằm trong **một**
@@ -755,8 +856,9 @@ hoạt trigger bảo trì và không đổi dữ liệu nào khác.
 > **Giới hạn:** `rebuild_search_index()` dựng lại toàn bộ index trong một
 > lệnh. Với dữ liệu lớn thì đây là thao tác nặng; chạy nó khi index lệch, không
 > phải định kỳ. Nó cũng không gọi lại từng trigger theo đúng thứ tự thời gian,
-> nên `updated_at` của dòng index là thời điểm chạy rebuild, không phải thời
-> điểm dòng nguồn thay đổi lần cuối.
+> nên với một dòng mà nội dung **có** đổi, `updated_at` là thời điểm rebuild
+> sửa lại nó, không phải thời điểm dòng nguồn thay đổi lần cuối. Với một dòng
+> mà nội dung không đổi, mốc cũ được giữ nguyên (xem 5.7.3.1).
 
 ## 6. Truy cập dữ liệu trong code
 

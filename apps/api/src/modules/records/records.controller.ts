@@ -1,0 +1,407 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { CurrentUserId } from '../../common/decorators/current-user-id.decorator.js';
+import { Roles } from '../../common/decorators/roles.decorator.js';
+import { CreateRecordLineageDto } from './dto/create-record-lineage.dto.js';
+import { CreateRecordDto } from './dto/create-record.dto.js';
+import { ListRecordsQueryDto } from './dto/list-records-query.dto.js';
+import { RecordLineageResponseDto } from './dto/record-lineage-response.dto.js';
+import { RecordOutputResponseDto } from './dto/record-output-response.dto.js';
+import {
+  PaginatedRecordsResponseDto,
+  RecordResponseDto,
+} from './dto/record-response.dto.js';
+import { RecordsService } from './records.service.js';
+import { UpdateRecordDto } from './dto/update-record.dto.js';
+
+/**
+ * The research records: the FINDINGS of the platform.
+ *
+ * A record is not a work. It is what was learned, and the works made from
+ * it point back at it through `source_record_id`. The lifecycle of a
+ * finding and its audience are independent axes, so the visibility of a
+ * record may change at any time, while its status only moves forward.
+ */
+@ApiTags('records')
+@ApiCookieAuth()
+@Controller('records')
+export class RecordsController {
+  constructor(private readonly recordsService: RecordsService) {}
+
+  @ApiOperation({
+    summary: 'Create a research record',
+    description:
+      'Creates a finding owned by the caller. The record starts as a DRAFT that only the owner can read, and it may be filed into a group, a project and a topic the caller reaches.',
+  })
+  @ApiCreatedResponse({
+    description: 'The created research record.',
+    type: RecordResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid record metadata or container identifier.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description:
+      'The caller does not reach the group or the project of the record.',
+  })
+  @Post()
+  @Roles('RESEARCHER')
+  async create(
+    @CurrentUserId() callerId: string,
+    @Body() dto: CreateRecordDto,
+  ): Promise<RecordResponseDto> {
+    return this.recordsService.create(callerId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'List visible research records',
+    description:
+      'Returns a paginated list of the findings the caller may read: their own, the findings of a group or a project they belong to, and the community findings when they hold an active researcher account.',
+  })
+  @ApiOkResponse({
+    description: 'Paginated list of visible research records.',
+    type: PaginatedRecordsResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters.' })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @Get()
+  async findAll(
+    @CurrentUserId() callerId: string,
+    @Query() query: ListRecordsQueryDto,
+  ): Promise<PaginatedRecordsResponseDto> {
+    return this.recordsService.findAll(callerId, query);
+  }
+
+  @ApiOperation({
+    summary: 'Get a research record',
+    description: 'Returns one finding the caller may read.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The research record.',
+    type: RecordResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for recordId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller may not read this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @Get(':recordId')
+  async findOne(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordResponseDto> {
+    return this.recordsService.findOne(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'Update a research record',
+    description:
+      'Updates the knowledge of a record the caller owns. The container is fixed at creation; the audience may change at any time, because the lifecycle of a finding and who may read it are independent questions.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The research record after the update.',
+    type: RecordResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid UUID format for recordId, or an audience the record cannot carry.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller does not own this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @ApiConflictResponse({
+    description: 'The record is archived and can no longer be edited.',
+  })
+  @Patch(':recordId')
+  async update(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+    @Body() dto: UpdateRecordDto,
+  ): Promise<RecordResponseDto> {
+    return this.recordsService.update(recordId, callerId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'Confirm a research record',
+    description:
+      'Moves a draft to RESEARCHER_CONFIRMED. The record needs a claim and a methodology: a finding with nothing to confirm cannot be confirmed.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The confirmed research record.',
+    type: RecordResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'The record has no claim or no methodology to confirm.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller does not own this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @ApiConflictResponse({
+    description: 'The record is not a draft, so it cannot be confirmed.',
+  })
+  @Post(':recordId/confirm')
+  @HttpCode(HttpStatus.OK)
+  async confirm(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordResponseDto> {
+    return this.recordsService.confirm(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'Validate a research record',
+    description:
+      'Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated finding.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The validated research record.',
+    type: RecordResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'The record has no evidence to validate.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller does not own this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @ApiConflictResponse({
+    description: 'The record is not confirmed, so it cannot be validated.',
+  })
+  @Post(':recordId/validate')
+  @HttpCode(HttpStatus.OK)
+  async validate(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordResponseDto> {
+    return this.recordsService.validate(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'Archive a research record',
+    description:
+      'Archives a record from any state that is not already archived. Archiving is terminal: an archived record leaves the search index and does not go back to draft.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The archived research record.',
+    type: RecordResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for recordId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller does not own this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @ApiConflictResponse({
+    description: 'The record is already archived.',
+  })
+  @Post(':recordId/archive')
+  @HttpCode(HttpStatus.OK)
+  async archive(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordResponseDto> {
+    return this.recordsService.archive(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'List the works that report a research record',
+    description:
+      'Returns the research outputs written from this finding — the works that name it as their source record. Only the works the caller may read are listed; the link grants no access.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The works that report this research record.',
+    type: [RecordOutputResponseDto],
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for recordId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller may not read this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @Get(':recordId/outputs')
+  async findOutputs(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordOutputResponseDto[]> {
+    return this.recordsService.findOutputs(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'Create a lineage edge on a research record',
+    description:
+      'Records that this finding stands on another one. The record in the path is the successor; the body names the predecessor, or omits it to declare the record a root of the lineage.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiCreatedResponse({
+    description: 'The created lineage edge.',
+    type: RecordLineageResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid UUID format, an invalid inheritance type, or a self-referencing edge.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description:
+      'The caller does not own this research record, or may not read the predecessor.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record or the predecessor was not found.',
+  })
+  @Post(':recordId/lineage')
+  async createLineage(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+    @Body() dto: CreateRecordLineageDto,
+  ): Promise<RecordLineageResponseDto> {
+    return this.recordsService.createLineage(recordId, callerId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'List the lineage of a research record',
+    description:
+      'Returns the lineage edges of a finding in both directions. An edge whose other end is invisible to the caller is left out.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The lineage edges of this research record.',
+    type: [RecordLineageResponseDto],
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for recordId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller may not read this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @Get(':recordId/lineage')
+  async findLineage(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordLineageResponseDto[]> {
+    return this.recordsService.findLineage(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'Remove a lineage edge',
+    description:
+      'Removes a lineage edge. Only the owner of the successor record may remove it.',
+  })
+  @ApiParam({
+    name: 'lineageId',
+    description: 'Unique identifier of the lineage edge (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The removed lineage edge.',
+    type: RecordLineageResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for lineageId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description:
+      'The caller does not own the successor record of this lineage edge.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The lineage edge was not found.',
+  })
+  @Delete('lineage/:lineageId')
+  async removeLineage(
+    @Param('lineageId', ParseUUIDPipe) lineageId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordLineageResponseDto> {
+    return this.recordsService.removeLineage(lineageId, callerId);
+  }
+}

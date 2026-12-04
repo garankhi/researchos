@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
 import {
   DataProvenanceType,
+  isOutputType,
   OutputAudience,
   OutputFileVisibility,
   OutputScopeType,
@@ -24,6 +25,7 @@ import {
   parseSortParam,
 } from '../../common/dto/pagination.dto.js';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
 import { resolveProjectReach } from '../projects/project-reach.js';
@@ -179,6 +181,7 @@ export class OutputsService {
     private readonly prisma: PrismaService,
     private readonly provenance: ProvenanceService,
     private readonly articleUploads: ArticleCreationUploadService,
+    private readonly records: RecordsService,
   ) {}
 
   /**
@@ -349,8 +352,15 @@ export class OutputsService {
             fileVisibility: dto.fileVisibility,
           }
         : undefined;
+    // A submission that names a finding is a different submission from the
+    // same metadata with no finding behind it, so the record joins the
+    // fingerprint. Submissions that name no record keep the metadata-only
+    // fingerprint, so replays of existing RES-172 submissions still match.
+    const fingerprint = article.sourceRecordId
+      ? article
+      : { ...article, sourceRecordId: undefined };
     const hash = createHash('sha256')
-      .update(JSON.stringify(pdf ? { ...article, pdf } : article))
+      .update(JSON.stringify(pdf ? { ...fingerprint, pdf } : fingerprint))
       .digest('hex');
 
     try {
@@ -399,6 +409,10 @@ export class OutputsService {
           }
 
           await this.validateArticleReferences(tx, article);
+          await this.assertSourceRecordReadable(
+            callerId,
+            article.sourceRecordId,
+          );
           const resolvedScope = await this.resolveOutputScope(
             tx,
             callerId,
@@ -417,6 +431,7 @@ export class OutputsService {
               audience: resolvedScope.audience,
               create_idempotency_key: requestKey,
               create_request_hash: hash,
+              source_record_id: article.sourceRecordId,
             },
             select: { id: true },
           });
@@ -532,6 +547,30 @@ export class OutputsService {
           HttpStatus.BAD_REQUEST,
         );
       }
+    }
+  }
+
+  /**
+   * Refuses a source record the caller may not read.
+   *
+   * `source_record_id` names the finding a work was written from. Naming
+   * a finding the caller may not read would leak its existence, so the
+   * caller has to be able to read it. A work with no finding behind it
+   * names nothing and is always allowed.
+   */
+  private async assertSourceRecordReadable(
+    callerId: string,
+    sourceRecordId: string | null,
+  ): Promise<void> {
+    if (!sourceRecordId) {
+      return;
+    }
+
+    if (!(await this.records.canLinkTo(sourceRecordId, callerId))) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputSourceRecordInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
     }
   }
 
@@ -1297,6 +1336,7 @@ export class OutputsService {
       doi,
       authors,
       topicIds,
+      sourceRecordId,
       ...metadata
     }: UpdateArticleDto,
   ): Promise<OutputResponseDto> {
@@ -1317,9 +1357,18 @@ export class OutputsService {
           doi === undefined &&
           authors === undefined &&
           topicIds === undefined &&
+          sourceRecordId === undefined &&
           Object.values(metadata).every((value) => value === undefined)
         ) {
           return this.loadResponse(tx, outputId);
+        }
+
+        if (sourceRecordId !== undefined) {
+          await this.assertSourceRecordReadable(callerId, sourceRecordId);
+          await tx.research_outputs.update({
+            where: { id: outputId },
+            data: { source_record_id: sourceRecordId ?? null },
+          });
         }
 
         const selectedTopics = topicIds?.map((id) => id.toLowerCase());
@@ -2034,15 +2083,19 @@ export class OutputsService {
       data['external_url'] = dto.externalUrl;
     }
     if (dto.outputType !== undefined) {
-      const type = dto.outputType.trim();
-      const normalizedType = type.toUpperCase();
-      if (normalizedType === 'PAPER') {
+      // The DTO validates the value against the `OutputType` vocabulary
+      // and normalises it to upper case. The service checks it again
+      // rather than trusting the caller: `updateRevision` is a public
+      // method, and a value outside the vocabulary must never reach the
+      // column — the column is a plain string, so nothing else would
+      // stop it.
+      const type = dto.outputType.trim().toUpperCase();
+      if (!isOutputType(type)) {
         throw new BadRequestException({
-          message: { outputType: ['article_type_invalid'] },
+          message: { outputType: ['output_type_invalid'] },
         });
       }
-      data['output_type'] =
-        normalizedType === OutputType.ARTICLE ? OutputType.ARTICLE : type;
+      data['output_type'] = type;
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -2524,6 +2577,7 @@ export class OutputsService {
       accessGroupId: output.access_group_id ?? null,
       importState: output.import_state,
       currentReleaseId: output.current_release_id ?? null,
+      sourceRecordId: output.source_record_id ?? null,
       firstSharedAt: output.first_shared_at?.toISOString() ?? null,
       currentRevision: revision ? this.mapToRevisionResponse(revision) : null,
       authors: byline.length

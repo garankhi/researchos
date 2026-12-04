@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { UpdateOutputRevisionDtoOutputType } from './updateOutputRevisionDtoOutputType';
 
 export interface UpdateOutputRevisionDto {
   /**
@@ -41,8 +42,8 @@ export interface UpdateOutputRevisionDto {
    */
   externalUrl?: string | null;
   /**
-   * Type classification of the work (e.g. ARTICLE, DATASET, PREPRINT).
+   * Type classification of the work. Must be one of the platform output types (e.g. ARTICLE, DATASET, SOFTWARE, POSTER).
    * @maxLength 50
    */
-  outputType?: string;
+  outputType?: UpdateOutputRevisionDtoOutputType;
 }

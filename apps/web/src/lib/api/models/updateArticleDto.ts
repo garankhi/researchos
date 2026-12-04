@@ -60,6 +60,11 @@ export interface UpdateArticleDto {
   peerReviewed?: boolean | null;
   /** Active ResearchOS Topic IDs confirmed by the submitter. */
   topicIds?: string[];
+  /**
+   * The research record this Article was written from — the validated finding the paper reports. The caller must be able to read it. Omit it for a work that has no finding behind it.
+   * @nullable
+   */
+  sourceRecordId?: string | null;
   /** Current release ID observed by the editor. */
   expectedRevisionId: string;
   /**

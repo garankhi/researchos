@@ -622,6 +622,26 @@ model output_files {
   @@unique([output_id, id], map: "output_files_output_id_id_idx")
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model output_links {
+  id                                                               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source_output_id                                                 String           @db.Uuid
+  target_output_id                                                 String           @db.Uuid
+  link_type                                                        output_link_type
+  created_by                                                       String?          @db.Uuid
+  note                                                             String?
+  created_at                                                       DateTime         @default(now()) @db.Timestamptz(6)
+  research_outputs                                                 research_outputs @relation("output_links_source_output_idToresearch_outputs", fields: [source_output_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  research_outputs_output_links_target_output_idToresearch_outputs research_outputs @relation("output_links_target_output_idToresearch_outputs", fields: [target_output_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                                                            users?           @relation("output_links_created_byTousers", fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([source_output_id, target_output_id, link_type], map: "uq_output_link")
+  @@index([source_output_id, link_type])
+  @@index([target_output_id, link_type])
+}
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model output_revision_files {
@@ -891,6 +911,7 @@ model research_outputs {
   access_group_id                                                           String?                    @db.Uuid
   provenance_tag                                                            data_provenance_type       @default(PAPER)
   import_state                                                              output_import_state        @default(NONE)
+  source_record_id                                                          String?                    @db.Uuid
   last_synced_at                                                            DateTime?                  @db.Timestamptz(6)
   first_shared_at                                                           DateTime?                  @db.Timestamptz(6)
   archived_at                                                               DateTime?                  @db.Timestamptz(6)
@@ -903,6 +924,8 @@ model research_outputs {
   output_authors                                                            output_authors[]
   output_external_ids                                                       output_external_ids[]
   output_files                                                              output_files[]
+  output_links_output_links_source_output_idToresearch_outputs              output_links[]             @relation("output_links_source_output_idToresearch_outputs")
+  output_links_output_links_target_output_idToresearch_outputs              output_links[]             @relation("output_links_target_output_idToresearch_outputs")
   /// One editable draft is unique; historical released revisions are still a list.
   output_revisions_output_revisions_output_idToresearch_outputs             output_revisions[]         @relation("output_revisions_output_idToresearch_outputs")
   pending_research_updates                                                  pending_research_updates[]
@@ -910,6 +933,7 @@ model research_outputs {
   research_groups                                                           research_groups?           @relation(fields: [access_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   research_groups_research_outputs_scope_group_id                           research_groups?           @relation("research_outputs_scope_group_id", fields: [scope_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   research_projects_research_outputs_scope_project_id                       research_projects?         @relation("research_outputs_scope_project_id", fields: [scope_project_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_records_research_outputs_source_record_idToresearch_records      research_records?          @relation("research_outputs_source_record_idToresearch_records", fields: [source_record_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   users_research_outputs_created_byTousers                                  users?                     @relation("research_outputs_created_byTousers", fields: [created_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   output_revisions_research_outputs_id_current_release_idTooutput_revisions output_revisions?          @relation("research_outputs_id_current_release_idTooutput_revisions", fields: [id, current_release_id], references: [output_id, id], onUpdate: NoAction)
   users_research_outputs_owner_idTousers                                    users?                     @relation("research_outputs_owner_idTousers", fields: [owner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -920,6 +944,7 @@ model research_outputs {
   @@index([audience, sharing_status], map: "idx_output_audience_lookup", where: raw("(sharing_status = 'SHARED'::output_sharing_status)"))
   @@index([scope_type, scope_group_id, scope_project_id], map: "idx_output_scope_lookup")
   @@index([owner_id])
+  @@index([source_record_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -985,6 +1010,7 @@ model research_records {
   updated_at                                                            DateTime             @default(now()) @db.Timestamptz(6)
   record_lineage_record_lineage_predecessor_record_idToresearch_records record_lineage[]     @relation("record_lineage_predecessor_record_idToresearch_records")
   record_lineage_record_lineage_successor_record_idToresearch_records   record_lineage[]     @relation("record_lineage_successor_record_idToresearch_records")
+  research_outputs_research_outputs_source_record_idToresearch_records  research_outputs[]   @relation("research_outputs_source_record_idToresearch_records")
   research_groups                                                       research_groups?     @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   project_milestones                                                    project_milestones?  @relation(fields: [milestone_id, project_id], references: [id, project_id], onDelete: Restrict, onUpdate: NoAction)
   users                                                                 users                @relation(fields: [owner_id], references: [id], onUpdate: NoAction)
@@ -1394,6 +1420,7 @@ model users {
   opportunity_applications_opportunity_applications_responded_byTousers opportunity_applications[]       @relation("opportunity_applications_responded_byTousers")
   output_authors                                                        output_authors[]
   output_files                                                          output_files[]
+  output_links_output_links_created_byTousers                           output_links[]                   @relation("output_links_created_byTousers")
   output_revisions_output_revisions_created_byTousers                   output_revisions[]               @relation("output_revisions_created_byTousers")
   output_revisions_output_revisions_released_byTousers                  output_revisions[]               @relation("output_revisions_released_byTousers")
   output_topics                                                         output_topics[]
@@ -1630,6 +1657,7 @@ enum entity_types {
   PROJECT
   TOPIC
   OUTPUT
+  RESEARCH_RECORD
 }
 
 enum expected_role_type {
@@ -1722,6 +1750,20 @@ enum output_import_state {
   ACCEPTED
 }
 
+/// The relation between two artifacts: the preprint of a paper, the journal
+/// version that published it, the dataset shipped with it. This vocabulary is
+/// about the physical life of a work, NOT about the knowledge a work carries:
+/// a record that cites another record lives in `record_lineage`, and a work
+/// that cites another work lives in `knowledge_graph_edges`.
+enum output_link_type {
+  PREPRINT_OF
+  PUBLISHED_VERSION_OF
+  SUPPLEMENTS
+  SUPPLEMENTED_BY
+  DERIVED_FROM
+  CONCURRENT_WITH
+}
+
 enum output_sharing_status {
   DRAFT
   SHARED
@@ -1802,6 +1844,7 @@ enum search_entity_type {
   GROUP
   OPPORTUNITY
   PROJECT
+  RESEARCH_RECORD
 }
 
 enum seminar_type {

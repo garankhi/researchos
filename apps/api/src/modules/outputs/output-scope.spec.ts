@@ -8,6 +8,7 @@ import {
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { OutputsController } from './outputs.controller.js';
 import { OutputsService } from './outputs.service.js';
@@ -105,6 +106,10 @@ describe('Output scope resolution', () => {
           },
         },
         { provide: ArticleCreationUploadService, useValue: {} },
+        {
+          provide: RecordsService,
+          useValue: { canLinkTo: vi.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 

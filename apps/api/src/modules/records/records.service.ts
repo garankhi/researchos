@@ -1,0 +1,960 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { Prisma, PrismaService } from '@researchos/database';
+import { domainErrorCodes } from '@researchos/error-codes';
+import { buildPaginationMeta } from '../../common/dto/pagination.dto.js';
+import { CodedHttpException } from '../../common/errors/error-codes.js';
+import type { CreateRecordLineageDto } from './dto/create-record-lineage.dto.js';
+import type { CreateRecordDto } from './dto/create-record.dto.js';
+import type { ListRecordsQueryDto } from './dto/list-records-query.dto.js';
+import type { RecordLineageResponseDto } from './dto/record-lineage-response.dto.js';
+import type { RecordOutputResponseDto } from './dto/record-output-response.dto.js';
+import type {
+  PaginatedRecordsResponseDto,
+  RecordResponseDto,
+} from './dto/record-response.dto.js';
+import type { UpdateRecordDto } from './dto/update-record.dto.js';
+import { RecordStatus, RecordVisibility } from './record-vocabulary.js';
+
+/**
+ * The row shape the service reads from `research_records`.
+ */
+type RecordRow = Prisma.research_recordsGetPayload<Record<string, never>>;
+
+/**
+ * The columns the access decision needs.
+ *
+ * The access decision is asked of rows that are not always whole records:
+ * the lineage list loads the columns it needs, and the outputs module
+ * asks whether a record may be linked to.
+ */
+export interface RecordAccessRow {
+  owner_id: string;
+  visibility: string;
+  group_id: string | null;
+  project_id: string | null;
+}
+
+/**
+ * The research records: the FINDINGS of the platform.
+ *
+ * A record is not a work. `research_outputs` holds the artifacts — papers,
+ * datasets, software — and `research_records` holds what was learned. One
+ * record may produce many works; each work names the record it came from
+ * through `research_outputs.source_record_id`.
+ *
+ * ## The two axes
+ *
+ * `record_status` is the lifecycle of a finding, and it only moves
+ * forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, with ARCHIVED
+ * reachable from anywhere. `visibility` is the audience, and it may change
+ * at any time. A draft can be shared with the community; a validated
+ * finding can be made private again. The two are independent, and this
+ * service never lets one imply the other.
+ *
+ * ## Who may read a record
+ *
+ * The rules are the ones the platform already applies to scoped work:
+ *
+ * - `PRIVATE` — the owner alone.
+ * - `RESEARCH_GROUP` — the owner, the members of the record's group, and
+ *   the members of the record's project (its lead included).
+ * - `FPTU_COMMUNITY` — every active signed-in researcher.
+ *
+ * The group and project reach mirrors `ProjectsService` exactly — the
+ * project's lead, the project's members and the members of the group that
+ * owns the project (see `projects.service.ts`, the `reachable` list at
+ * lines 79-89 and the membership decision at lines 152-157). The group
+ * reach mirrors the `is_group_member` SQL function
+ * (`docs/database/ResearchOS.sql`, lines 1937-1942): the lead counts, an
+ * archived membership does not.
+ *
+ * Writes are owner-only. A group or project member who is not the owner
+ * may read a record, and may not edit it, move it through its lifecycle,
+ * or change its lineage.
+ */
+@Injectable()
+export class RecordsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Creates a record owned by the caller.
+   *
+   * A record starts as a `DRAFT` that only the owner can read. The
+   * lifecycle and the audience are the database's defaults, and the
+   * service states them explicitly so the contract is visible here rather
+   * than implied by a schema default.
+   */
+  async create(
+    callerId: string,
+    dto: CreateRecordDto,
+  ): Promise<RecordResponseDto> {
+    await this.assertContainerAccess(callerId, dto.groupId, dto.projectId);
+
+    const row = await this.prisma.research_records.create({
+      data: {
+        title: dto.title,
+        owner_id: callerId,
+        problem_statement: dto.problemStatement ?? null,
+        research_questions: dto.researchQuestions ?? [],
+        claim: dto.claim ?? null,
+        evidence: dto.evidence ?? null,
+        methodology: dto.methodology ?? null,
+        finding: dto.finding ?? null,
+        evidence_of_ai_use: dto.evidenceOfAiUse ?? false,
+        ai_task_description: dto.aiTaskDescription ?? null,
+        ai_contribution_summary: dto.aiContributionSummary ?? null,
+        human_decision_points: dto.humanDecisionPoints ?? null,
+        record_status: RecordStatus.DRAFT,
+        visibility: RecordVisibility.PRIVATE,
+        pub_status: 'UNPUBLISHED',
+        group_id: dto.groupId ?? null,
+        project_id: dto.projectId ?? null,
+        topic_id: dto.topicId ?? null,
+      },
+    });
+
+    return this.toResponse(row, callerId);
+  }
+
+  /**
+   * Lists the records the caller may read.
+   *
+   * The audience of a record decides its reach, and the reach is computed
+   * with the same membership semantics as the rest of the platform: the
+   * owner, the members of the record's group, the members and the lead of
+   * the record's project, and — for a `FPTU_COMMUNITY` record — every
+   * active signed-in researcher.
+   *
+   * The filters narrow the result; they never widen it.
+   */
+  async findAll(
+    callerId: string,
+    query: ListRecordsQueryDto,
+  ): Promise<PaginatedRecordsResponseDto> {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+    const skip = (page - 1) * limit;
+
+    const isResearcher = await this.isResearcher(callerId);
+
+    const conditions: Prisma.research_recordsWhereInput[] = [
+      this.visibleTo(callerId, isResearcher),
+    ];
+
+    if (query.recordStatus) {
+      conditions.push({ record_status: query.recordStatus });
+    }
+    if (query.visibility) {
+      conditions.push({ visibility: query.visibility });
+    }
+    if (query.groupId) {
+      conditions.push({ group_id: query.groupId });
+    }
+    if (query.projectId) {
+      conditions.push({ project_id: query.projectId });
+    }
+    if (query.topicId) {
+      conditions.push({ topic_id: query.topicId });
+    }
+    if (query.ownerId) {
+      conditions.push({ owner_id: query.ownerId });
+    }
+
+    const where: Prisma.research_recordsWhereInput = { AND: conditions };
+
+    const [total, rows] = await Promise.all([
+      this.prisma.research_records.count({ where }),
+      this.prisma.research_records.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      }),
+    ]);
+
+    return {
+      items: rows.map((row) => this.toResponse(row, callerId)),
+      meta: buildPaginationMeta({ page, limit }, rows.length, total),
+    };
+  }
+
+  /**
+   * Retrieves one record the caller may read.
+   */
+  async findOne(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordResponseDto> {
+    const row = await this.load(recordId);
+    await this.assertCanView(row, callerId);
+    return this.toResponse(row, callerId);
+  }
+
+  /**
+   * Updates the knowledge of a record the caller owns.
+   *
+   * The container is fixed at creation — the group, the project and the
+   * topic are not editable — because moving a finding into another
+   * container would silently change who may read it.
+   *
+   * The audience IS editable, at any lifecycle stage: how far along a
+   * finding is and who may read it are two different questions.
+   */
+  async update(
+    recordId: string,
+    callerId: string,
+    dto: UpdateRecordDto,
+  ): Promise<RecordResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    if (row.record_status === RecordStatus.ARCHIVED) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordInvalidState,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    if (dto.visibility !== undefined) {
+      await this.assertVisibilityAllowed(row, callerId, dto.visibility);
+    }
+
+    const data: Prisma.research_recordsUpdateInput = {};
+
+    if (dto.title !== undefined) {
+      data.title = dto.title;
+    }
+    if (dto.problemStatement !== undefined) {
+      data.problem_statement = dto.problemStatement;
+    }
+    if (dto.researchQuestions !== undefined) {
+      data.research_questions = dto.researchQuestions;
+    }
+    if (dto.claim !== undefined) {
+      data.claim = dto.claim;
+    }
+    if (dto.evidence !== undefined) {
+      data.evidence = dto.evidence;
+    }
+    if (dto.methodology !== undefined) {
+      data.methodology = dto.methodology;
+    }
+    if (dto.finding !== undefined) {
+      data.finding = dto.finding;
+    }
+    if (dto.evidenceOfAiUse !== undefined) {
+      data.evidence_of_ai_use = dto.evidenceOfAiUse;
+    }
+    if (dto.aiTaskDescription !== undefined) {
+      data.ai_task_description = dto.aiTaskDescription;
+    }
+    if (dto.aiContributionSummary !== undefined) {
+      data.ai_contribution_summary = dto.aiContributionSummary;
+    }
+    if (dto.humanDecisionPoints !== undefined) {
+      data.human_decision_points = dto.humanDecisionPoints;
+    }
+    if (dto.visibility !== undefined) {
+      data.visibility = dto.visibility;
+    }
+
+    if (Object.keys(data).length === 0) {
+      return this.toResponse(row, callerId);
+    }
+
+    const updated = await this.prisma.research_records.update({
+      where: { id: recordId },
+      data,
+    });
+
+    return this.toResponse(updated, callerId);
+  }
+
+  /**
+   * Confirms a draft: DRAFT → RESEARCHER_CONFIRMED.
+   *
+   * Confirming is the researcher saying "this is what I found, and here
+   * is how I found it". A record with no claim and no method has nothing
+   * to confirm, so both are required — the transition is refused with a
+   * `400` naming the missing field rather than accepted as a claim.
+   */
+  async confirm(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    if (row.record_status !== RecordStatus.DRAFT) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordInvalidState,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    if (!row.claim?.trim()) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordClaimRequired,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (!row.methodology?.trim()) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordMethodologyRequired,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const updated = await this.prisma.research_records.update({
+      where: { id: recordId },
+      data: { record_status: RecordStatus.RESEARCHER_CONFIRMED },
+    });
+
+    return this.toResponse(updated, callerId);
+  }
+
+  /**
+   * Validates a confirmed record: RESEARCHER_CONFIRMED → VALIDATED.
+   *
+   * Validation is the trust gate. A record with no evidence is an
+   * assertion, not a validated finding, so the transition is refused
+   * until the evidence is written down.
+   */
+  async validate(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    if (row.record_status !== RecordStatus.RESEARCHER_CONFIRMED) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordInvalidState,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    if (!row.evidence?.trim()) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordEvidenceRequired,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const updated = await this.prisma.research_records.update({
+      where: { id: recordId },
+      data: { record_status: RecordStatus.VALIDATED },
+    });
+
+    return this.toResponse(updated, callerId);
+  }
+
+  /**
+   * Archives a record, from any state that is not already archived.
+   *
+   * Archiving is terminal and is the only way out of the lifecycle: a
+   * record that is archived does not go back to draft. It leaves the
+   * search index, and it can still be read by the people who could read
+   * it before.
+   */
+  async archive(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    if (row.record_status === RecordStatus.ARCHIVED) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordInvalidState,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const updated = await this.prisma.research_records.update({
+      where: { id: recordId },
+      data: { record_status: RecordStatus.ARCHIVED },
+    });
+
+    return this.toResponse(updated, callerId);
+  }
+
+  /**
+   * Lists the works that report a record.
+   *
+   * This is the payoff endpoint: it answers "what was produced from this
+   * finding?". Only the works the caller may read are listed — a link
+   * between a record and a work grants no access, so a private work of
+   * somebody else stays private even when it reports a readable record.
+   */
+  async findOutputs(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordOutputResponseDto[]> {
+    const row = await this.load(recordId);
+    await this.assertCanView(row, callerId);
+
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        title: string | null;
+        doi: string | null;
+        output_type: string | null;
+        sharing_status: string;
+        import_state: string;
+        owner_id: string | null;
+        created_at: Date;
+      }[]
+    >`
+      SELECT o.id,
+             rev.title,
+             o.doi,
+             rev.output_type,
+             o.sharing_status,
+             o.import_state,
+             o.owner_id,
+             o.created_at
+      FROM research_outputs o
+      LEFT JOIN LATERAL (
+        SELECT r.title, r.output_type
+        FROM output_revisions r
+        WHERE r.output_id = o.id
+        ORDER BY (r.released_at IS NULL), r.revision_no DESC
+        LIMIT 1
+      ) rev ON true
+      WHERE o.source_record_id = ${recordId}::uuid
+        AND can_view_output(${callerId}::uuid, o.id)
+      ORDER BY o.created_at DESC, o.id DESC
+    `;
+
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      doi: row.doi,
+      outputType: row.output_type,
+      sharingStatus:
+        row.sharing_status as RecordOutputResponseDto['sharingStatus'],
+      importState: row.import_state as RecordOutputResponseDto['importState'],
+      ownerId: row.owner_id,
+      createdAt: row.created_at.toISOString(),
+    }));
+  }
+
+  /**
+   * Creates a lineage edge on a record.
+   *
+   * The record in the path is the SUCCESSOR — it stands on the other
+   * record. The predecessor may be omitted, which declares the record a
+   * root of the lineage.
+   *
+   * Only the owner may write the lineage: a lineage edge is a claim about
+   * how two findings relate, and the person who wrote the finding owns
+   * that claim.
+   */
+  async createLineage(
+    recordId: string,
+    callerId: string,
+    dto: CreateRecordLineageDto,
+  ): Promise<RecordLineageResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    const predecessorId = dto.predecessorRecordId ?? null;
+
+    if (predecessorId === recordId) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordLineageSelfLink,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (predecessorId) {
+      const predecessor = await this.load(predecessorId);
+      // The predecessor must be readable by the caller: a lineage edge
+      // names another finding, and naming a finding the caller cannot
+      // read would leak its existence.
+      await this.assertCanView(predecessor, callerId);
+    }
+
+    const edge = await this.prisma.record_lineage.create({
+      data: {
+        successor_record_id: recordId,
+        predecessor_record_id: predecessorId,
+        inheritance_type: dto.inheritanceType,
+        rbl_origin_flag: dto.rblOriginFlag ?? false,
+      },
+    });
+
+    return this.toLineageResponse(edge, 'OUTBOUND');
+  }
+
+  /**
+   * Lists the lineage edges of a record, in both directions.
+   *
+   * An edge whose other end is invisible to the caller is left out: the
+   * edge names another record, and a reader who may not read that record
+   * must not learn that it exists.
+   */
+  async findLineage(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordLineageResponseDto[]> {
+    const row = await this.load(recordId);
+    await this.assertCanView(row, callerId);
+
+    const edges = await this.prisma.record_lineage.findMany({
+      where: {
+        OR: [
+          { successor_record_id: recordId },
+          { predecessor_record_id: recordId },
+        ],
+      },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    });
+
+    const otherIds = [
+      ...new Set(
+        edges.map((edge) =>
+          edge.successor_record_id === recordId
+            ? edge.predecessor_record_id
+            : edge.successor_record_id,
+        ),
+      ),
+    ].filter((id): id is string => Boolean(id));
+
+    const visible = await this.visibleRecordIds(otherIds, callerId);
+
+    return edges
+      .filter((edge) => {
+        const other =
+          edge.successor_record_id === recordId
+            ? edge.predecessor_record_id
+            : edge.successor_record_id;
+        return !other || visible.has(other);
+      })
+      .map((edge) =>
+        this.toLineageResponse(
+          edge,
+          edge.successor_record_id === recordId ? 'OUTBOUND' : 'INBOUND',
+        ),
+      );
+  }
+
+  /**
+   * Removes a lineage edge.
+   *
+   * Only the owner of the successor record may remove the edge: the edge
+   * is the successor's claim about its own lineage.
+   */
+  async removeLineage(
+    lineageId: string,
+    callerId: string,
+  ): Promise<RecordLineageResponseDto> {
+    const edge = await this.prisma.record_lineage.findUnique({
+      where: { id: lineageId },
+    });
+
+    if (!edge) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordLineageNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const successor = await this.load(edge.successor_record_id);
+    this.assertOwner(successor, callerId);
+
+    await this.prisma.record_lineage.delete({ where: { id: lineageId } });
+
+    return this.toLineageResponse(edge, 'OUTBOUND');
+  }
+
+  /**
+   * Whether the caller may link a work to a record.
+   *
+   * A work names the finding it was written from, and naming a finding
+   * the caller may not read would leak its existence. The caller has to
+   * be able to READ the record — linking to it is not an authority over
+   * it: the owner of the record keeps the right to change it.
+   */
+  async canLinkTo(recordId: string, callerId: string): Promise<boolean> {
+    const row = await this.prisma.research_records.findUnique({
+      where: { id: recordId },
+      select: {
+        owner_id: true,
+        visibility: true,
+        group_id: true,
+        project_id: true,
+      },
+    });
+
+    if (!row) {
+      return false;
+    }
+
+    return this.canView(row, callerId);
+  }
+
+  /**
+   * Loads a record or refuses with `404 record_not_found`.
+   */
+  private async load(recordId: string): Promise<RecordRow> {
+    const row = await this.prisma.research_records.findUnique({
+      where: { id: recordId },
+    });
+
+    if (!row) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    return row;
+  }
+
+  /**
+   * Only the owner may write a record.
+   */
+  private assertOwner(row: RecordRow, callerId: string): void {
+    if (row.owner_id !== callerId) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordNotOwner,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  /**
+   * Refuses a record the caller may not read.
+   */
+  private async assertCanView(row: RecordRow, callerId: string): Promise<void> {
+    if (await this.canView(row, callerId)) {
+      return;
+    }
+
+    throw new CodedHttpException(
+      domainErrorCodes.records.recordAccessDenied,
+      HttpStatus.FORBIDDEN,
+    );
+  }
+
+  /**
+   * Whether the caller may read a record.
+   *
+   * The audience decides:
+   *
+   * - `PRIVATE` — the owner alone.
+   * - `RESEARCH_GROUP` — the owner, the members of the record's group and
+   *   the members and the lead of the record's project.
+   * - `FPTU_COMMUNITY` — every active signed-in researcher.
+   */
+  private async canView(
+    row: RecordAccessRow,
+    callerId: string,
+  ): Promise<boolean> {
+    if (row.owner_id === callerId) {
+      return true;
+    }
+
+    if (row.visibility === RecordVisibility.PRIVATE) {
+      return false;
+    }
+
+    if (row.visibility === RecordVisibility.FPTU_COMMUNITY) {
+      return this.isResearcher(callerId);
+    }
+
+    // RESEARCH_GROUP: the group of the record and the project of the
+    // record both reach the reader.
+    if (row.group_id && (await this.isGroupMember(row.group_id, callerId))) {
+      return true;
+    }
+
+    return row.project_id
+      ? this.isProjectMember(row.project_id, callerId)
+      : false;
+  }
+
+  /**
+   * The `where` clause of the records the caller may read.
+   *
+   * It is the same reach as `canView`, expressed as a query so the list
+   * and the detail read agree.
+   */
+  private visibleTo(
+    callerId: string,
+    isResearcher: boolean,
+  ): Prisma.research_recordsWhereInput {
+    const community: Prisma.research_recordsWhereInput[] = isResearcher
+      ? [{ visibility: RecordVisibility.FPTU_COMMUNITY }]
+      : [];
+
+    const groupReach: Prisma.research_recordsWhereInput[] = [
+      {
+        research_groups: {
+          is: {
+            OR: [
+              { lead_id: callerId },
+              {
+                group_members: {
+                  some: { user_id: callerId, archived_at: null },
+                },
+              },
+            ],
+          },
+        },
+      },
+      {
+        research_projects: {
+          is: {
+            OR: [
+              { lead_id: callerId },
+              { project_members: { some: { user_id: callerId } } },
+              {
+                research_groups: {
+                  is: {
+                    group_members: {
+                      some: { user_id: callerId, archived_at: null },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+    ];
+
+    return {
+      OR: [
+        { owner_id: callerId },
+        ...community,
+        { visibility: RecordVisibility.RESEARCH_GROUP, OR: groupReach },
+      ],
+    };
+  }
+
+  /**
+   * Whether the caller is an active researcher.
+   *
+   * The database owns the rule — `is_researcher` reads the
+   * `effective_user_access` view, which resolves the FACULTY baseline and
+   * the explicit grants — so the API asks the same question the rest of
+   * the platform asks.
+   */
+  private async isResearcher(callerId: string): Promise<boolean> {
+    const [row] = await this.prisma.$queryRaw<{ allowed: boolean }[]>`
+      SELECT is_researcher(${callerId}::uuid) AS allowed
+    `;
+    return row?.allowed ?? false;
+  }
+
+  /**
+   * Whether the caller is a member of a group.
+   *
+   * Mirrors the `is_group_member` SQL function
+   * (`docs/database/ResearchOS.sql`, lines 1937-1942): the lead counts,
+   * an archived membership does not, and the group has to be active.
+   */
+  private async isGroupMember(
+    groupId: string,
+    callerId: string,
+  ): Promise<boolean> {
+    const [row] = await this.prisma.$queryRaw<{ allowed: boolean }[]>`
+      SELECT is_group_member(${callerId}::uuid, ${groupId}::uuid) AS allowed
+    `;
+    return row?.allowed ?? false;
+  }
+
+  /**
+   * Whether the caller reaches a project.
+   *
+   * The project lead, the project's members and the members of the group
+   * that owns the project all reach it — the same three ways
+   * `ProjectsService` decides it (`projects.service.ts`, lines 79-89).
+   */
+  private async isProjectMember(
+    projectId: string,
+    callerId: string,
+  ): Promise<boolean> {
+    const project = await this.prisma.research_projects.findUnique({
+      where: { id: projectId },
+      include: {
+        project_members: { where: { user_id: callerId } },
+        research_groups: {
+          include: {
+            group_members: {
+              where: { user_id: callerId, archived_at: null },
+            },
+          },
+        },
+      },
+    });
+
+    if (!project) {
+      return false;
+    }
+
+    if (project.lead_id === callerId) {
+      return true;
+    }
+    if (project.project_members.length > 0) {
+      return true;
+    }
+
+    return (project.research_groups?.group_members.length ?? 0) > 0;
+  }
+
+  /**
+   * The subset of the given records the caller may read.
+   *
+   * Used by the lineage list, which has to leave out the edges whose
+   * other end is invisible.
+   */
+  private async visibleRecordIds(
+    ids: string[],
+    callerId: string,
+  ): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+
+    const isResearcher = await this.isResearcher(callerId);
+    const rows = await this.prisma.research_records.findMany({
+      where: {
+        AND: [{ id: { in: ids } }, this.visibleTo(callerId, isResearcher)],
+      },
+      select: { id: true },
+    });
+
+    return new Set(rows.map((row) => row.id));
+  }
+
+  /**
+   * Refuses a container the caller may not file a record into.
+   *
+   * The group and the project of a record decide who may read it, so the
+   * caller has to reach them — otherwise a record could be filed into a
+   * container the caller does not belong to and locked away from
+   * everyone.
+   */
+  private async assertContainerAccess(
+    callerId: string,
+    groupId: string | null | undefined,
+    projectId: string | null | undefined,
+  ): Promise<void> {
+    if (groupId && !(await this.isGroupMember(groupId, callerId))) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordContainerInvalid,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    if (projectId && !(await this.isProjectMember(projectId, callerId))) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordContainerInvalid,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  /**
+   * Refuses an audience the record or the caller cannot carry.
+   *
+   * - `RESEARCH_GROUP` needs a group: without one the audience names
+   *   nobody, and the record would be readable by the group it does not
+   *   have.
+   * - `FPTU_COMMUNITY` needs a researcher account.
+   * - A group the caller is not a member of cannot be chosen: the caller
+   *   would share the record with a room it does not belong to.
+   */
+  private async assertVisibilityAllowed(
+    row: RecordRow,
+    callerId: string,
+    visibility: RecordVisibility,
+  ): Promise<void> {
+    if (visibility === RecordVisibility.PRIVATE) {
+      return;
+    }
+
+    if (visibility === RecordVisibility.FPTU_COMMUNITY) {
+      if (!(await this.isResearcher(callerId))) {
+        throw new CodedHttpException(
+          domainErrorCodes.records.recordVisibilityInvalid,
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      return;
+    }
+
+    if (!row.group_id) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordVisibilityInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (!(await this.isGroupMember(row.group_id, callerId))) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordVisibilityInvalid,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  /**
+   * Maps a record onto the public response shape.
+   */
+  private toResponse(row: RecordRow, callerId: string): RecordResponseDto {
+    return {
+      id: row.id,
+      title: row.title,
+      ownerId: row.owner_id,
+      problemStatement: row.problem_statement,
+      researchQuestions: row.research_questions,
+      claim: row.claim,
+      evidence: row.evidence,
+      methodology: row.methodology,
+      finding: row.finding,
+      evidenceOfAiUse: row.evidence_of_ai_use,
+      aiTaskDescription: row.ai_task_description,
+      aiContributionSummary: row.ai_contribution_summary,
+      humanDecisionPoints: row.human_decision_points,
+      recordStatus: row.record_status,
+      visibility: row.visibility,
+      published: row.pub_status === 'PUBLISHED',
+      groupId: row.group_id,
+      projectId: row.project_id,
+      topicId: row.topic_id,
+      isOwner: row.owner_id === callerId,
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
+    };
+  }
+
+  /**
+   * Maps a lineage edge onto the public response shape.
+   */
+  private toLineageResponse(
+    edge: {
+      id: string;
+      successor_record_id: string;
+      predecessor_record_id: string | null;
+      inheritance_type: string;
+      rbl_origin_flag: boolean;
+      created_at: Date;
+    },
+    direction: 'OUTBOUND' | 'INBOUND',
+  ): RecordLineageResponseDto {
+    return {
+      id: edge.id,
+      successorRecordId: edge.successor_record_id,
+      predecessorRecordId: edge.predecessor_record_id,
+      inheritanceType: edge.inheritance_type,
+      rblOriginFlag: edge.rbl_origin_flag,
+      direction,
+      createdAt: edge.created_at.toISOString(),
+    };
+  }
+}

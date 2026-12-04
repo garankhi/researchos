@@ -91,9 +91,88 @@ describe('mapOutputType', () => {
     expect(mapOutputType('book')).toBe('BOOK');
   });
 
-  it('defaults unknown and missing types to ARTICLE', () => {
-    expect(mapOutputType('something-new')).toBe('ARTICLE');
-    expect(mapOutputType(null)).toBe('ARTICLE');
+  it.each([
+    ['article', 'ARTICLE'],
+    ['book-chapter', 'BOOK_CHAPTER'],
+    ['book', 'BOOK'],
+    ['conference-paper', 'CONFERENCE_PAPER'],
+    ['dataset', 'DATASET'],
+    ['dissertation', 'DISSERTATION'],
+    ['preprint', 'PREPRINT'],
+    ['review', 'REVIEW'],
+    ['editorial', 'EDITORIAL'],
+    ['book-review', 'BOOK_REVIEW'],
+    ['report', 'REPORT'],
+    ['letter', 'LETTER'],
+    ['paratext', 'PARATEXT'],
+    ['peer-review', 'PEER_REVIEW'],
+    ['reference-entry', 'REFERENCE_ENTRY'],
+    ['conference-abstract', 'CONFERENCE_ABSTRACT'],
+    ['supplementary-materials', 'SUPPLEMENTARY_MATERIALS'],
+    ['data-paper', 'DATA_PAPER'],
+    ['software-paper', 'SOFTWARE_PAPER'],
+    ['software', 'SOFTWARE'],
+    ['standard', 'STANDARD'],
+    ['study-registration', 'STUDY_REGISTRATION'],
+    ['erratum', 'ERRATUM'],
+    ['retraction', 'RETRACTION'],
+    ['other', 'OTHER'],
+  ])('maps the OpenAlex type %s to %s', (raw, expected) => {
+    expect(mapOutputType(raw)).toBe(expected);
+  });
+
+  it('maps every type OpenAlex models', () => {
+    // The full list of 25 work types, as `GET /types` reports it. A type
+    // missing from the map would be imported as a different kind of work
+    // than the author published.
+    const openAlexTypes = [
+      'article',
+      'book-chapter',
+      'book',
+      'conference-paper',
+      'dataset',
+      'dissertation',
+      'preprint',
+      'review',
+      'editorial',
+      'book-review',
+      'report',
+      'letter',
+      'paratext',
+      'peer-review',
+      'reference-entry',
+      'conference-abstract',
+      'supplementary-materials',
+      'data-paper',
+      'software-paper',
+      'software',
+      'standard',
+      'study-registration',
+      'erratum',
+      'retraction',
+      'other',
+    ];
+
+    for (const type of openAlexTypes) {
+      // `other` is OpenAlex's own "unclassified" type, so `OTHER` is the
+      // right answer for it. Every other type must map to a kind of its
+      // own — the fallback would flatten it into the same bucket.
+      if (type === 'other') {
+        expect(mapOutputType(type)).toBe('OTHER');
+        continue;
+      }
+
+      expect(mapOutputType(type), type).not.toBe('OTHER');
+    }
+  });
+
+  it('falls back to OTHER for an unknown or missing type', () => {
+    // Not ARTICLE: the import has no basis for claiming the work is a
+    // paper, and silently saying so corrupts the record.
+    expect(mapOutputType('something-new')).toBe('OTHER');
+    expect(mapOutputType(null)).toBe('OTHER');
+    expect(mapOutputType(undefined)).toBe('OTHER');
+    expect(mapOutputType(42)).toBe('OTHER');
   });
 });
 

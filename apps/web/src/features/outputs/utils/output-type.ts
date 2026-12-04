@@ -8,6 +8,12 @@
  * The web app cannot import that package directly (the API owns the
  * schema), so the list is mirrored here. When the vocabulary changes,
  * both sides change together.
+ *
+ * The list has two kinds of value, and the difference is in the source,
+ * not here: the OpenAlex work types (the import path writes them) and
+ * the manual-entry kinds OpenAlex does not model (`POSTER`,
+ * `PRESENTATION`, `PATENT`). `OTHER` is the fallback for an OpenAlex
+ * type the platform could not classify.
  */
 export const KNOWN_OUTPUT_TYPES = [
   'ARTICLE',
@@ -18,6 +24,26 @@ export const KNOWN_OUTPUT_TYPES = [
   'BOOK',
   'DATASET',
   'DISSERTATION',
+  'CONFERENCE_PAPER',
+  'DATA_PAPER',
+  'SOFTWARE',
+  'SOFTWARE_PAPER',
+  'REPORT',
+  'LETTER',
+  'PARATEXT',
+  'PEER_REVIEW',
+  'REFERENCE_ENTRY',
+  'CONFERENCE_ABSTRACT',
+  'SUPPLEMENTARY_MATERIALS',
+  'BOOK_REVIEW',
+  'STANDARD',
+  'STUDY_REGISTRATION',
+  'ERRATUM',
+  'RETRACTION',
+  'OTHER',
+  'POSTER',
+  'PRESENTATION',
+  'PATENT',
 ] as const;
 
 export type KnownOutputType = (typeof KNOWN_OUTPUT_TYPES)[number];

@@ -13,6 +13,8 @@ Các flow dưới đây mô tả cách ứng dụng cần vận hành theo thi�
 | Admin | Quyền quản lý tài khoản, cấp/thu hồi role theo chính sách hệ thống | Không tự được sửa bài hay đọc file riêng tư của người khác |
 | Owner công trình | Người quản lý một bài cụ thể | Cô An quản lý bài P1 |
 | Leader group | Người quản lý một nhóm cụ thể | Thầy Cường dẫn dắt nhóm G1 |
+| Công trình (output) | Thứ **đã tạo ra** để chia sẻ: bài báo, dataset, phần mềm, poster | Bài P1 của cô An |
+| Phát hiện (record) | Thứ **đã học được**: vấn đề, câu hỏi, phương pháp, bằng chứng, kết luận | Ghi chép thí nghiệm của nhóm G1 |
 
 Một người có thể đồng thời mang nhiều vai trò này. Quyền ADMIN và RESEARCHER độc lập. Có researcher không có nghĩa là được sửa bài của tất cả mọi người; là tác giả hoặc admin cũng không tự động trở thành owner/Leader.
 
@@ -524,8 +526,10 @@ Các bảng này được giữ trong thiết kế nhưng không bắt buộc ph
 | `research_projects` | Tạo một đề tài/project, có trạng thái, kinh phí, thời gian; group/direction có thể tùy chọn. Leader nằm trong `project_members` |
 | `project_members` | Thêm người tham gia project với role tương ứng; độc lập với thành viên group. Cột `role` là vai trò **đóng góp** (`expected_role_type`: CO_PI, METHODOLOGY_LEAD, DOMAIN_EXPERT, DATA_ENGINEER, STUDENT_RESEARCHER, CO_AUTHOR, ADVISOR_CONSULTANT), cột `membership_role` là vai trò **quyền** (`project_member_role`: PROJECT_LEADER, MEMBER) |
 | `project_milestones` | Chia project thành các mốc và theo dõi hạn/trạng thái |
-| `research_records` | Ghi vấn đề, câu hỏi, phương pháp, bằng chứng và phát hiện trong quá trình nghiên cứu; có thể gắn project/milestone/Topic |
+| `research_records` | Ghi vấn đề, câu hỏi, phương pháp, bằng chứng và phát hiện trong quá trình nghiên cứu; có thể gắn project/milestone/Topic; **record là phát hiện, không phải công trình** |
+| `research_outputs.source_record_id` | FK nullable tới `research_records(id)`: tác phẩm này được viết ra từ phát hiện nào; `ON DELETE SET NULL` |
 | `record_lineage` | Ghi record nào kế thừa phương pháp/dữ liệu hoặc kết quả từ record trước |
+| `output_links` | Quan hệ **giữa hai công trình**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |
 | `mentoring_records` | Ghi hoạt động hướng dẫn sinh viên và đề tài được hướng dẫn |
 | `interest_circles` | Tạo nhóm quan tâm ban đầu quanh một Topic; có thể ghi nhận group được hình thành về sau |
 | `interest_circle_members` | Lưu thành viên của nhóm quan tâm đó |
@@ -536,6 +540,53 @@ Ví dụ sau khi trao đổi qua opportunity, cô An và Bình đồng ý cùng 
 Leader của project là một hàng `project_members` có `membership_role='PROJECT_LEADER'`; hàng đó vẫn phải có `role` (vai trò đóng góp) như mọi thành viên khác. Một project được phép có nhiều Leader và không Leader nào quyền cao hơn Leader nào khác; các kiểm tra quyền đọc `project_members.membership_role='PROJECT_LEADER'`. `research_projects` không còn cột chỉ định Leader riêng, và Leader xuất hiện trong danh sách thành viên.
 
 Trong quá trình làm project, nhóm ghi nhận thí nghiệm ở `research_records`. Khi viết một bài để chia sẻ, dùng flow `research_outputs`/`output_revisions`. Research record là ghi chép nghiên cứu; output là công trình để chia sẻ. Schema hiện không có bảng liên kết trực tiếp project–output; không giả định tạo bài sẽ tự gắn vào project.
+
+### Từ phát hiện tới tác phẩm — 05/12/2026
+
+Record và công trình là hai thứ khác nhau, và giờ schema nối chúng với nhau. Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm: một bài hội nghị, một preprint, một poster, một dataset. Mỗi tác phẩm trỏ về **nhiều nhất một** record qua `research_outputs.source_record_id`.
+
+```
+research_records (một phát hiện)
+   │
+   ├── research_outputs (bài hội nghị)  ── source_record_id ──┐
+   ├── research_outputs (preprint)      ── source_record_id ──┼──► cùng một record
+   └── research_outputs (dataset)       ── source_record_id ──┘
+```
+
+Cột FK **nullable**, vì cả hai chiều "thiếu" đều bình thường:
+
+- Tác phẩm import từ OpenAlex không có record nào đứng sau. Không có gì được học bên trong ResearchOS; bài báo chỉ đơn giản là tồn tại.
+- Record được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một phát hiện đang được viết thành công trình có record và chưa có tác phẩm.
+
+Vì vậy FK là `ON DELETE SET NULL`: tác phẩm sống lâu hơn record. Xoá record thì mất liên kết, còn bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá.
+
+### Quan hệ giữa hai công trình
+
+`output_links` giữ quan hệ **về vòng đời vật lý của một công trình**, không phải về tri thức nó mang:
+
+| `link_type` | Nghĩa |
+|---|---|
+| `PREPRINT_OF` | Công trình này là preprint của công trình kia |
+| `PUBLISHED_VERSION_OF` | Công trình này là bản đã xuất bản của công trình kia |
+| `SUPPLEMENTS` | Công trình này là tài liệu bổ trợ cho công trình kia (ví dụ dataset đi kèm bài) |
+| `SUPPLEMENTED_BY` | Chiều ngược của `SUPPLEMENTS` |
+| `DERIVED_FROM` | Công trình này dựng ra từ công trình kia |
+| `CONCURRENT_WITH` | Hai công trình cùng xuất hiện, không cái nào dẫn xuất từ cái nào |
+
+Hướng của một dòng nói lên điều người khai đã khẳng định: `source_output_id` là công trình sau hoặc chứa, `target_output_id` là công trình trước hoặc bị chứa. Chiều ngược lại là một dòng **khác** với từ nghịch đảo, vì "bản preprint của" và "bản đã xuất bản của" là hai tuyên bố khác nhau — hai dòng cho hai điều đã nói, không phải một điều nói hai lần.
+
+Điều này **khác** quan hệ tri thức: record trích dẫn record nằm ở `record_lineage`, công trình trích dẫn công trình nằm ở `knowledge_graph_edges`. Trộn hai thứ vào một chỗ sẽ làm "là preprint của" không còn phân biệt được với "được trích dẫn bởi".
+
+Một liên kết **không cấp quyền gì**: cả hai công trình giữ audience, owner và luật truy cập riêng. Người đọc chỉ thấy liên kết khi được xem **cả hai** đầu. `ck_output_link_not_self` chặn tự liên kết, `uq_output_link` chặn lặp cùng một cặp và cùng loại, `ck_output_link_note` chặn ghi chú rỗng.
+
+### Record trong search
+
+Một phát hiện chỉ tới được qua tác phẩm báo cáo nó thì thực chất là không tới được. `search_entity_type` và `entity_types` vì vậy cùng học thêm `RESEARCH_RECORD`, và search index có thêm loại entity thứ năm. Luật index của record:
+
+- Record đã `ARCHIVED` thì rời index.
+- Record `PRIVATE` vẫn ở lại với audience `PRIVATE`, nên chính owner tìm thấy bản nháp của mình — y như owner tìm thấy bài private của mình.
+- `audience` được chép từ `visibility` của record, nên phần lọc quyền không cần join ngược về `research_records`. `FPTU_COMMUNITY` là tầng trên cùng: sản phẩm nội bộ FPTU, không có tầng nào cao hơn.
+- Record thuộc group thì người ngoài group không đọc được, y như công trình thuộc group — cùng cơ chế `CONTAINER` với group/project.
 
 AI tương lai phải tìm trên nội dung mà người hỏi được xem và dẫn về đối tượng thật. Chưa có bảng chat/vector, và knowledge graph không phải điều kiện bắt buộc để có AI search.
 
@@ -590,6 +641,8 @@ Backend phải dùng thao tác INSERT này cho bàn giao một người phụ tr
 | Revision ↔ Topic qua `output_topics` | Chủ đề thuộc nội dung phiên bản, không dùng Topic nháp để lọc bản đã đăng |
 | Revision ↔ File qua `output_revision_files` | Một phiên bản có nhiều file; một file có thể được dùng lại ở nhiều phiên bản của cùng bài |
 | Output ↔ Group qua `group_output_links` | Một bài có thể lên nhiều group mà không sao chép công trình |
+| Record → nhiều Output qua `research_outputs.source_record_id` | Một phát hiện sinh ra nhiều tác phẩm; một tác phẩm có nhiều nhất một record, và có thể không có record nào |
+| Output ↔ Output qua `output_links` | Quan hệ vòng đời vật lý giữa hai tác phẩm; một đôi có thể có nhiều loại quan hệ khác nhau |
 | Output/Group → nhiều `resource_handovers` | Mỗi hàng bàn giao đúng một tài nguyên; giữ người cũ/mới, admin, thời gian và căn cứ |
 | Opportunity → nhiều application | Mỗi lần nộp là một hàng; rút rồi nộp lại giữ lịch sử |
 | Digest delivery → nhiều item | Một lượt email có nhiều nội dung, mỗi công trình chỉ một item |
