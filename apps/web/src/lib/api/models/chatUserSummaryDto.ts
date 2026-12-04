@@ -15,4 +15,9 @@ export interface ChatUserSummaryDto {
   email: string;
   /** Department or academic unit. */
   departmentUnit: string;
+  /**
+   * Path of the user's avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
+   * @nullable
+   */
+  avatarUrl: string | null;
 }

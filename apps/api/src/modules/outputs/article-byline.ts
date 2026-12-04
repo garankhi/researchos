@@ -76,6 +76,7 @@ export function readArticleByline(
       outputId: revision.output_id,
       userId: typeof author.userId === 'string' ? author.userId : null,
       authorNameString: author.name,
+      authorAvatarUrl: null,
       authorOrder: author.order,
       isCorrespondingAuthor: author.isCorresponding === true,
     }))

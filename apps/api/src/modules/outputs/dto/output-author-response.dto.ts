@@ -34,6 +34,15 @@ export class OutputAuthorResponseDto {
   authorNameString: string;
 
   @ApiProperty({
+    description:
+      "Path of the author's avatar image, served by the API. `null` when the author is not a researcher of the platform, or when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+    type: 'string',
+    nullable: true,
+    example: '/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar',
+  })
+  authorAvatarUrl: string | null;
+
+  @ApiProperty({
     description: '1-based authorship order.',
     example: 1,
   })

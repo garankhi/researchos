@@ -33,10 +33,10 @@ export interface GroupMemberResponseDto {
   /** Category classification of the member. */
   userType: string;
   /**
-   * Storage key referencing the member avatar image.
+   * Path of the member avatar image, served by the API. `null` when the member has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
    * @nullable
    */
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
   /**
    * Biographical summary of the member, when the member has a profile.
    * @nullable

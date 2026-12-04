@@ -8,9 +8,8 @@ import { FormTextarea, FormTextField } from '@/components/ui/form';
 import { FormModal } from '@/components/ui/form-modal';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
-import type { useArticleCatalogs } from '../hooks/use-article-catalogs';
 import { ArticleAuthorsField } from './article-authors-field';
-import { articleBasicsSchema, type AuthorOption } from './article-basics';
+import { articleBasicsSchema } from './article-basics';
 import {
   ArticleAbstractField,
   ArticleJournalFields,
@@ -36,18 +35,17 @@ export type ArticleEditValues = z.infer<typeof articleEditSchema>;
 export function ArticleEditDialog({
   open,
   article,
-  accounts,
   savedTopics,
-  catalogs,
+  userId,
   isSubmitting,
   onClose,
   onSave,
 }: {
   open: boolean;
   article: ArticleEditValues;
-  accounts: AuthorOption[];
   savedTopics?: ArticleTopic[];
-  catalogs?: ReturnType<typeof useArticleCatalogs>;
+  /** The caller, whose permissions decide which researchers are found. */
+  userId?: string;
   isSubmitting?: boolean;
   onClose: () => void;
   onSave: (values: ArticleEditValues) => void | Promise<void>;
@@ -127,12 +125,7 @@ export function ArticleEditDialog({
           maxLength={500}
           required
         />
-        <ArticleAuthorsField
-          options={accounts}
-          onSearch={catalogs?.people.search}
-          isLoading={catalogs?.people.isLoading}
-          isFailed={catalogs?.people.isFailed}
-        />
+        <ArticleAuthorsField userId={userId} />
         <ArticleAbstractField />
         <ArticlePublicationDate />
         <ArticleJournalFields />

@@ -172,6 +172,9 @@ export const domainErrorCodes = {
     orcidAlreadyClaimed: 'orcid_already_claimed',
     onboardingAffiliationYearsInvalid: 'onboarding_affiliation_years_invalid',
     majorNotFound: 'profile_major_not_found',
+    avatarNotFound: 'profile_avatar_not_found',
+    avatarInvalidType: 'profile_avatar_invalid_type',
+    avatarSizeExceeded: 'profile_avatar_size_exceeded',
   },
   interests: {
     topicNotFound: 'interest_topic_not_found',

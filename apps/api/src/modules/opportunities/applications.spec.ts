@@ -334,7 +334,7 @@ describe('Applications HTTP contract', () => {
       applicantFullName: 'Nguyễn Văn A',
       applicantEmail: 'nguyenvana@fpt.edu.vn',
       applicantDepartmentUnit: 'Software Engineering',
-      applicantAvatarStorageKey: 'avatars/abc.png',
+      applicantAvatarUrl: `/profiles/${actorId}/avatar`,
     });
   });
 
@@ -355,7 +355,7 @@ describe('Applications HTTP contract', () => {
       applicantFullName: 'Nguyễn Văn A',
       applicantEmail: 'nguyenvana@fpt.edu.vn',
       applicantDepartmentUnit: 'Software Engineering',
-      applicantAvatarStorageKey: null,
+      applicantAvatarUrl: null,
     });
   });
 

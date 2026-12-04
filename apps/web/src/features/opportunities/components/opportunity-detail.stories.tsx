@@ -39,7 +39,7 @@ const application = {
   applicantFullName: 'Trần Thị B',
   applicantEmail: 'tranthib@fpt.edu.vn',
   applicantDepartmentUnit: 'Quantum Optics Lab',
-  applicantAvatarStorageKey: null,
+  applicantAvatarUrl: null,
   applicantNote:
     'I work on coupled resonators and would like to join the programme.',
   status: 'PENDING' as const,

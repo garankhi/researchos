@@ -34,6 +34,7 @@ function item(
       'Minh Nguyen, Linh Tran') as unknown as SearchResultItemDto['authorsText'],
     rank: 1,
     updatedAt: '2026-02-01T12:00:00.000Z',
+    avatarUrl: null,
     subtitleEntityType: subtitle?.subtitleEntityType ?? null,
     subtitleEntityId: (subtitle?.subtitleEntityId ??
       null) as unknown as SearchResultItemDto['subtitleEntityId'],

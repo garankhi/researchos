@@ -8,6 +8,7 @@ const meta = {
   args: {
     user: {
       fullName: 'Nguyễn Minh Anh',
+      avatarUrl: null,
     },
     isLoggingOut: false,
     onLogout: fn(),

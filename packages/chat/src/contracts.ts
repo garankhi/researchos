@@ -76,6 +76,13 @@ export interface ChatUserSummary {
   fullName: string;
   email: string;
   departmentUnit: string;
+  /**
+   * The path of the user's avatar image, served by the API.
+   *
+   * `null` when the researcher has no avatar. The path is resolved
+   * against the API origin by the client — it is never a storage key.
+   */
+  avatarUrl: string | null;
 }
 
 export interface ChatParticipantPayload {

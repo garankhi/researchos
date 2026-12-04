@@ -103,6 +103,7 @@ describe('OutputsController & OutputsService', () => {
     research_outputs: { findMany: vi.fn() },
     output_revisions: { findMany: vi.fn() },
     output_topics: { findMany: vi.fn() },
+    researcher_profiles: { findMany: vi.fn().mockResolvedValue([]) },
   });
 
   const createPrismaMock = (tx = createTxMock()) => ({
@@ -123,6 +124,9 @@ describe('OutputsController & OutputsService', () => {
     },
     output_authors: {
       findMany: vi.fn(),
+    },
+    researcher_profiles: {
+      findMany: vi.fn().mockResolvedValue([]),
     },
   });
 

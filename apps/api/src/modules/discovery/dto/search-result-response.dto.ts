@@ -44,6 +44,10 @@ export class FullTextMatchDto {
  * | `GROUP` | group name | group description | group leader name |
  * | `OPPORTUNITY` | opportunity title | opportunity description | publishing group name |
  *
+ * `avatarUrl` is the one field that only the `RESEARCHER` row
+ * carries: it is the researcher's avatar, and an output, a group and an
+ * opportunity have none.
+ *
  * The subtitle is a plain string, so a client cannot tell what it points
  * at. `subtitleEntityType` and `subtitleEntityId` say so: they name the
  * entity the subtitle refers to, which lets the client turn the subtitle
@@ -148,6 +152,15 @@ export class SearchResultItemDto {
     example: SearchEntityType.RESEARCHER,
   })
   subtitleEntityType: SearchEntityType | null;
+
+  @ApiProperty({
+    type: String,
+    description:
+      "Path of the researcher's avatar image, served by the API. `null` for every entity type but `RESEARCHER`, and `null` for a researcher whose profile carries no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+    nullable: true,
+    example: '/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar',
+  })
+  avatarUrl: string | null;
 
   @ApiProperty({
     description:

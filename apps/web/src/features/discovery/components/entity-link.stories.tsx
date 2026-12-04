@@ -50,7 +50,7 @@ function seededClient() {
     academicRank: 'ASSOC_PROF',
     academicDegree: 'PHD',
     bio: 'Associate professor specializing in distributed systems and AI.',
-    avatarStorageKey: null,
+    avatarUrl: null,
   });
 
   return client;

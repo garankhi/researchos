@@ -51,10 +51,10 @@ export interface ProfileResponseDto {
    */
   scopusAuthorId: string | null;
   /**
-   * Storage key referencing the profile avatar image.
+   * Path of the profile avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
    * @nullable
    */
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
   /**
    * Timestamp when the profile was confirmed by the researcher.
    * @nullable

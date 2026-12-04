@@ -3,7 +3,6 @@ import {
   parsePublicationDate,
 } from '@researchos/publication-metadata';
 import { z } from 'zod';
-import type { CreateArticleAuthorDto } from '@/lib/api/models/createArticleAuthorDto';
 
 export const articleBasicsSchema = z.object({
   title: z
@@ -40,9 +39,6 @@ export const articleBasicsSchema = z.object({
 });
 
 export type ArticleBasics = z.infer<typeof articleBasicsSchema>;
-export type AuthorOption = Required<
-  Pick<CreateArticleAuthorDto, 'displayName'>
-> & { userId: string };
 export const emptyBasics: ArticleBasics = {
   title: '',
   authors: [],

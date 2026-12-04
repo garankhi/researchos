@@ -19,6 +19,7 @@ import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { AuthMethod } from '../../common/auth/auth-principal.js';
 import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
 import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 
 /**
  * The length of the raw session token, in bytes.
@@ -52,6 +53,7 @@ interface LockedCredentialRow {
 interface ProfileFlagsRow {
   onboarding_completed_at: Date | null;
   profile_confirmed_at: Date | null;
+  avatar_storage_key: string | null;
 }
 
 /**
@@ -338,6 +340,7 @@ export class AuthService {
       academicRank: user.academic_rank as AcademicRankEnum,
       academicDegree: user.academic_degree as AcademicDegreeEnum,
       roles,
+      avatarUrl: avatarUrlFor(userId, profileRows.avatar_storage_key),
       onboardingCompleted: profileRows.onboarding_completed_at !== null,
       profileConfirmed: profileRows.profile_confirmed_at !== null,
       mustChangePassword: authMethod === 'LOCAL' && credentials,
@@ -354,13 +357,17 @@ export class AuthService {
    */
   private async profileFlags(userId: string): Promise<ProfileFlagsRow> {
     const rows = await this.prisma.$queryRaw<ProfileFlagsRow[]>`
-      SELECT onboarding_completed_at, profile_confirmed_at
+      SELECT onboarding_completed_at, profile_confirmed_at, avatar_storage_key
       FROM researcher_profiles
       WHERE user_id = ${userId}
     `;
 
     return (
-      rows[0] ?? { onboarding_completed_at: null, profile_confirmed_at: null }
+      rows[0] ?? {
+        onboarding_completed_at: null,
+        profile_confirmed_at: null,
+        avatar_storage_key: null,
+      }
     );
   }
 

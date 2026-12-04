@@ -103,12 +103,13 @@ export class ApplicationResponseDto {
   applicantDepartmentUnit: string;
 
   @ApiProperty({
-    description: 'Storage key referencing the applicant avatar image.',
-    example: 'avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png',
+    description:
+      'Path of the applicant avatar image, served by the API. `null` when the applicant has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.',
+    example: '/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar',
     type: 'string',
     nullable: true,
   })
-  applicantAvatarStorageKey: string | null;
+  applicantAvatarUrl: string | null;
 
   @ApiProperty({ description: 'Researcher application note.' })
   applicantNote: string;

@@ -10,6 +10,7 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
+import { resolveApiUrl } from '@/lib/api-url';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { OpportunityApplicationsSkeleton } from './opportunity-skeletons';
 import type { Application } from '../types';
@@ -113,6 +114,12 @@ export function OpportunityApplications({
             >
               <Flex gap="4" align="flex-start" minW="0">
                 <Avatar.Root size="md" flexShrink={0}>
+                  {application.applicantAvatarUrl ? (
+                    <Avatar.Image
+                      src={resolveApiUrl(application.applicantAvatarUrl) ?? ''}
+                      alt={name}
+                    />
+                  ) : null}
                   <Avatar.Fallback name={name} />
                 </Avatar.Root>
 

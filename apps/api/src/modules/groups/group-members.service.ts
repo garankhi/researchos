@@ -18,6 +18,7 @@ import {
 import { readDatabaseFailure } from '../../common/errors/database-errors.js';
 import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
 import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 import { hasGroupManagementAuthority } from './group-management.js';
 import type {
   AddGroupMemberDto,
@@ -47,7 +48,7 @@ interface MemberDisplay {
   academicRank: AcademicRankEnum;
   academicDegree: AcademicDegreeEnum;
   userType: string;
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
   bio: string | null;
 }
 
@@ -325,7 +326,7 @@ export class GroupMembersService {
       academicRank: (user?.academic_rank ?? 'NONE') as AcademicRankEnum,
       academicDegree: (user?.academic_degree ?? 'NONE') as AcademicDegreeEnum,
       userType: user?.user_type ?? '',
-      avatarStorageKey: profile?.avatar_storage_key ?? null,
+      avatarUrl: avatarUrlFor(user?.id ?? '', profile?.avatar_storage_key),
       bio: profile?.bio ?? null,
     };
   }

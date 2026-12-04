@@ -10,6 +10,22 @@ import { ArticleCreationDetails } from './article-creation-details';
 import { ArticleCreationSuccess } from './article-creation-success';
 
 const articleId = '73300f56-725f-441e-90b5-de66578dc2e1';
+
+/**
+ * The researchers the people search answers with.
+ *
+ * The byline picker searches the platform's researchers, so the stories
+ * need a search endpoint to answer — there is no network in Storybook.
+ */
+const researchers = [
+  {
+    entityType: 'RESEARCHER',
+    entityId: '73300f56-725f-441e-90b5-de66578dc2e1',
+    title: 'Minh An',
+    authorsText: 'Minh An',
+    avatarUrl: null,
+  },
+];
 const water = {
   id: '12f85c47-e5a6-4f91-98de-2a2bb050b634',
   name: 'Water quality',
@@ -57,11 +73,31 @@ const meta = {
     onSubmit: fn(),
   },
   /*
-   * The topic picker searches the taxonomy, so the stories need an
-   * endpoint to answer — there is no network in Storybook.
+   * The byline picker searches the researchers and the topic picker
+   * searches the taxonomy, so the stories need both endpoints to answer
+   * — there is no network in Storybook.
    */
   beforeEach() {
     const interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => {
+      if (config.url === '/search') {
+        config.adapter = async () => ({
+          config,
+          data: {
+            items: researchers,
+            meta: {
+              page: 1,
+              limit: 20,
+              total: researchers.length,
+              totalPages: 1,
+              hasPreviousPage: false,
+              hasNextPage: false,
+            },
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+        });
+      }
       if (config.url === '/taxonomy/topics') {
         config.adapter = async () => ({
           config,
@@ -208,7 +244,6 @@ export const CompleteFlow: Story = {
         <div hidden={step !== 'basics'}>
           <ArticleCreationBasics
             reader={reader}
-            accounts={[]}
             scope={{ scopeType: 'PERSONAL' }}
             onScopeChange={() => {}}
             onContinue={(values) => {
@@ -261,12 +296,12 @@ export const FromDrawerToSuccess: Story = {
       'Mekong Delta research',
     );
     await userEvent.type(
-      canvas.getByPlaceholderText(/Enter a name|Nhập tên/),
-      'Minh An',
+      canvas.getByPlaceholderText(/Search for an author|Tìm tác giả/),
+      'Minh',
     );
-    await userEvent.click(
-      canvas.getByRole('button', { name: /^(Add name|Thêm tên)$/ }),
-    );
+    // The picker floats over the page, so its list is outside the canvas.
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole('option', { name: /Minh An/ }));
     await userEvent.type(
       canvas.getByRole('textbox', { name: /^(Year|Năm)$/ }),
       '2025',

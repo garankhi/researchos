@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import {
+  Avatar,
   Badge,
   Box,
   Button,
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { EntityLink } from '@/features/discovery';
+import { resolveApiUrl } from '@/lib/api-url';
 import { useAcademicLabel } from '../hooks/use-academic-label';
 import type {
   OutputResponseDto,
@@ -39,6 +40,13 @@ interface CoAuthorSummary {
   userId: string | null;
   name: string;
   sharedCount: number;
+  /**
+   * The path of the co-author's avatar image, served by the API.
+   *
+   * `null` when the co-author has no avatar, or when the byline names
+   * someone who is not a researcher of the platform.
+   */
+  avatarUrl: string | null;
 }
 
 function extractCoAuthors(
@@ -70,6 +78,10 @@ function extractCoAuthors(
           userId: uid,
           name: author.authorNameString,
           sharedCount: 1,
+          avatarUrl:
+            typeof author.authorAvatarUrl === 'string'
+              ? author.authorAvatarUrl
+              : null,
         });
       }
     }
@@ -447,13 +459,15 @@ export function ProfileSidebar({
             {coAuthors.map((coAuthor) => (
               <Flex key={coAuthor.key} align="center" gap="3" minW="0">
                 <Box flexShrink={0} boxSize="9">
-                  <Image
-                    src="/default-avatar.webp"
-                    alt=""
-                    width={36}
-                    height={36}
-                    unoptimized
-                  />
+                  <Avatar.Root size="full">
+                    {coAuthor.avatarUrl ? (
+                      <Avatar.Image
+                        src={resolveApiUrl(coAuthor.avatarUrl) ?? ''}
+                        alt={coAuthor.name}
+                      />
+                    ) : null}
+                    <Avatar.Fallback name={coAuthor.name} />
+                  </Avatar.Root>
                 </Box>
                 <Box minW="0" flex="1">
                   {coAuthor.userId ? (

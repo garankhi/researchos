@@ -5,7 +5,7 @@ import { CodedHttpException } from '../../common/errors/error-codes.js';
 import type { OutputFileVisibility } from '@researchos/database';
 
 export interface UploadIntent {
-  kind?: 'output';
+  kind: 'output';
   userId: string;
   outputId: string;
   key: string;
@@ -32,7 +32,27 @@ export interface ChatUploadIntent {
   expiresAt: number;
 }
 
-export type SignedUploadIntent = UploadIntent | ChatUploadIntent;
+/**
+ * The intent behind one staged avatar upload.
+ *
+ * The avatar has no table of its own: the storage key it names is written
+ * to `researcher_profiles.avatar_storage_key` once the upload is verified.
+ * The intent therefore carries everything the confirmation needs — the key,
+ * the declared metadata and the owner — and nothing else.
+ */
+export interface AvatarUploadIntent {
+  kind: 'avatar';
+  userId: string;
+  key: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  expiresAt: number;
+}
+
+export type SignedUploadIntent =
+  UploadIntent | ChatUploadIntent | AvatarUploadIntent;
 
 export function signUploadIntent(intent: SignedUploadIntent): string {
   const payload = Buffer.from(JSON.stringify(intent)).toString('base64url');
@@ -65,7 +85,7 @@ function decodeAndVerifyUploadIntent(token: string): SignedUploadIntent {
 
 export function readUploadIntent(token: string): UploadIntent {
   const parsed = decodeAndVerifyUploadIntent(token);
-  if (parsed.kind === 'chat') {
+  if (parsed.kind !== 'output') {
     throw new CodedHttpException(
       domainErrorCodes.storage.uploadIntentInvalid,
       HttpStatus.BAD_REQUEST,
@@ -77,6 +97,25 @@ export function readUploadIntent(token: string): UploadIntent {
 export function readChatUploadIntent(token: string): ChatUploadIntent {
   const parsed = decodeAndVerifyUploadIntent(token);
   if (parsed.kind !== 'chat') {
+    throw new CodedHttpException(
+      domainErrorCodes.storage.uploadIntentInvalid,
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+  return parsed;
+}
+
+/**
+ * Reads an avatar upload intent.
+ *
+ * A token issued for another kind of upload — an output file, a chat
+ * attachment — is refused here rather than being read as an avatar one.
+ * The kinds are not interchangeable: an output token names an output and a
+ * chat token names a conversation, and neither names a researcher.
+ */
+export function readAvatarUploadIntent(token: string): AvatarUploadIntent {
+  const parsed = decodeAndVerifyUploadIntent(token);
+  if (parsed.kind !== 'avatar') {
     throw new CodedHttpException(
       domainErrorCodes.storage.uploadIntentInvalid,
       HttpStatus.BAD_REQUEST,

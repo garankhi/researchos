@@ -1,6 +1,5 @@
 import { normalizeArticleDoi } from '@researchos/publication-metadata';
 import type { UpdateArticleDto } from '@/lib/api/models/updateArticleDto';
-import { useArticleCatalogs } from '../hooks/use-article-catalogs';
 import { useUpdateArticle } from '../hooks/use-update-article';
 import type { OutputDetail } from '../types';
 import {
@@ -42,7 +41,6 @@ export function EditPublishedArticle({
   userId: string;
   onClose: () => void;
 }) {
-  const catalogs = useArticleCatalogs(true, userId);
   const mutation = useUpdateArticle();
   const { revision } = output;
   const article: ArticleEditValues = {
@@ -73,12 +71,11 @@ export function EditPublishedArticle({
     <ArticleEditDialog
       open
       article={article}
-      accounts={catalogs.people.items}
+      userId={userId}
       savedTopics={output.topics.map((topic) => ({
         id: topic.topicId,
         name: topic.topicName,
       }))}
-      catalogs={catalogs}
       isSubmitting={mutation.isPending}
       onClose={onClose}
       onSave={async (values) => {

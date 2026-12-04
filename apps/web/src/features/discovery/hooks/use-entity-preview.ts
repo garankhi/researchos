@@ -4,6 +4,7 @@ import {
   useGroupsControllerPreview,
   useProfilesControllerGetPreviewById,
 } from '@/lib/api';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { PreviewableEntityType } from '../entity-types';
 
 /**
@@ -31,7 +32,7 @@ export interface ResearcherPreview {
   /** The academic degree code — `NONE`, `BACHELOR`, `MASTER`, `PHD` or `DSC`. */
   academicDegree: string;
   bio: string | null;
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
 }
 
 /**
@@ -104,7 +105,7 @@ export function useEntityPreview(
           academicRank: data.academicRank,
           academicDegree: data.academicDegree,
           bio: data.bio,
-          avatarStorageKey: data.avatarStorageKey,
+          avatarUrl: resolveApiUrl(data.avatarUrl),
         }
       : null,
     isLoading: profileQuery.isPending && profileQuery.fetchStatus !== 'idle',

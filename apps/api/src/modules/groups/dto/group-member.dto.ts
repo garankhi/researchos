@@ -35,7 +35,7 @@ export class AddGroupMemberDto extends UpdateGroupMemberDto {
  *
  * The display fields are nullable on purpose: a member's account row
  * always exists (the foreign key guarantees it), but the profile row does
- * not, so `avatarStorageKey` and `bio` may be absent.
+ * not, so `avatarUrl` and `bio` may be absent.
  */
 export class GroupMemberResponseDto {
   @ApiProperty({
@@ -109,12 +109,13 @@ export class GroupMemberResponseDto {
   userType: string;
 
   @ApiProperty({
-    description: 'Storage key referencing the member avatar image.',
-    example: 'avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png',
+    description:
+      'Path of the member avatar image, served by the API. `null` when the member has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.',
+    example: '/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar',
     type: 'string',
     nullable: true,
   })
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
 
   @ApiProperty({
     description:

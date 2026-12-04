@@ -10567,6 +10567,279 @@
         ]
       }
     },
+    "/profiles/me/avatar/uploads": {
+      "post": {
+        "description": "Issues a presigned PUT URL and a confirmation token for the avatar of the authenticated researcher.",
+        "operationId": "AvatarsController_prepareUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAvatarUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The presigned PUT URL, the required request headers and the confirmation token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarUploadPreparedResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The image type is not supported, or the declared size is outside the accepted range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Prepare an avatar image upload",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/profiles/me/avatar/uploads/confirm": {
+      "post": {
+        "description": "Verifies the uploaded object against the declared size, MIME type and checksum, then records it as the avatar of the authenticated researcher. The replaced avatar is removed from the storage.",
+        "operationId": "AvatarsController_confirmUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAvatarUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The profile of the authenticated researcher.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The upload token is invalid or has expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The upload token belongs to another researcher.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The uploaded object is missing or does not match the declared metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm an avatar image upload",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/profiles/me/avatar": {
+      "delete": {
+        "description": "Clears the avatar of the authenticated researcher and deletes the stored image.",
+        "operationId": "AvatarsController_removeAvatar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The profile of the authenticated researcher.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the avatar of the authenticated researcher",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/profiles/{userId}/avatar": {
+      "get": {
+        "description": "Streams the avatar image of a researcher. A confirmed profile is readable by any authenticated user; an unconfirmed one only by its owner.",
+        "operationId": "AvatarsController_readAvatar",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the target user account (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The avatar image.",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "description": "Image size in bytes.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The researcher identifier is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the researcher is unconfirmed and the caller is not the owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The researcher has no avatar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Object storage is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read the avatar of a researcher",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
     "/interests": {
       "get": {
         "operationId": "InterestsController_list",
@@ -11426,13 +11699,20 @@
           "departmentUnit": {
             "type": "string",
             "description": "Department or academic unit."
+          },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Path of the user's avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "nullable": true,
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar"
           }
         },
         "required": [
           "id",
           "fullName",
           "email",
-          "departmentUnit"
+          "departmentUnit",
+          "avatarUrl"
         ]
       },
       "ChatConversationType": {
@@ -12173,6 +12453,12 @@
               "RESEARCHER"
             ]
           },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Path of the account's avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "nullable": true,
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar"
+          },
           "onboardingCompleted": {
             "type": "boolean",
             "description": "Whether the account finished the onboarding. A missing profile row means false — it never creates one.",
@@ -12198,6 +12484,7 @@
           "academicRank",
           "academicDegree",
           "roles",
+          "avatarUrl",
           "onboardingCompleted",
           "profileConfirmed",
           "mustChangePassword"
@@ -13600,6 +13887,12 @@
             "nullable": true,
             "example": "RESEARCHER"
           },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Path of the researcher's avatar image, served by the API. `null` for every entity type but `RESEARCHER`, and `null` for a researcher whose profile carries no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "nullable": true,
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar"
+          },
           "subtitleEntityId": {
             "type": "object",
             "description": "Primary key UUID of the entity the subtitle refers to; `null` when the subtitle names no entity.",
@@ -13641,6 +13934,7 @@
           "body",
           "authorsText",
           "subtitleEntityType",
+          "avatarUrl",
           "subtitleEntityId",
           "rank",
           "fullTextMatch",
@@ -14395,10 +14689,10 @@
             "description": "Category classification of the member.",
             "example": "FACULTY"
           },
-          "avatarStorageKey": {
+          "avatarUrl": {
             "type": "string",
-            "description": "Storage key referencing the member avatar image.",
-            "example": "avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png",
+            "description": "Path of the member avatar image, served by the API. `null` when the member has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar",
             "nullable": true
           },
           "bio": {
@@ -14418,7 +14712,7 @@
           "academicRank",
           "academicDegree",
           "userType",
-          "avatarStorageKey",
+          "avatarUrl",
           "bio"
         ]
       },
@@ -16025,10 +16319,10 @@
             "description": "Department or administrative unit of the applicant.",
             "example": "Software Engineering"
           },
-          "applicantAvatarStorageKey": {
+          "applicantAvatarUrl": {
             "type": "string",
-            "description": "Storage key referencing the applicant avatar image.",
-            "example": "avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png",
+            "description": "Path of the applicant avatar image, served by the API. `null` when the applicant has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar",
             "nullable": true
           },
           "applicantNote": {
@@ -16101,7 +16395,7 @@
           "applicantFullName",
           "applicantEmail",
           "applicantDepartmentUnit",
-          "applicantAvatarStorageKey",
+          "applicantAvatarUrl",
           "applicantNote",
           "status",
           "responseNote",
@@ -16187,10 +16481,10 @@
             "description": "Department or administrative unit of the applicant.",
             "example": "Software Engineering"
           },
-          "applicantAvatarStorageKey": {
+          "applicantAvatarUrl": {
             "type": "string",
-            "description": "Storage key referencing the applicant avatar image.",
-            "example": "avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png",
+            "description": "Path of the applicant avatar image, served by the API. `null` when the applicant has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar",
             "nullable": true
           },
           "applicantNote": {
@@ -16263,7 +16557,7 @@
           "applicantFullName",
           "applicantEmail",
           "applicantDepartmentUnit",
-          "applicantAvatarStorageKey",
+          "applicantAvatarUrl",
           "applicantNote",
           "status",
           "responseNote",
@@ -16680,6 +16974,12 @@
             "description": "Display name string of the author.",
             "example": "Nguyen Van A"
           },
+          "authorAvatarUrl": {
+            "type": "string",
+            "description": "Path of the author's avatar image, served by the API. `null` when the author is not a researcher of the platform, or when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "nullable": true,
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar"
+          },
           "authorOrder": {
             "type": "number",
             "description": "1-based authorship order.",
@@ -16696,6 +16996,7 @@
           "outputId",
           "userId",
           "authorNameString",
+          "authorAvatarUrl",
           "authorOrder",
           "isCorrespondingAuthor"
         ]
@@ -17897,10 +18198,10 @@
             "example": "57193294821",
             "nullable": true
           },
-          "avatarStorageKey": {
+          "avatarUrl": {
             "type": "string",
-            "description": "Storage key referencing the profile avatar image.",
-            "example": "avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png",
+            "description": "Path of the profile avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar",
             "nullable": true
           },
           "profileConfirmedAt": {
@@ -17946,7 +18247,7 @@
           "orcidId",
           "googleScholarUrl",
           "scopusAuthorId",
-          "avatarStorageKey",
+          "avatarUrl",
           "profileConfirmedAt",
           "papersReviewedAt",
           "onboardingCompletedAt",
@@ -17994,10 +18295,10 @@
             "example": "Associate professor specializing in distributed systems and AI.",
             "nullable": true
           },
-          "avatarStorageKey": {
+          "avatarUrl": {
             "type": "string",
-            "description": "Storage key referencing the profile avatar image.",
-            "example": "avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png",
+            "description": "Path of the profile avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
+            "example": "/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar",
             "nullable": true
           }
         },
@@ -18007,7 +18308,7 @@
           "academicRank",
           "academicDegree",
           "bio",
-          "avatarStorageKey"
+          "avatarUrl"
         ]
       },
       "ProfileInterestResponseDto": {
@@ -18558,6 +18859,80 @@
         },
         "required": [
           "topicIds"
+        ]
+      },
+      "CreateAvatarUploadDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "description": "Name of the image file. Recorded for the confirmation only — the stored object is served under a generated key.",
+            "example": "avatar.webp"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type of the image. Only `image/webp` is accepted, because the client normalizes every avatar to WebP before uploading it.",
+            "example": "image/webp",
+            "enum": [
+              "image/webp"
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "Size of the image in bytes. Must not exceed 2 MiB.",
+            "example": 48213
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Lowercase 64-character hex SHA-256 digest of the image bytes. The bucket verifies the object against it.",
+            "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "sha256"
+        ]
+      },
+      "AvatarUploadPreparedResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string",
+            "description": "Presigned PUT URL of the object storage. The image bytes are sent to this URL directly.",
+            "example": "https://storage.local/researchos-local/avatars/abc"
+          },
+          "headers": {
+            "type": "object",
+            "description": "Headers the PUT request must carry. The signed content type and checksum are part of the signature, so a request without them is refused.",
+            "example": {
+              "content-type": "image/webp"
+            }
+          },
+          "uploadToken": {
+            "type": "string",
+            "description": "Signed token the confirmation call carries. It names the uploaded object, its declared metadata and its owner.",
+            "example": "eyJraW5kIjoiYXZhdGFyIn0.c2lnbmF0dXJl"
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "headers",
+          "uploadToken"
+        ]
+      },
+      "ConfirmAvatarUploadDto": {
+        "type": "object",
+        "properties": {
+          "uploadToken": {
+            "type": "string",
+            "description": "Signed upload token returned by the preparation call. It names the uploaded object and its owner.",
+            "example": "eyJraW5kIjoiYXZhdGFyIn0.c2lnbmF0dXJl"
+          }
+        },
+        "required": [
+          "uploadToken"
         ]
       },
       "InterestResponseDto": {
@@ -21094,6 +21469,30 @@
           },
           "data": {
             "$ref": "#/components/schemas/OpenAlexAuthorRecordResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AvatarUploadPreparedResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AvatarUploadPreparedResponseDto"
           },
           "message": {
             "type": "string",

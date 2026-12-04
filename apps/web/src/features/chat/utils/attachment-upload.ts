@@ -1,129 +1,44 @@
-import { isChatImageMimeType } from '@researchos/chat';
-import { computeSha256Hex } from '@/lib/presigned-upload';
+import {
+  prepareImageForUpload,
+  type PreparedImageBytes,
+} from '@/lib/image-prepare';
+import { resolveApiUrl } from '@/lib/api-url';
 
 export {
   computeSha256Hex,
   uploadBytesToPresignedUrl,
 } from '@/lib/presigned-upload';
 
-export interface PreparedLocalUploadBytes {
-  blob: Blob;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  sha256: string;
-  width: number | null;
-  height: number | null;
-}
+export type PreparedLocalUploadBytes = PreparedImageBytes;
 
 export interface ImageCompressionOptions {
   maxDimension?: number;
   quality?: number;
 }
 
-function replaceFileExtension(fileName: string, nextExt: string): string {
-  const dot = fileName.lastIndexOf('.');
-  const base = dot > 0 ? fileName.slice(0, dot) : fileName;
-  return `${base}.${nextExt}`;
-}
-
 /**
- * Compresses raster images (`image/jpeg`, `image/png`, `image/webp`) in the
- * browser before computing SHA-256 and byte size so S3 metadata matches the
- * exact uploaded object. Animated GIFs and non-image files pass through
- * untouched.
+ * Normalizes an image the user attaches to a chat message.
+ *
+ * The work is done by the shared image preparation, which the avatar
+ * upload uses as well: the image is decoded, scaled down and re-encoded,
+ * so the bytes that reach the storage carry no metadata from the device
+ * that took the picture.
+ *
+ * The chat keeps its own name because a chat attachment may be any file
+ * the platform accepts, while an avatar is stored as one fixed type.
  */
 export async function prepareFileForChatUpload(
   file: File,
   options: ImageCompressionOptions = {},
 ): Promise<PreparedLocalUploadBytes> {
-  const maxDimension = options.maxDimension ?? 1920;
-  const quality = options.quality ?? 0.84;
-  const lowerMime = file.type.toLowerCase();
-
-  let finalBlob: Blob = file;
-  let finalName = file.name;
-  let finalMime = lowerMime || 'application/octet-stream';
-  let width: number | null = null;
-  let height: number | null = null;
-
-  const canCompress =
-    isChatImageMimeType(finalMime) &&
-    finalMime !== 'image/gif' &&
-    typeof document !== 'undefined' &&
-    typeof createImageBitmap === 'function';
-
-  if (canCompress) {
-    try {
-      const bitmap = await createImageBitmap(file);
-      const origW = bitmap.width;
-      const origH = bitmap.height;
-      const scale = Math.min(1, maxDimension / Math.max(origW, origH, 1));
-      const targetW = Math.max(1, Math.round(origW * scale));
-      const targetH = Math.max(1, Math.round(origH * scale));
-      width = targetW;
-      height = targetH;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-
-      if (ctx) {
-        ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-        bitmap.close?.();
-
-        const preferredMime =
-          finalMime === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
-        const compressed = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob((b) => resolve(b), preferredMime, quality),
-        );
-
-        if (compressed && (compressed.size < file.size || scale < 1)) {
-          finalBlob = compressed;
-          finalMime = compressed.type || preferredMime;
-          finalName = replaceFileExtension(
-            file.name,
-            finalMime === 'image/jpeg' ? 'jpg' : 'webp',
-          );
-        } else {
-          width = origW;
-          height = origH;
-        }
-      } else {
-        bitmap.close?.();
-        width = origW;
-        height = origH;
-      }
-    } catch {
-      // Fall back to original file bytes if the browser cannot decode the image.
-    }
-  }
-
-  const buffer = await finalBlob.arrayBuffer();
-  const sha256 = await computeSha256Hex(buffer);
-
-  return {
-    blob: finalBlob,
-    fileName: finalName,
-    mimeType: finalMime,
-    sizeBytes: buffer.byteLength,
-    sha256,
-    width,
-    height,
-  };
+  return prepareImageForUpload(file, options);
 }
 
 /**
- * Resolves a backend-relative authorized download path (`/chat/attachments/:id/download`)
- * against the configured API origin. Never accepts or exposes raw S3 keys.
+ * Resolves a backend-relative authorized download path
+ * (`/chat/attachments/:id/download`) against the configured API origin.
+ * Never accepts or exposes raw S3 keys.
  */
 export function resolveAuthorizedAttachmentUrl(downloadPath: string): string {
-  const apiBase = (
-    process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
-  ).replace(/\/+$/, '');
-  const normalizedPath = downloadPath.startsWith('/')
-    ? downloadPath
-    : `/${downloadPath}`;
-  return `${apiBase}${normalizedPath}`;
+  return resolveApiUrl(downloadPath) ?? downloadPath;
 }

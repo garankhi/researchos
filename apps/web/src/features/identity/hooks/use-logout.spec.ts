@@ -107,6 +107,7 @@ describe('useLogout', () => {
         academicRank: 'NONE',
         academicDegree: 'NONE',
         roles: [],
+        avatarUrl: null,
         onboardingCompleted: true,
         profileConfirmed: true,
         mustChangePassword: false,

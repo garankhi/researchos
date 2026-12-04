@@ -11,6 +11,7 @@ import { shortAuthorId } from '../openalex/openalex.identity.js';
 import { AvailabilityStatusEnum } from './dto/availability-status.enum.js';
 import { AcademicDegreeEnum } from './dto/academic-degree.enum.js';
 import { AcademicRankEnum } from './dto/academic-rank.enum.js';
+import { avatarUrlFor } from './avatar-url.js';
 import type { FinalizeOnboardingDto } from './dto/finalize-onboarding.dto.js';
 import type { OnboardingAffiliationDto } from './dto/onboarding-affiliation.dto.js';
 import type { ProfileResponseDto } from './dto/profile-response.dto.js';
@@ -573,7 +574,7 @@ export class OnboardingFinalizeService {
       orcidId: profile?.orcid_id ?? null,
       googleScholarUrl: profile?.google_scholar_url ?? null,
       scopusAuthorId: profile?.scopus_author_id ?? null,
-      avatarStorageKey: profile?.avatar_storage_key ?? null,
+      avatarUrl: avatarUrlFor(user.id, profile?.avatar_storage_key),
       profileConfirmedAt: profile?.profile_confirmed_at?.toISOString() ?? null,
       papersReviewedAt: profile?.papers_reviewed_at?.toISOString() ?? null,
       onboardingCompletedAt:

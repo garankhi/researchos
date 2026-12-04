@@ -182,6 +182,7 @@ describe('ChatAttachmentsService', () => {
     });
 
     const outputToken = signUploadIntent({
+      kind: 'output',
       userId: ALICE_ID,
       outputId: CONV_ID,
       key: `outputs/${CONV_ID}/file`,

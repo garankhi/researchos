@@ -20,6 +20,7 @@ import {
 } from '../../common/dto/pagination.dto.js';
 import { readDatabaseFailure } from '../../common/errors/database-errors.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 import type {
   ApplicationResponseDto,
   CreateApplicationDto,
@@ -41,7 +42,7 @@ interface ApplicantDisplay {
   fullName: string;
   email: string;
   departmentUnit: string;
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
 }
 
 /**
@@ -599,7 +600,7 @@ export class ApplicationsService {
       fullName: user?.full_name ?? '',
       email: user?.email ?? '',
       departmentUnit: user?.department_unit ?? '',
-      avatarStorageKey: profile?.avatar_storage_key ?? null,
+      avatarUrl: avatarUrlFor(user?.id ?? '', profile?.avatar_storage_key),
     };
   }
 
@@ -617,7 +618,7 @@ export class ApplicationsService {
       applicantFullName: applicant.fullName,
       applicantEmail: applicant.email,
       applicantDepartmentUnit: applicant.departmentUnit,
-      applicantAvatarStorageKey: applicant.avatarStorageKey,
+      applicantAvatarUrl: applicant.avatarUrl,
       applicantNote: row.applicant_note,
       status: row.status,
       responseNote: row.response_note,

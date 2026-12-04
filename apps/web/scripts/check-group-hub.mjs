@@ -203,7 +203,7 @@ try {
         academicTitle: null,
         academicDegree: 'PhD',
         userType: 'FACULTY',
-        avatarStorageKey: null,
+        avatarUrl: null,
         bio: 'Group lead biography',
       },
       {
@@ -217,7 +217,7 @@ try {
         academicTitle: null,
         academicDegree: null,
         userType: 'STUDENT',
-        avatarStorageKey: null,
+        avatarUrl: null,
         bio: null,
       },
     ];

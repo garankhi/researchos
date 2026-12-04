@@ -23,7 +23,10 @@ import type {
 
 import type {
   ApiErrorResponseDto,
+  AvatarUploadPreparedResponseDtoEnvelope,
   CompleteOnboardingDto,
+  ConfirmAvatarUploadDto,
+  CreateAvatarUploadDto,
   FinalizeOnboardingDto,
   OpenAlexAuthorRecordResponseDtoEnvelope,
   ProfilePreviewResponseDtoEnvelope,
@@ -1187,3 +1190,463 @@ export const useProfilesControllerFinalizeOnboarding = <
     queryClient,
   );
 };
+/**
+ * Issues a presigned PUT URL and a confirmation token for the avatar of the authenticated researcher.
+ * @summary Prepare an avatar image upload
+ */
+export const avatarsControllerPrepareUpload = (
+  createAvatarUploadDto: CreateAvatarUploadDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<AvatarUploadPreparedResponseDtoEnvelope>(
+    {
+      url: `/profiles/me/avatar/uploads`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createAvatarUploadDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getAvatarsControllerPrepareUploadMutationKey = () =>
+  ['avatarsControllerPrepareUpload'] as const;
+
+export const getAvatarsControllerPrepareUploadMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof avatarsControllerPrepareUpload>>,
+    TError,
+    AvatarsControllerPrepareUploadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof avatarsControllerPrepareUpload>>,
+  TError,
+  AvatarsControllerPrepareUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAvatarsControllerPrepareUploadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof avatarsControllerPrepareUpload>>,
+    AvatarsControllerPrepareUploadMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return avatarsControllerPrepareUpload(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AvatarsControllerPrepareUploadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof avatarsControllerPrepareUpload>>
+>;
+export type AvatarsControllerPrepareUploadMutationBody = CreateAvatarUploadDto;
+export type AvatarsControllerPrepareUploadMutationError = ApiErrorResponseDto;
+export type AvatarsControllerPrepareUploadMutationVariables = {
+  data: CreateAvatarUploadDto;
+};
+
+/**
+ * @summary Prepare an avatar image upload
+ */
+export const useAvatarsControllerPrepareUpload = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof avatarsControllerPrepareUpload>>,
+      TError,
+      AvatarsControllerPrepareUploadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof avatarsControllerPrepareUpload>>,
+  TError,
+  AvatarsControllerPrepareUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAvatarsControllerPrepareUploadMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Verifies the uploaded object against the declared size, MIME type and checksum, then records it as the avatar of the authenticated researcher. The replaced avatar is removed from the storage.
+ * @summary Confirm an avatar image upload
+ */
+export const avatarsControllerConfirmUpload = (
+  confirmAvatarUploadDto: ConfirmAvatarUploadDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProfileResponseDtoEnvelope>(
+    {
+      url: `/profiles/me/avatar/uploads/confirm`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: confirmAvatarUploadDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getAvatarsControllerConfirmUploadMutationKey = () =>
+  ['avatarsControllerConfirmUpload'] as const;
+
+export const getAvatarsControllerConfirmUploadMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof avatarsControllerConfirmUpload>>,
+    TError,
+    AvatarsControllerConfirmUploadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof avatarsControllerConfirmUpload>>,
+  TError,
+  AvatarsControllerConfirmUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAvatarsControllerConfirmUploadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof avatarsControllerConfirmUpload>>,
+    AvatarsControllerConfirmUploadMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return avatarsControllerConfirmUpload(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AvatarsControllerConfirmUploadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof avatarsControllerConfirmUpload>>
+>;
+export type AvatarsControllerConfirmUploadMutationBody = ConfirmAvatarUploadDto;
+export type AvatarsControllerConfirmUploadMutationError = ApiErrorResponseDto;
+export type AvatarsControllerConfirmUploadMutationVariables = {
+  data: ConfirmAvatarUploadDto;
+};
+
+/**
+ * @summary Confirm an avatar image upload
+ */
+export const useAvatarsControllerConfirmUpload = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof avatarsControllerConfirmUpload>>,
+      TError,
+      AvatarsControllerConfirmUploadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof avatarsControllerConfirmUpload>>,
+  TError,
+  AvatarsControllerConfirmUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAvatarsControllerConfirmUploadMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Clears the avatar of the authenticated researcher and deletes the stored image.
+ * @summary Remove the avatar of the authenticated researcher
+ */
+export const avatarsControllerRemoveAvatar = (
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProfileResponseDtoEnvelope>(
+    { url: `/profiles/me/avatar`, method: 'DELETE', signal },
+    options,
+  );
+};
+
+export const getAvatarsControllerRemoveAvatarMutationKey = () =>
+  ['avatarsControllerRemoveAvatar'] as const;
+
+export const getAvatarsControllerRemoveAvatarMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof avatarsControllerRemoveAvatar>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof avatarsControllerRemoveAvatar>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAvatarsControllerRemoveAvatarMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof avatarsControllerRemoveAvatar>>,
+    void
+  > = () => {
+    return avatarsControllerRemoveAvatar(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AvatarsControllerRemoveAvatarMutationResult = NonNullable<
+  Awaited<ReturnType<typeof avatarsControllerRemoveAvatar>>
+>;
+
+export type AvatarsControllerRemoveAvatarMutationError = ApiErrorResponseDto;
+
+/**
+ * @summary Remove the avatar of the authenticated researcher
+ */
+export const useAvatarsControllerRemoveAvatar = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof avatarsControllerRemoveAvatar>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof avatarsControllerRemoveAvatar>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getAvatarsControllerRemoveAvatarMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Streams the avatar image of a researcher. A confirmed profile is readable by any authenticated user; an unconfirmed one only by its owner.
+ * @summary Read the avatar of a researcher
+ */
+export const avatarsControllerReadAvatar = (
+  userId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<Blob>(
+    {
+      url: `/profiles/${userId}/avatar`,
+      method: 'GET',
+      responseType: 'blob',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getAvatarsControllerReadAvatarQueryKey = (userId: string) => {
+  return [`/profiles/${userId}/avatar`] as const;
+};
+
+export const getAvatarsControllerReadAvatarQueryOptions = <
+  TData = Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+  TError = ApiErrorResponseDto,
+>(
+  userId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAvatarsControllerReadAvatarQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof avatarsControllerReadAvatar>>
+  > = ({ signal }) =>
+    avatarsControllerReadAvatar(userId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: userId !== null && userId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AvatarsControllerReadAvatarQueryResult = NonNullable<
+  Awaited<ReturnType<typeof avatarsControllerReadAvatar>>
+>;
+export type AvatarsControllerReadAvatarQueryError = ApiErrorResponseDto;
+
+export function useAvatarsControllerReadAvatar<
+  TData = Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+  TError = ApiErrorResponseDto,
+>(
+  userId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+          TError,
+          Awaited<ReturnType<typeof avatarsControllerReadAvatar>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useAvatarsControllerReadAvatar<
+  TData = Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+  TError = ApiErrorResponseDto,
+>(
+  userId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+          TError,
+          Awaited<ReturnType<typeof avatarsControllerReadAvatar>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useAvatarsControllerReadAvatar<
+  TData = Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+  TError = ApiErrorResponseDto,
+>(
+  userId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Read the avatar of a researcher
+ */
+
+export function useAvatarsControllerReadAvatar<
+  TData = Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+  TError = ApiErrorResponseDto,
+>(
+  userId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof avatarsControllerReadAvatar>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getAvatarsControllerReadAvatarQueryOptions(
+    userId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

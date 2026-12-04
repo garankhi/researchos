@@ -59,6 +59,11 @@ export interface SearchResultItemDto {
    */
   subtitleEntityType: SearchResultItemDtoSubtitleEntityType;
   /**
+   * Path of the researcher's avatar image, served by the API. `null` for every entity type but `RESEARCHER`, and `null` for a researcher whose profile carries no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
+   * @nullable
+   */
+  avatarUrl: string | null;
+  /**
    * Primary key UUID of the entity the subtitle refers to; `null` when the subtitle names no entity.
    * @nullable
    */

@@ -163,7 +163,7 @@ function ArticleEditPreview({
       <ArticleEditDialog
         open={isEditorOpen}
         article={article}
-        accounts={[author]}
+        userId="minh-an"
         savedTopics={topics}
         onClose={() => setIsEditorOpen(false)}
         onSave={(values) => {
@@ -179,9 +179,8 @@ const meta = {
   title: 'Outputs/Article editing',
   component: ArticleEditPreview,
   parameters: { layout: 'fullscreen' },
-  // The topic picker searches the taxonomy, so the stories need a query
-  // client. The query is disabled until the picker opens, and it resolves
-  // empty without a network.
+  // The byline picker searches the researchers and the topic picker
+  // searches the taxonomy, so the stories need a query client.
   decorators: [
     (Story) => (
       <QueryProvider>

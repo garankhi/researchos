@@ -110,12 +110,13 @@ export class ProfileResponseDto {
   scopusAuthorId: string | null;
 
   @ApiProperty({
-    description: 'Storage key referencing the profile avatar image.',
-    example: 'avatars/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11.png',
+    description:
+      'Path of the profile avatar image, served by the API. `null` when the researcher has no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.',
+    example: '/profiles/1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11/avatar',
     type: 'string',
     nullable: true,
   })
-  avatarStorageKey: string | null;
+  avatarUrl: string | null;
 
   @ApiProperty({
     description: 'Timestamp when the profile was confirmed by the researcher.',

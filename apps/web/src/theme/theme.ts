@@ -187,6 +187,34 @@ const config = defineConfig({
         },
       },
     },
+    slotRecipes: {
+      /*
+       * The avatar.
+       *
+       * A portrait is a circle by convention, so the corner radius is
+       * fixed at 50% regardless of the square-corner rule that governs
+       * the panels and the cards around it. The recipe asks for
+       * `borderRadius: full`, and the radius scale zeroes that token, so
+       * the shape is restored here, in pixels.
+       *
+       * The image and the fallback are rounded separately — a squared
+       * picture inside a round frame would read as a defect.
+       */
+      avatar: {
+        slots: ['root', 'image', 'fallback'],
+        base: {
+          root: {
+            borderRadius: '50%',
+          },
+          image: {
+            borderRadius: '50%',
+          },
+          fallback: {
+            borderRadius: '50%',
+          },
+        },
+      },
+    },
     tokens: {
       radii: {
         '2xs': { value: '0' },

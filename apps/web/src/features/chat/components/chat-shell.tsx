@@ -30,6 +30,7 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { getPathname } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { apiErrorCode } from '@/lib/api-error';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { ChatConversationResponseDto } from '@/lib/api/models';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useChatConversations } from '../hooks/use-chat-conversations';
@@ -247,6 +248,16 @@ function ActiveConversationPane({
       )
     : '';
 
+  /*
+   * The picture of the person the conversation is with.
+   *
+   * A group conversation is a room, not a person, so it has no picture
+   * and the group icon stands in for one.
+   */
+  const activeAvatarUrl = isGroup
+    ? null
+    : (directPartner?.user.avatarUrl ?? null);
+
   const typingNames = room.typingUserIds.map(
     (uid) =>
       activeParticipants.find((p) => p.userId === uid)?.user.fullName ??
@@ -307,6 +318,12 @@ function ActiveConversationPane({
 
             {activeTitle && (
               <Avatar.Root size="sm" flexShrink={0}>
+                {activeAvatarUrl ? (
+                  <Avatar.Image
+                    src={resolveApiUrl(activeAvatarUrl) ?? ''}
+                    alt={activeTitle}
+                  />
+                ) : null}
                 <Avatar.Fallback name={activeTitle}>
                   {isGroup ? (
                     <Users size={15} />
@@ -683,6 +700,7 @@ export function ChatShell({
             fullName: currentUser.fullName,
             email: currentUser.email,
             departmentUnit: 'FPTU',
+            avatarUrl: currentUser.avatarUrl,
           }
         : null,
     [currentUser],

@@ -19,6 +19,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { stripMentionIdsForPreview } from '@researchos/chat';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { apiErrorCode } from '@/lib/api-error';
+import { resolveApiUrl } from '@/lib/api-url';
 import type { ChatConversationResponseDto } from '@/lib/api/models';
 import { resolveErrorCode } from '@/utils/error-messages';
 import type { ChatConnectionStatus } from '../types';
@@ -40,6 +41,22 @@ export function resolveConversationTitle(
     conv.participants[0]?.user.fullName ??
     untitledFallback
   );
+}
+
+/**
+ * The avatar of the person a conversation is with.
+ *
+ * A group conversation has no picture — it is a room, not a person — so
+ * the initials of its title stand in for one. A direct conversation shows
+ * the picture of the other participant.
+ */
+export function resolveConversationAvatarUrl(
+  conv: ChatConversationResponseDto,
+  currentUserId: string,
+): string | null {
+  if (conv.type === 'GROUP') return null;
+  const peer = conv.participants.find((p) => p.userId !== currentUserId);
+  return peer?.user.avatarUrl ?? conv.participants[0]?.user.avatarUrl ?? null;
 }
 
 export function ConversationList({
@@ -255,6 +272,12 @@ export function ConversationList({
                     }}
                   >
                     <Avatar.Root size="sm" flexShrink={0}>
+                      {person.avatarUrl ? (
+                        <Avatar.Image
+                          src={resolveApiUrl(person.avatarUrl) ?? ''}
+                          alt={person.fullName}
+                        />
+                      ) : null}
                       <Avatar.Fallback name={person.fullName}>
                         {initialsForChatName(person.fullName)}
                       </Avatar.Fallback>
@@ -337,6 +360,10 @@ export function ConversationList({
                 t('untitledGroup'),
               );
               const isSelected = conv.id === selectedId;
+              const conversationAvatarUrl = resolveConversationAvatarUrl(
+                conv,
+                currentUserId,
+              );
               const lastMsg = conv.lastMessage;
               const rawBody = lastMsg?.body
                 ? stripMentionIdsForPreview(lastMsg.body).trim()
@@ -374,6 +401,12 @@ export function ConversationList({
                     }}
                   >
                     <Avatar.Root size="sm" flexShrink={0}>
+                      {conversationAvatarUrl ? (
+                        <Avatar.Image
+                          src={resolveApiUrl(conversationAvatarUrl) ?? ''}
+                          alt={title}
+                        />
+                      ) : null}
                       <Avatar.Fallback name={title}>
                         {initialsForChatName(title)}
                       </Avatar.Fallback>

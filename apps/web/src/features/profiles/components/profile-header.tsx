@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import {
+  Avatar,
   Badge,
   Box,
   Button,
@@ -15,6 +15,7 @@ import {
 import { ExternalLink, Mail, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { FieldError } from '@/components/ui/feedback';
+import { resolveApiUrl } from '@/lib/api-url';
 import { useRouter } from '@/i18n/navigation';
 import { FollowButton } from '@/features/follow';
 import { ExportLlkhModal } from '@/features/exports';
@@ -101,13 +102,21 @@ export function ProfileHeader({
           w={{ base: '20', sm: '25' }}
           h={{ base: '20', sm: '25' }}
         >
-          <Image
-            src="/default-avatar.webp"
-            alt={profile.fullName}
-            width={100}
-            height={100}
-            unoptimized
-          />
+          {/*
+           * The avatar of a researcher is a private object, so the API
+           * streams it under the session cookie. The path is resolved
+           * against the API origin; a researcher without one falls back
+           * to their initials rather than to a stock picture.
+           */}
+          <Avatar.Root size="full">
+            {profile.avatarUrl ? (
+              <Avatar.Image
+                src={resolveApiUrl(profile.avatarUrl) ?? ''}
+                alt={profile.fullName}
+              />
+            ) : null}
+            <Avatar.Fallback name={profile.fullName} />
+          </Avatar.Root>
         </Box>
 
         <Stack
