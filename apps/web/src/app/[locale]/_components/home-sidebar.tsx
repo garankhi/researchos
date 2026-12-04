@@ -13,7 +13,7 @@ import {
 import { FolderKanban, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
-import { EmptyState } from '@/components/ui/feedback';
+import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { useRouter } from '@/i18n/navigation';
 import { EntityLink } from '@/features/discovery';
 import { useGroups } from '@/features/groups';
@@ -106,9 +106,10 @@ export function HomeSidebar() {
         }}
       >
         {opportunities.isFailed ? (
-          <Text textStyle="sm" color="fg.error">
-            {t('opportunitiesError')}
-          </Text>
+          <ErrorState
+            title={t('opportunitiesError')}
+            onRetry={() => void opportunities.refetch()}
+          />
         ) : opportunities.opportunities.length === 0 ? (
           <EmptyState title={t('opportunitiesEmpty')} />
         ) : (
@@ -146,9 +147,10 @@ export function HomeSidebar() {
         }}
       >
         {groups.isFailed ? (
-          <Text textStyle="sm" color="fg.error">
-            {t('groupsError')}
-          </Text>
+          <ErrorState
+            title={t('groupsError')}
+            onRetry={() => void groups.refetch()}
+          />
         ) : groups.groups.length === 0 ? (
           <EmptyState title={t('groupsEmpty')} />
         ) : (
