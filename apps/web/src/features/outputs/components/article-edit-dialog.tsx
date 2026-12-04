@@ -8,7 +8,6 @@ import { FormTextarea, FormTextField } from '@/components/ui/form';
 import { FormModal } from '@/components/ui/form-modal';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
-import type { useArticleCatalogs } from '../hooks/use-article-catalogs';
 import { ArticleAuthorsField } from './article-authors-field';
 import { articleBasicsSchema } from './article-basics';
 import {
@@ -18,7 +17,7 @@ import {
   articleDetailsSchema,
 } from './article-details-fields';
 import {
-  ArticleDetailsTopics,
+  ArticleTopicsField,
   type ArticleTopic,
 } from './article-details-topics';
 import { ArticlePublicationDate } from './article-publication-date';
@@ -36,9 +35,7 @@ export type ArticleEditValues = z.infer<typeof articleEditSchema>;
 export function ArticleEditDialog({
   open,
   article,
-  topics,
   savedTopics,
-  catalogs,
   userId,
   isSubmitting,
   onClose,
@@ -46,9 +43,7 @@ export function ArticleEditDialog({
 }: {
   open: boolean;
   article: ArticleEditValues;
-  topics: ArticleTopic[];
   savedTopics?: ArticleTopic[];
-  catalogs?: ReturnType<typeof useArticleCatalogs>;
   /** The caller, whose permissions decide which researchers are found. */
   userId?: string;
   isSubmitting?: boolean;
@@ -137,11 +132,7 @@ export function ArticleEditDialog({
         <FormTextField name="doi" label={t('doi')} variant="subtle" />
         <ArticlePeerReviewField />
         <Box borderTopWidth="1px" pt="5">
-          <EditTopics
-            topics={topics}
-            savedTopics={savedTopics}
-            catalog={catalogs?.topics}
-          />
+          <EditTopics savedTopics={savedTopics} />
         </Box>
         {saveError && (
           <Text role="alert" color="fg.error" textStyle="sm">
@@ -156,34 +147,19 @@ export function ArticleEditDialog({
 /**
  * The topics of the article.
  *
- * The names of the topics that are already on the article come from the
- * article itself — they are not in the current results, and a topic that
- * is no longer in the taxonomy still has to be shown under its name.
+ * The field binds to the form of the dialog, so the controller lives
+ * here rather than in the dialog itself — the dialog renders outside
+ * the form the modal provides.
  */
-function EditTopics({
-  topics,
-  savedTopics,
-  catalog,
-}: {
-  topics: ArticleTopic[];
-  savedTopics?: ArticleTopic[];
-  catalog?: ReturnType<typeof useArticleCatalogs>['topics'];
-}) {
+function EditTopics({ savedTopics }: { savedTopics?: ArticleTopic[] }) {
   const { field } = useController<ArticleEditValues, 'topicIds'>({
     name: 'topicIds',
   });
   return (
-    <ArticleDetailsTopics
-      topics={topics}
-      savedTopics={savedTopics}
-      suggestions={[]}
-      suggestionsLoading={false}
-      suggestionsUnavailable={false}
-      selectedIds={field.value}
+    <ArticleTopicsField
+      value={field.value}
       onChange={field.onChange}
-      onSearch={catalog?.search}
-      isLoading={catalog?.isLoading}
-      isFailed={catalog?.isFailed}
+      savedTopics={savedTopics}
     />
   );
 }

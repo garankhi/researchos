@@ -164,7 +164,6 @@ function ArticleEditPreview({
         open={isEditorOpen}
         article={article}
         userId="minh-an"
-        topics={topics}
         savedTopics={topics}
         onClose={() => setIsEditorOpen(false)}
         onSave={(values) => {

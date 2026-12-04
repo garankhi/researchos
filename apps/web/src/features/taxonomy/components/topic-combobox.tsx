@@ -45,6 +45,7 @@ export function TopicCombobox({
   value,
   onValueChange,
   multiple = true,
+  label,
   placeholder,
   searchFailedLabel,
   noResultsLabel,
@@ -66,6 +67,13 @@ export function TopicCombobox({
   onValueChange: (value: string[], names: Record<string, string>) => void;
   /** Whether the researcher may pick more than one topic. */
   multiple?: boolean;
+  /**
+   * The label of the picker.
+   *
+   * It names the search field as well, so the field is not left without
+   * an accessible name.
+   */
+  label?: string;
   /** The input's placeholder. */
   placeholder?: string;
   /** Shown when the taxonomy cannot be reached. */
@@ -74,8 +82,15 @@ export function TopicCombobox({
   noResultsLabel: string;
   /** Shown while a page is on its way. */
   loadingLabel: string;
-  /** The label of a chip's remove button. */
-  removeLabel?: string;
+  /**
+   * The label of a chip's remove button.
+   *
+   * A function is given the name of the topic the chip holds, so a
+   * screen that shows several chips at once can tell them apart — two
+   * buttons that both read "Remove" are two buttons nobody can choose
+   * between.
+   */
+  removeLabel?: string | ((name: string) => string);
   /**
    * The name of each selected topic, by topic id.
    *
@@ -215,6 +230,7 @@ export function TopicCombobox({
         onValueChange={({ value: next }) => handleValueChange(next)}
         scrollToIndexFn={handleScrollToIndexFn}
       >
+        {label ? <Combobox.Label>{label}</Combobox.Label> : null}
         <Combobox.Control>
           <Combobox.Input placeholder={placeholder} />
           <Combobox.IndicatorGroup>
@@ -255,36 +271,45 @@ export function TopicCombobox({
     >
       {value.length > 0 ? (
         <Box display="flex" flexWrap="wrap" gap="2" mb="2">
-          {value.map((topicId) => (
-            <Badge
-              key={topicId}
-              colorPalette="green"
-              size="sm"
-              variant="surface"
-              display="inline-flex"
-              alignItems="center"
-              gap="1"
-            >
-              {names[topicId] ??
-                items.find((item) => item.id === topicId)?.name ??
-                topicId}
-              {removeLabel ? (
-                <IconButton
-                  aria-label={removeLabel}
-                  variant="ghost"
-                  size="2xs"
-                  disabled={disabled}
-                  onClick={() =>
-                    handleValueChange(value.filter((id) => id !== topicId))
-                  }
-                >
-                  <X />
-                </IconButton>
-              ) : null}
-            </Badge>
-          ))}
+          {value.map((topicId) => {
+            const topicName =
+              names[topicId] ??
+              items.find((item) => item.id === topicId)?.name ??
+              topicId;
+            return (
+              <Badge
+                key={topicId}
+                colorPalette="green"
+                size="sm"
+                variant="surface"
+                display="inline-flex"
+                alignItems="center"
+                gap="1"
+              >
+                {topicName}
+                {removeLabel ? (
+                  <IconButton
+                    aria-label={
+                      typeof removeLabel === 'function'
+                        ? removeLabel(topicName)
+                        : removeLabel
+                    }
+                    variant="ghost"
+                    size="2xs"
+                    disabled={disabled}
+                    onClick={() =>
+                      handleValueChange(value.filter((id) => id !== topicId))
+                    }
+                  >
+                    <X />
+                  </IconButton>
+                ) : null}
+              </Badge>
+            );
+          })}
         </Box>
       ) : null}
+      {label ? <Combobox.Label>{label}</Combobox.Label> : null}
       <Combobox.Control>
         <Combobox.Input placeholder={placeholder} />
         <Combobox.IndicatorGroup>

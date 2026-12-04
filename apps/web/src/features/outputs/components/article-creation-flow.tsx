@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { articlePdfReader } from '../hooks/article-pdf-reader';
-import { useArticleCatalogs } from '../hooks/use-article-catalogs';
 import { useArticleTopicSuggestions } from '../hooks/use-article-topic-suggestions';
 import { useCreateArticle } from '../hooks/use-create-article';
 import {
@@ -39,7 +38,6 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
   const [result, setResult] = useState<Success>();
   const [submitError, setSubmitError] = useState<string>();
   const activeScreen = useRef<HTMLElement>(null);
-  const { topics } = useArticleCatalogs(step === 'details');
   const { create, isPending } = useCreateArticle();
   const topicSuggestions = useArticleTopicSuggestions(
     step === 'success'
@@ -111,7 +109,6 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
             setEditedAbstract(undefined);
             setSuggestionTitle('');
             setResult(undefined);
-            topics.search('');
             setStep('basics');
           }}
         />
@@ -137,14 +134,10 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
             <div hidden={step !== 'details'}>
               <ArticleCreationDetails
                 suggestedAbstract={abstract}
-                topics={topics.items}
                 suggestions={topicSuggestions.items}
                 suggestionsLoading={topicSuggestions.loading}
                 suggestionsUnavailable={topicSuggestions.unavailable}
                 onAbstractChange={setEditedAbstract}
-                onSearchTopics={topics.search}
-                topicsLoading={topics.isLoading}
-                topicsFailed={topics.isFailed}
                 isSubmitting={isPending}
                 submitError={submitError}
                 onBack={() => setStep('basics')}

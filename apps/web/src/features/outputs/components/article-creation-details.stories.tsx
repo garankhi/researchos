@@ -68,11 +68,15 @@ const meta = {
     ),
   ],
   args: {
-    topics: [water, hydrology, climate],
     suggestions: [water, hydrology],
     onBack: fn(),
     onSubmit: fn(),
   },
+  /*
+   * The byline picker searches the researchers and the topic picker
+   * searches the taxonomy, so the stories need both endpoints to answer
+   * — there is no network in Storybook.
+   */
   beforeEach() {
     const interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => {
       if (config.url === '/search') {
@@ -94,6 +98,29 @@ const meta = {
           headers: {},
         });
       }
+      if (config.url === '/taxonomy/topics') {
+        config.adapter = async () => ({
+          config,
+          data: {
+            items: [water, hydrology, climate].map((topic) => ({
+              id: topic.id,
+              name: topic.name,
+              isActive: true,
+            })),
+            meta: {
+              page: 1,
+              limit: 30,
+              total: 3,
+              totalPages: 1,
+              hasPreviousPage: false,
+              hasNextPage: false,
+            },
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+        });
+      }
       return config;
     });
     return () => AXIOS_INSTANCE.interceptors.request.eject(interceptor);
@@ -105,7 +132,7 @@ type Story = StoryObj<typeof meta>;
 export const SuggestedTopics: Story = {};
 
 export const AddDetails: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     await userEvent.click(
       canvas.getByRole('radio', {
         name: /^(Not peer-reviewed|Chưa qua bình duyệt)$/,
@@ -115,16 +142,23 @@ export const AddDetails: Story = {
       canvas.getByRole('textbox', { name: /Journal name|Tên tạp chí/ }),
       'Mekong Research',
     );
-    await userEvent.click(canvas.getByRole('button', { name: water.name }));
-    await userEvent.type(
-      canvas.getByRole('combobox', { name: /^(Topics|Chủ đề)$/ }),
-      'Climate',
+    // The picker floats over the page, so its list is outside the canvas.
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole('button', { name: water.name }),
+    );
+    const search = canvas.getByRole('combobox', {
+      name: /^(Topics|Chủ đề)$/,
+    });
+    await userEvent.type(search, 'Climate');
+    await userEvent.click(
+      await page.findByRole('option', { name: climate.name }),
     );
     await expect(
-      canvas.getByRole('option', { name: climate.name }),
+      canvas.getByRole('button', {
+        name: /^(Remove topic|Gỡ chủ đề) Water quality$/,
+      }),
     ).toBeVisible();
-    await userEvent.keyboard('{ArrowDown}{Enter}');
-    await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
     await userEvent.click(
       canvas.getByRole('button', {
         name: /^(Remove topic|Gỡ chủ đề) Water quality$/,
@@ -143,8 +177,11 @@ export const AddDetails: Story = {
 
 export const SkipDetails: Story = {
   args: { suggestedAbstract: 'Suggested abstract from the PDF' },
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: water.name }));
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole('button', { name: water.name }),
+    );
     await userEvent.click(
       canvas.getByRole('button', { name: /^(Skip details|Bỏ qua chi tiết)$/ }),
     );
@@ -155,17 +192,16 @@ export const SkipDetails: Story = {
 export const SuggestionsUnavailable: Story = {
   args: { suggestions: [], suggestionsUnavailable: true },
   globals: { locale: 'vi', viewport: { value: 'mobile1' } },
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent(
       'Hiện chưa lấy được gợi ý',
     );
+    // The picker floats over the page, so its list is outside the canvas.
+    const page = within(canvasElement.ownerDocument.body);
     const search = canvas.getByRole('combobox', { name: 'Chủ đề' });
     await userEvent.click(search);
-    await waitFor(() =>
-      expect(canvas.getByRole('option', { name: water.name })).toBeVisible(),
-    );
     await userEvent.type(search, 'Hydrology');
-    const option = await canvas.findByRole('option', { name: hydrology.name });
+    const option = await page.findByRole('option', { name: hydrology.name });
     await waitFor(() => expect(option).toBeVisible());
     await userEvent.click(option);
     await userEvent.click(canvas.getByRole('button', { name: 'Thêm bài báo' }));

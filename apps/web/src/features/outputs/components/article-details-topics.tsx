@@ -1,186 +1,128 @@
-import { useState } from 'react';
-import {
-  Button,
-  Combobox,
-  createListCollection,
-  Flex,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
-import { Plus, X } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useMemo, useState } from 'react';
+import { Button, Flex, Stack, Text } from '@chakra-ui/react';
+import { Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { TopicCombobox } from '@/features/taxonomy';
 
 export type ArticleTopic = { id: string; name: string };
 
-export function ArticleDetailsTopics({
-  topics,
-  savedTopics = [],
-  suggestions,
-  suggestionsLoading,
-  suggestionsUnavailable,
-  selectedIds,
+/**
+ * The topics of an article.
+ *
+ * The picker is the one the onboarding uses: it types into the taxonomy
+ * and scrolls through the results a page at a time, so the thousands of
+ * topics are searched rather than listed.
+ *
+ * The names of the topics that are already on the article come from the
+ * article itself — they are not in the current results, and a topic that
+ * is no longer in the taxonomy still has to be shown under its name.
+ *
+ * @example
+ * ```tsx
+ * <ArticleTopicsField
+ *   value={topicIds}
+ *   onChange={field.onChange}
+ *   savedTopics={savedTopics}
+ * />
+ * ```
+ */
+export function ArticleTopicsField({
+  value,
   onChange,
-  onSearch,
-  isLoading,
-  isFailed,
+  savedTopics,
+  suggestions = [],
+  suggestionsLoading = false,
+  suggestionsUnavailable = false,
 }: {
-  topics: ArticleTopic[];
-  savedTopics?: ArticleTopic[];
-  suggestions: ArticleTopic[];
-  suggestionsLoading: boolean;
-  suggestionsUnavailable: boolean;
-  selectedIds: string[];
+  /** The ids of the topics the article carries. */
+  value: string[];
+  /** Called with the next selection. */
   onChange: (ids: string[]) => void;
-  onSearch?: (query: string) => void;
-  isLoading?: boolean;
-  isFailed?: boolean;
+  /** The topics already on the article, with their names. */
+  savedTopics?: ArticleTopic[];
+  /** The topics the platform suggests for this article. */
+  suggestions?: ArticleTopic[];
+  /** Whether the suggestions are on their way. */
+  suggestionsLoading?: boolean;
+  /** Whether the suggestions could not be fetched. */
+  suggestionsUnavailable?: boolean;
 }) {
   const t = useTranslations('articleDetails');
-  const locale = useLocale();
-  const [search, setSearch] = useState('');
-  const [chosen, setChosen] = useState<ArticleTopic[]>([]);
-  const catalog = new Map(
-    [...savedTopics, ...chosen, ...suggestions, ...topics].map((topic) => [
-      topic.id,
-      topic,
-    ]),
+
+  /*
+   * The names of the topics that were picked from the suggestions.
+   *
+   * A suggestion is not in the taxonomy's results, so the picker cannot
+   * look its name up — the name has to be kept here, or the chip of a
+   * suggested topic would show its id.
+   */
+  const [suggestedNames, setSuggestedNames] = useState<Record<string, string>>(
+    {},
   );
-  const query = search.trim().toLocaleLowerCase(locale);
-  const matches = topics.filter(
-    (topic) =>
-      (onSearch || topic.name.toLocaleLowerCase(locale).includes(query)) &&
-      !selectedIds.includes(topic.id),
+
+  const selectedNames = useMemo(
+    () => ({
+      ...Object.fromEntries(
+        (savedTopics ?? []).map((topic) => [topic.id, topic.name]),
+      ),
+      ...suggestedNames,
+    }),
+    [savedTopics, suggestedNames],
   );
-  const collection = createListCollection({
-    items: matches,
-    itemToString: (topic) => topic.name,
-    itemToValue: (topic) => topic.id,
-  });
+
   const recommended = suggestions
     .slice(0, 5)
-    .filter((topic) => !selectedIds.includes(topic.id));
+    .filter((topic) => !value.includes(topic.id));
 
-  function select(topic: ArticleTopic) {
-    setChosen((previous) => [
-      ...previous.filter((item) => item.id !== topic.id),
-      topic,
-    ]);
-    onChange([...selectedIds, topic.id]);
-  }
-
-  function renderOption(topic: ArticleTopic) {
-    return (
-      <Button
-        key={topic.id}
-        type="button"
-        variant="outline"
-        size="sm"
-        h="auto"
-        minH="8"
-        py="1"
-        whiteSpace="normal"
-        overflowWrap="anywhere"
-        textAlign="start"
-        onClick={() => select(topic)}
-      >
-        <Plus aria-hidden />
-        {topic.name}
-      </Button>
-    );
+  function pick(topic: ArticleTopic) {
+    setSuggestedNames((previous) => ({
+      ...previous,
+      [topic.id]: topic.name,
+    }));
+    onChange([...value, topic.id]);
   }
 
   return (
     <Stack gap="4">
-      <Combobox.Root
-        collection={collection}
-        variant="subtle"
-        openOnClick
-        selectionBehavior="clear"
-        value={[]}
-        inputValue={search}
-        onInputValueChange={({ inputValue }) => {
-          setSearch(inputValue);
-          onSearch?.(inputValue);
-        }}
-        onValueChange={({ value: [id] }) => {
-          const topic = id ? catalog.get(id) : undefined;
-          if (topic && !selectedIds.includes(topic.id)) select(topic);
-        }}
-      >
-        <Combobox.Label>{t('topics')}</Combobox.Label>
-        <Combobox.Control>
-          <Combobox.Input placeholder={t('searchTopics')} />
-        </Combobox.Control>
-        <Combobox.Positioner>
-          <Combobox.Content maxH="60" boxShadow="overlayPanel">
-            <Combobox.Empty>
-              {t(
-                isLoading
-                  ? 'loadingTopics'
-                  : isFailed
-                    ? 'topicSearchFailed'
-                    : 'noMatches',
-              )}
-            </Combobox.Empty>
-            {collection.items.map((topic) => (
-              <Combobox.Item
-                key={topic.id}
-                item={topic}
-                layerStyle="interactiveRow"
-              >
-                <Combobox.ItemText>{topic.name}</Combobox.ItemText>
-              </Combobox.Item>
-            ))}
-          </Combobox.Content>
-        </Combobox.Positioner>
-      </Combobox.Root>
-      <Stack gap="2">
-        <Text fontSize="sm" fontWeight="medium">
-          {t('selectedTopics')}
-        </Text>
-        {selectedIds.length ? (
-          <Flex wrap="wrap" gap="2">
-            {selectedIds.map((id) => {
-              const topic = catalog.get(id);
-              if (!topic) return null;
-              return (
-                <Button
-                  key={id}
-                  type="button"
-                  size="sm"
-                  variant="subtle"
-                  h="auto"
-                  minH="8"
-                  py="1"
-                  whiteSpace="normal"
-                  overflowWrap="anywhere"
-                  aria-label={t('removeTopic', { name: topic.name })}
-                  onClick={() =>
-                    onChange(selectedIds.filter((selected) => selected !== id))
-                  }
-                >
-                  {topic.name}
-                  <X aria-hidden />
-                </Button>
-              );
-            })}
-          </Flex>
-        ) : (
-          <Text fontSize="sm" color="fg.muted">
-            {t('noTopics')}
-          </Text>
-        )}
-      </Stack>
-      {recommended.length > 0 && (
+      <TopicCombobox
+        multiple
+        value={value}
+        onValueChange={(next) => onChange(next)}
+        selectedNames={selectedNames}
+        label={t('topics')}
+        placeholder={t('searchTopics')}
+        searchFailedLabel={t('topicSearchFailed')}
+        noResultsLabel={t('noMatches')}
+        loadingLabel={t('loadingTopics')}
+        removeLabel={(name) => t('removeTopic', { name })}
+      />
+      {recommended.length > 0 ? (
         <Stack gap="2">
           <Text fontSize="sm" fontWeight="medium">
             {t('suggestedTopics')}
           </Text>
           <Flex gap="2" wrap="wrap">
-            {recommended.map(renderOption)}
+            {recommended.map((topic) => (
+              <Button
+                key={topic.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                h="auto"
+                minH="8"
+                py="1"
+                whiteSpace="normal"
+                overflowWrap="anywhere"
+                textAlign="start"
+                onClick={() => pick(topic)}
+              >
+                <Plus aria-hidden />
+                {topic.name}
+              </Button>
+            ))}
           </Flex>
         </Stack>
-      )}
+      ) : null}
       {(suggestionsLoading || suggestionsUnavailable) && (
         <Text fontSize="sm" color="fg.muted" role="status">
           {t(
