@@ -12,6 +12,7 @@ import {
 } from '@researchos/database';
 import { describe, expect, it, vi } from 'vitest';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { ListOutputsQueryDto } from './dto/list-outputs-query.dto.js';
 import { OutputsController } from './outputs.controller.js';
@@ -140,6 +141,10 @@ describe('OutputsController & OutputsService', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: ProvenanceService, useValue: { confirmField: vi.fn() } },
         { provide: ArticleCreationUploadService, useValue: {} },
+        {
+          provide: RecordsService,
+          useValue: { canLinkTo: vi.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 

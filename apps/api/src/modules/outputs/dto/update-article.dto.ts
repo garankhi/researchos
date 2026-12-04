@@ -41,6 +41,7 @@ export class UpdateArticleDto extends PartialType(
     'pages',
     'peerReviewed',
     'topicIds',
+    'sourceRecordId',
   ]),
   { skipNullProperties: false },
 ) {

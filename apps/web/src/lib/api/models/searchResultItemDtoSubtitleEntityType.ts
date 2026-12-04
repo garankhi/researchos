@@ -19,4 +19,5 @@ export const SearchResultItemDtoSubtitleEntityType = {
   RESEARCHER: 'RESEARCHER',
   GROUP: 'GROUP',
   OPPORTUNITY: 'OPPORTUNITY',
+  RESEARCH_RECORD: 'RESEARCH_RECORD',
 } as const;

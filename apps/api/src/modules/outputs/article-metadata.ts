@@ -43,5 +43,8 @@ export function normalizeArticleMetadata(dto: CreateArticleDto) {
       isCorresponding: false,
     })),
     topicIds: [...new Set(dto.topicIds?.map((id) => id.toLowerCase()))].sort(),
+    // The source record is part of the submission: a replay with a
+    // different record is a different submission, not the same one.
+    sourceRecordId: dto.sourceRecordId?.toLowerCase() ?? null,
   };
 }

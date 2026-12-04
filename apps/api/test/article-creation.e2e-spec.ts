@@ -2875,7 +2875,7 @@ describe('Article creation', () => {
     }
   });
 
-  it('preserves other types on draft edits and rejects the retired PAPER alias', async () => {
+  it('preserves other types on draft edits and rejects a type outside the vocabulary', async () => {
     const update = (outputType: string) =>
       http
         .request(app.getHttpServer())
@@ -2883,9 +2883,20 @@ describe('Article creation', () => {
         .set('Cookie', cookies.get('owner')!)
         .send({ outputType });
 
+    // A type the platform knows is stored in its canonical upper case,
+    // whatever the caller wrote.
     const edited = await update('Dataset').expect(200);
-    expect(edited.body.data.outputType).toBe('Dataset');
+    expect(edited.body.data.outputType).toBe('DATASET');
+
+    // The kinds the product design requires but OpenAlex does not model
+    // are settable too.
+    await update('POSTER').expect(200);
+    await update('PATENT').expect(200);
+
+    // A value outside the vocabulary is refused — the column is a plain
+    // string, so the DTO is the only guard.
     await update('PAPER').expect(400);
+    await update('SOMETHING_ELSE').expect(400);
   });
 
   it('updates draft dates at the submitted precision and protects them from year-only edits', async () => {

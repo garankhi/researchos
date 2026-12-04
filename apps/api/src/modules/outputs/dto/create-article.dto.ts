@@ -213,6 +213,19 @@ export class CreateArticleDto {
   uploadId?: string;
 
   @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The research record this Article was written from — the validated ' +
+      'finding the paper reports. The caller must be able to read it. ' +
+      'Omit it for a work that has no finding behind it.',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsUUID(undefined, { message: 'id_uuid' })
+  sourceRecordId?: string | null;
+
+  @ApiPropertyOptional({
     enum: [...articlePdfVisibilities],
     description: 'Visibility of the attached PDF. Requires uploadId.',
   })

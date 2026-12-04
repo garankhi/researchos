@@ -9866,6 +9866,1257 @@
         ]
       }
     },
+    "/outputs/{outputId}/links": {
+      "get": {
+        "description": "Returns the relations of a work in both directions, each labelled with the relation seen from that work. A link is only reported when the caller may read both ends, so a link never reveals a work the caller may not read.",
+        "operationId": "OutputLinksController_list",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research output (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The links of this research output.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputLinksControllerListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for outputId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not read this research output.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research output was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the links of a research output",
+        "tags": [
+          "outputLinks"
+        ]
+      },
+      "post": {
+        "description": "Asserts a relation between a work and another one — the published version of a preprint, the dataset shipped with a paper. Only the owner of the source work may assert it. The inverse of a relation is a separate assertion and is never created automatically.",
+        "operationId": "OutputLinksController_create",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the source research output (UUID). The relation is asserted about this work.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOutputLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputLinkResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format, or a link between a work and itself.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the source research output.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The source or the target research output was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The same relation was already asserted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Link a research output to another one",
+        "tags": [
+          "outputLinks"
+        ]
+      }
+    },
+    "/outputs/{outputId}/links/{linkId}": {
+      "delete": {
+        "description": "Withdraws a relation the owner of the source work asserted. The other end of the link keeps its own audience and its own owner.",
+        "operationId": "OutputLinksController_remove",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research output (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the link (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputLinkResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for outputId or linkId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the source research output.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The link or the research output was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a link of a research output",
+        "tags": [
+          "outputLinks"
+        ]
+      }
+    },
+    "/records": {
+      "post": {
+        "description": "Creates a finding owned by the caller. The record starts as a DRAFT that only the owner can read, and it may be filed into a group, a project and a topic the caller reaches.",
+        "operationId": "RecordsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid record metadata or container identifier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not reach the group or the project of the record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a research record",
+        "tags": [
+          "records"
+        ]
+      },
+      "get": {
+        "description": "Returns a paginated list of the findings the caller may read: their own, the findings of a group or a project they belong to, and the community findings when they hold an active researcher account.",
+        "operationId": "RecordsController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Page number, 1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "How many records one page holds.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort key, e.g. `createdAt` or `-createdAt` for descending. The fields a resource accepts are the ones its service allows.",
+            "schema": {
+              "example": "-createdAt",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recordStatus",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the lifecycle stage of the finding, without widening visibility.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "RESEARCHER_CONFIRMED",
+                "VALIDATED",
+                "ARCHIVED"
+              ]
+            }
+          },
+          {
+            "name": "visibility",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the audience of the finding, without widening visibility.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PRIVATE",
+                "RESEARCH_GROUP",
+                "FPTU_COMMUNITY"
+              ]
+            }
+          },
+          {
+            "name": "groupId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the research group the finding belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the research project the finding belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "topicId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the research topic the finding is filed under.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the researcher who owns the finding.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of visible research records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedRecordsResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List visible research records",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}": {
+      "get": {
+        "description": "Returns one finding the caller may read.",
+        "operationId": "RecordsController_findOne",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not read this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Get a research record",
+        "tags": [
+          "records"
+        ]
+      },
+      "patch": {
+        "description": "Updates the knowledge of a record the caller owns. The container is fixed at creation; the audience may change at any time, because the lifecycle of a finding and who may read it are independent questions.",
+        "operationId": "RecordsController_update",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The research record after the update.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId, or an audience the record cannot carry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record is archived and can no longer be edited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Update a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/confirm": {
+      "post": {
+        "description": "Moves a draft to RESEARCHER_CONFIRMED. The record needs a claim and a methodology: a finding with nothing to confirm cannot be confirmed.",
+        "operationId": "RecordsController_confirm",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The confirmed research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The record has no claim or no methodology to confirm.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record is not a draft, so it cannot be confirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Confirm a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/validate": {
+      "post": {
+        "description": "Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated finding.",
+        "operationId": "RecordsController_validate",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The validated research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The record has no evidence to validate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record is not confirmed, so it cannot be validated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Validate a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/archive": {
+      "post": {
+        "description": "Archives a record from any state that is not already archived. Archiving is terminal: an archived record leaves the search index and does not go back to draft.",
+        "operationId": "RecordsController_archive",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The archived research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record is already archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Archive a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/outputs": {
+      "get": {
+        "description": "Returns the research outputs written from this finding — the works that name it as their source record. Only the works the caller may read are listed; the link grants no access.",
+        "operationId": "RecordsController_findOutputs",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The works that report this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsControllerFindOutputsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not read this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the works that report a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/lineage": {
+      "post": {
+        "description": "Records that this finding stands on another one. The record in the path is the successor; the body names the predecessor, or omits it to declare the record a root of the lineage.",
+        "operationId": "RecordsController_createLineage",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecordLineageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created lineage edge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordLineageResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format, an invalid inheritance type, or a self-referencing edge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own this research record, or may not read the predecessor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record or the predecessor was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a lineage edge on a research record",
+        "tags": [
+          "records"
+        ]
+      },
+      "get": {
+        "description": "Returns the lineage edges of a finding in both directions. An edge whose other end is invisible to the caller is left out.",
+        "operationId": "RecordsController_findLineage",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The lineage edges of this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsControllerFindLineageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not read this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the lineage of a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/lineage/{lineageId}": {
+      "delete": {
+        "description": "Removes a lineage edge. Only the owner of the successor record may remove it.",
+        "operationId": "RecordsController_removeLineage",
+        "parameters": [
+          {
+            "name": "lineageId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the lineage edge (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed lineage edge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordLineageResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for lineageId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the successor record of this lineage edge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The lineage edge was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a lineage edge",
+        "tags": [
+          "records"
+        ]
+      }
+    },
     "/research-projects": {
       "get": {
         "description": "Returns a paginated list of the projects the caller can reach: the ones they lead, the ones they are a member of, and the ones belonging to a group they are in. A project is a container of its own — the project lead and the leads of the parent group decide who may read the works posted into it.",
@@ -13807,7 +15058,8 @@
               "OUTPUT",
               "RESEARCHER",
               "GROUP",
-              "OPPORTUNITY"
+              "OPPORTUNITY",
+              "RESEARCH_RECORD"
             ],
             "example": "OUTPUT"
           },
@@ -13882,7 +15134,8 @@
               "OUTPUT",
               "RESEARCHER",
               "GROUP",
-              "OPPORTUNITY"
+              "OPPORTUNITY",
+              "RESEARCH_RECORD"
             ],
             "nullable": true,
             "example": "RESEARCHER"
@@ -14209,7 +15462,8 @@
           "GROUP",
           "PROJECT",
           "TOPIC",
-          "OUTPUT"
+          "OUTPUT",
+          "RESEARCH_RECORD"
         ],
         "description": "Type of the target. PROJECT and OUTPUT are reserved."
       },
@@ -16760,6 +18014,12 @@
             "format": "uuid",
             "description": "An unclaimed, verified PDF upload. Requires fileVisibility."
           },
+          "sourceRecordId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The research record this Article was written from — the validated finding the paper reports. The caller must be able to read it. Omit it for a work that has no finding behind it."
+          },
           "fileVisibility": {
             "type": "string",
             "enum": [
@@ -17227,6 +18487,13 @@
             "nullable": true,
             "example": "33333333-3333-4333-8333-333333333333"
           },
+          "sourceRecordId": {
+            "type": "object",
+            "description": "The research record this work was written from — the validated finding the work reports. Null for a work that has no finding behind it, such as a work imported from OpenAlex.",
+            "format": "uuid",
+            "nullable": true,
+            "example": null
+          },
           "firstSharedAt": {
             "type": "object",
             "description": "Timestamp when the output was first shared publicly.",
@@ -17291,6 +18558,7 @@
           "accessGroupId",
           "importState",
           "currentReleaseId",
+          "sourceRecordId",
           "firstSharedAt",
           "currentRevision",
           "authors",
@@ -17719,6 +18987,12 @@
             },
             "description": "Active ResearchOS Topic IDs confirmed by the submitter."
           },
+          "sourceRecordId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The research record this Article was written from — the validated finding the paper reports. The caller must be able to read it. Omit it for a work that has no finding behind it."
+          },
           "expectedRevisionId": {
             "type": "string",
             "format": "uuid",
@@ -17879,7 +19153,37 @@
           },
           "outputType": {
             "type": "string",
-            "description": "Type classification of the work (e.g. ARTICLE, DATASET, PREPRINT).",
+            "description": "Type classification of the work. Must be one of the platform output types (e.g. ARTICLE, DATASET, SOFTWARE, POSTER).",
+            "enum": [
+              "ARTICLE",
+              "PREPRINT",
+              "REVIEW",
+              "EDITORIAL",
+              "BOOK_CHAPTER",
+              "BOOK",
+              "DATASET",
+              "DISSERTATION",
+              "CONFERENCE_PAPER",
+              "DATA_PAPER",
+              "SOFTWARE",
+              "SOFTWARE_PAPER",
+              "REPORT",
+              "LETTER",
+              "PARATEXT",
+              "PEER_REVIEW",
+              "REFERENCE_ENTRY",
+              "CONFERENCE_ABSTRACT",
+              "SUPPLEMENTARY_MATERIALS",
+              "BOOK_REVIEW",
+              "STANDARD",
+              "STUDY_REGISTRATION",
+              "ERRATUM",
+              "RETRACTION",
+              "OTHER",
+              "POSTER",
+              "PRESENTATION",
+              "PATENT"
+            ],
             "maxLength": 50,
             "example": "ARTICLE"
           }
@@ -17924,6 +19228,581 @@
         },
         "required": [
           "audience"
+        ]
+      },
+      "OutputLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the link.",
+            "format": "uuid"
+          },
+          "otherOutputId": {
+            "type": "string",
+            "description": "The work the link is about, seen from the work in the path.",
+            "format": "uuid"
+          },
+          "linkType": {
+            "type": "string",
+            "description": "The relation between the two works, seen from the work in the path.",
+            "enum": [
+              "PREPRINT_OF",
+              "PUBLISHED_VERSION_OF",
+              "SUPPLEMENTS",
+              "SUPPLEMENTED_BY",
+              "DERIVED_FROM",
+              "CONCURRENT_WITH"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "description": "SOURCE when the work in the path asserts the relation, TARGET when the other work asserts it.",
+            "enum": [
+              "SOURCE",
+              "TARGET"
+            ]
+          },
+          "otherTitle": {
+            "type": "object",
+            "description": "The title of the other work, so the reader does not need a second request to recognise it.",
+            "nullable": true
+          },
+          "otherDoi": {
+            "type": "object",
+            "description": "The DOI of the other work, or null.",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "object",
+            "description": "Who asserted the relation, or null when the account is gone.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "note": {
+            "type": "object",
+            "description": "Why the relation holds, in the words of the person who asserted it.",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the link was recorded."
+          }
+        },
+        "required": [
+          "id",
+          "otherOutputId",
+          "linkType",
+          "direction",
+          "otherTitle",
+          "otherDoi",
+          "createdBy",
+          "note",
+          "createdAt"
+        ]
+      },
+      "CreateOutputLinkDto": {
+        "type": "object",
+        "properties": {
+          "targetOutputId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The work this link points at — the earlier or the contained one."
+          },
+          "linkType": {
+            "type": "string",
+            "enum": [
+              "PREPRINT_OF",
+              "PUBLISHED_VERSION_OF",
+              "SUPPLEMENTS",
+              "SUPPLEMENTED_BY",
+              "DERIVED_FROM",
+              "CONCURRENT_WITH"
+            ],
+            "description": "The relation between the two works. PREPRINT_OF and PUBLISHED_VERSION_OF are the two ends of one version chain; SUPPLEMENTS and SUPPLEMENTED_BY are its two ends as well; DERIVED_FROM points at the work this one was derived from; CONCURRENT_WITH says the two appeared at the same time."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the relation holds, in the words of the person asserting it."
+          }
+        },
+        "required": [
+          "targetOutputId",
+          "linkType",
+          "note"
+        ]
+      },
+      "CreateRecordDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Title of the finding, in the words of the researcher.",
+            "example": "Attention degrades sharply beyond 30k tokens of context"
+          },
+          "problemStatement": {
+            "type": "string",
+            "nullable": true,
+            "description": "The problem the finding answers."
+          },
+          "researchQuestions": {
+            "description": "The research questions the finding answers.",
+            "example": [
+              "Does the degradation start at 30k tokens?"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim": {
+            "type": "string",
+            "nullable": true,
+            "description": "The claim the finding makes. Required before the record can be confirmed."
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "description": "The evidence supporting the claim. Required before the record can be validated."
+          },
+          "methodology": {
+            "type": "string",
+            "nullable": true,
+            "description": "How the finding was produced. Required before the record can be confirmed."
+          },
+          "finding": {
+            "type": "string",
+            "nullable": true,
+            "description": "What was learned, in prose."
+          },
+          "evidenceOfAiUse": {
+            "type": "boolean",
+            "description": "Whether AI was used in producing the finding.",
+            "example": false
+          },
+          "aiTaskDescription": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the AI was asked to do."
+          },
+          "aiContributionSummary": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the AI contributed."
+          },
+          "humanDecisionPoints": {
+            "type": "string",
+            "nullable": true,
+            "description": "The decisions a human made, and who made them."
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The research group the finding belongs to. The caller must be a member of it."
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The research project the finding belongs to. The caller must reach the project."
+          },
+          "topicId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The research topic the finding is filed under."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "RecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the research record.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the finding.",
+            "maxLength": 500
+          },
+          "ownerId": {
+            "type": "string",
+            "description": "The researcher who owns the record.",
+            "format": "uuid"
+          },
+          "problemStatement": {
+            "type": "object",
+            "description": "The problem the finding answers, or null.",
+            "nullable": true
+          },
+          "researchQuestions": {
+            "description": "The research questions the finding answers.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim": {
+            "type": "object",
+            "description": "The claim the finding makes, or null.",
+            "nullable": true
+          },
+          "evidence": {
+            "type": "object",
+            "description": "The evidence supporting the claim, or null.",
+            "nullable": true
+          },
+          "methodology": {
+            "type": "object",
+            "description": "How the finding was produced, or null.",
+            "nullable": true
+          },
+          "finding": {
+            "type": "object",
+            "description": "What was learned, in prose, or null.",
+            "nullable": true
+          },
+          "evidenceOfAiUse": {
+            "type": "boolean",
+            "description": "Whether AI was used in producing the finding."
+          },
+          "aiTaskDescription": {
+            "type": "object",
+            "description": "What the AI was asked to do, or null.",
+            "nullable": true
+          },
+          "aiContributionSummary": {
+            "type": "object",
+            "description": "What the AI contributed, or null.",
+            "nullable": true
+          },
+          "humanDecisionPoints": {
+            "type": "object",
+            "description": "The decisions a human made, or null.",
+            "nullable": true
+          },
+          "recordStatus": {
+            "type": "string",
+            "description": "Where the finding is in its lifecycle. It only moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED from anywhere.",
+            "enum": [
+              "DRAFT",
+              "RESEARCHER_CONFIRMED",
+              "VALIDATED",
+              "ARCHIVED"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Who may read the finding. PRIVATE is the owner alone, RESEARCH_GROUP is the members of the record group, and FPTU_COMMUNITY is every signed-in researcher. There is no level beyond the community.",
+            "enum": [
+              "PRIVATE",
+              "RESEARCH_GROUP",
+              "FPTU_COMMUNITY"
+            ]
+          },
+          "published": {
+            "type": "boolean",
+            "description": "Whether the finding has been published outside ResearchOS. A record is internal until a work reports it."
+          },
+          "groupId": {
+            "type": "object",
+            "description": "The research group the finding belongs to, or null.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "projectId": {
+            "type": "object",
+            "description": "The research project the finding belongs to, or null.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "topicId": {
+            "type": "object",
+            "description": "The research topic the finding is filed under, or null.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isOwner": {
+            "type": "boolean",
+            "description": "Whether the caller owns the record. Only the owner may edit it, move it through its lifecycle or change its lineage."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the record was created."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the record was last changed."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "ownerId",
+          "problemStatement",
+          "researchQuestions",
+          "claim",
+          "evidence",
+          "methodology",
+          "finding",
+          "evidenceOfAiUse",
+          "aiTaskDescription",
+          "aiContributionSummary",
+          "humanDecisionPoints",
+          "recordStatus",
+          "visibility",
+          "published",
+          "groupId",
+          "projectId",
+          "topicId",
+          "isOwner",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PaginatedRecordsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The research records on this page.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordResponseDto"
+            }
+          },
+          "meta": {
+            "description": "The pagination metadata of this page.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMetaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ]
+      },
+      "UpdateRecordDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Title of the finding, in the words of the researcher.",
+            "example": "Attention degrades sharply beyond 30k tokens of context"
+          },
+          "problemStatement": {
+            "type": "string",
+            "nullable": true,
+            "description": "The problem the finding answers."
+          },
+          "researchQuestions": {
+            "description": "The research questions the finding answers.",
+            "example": [
+              "Does the degradation start at 30k tokens?"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim": {
+            "type": "string",
+            "nullable": true,
+            "description": "The claim the finding makes. Required before the record can be confirmed."
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "description": "The evidence supporting the claim. Required before the record can be validated."
+          },
+          "methodology": {
+            "type": "string",
+            "nullable": true,
+            "description": "How the finding was produced. Required before the record can be confirmed."
+          },
+          "finding": {
+            "type": "string",
+            "nullable": true,
+            "description": "What was learned, in prose."
+          },
+          "evidenceOfAiUse": {
+            "type": "boolean",
+            "description": "Whether AI was used in producing the finding.",
+            "example": false
+          },
+          "aiTaskDescription": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the AI was asked to do."
+          },
+          "aiContributionSummary": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the AI contributed."
+          },
+          "humanDecisionPoints": {
+            "type": "string",
+            "nullable": true,
+            "description": "The decisions a human made, and who made them."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PRIVATE",
+              "RESEARCH_GROUP",
+              "FPTU_COMMUNITY"
+            ],
+            "description": "Who may read the record. PRIVATE is the owner alone, RESEARCH_GROUP is the members of the record group, and FPTU_COMMUNITY is every signed-in researcher."
+          }
+        },
+        "required": [
+          "visibility"
+        ]
+      },
+      "RecordOutputResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the research output.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "object",
+            "description": "Title of the current release of the work.",
+            "nullable": true
+          },
+          "doi": {
+            "type": "object",
+            "description": "The DOI of the work, or null.",
+            "nullable": true
+          },
+          "outputType": {
+            "type": "object",
+            "description": "The type of the work (ARTICLE, DATASET, SOFTWARE, …).",
+            "nullable": true
+          },
+          "sharingStatus": {
+            "type": "string",
+            "description": "The sharing status of the work: DRAFT, SHARED or ARCHIVED.",
+            "enum": [
+              "DRAFT",
+              "SHARED",
+              "ARCHIVED"
+            ]
+          },
+          "importState": {
+            "type": "string",
+            "description": "The import lifecycle of the work: NONE, CANDIDATE or ACCEPTED.",
+            "enum": [
+              "NONE",
+              "CANDIDATE",
+              "ACCEPTED"
+            ]
+          },
+          "ownerId": {
+            "type": "object",
+            "description": "The researcher who owns the work, or null.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the work was created."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "doi",
+          "outputType",
+          "sharingStatus",
+          "importState",
+          "ownerId",
+          "createdAt"
+        ]
+      },
+      "CreateRecordLineageDto": {
+        "type": "object",
+        "properties": {
+          "predecessorRecordId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The record this one stands on. Omit it to declare the record a root of the lineage."
+          },
+          "inheritanceType": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "What the successor inherits from the predecessor: a refined method, a replicated result, an extended dataset.",
+            "example": "refined_method"
+          },
+          "rblOriginFlag": {
+            "type": "boolean",
+            "description": "Whether the edge came from the Research Baseline Lineage (RBL) import rather than from a person asserting it."
+          }
+        },
+        "required": [
+          "inheritanceType"
+        ]
+      },
+      "RecordLineageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the lineage edge.",
+            "format": "uuid"
+          },
+          "successorRecordId": {
+            "type": "string",
+            "description": "The successor of the edge — the record that stands on the other one.",
+            "format": "uuid"
+          },
+          "predecessorRecordId": {
+            "type": "object",
+            "description": "The predecessor of the edge, or null when the successor is a root of the lineage.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "inheritanceType": {
+            "type": "string",
+            "description": "What the successor inherits from the predecessor.",
+            "maxLength": 100
+          },
+          "rblOriginFlag": {
+            "type": "boolean",
+            "description": "Whether the edge came from the Research Baseline Lineage import rather than from a person asserting it."
+          },
+          "direction": {
+            "type": "string",
+            "description": "OUTBOUND when the record in the path is the successor of the edge, INBOUND when it is the predecessor.",
+            "enum": [
+              "OUTBOUND",
+              "INBOUND"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the edge was recorded."
+          }
+        },
+        "required": [
+          "id",
+          "successorRecordId",
+          "predecessorRecordId",
+          "inheritanceType",
+          "rblOriginFlag",
+          "direction",
+          "createdAt"
         ]
       },
       "ResearchProjectResponseDto": {
@@ -21322,6 +23201,183 @@
           },
           "data": {
             "$ref": "#/components/schemas/OutputFileResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "OutputLinksControllerListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputLinkResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "OutputLinkResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/OutputLinkResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "PaginatedRecordsResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginatedRecordsResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/RecordResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordsControllerFindOutputsEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordOutputResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordsControllerFindLineageEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordLineageResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordLineageResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/RecordLineageResponseDto"
           },
           "message": {
             "type": "string",

@@ -24,7 +24,7 @@ describe('normalizeOutputType', () => {
   });
 
   it('returns null for a type the platform has never heard of', () => {
-    expect(normalizeOutputType('CONFERENCE_PAPER')).toBeNull();
+    expect(normalizeOutputType('SOMETHING_ELSE')).toBeNull();
     expect(normalizeOutputType('')).toBeNull();
   });
 });
@@ -36,7 +36,7 @@ describe('isKnownOutputType', () => {
   });
 
   it('rejects an unknown type', () => {
-    expect(isKnownOutputType('CONFERENCE_PAPER')).toBe(false);
+    expect(isKnownOutputType('SOMETHING_ELSE')).toBe(false);
   });
 });
 
@@ -58,6 +58,26 @@ describe('KNOWN_OUTPUT_TYPES', () => {
       'BOOK',
       'DATASET',
       'DISSERTATION',
+      'CONFERENCE_PAPER',
+      'DATA_PAPER',
+      'SOFTWARE',
+      'SOFTWARE_PAPER',
+      'REPORT',
+      'LETTER',
+      'PARATEXT',
+      'PEER_REVIEW',
+      'REFERENCE_ENTRY',
+      'CONFERENCE_ABSTRACT',
+      'SUPPLEMENTARY_MATERIALS',
+      'BOOK_REVIEW',
+      'STANDARD',
+      'STUDY_REGISTRATION',
+      'ERRATUM',
+      'RETRACTION',
+      'OTHER',
+      'POSTER',
+      'PRESENTATION',
+      'PATENT',
     ]);
   });
 

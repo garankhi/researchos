@@ -74,6 +74,11 @@ export interface CreateArticleDto {
   topicIds?: string[];
   /** An unclaimed, verified PDF upload. Requires fileVisibility. */
   uploadId?: string;
+  /**
+   * The research record this Article was written from — the validated finding the paper reports. The caller must be able to read it. Omit it for a work that has no finding behind it.
+   * @nullable
+   */
+  sourceRecordId?: string | null;
   /** Visibility of the attached PDF. Requires uploadId. */
   fileVisibility?: CreateArticleDtoFileVisibility;
 }

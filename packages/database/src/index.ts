@@ -16,7 +16,11 @@ export {
   NotificationLocale,
   normalizeNotificationLocale,
 } from './notification-locale.js';
-export { OutputType } from './output-type.js';
+export {
+  isOutputType,
+  OUTPUT_TYPES,
+  OutputType,
+} from './output-type.js';
 export {
   ARTICLE_FULL_TEXT_EXTRACTORS,
   ARTICLE_FULL_TEXT_JOB,
