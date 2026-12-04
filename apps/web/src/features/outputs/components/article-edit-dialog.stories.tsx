@@ -15,6 +15,7 @@ import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor, within } from 'storybook/test';
+import { QueryProvider } from '@/components/providers/query-provider';
 import {
   ArticleEditDialog,
   type ArticleEditValues,
@@ -163,7 +164,7 @@ function ArticleEditPreview({
         open={isEditorOpen}
         article={article}
         accounts={[author]}
-        topics={topics}
+        savedTopics={topics}
         onClose={() => setIsEditorOpen(false)}
         onSave={(values) => {
           setArticle(values);
@@ -178,6 +179,16 @@ const meta = {
   title: 'Outputs/Article editing',
   component: ArticleEditPreview,
   parameters: { layout: 'fullscreen' },
+  // The topic picker searches the taxonomy, so the stories need a query
+  // client. The query is disabled until the picker opens, and it resolves
+  // empty without a network.
+  decorators: [
+    (Story) => (
+      <QueryProvider>
+        <Story />
+      </QueryProvider>
+    ),
+  ],
   args: { article: sampleArticle, pdf: samplePdf },
 } satisfies Meta<typeof ArticleEditPreview>;
 export default meta;

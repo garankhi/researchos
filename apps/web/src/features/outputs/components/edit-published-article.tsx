@@ -42,7 +42,7 @@ export function EditPublishedArticle({
   userId: string;
   onClose: () => void;
 }) {
-  const catalogs = useArticleCatalogs(true, true, userId);
+  const catalogs = useArticleCatalogs(true, userId);
   const mutation = useUpdateArticle();
   const { revision } = output;
   const article: ArticleEditValues = {
@@ -74,7 +74,6 @@ export function EditPublishedArticle({
       open
       article={article}
       accounts={catalogs.people.items}
-      topics={catalogs.topics.items}
       savedTopics={output.topics.map((topic) => ({
         id: topic.topicId,
         name: topic.topicName,

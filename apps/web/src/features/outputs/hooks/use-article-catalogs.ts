@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   getDiscoveryControllerSearchQueryKey,
   useDiscoveryControllerSearch,
-  useTaxonomyControllerFindAllTopics,
 } from '@/lib/api';
 
 function useSearchText() {
@@ -16,13 +15,14 @@ function useSearchText() {
   return { query, search, isDebouncing: query !== search, setInput };
 }
 
-export function useArticleCatalogs(
-  onBasics: boolean,
-  onDetails: boolean,
-  userId: string,
-) {
+/**
+ * The researchers the byline picker offers.
+ *
+ * The topics of an article are not searched here: the topic picker
+ * queries the taxonomy itself, the way the onboarding's picker does.
+ */
+export function useArticleCatalogs(onBasics: boolean, userId: string) {
   const peopleSearch = useSearchText();
-  const topicSearch = useSearchText();
   const searchPeople =
     onBasics &&
     peopleSearch.search.length >= 2 &&
@@ -38,10 +38,6 @@ export function useArticleCatalogs(
       queryKey: [...getDiscoveryControllerSearchQueryKey(peopleParams), userId],
     },
   });
-  const topics = useTaxonomyControllerFindAllTopics(
-    { search: topicSearch.query || undefined, limit: 12, isActive: true },
-    { query: { enabled: onDetails && !topicSearch.isDebouncing } },
-  );
   return {
     people: {
       items:
@@ -60,12 +56,6 @@ export function useArticleCatalogs(
         searchPeople && (peopleSearch.isDebouncing || people.isPending),
       isFailed: searchPeople && !peopleSearch.isDebouncing && people.isError,
       search: peopleSearch.setInput,
-    },
-    topics: {
-      items: topicSearch.isDebouncing ? [] : (topics.data?.items ?? []),
-      isLoading: topicSearch.isDebouncing || topics.isPending,
-      isFailed: !topicSearch.isDebouncing && topics.isError,
-      search: topicSearch.setInput,
     },
   };
 }

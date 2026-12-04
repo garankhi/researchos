@@ -39,11 +39,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
   const [result, setResult] = useState<Success>();
   const [submitError, setSubmitError] = useState<string>();
   const activeScreen = useRef<HTMLElement>(null);
-  const { people, topics } = useArticleCatalogs(
-    step === 'basics',
-    step === 'details',
-    userId,
-  );
+  const { people } = useArticleCatalogs(step === 'basics', userId);
   const { create, isPending } = useCreateArticle();
   const topicSuggestions = useArticleTopicSuggestions(
     step === 'success'
@@ -116,7 +112,6 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
             setSuggestionTitle('');
             setResult(undefined);
             people.search('');
-            topics.search('');
             setStep('basics');
           }}
         />
@@ -145,14 +140,10 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
             <div hidden={step !== 'details'}>
               <ArticleCreationDetails
                 suggestedAbstract={abstract}
-                topics={topics.items}
                 suggestions={topicSuggestions.items}
                 suggestionsLoading={topicSuggestions.loading}
                 suggestionsUnavailable={topicSuggestions.unavailable}
                 onAbstractChange={setEditedAbstract}
-                onSearchTopics={topics.search}
-                topicsLoading={topics.isLoading}
-                topicsFailed={topics.isFailed}
                 isSubmitting={isPending}
                 submitError={submitError}
                 onBack={() => setStep('basics')}

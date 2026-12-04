@@ -70,8 +70,6 @@
     "loadingSuggestions": "Đang tìm chủ đề gợi ý…",
     "topicSearchFailed": "Chưa tải được chủ đề. Bạn vẫn có thể tiếp tục.",
     "submitFailed": "Chưa tạo được bài báo. Vui lòng thử lại.",
-    "selectedTopics": "Chủ đề đã chọn",
-    "noTopics": "Chưa chọn chủ đề nào.",
     "suggestedTopics": "Chủ đề gợi ý",
     "removeTopic": "Gỡ chủ đề {name}",
     "suggestionsUnavailable": "Hiện chưa lấy được gợi ý. Bạn vẫn có thể tìm và chọn chủ đề.",

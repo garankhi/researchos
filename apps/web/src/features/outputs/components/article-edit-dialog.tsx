@@ -18,7 +18,7 @@ import {
   articleDetailsSchema,
 } from './article-details-fields';
 import {
-  ArticleDetailsTopics,
+  ArticleTopicsField,
   type ArticleTopic,
 } from './article-details-topics';
 import { ArticlePublicationDate } from './article-publication-date';
@@ -37,7 +37,6 @@ export function ArticleEditDialog({
   open,
   article,
   accounts,
-  topics,
   savedTopics,
   catalogs,
   isSubmitting,
@@ -47,7 +46,6 @@ export function ArticleEditDialog({
   open: boolean;
   article: ArticleEditValues;
   accounts: AuthorOption[];
-  topics: ArticleTopic[];
   savedTopics?: ArticleTopic[];
   catalogs?: ReturnType<typeof useArticleCatalogs>;
   isSubmitting?: boolean;
@@ -141,11 +139,7 @@ export function ArticleEditDialog({
         <FormTextField name="doi" label={t('doi')} variant="subtle" />
         <ArticlePeerReviewField />
         <Box borderTopWidth="1px" pt="5">
-          <EditTopics
-            topics={topics}
-            savedTopics={savedTopics}
-            catalog={catalogs?.topics}
-          />
+          <EditTopics savedTopics={savedTopics} />
         </Box>
         {saveError && (
           <Text role="alert" color="fg.error" textStyle="sm">
@@ -157,30 +151,22 @@ export function ArticleEditDialog({
   );
 }
 
-function EditTopics({
-  topics,
-  savedTopics,
-  catalog,
-}: {
-  topics: ArticleTopic[];
-  savedTopics?: ArticleTopic[];
-  catalog?: ReturnType<typeof useArticleCatalogs>['topics'];
-}) {
+/**
+ * The topics of the article.
+ *
+ * The field binds to the form of the dialog, so the controller lives
+ * here rather than in the dialog itself — the dialog renders outside
+ * the form the modal provides.
+ */
+function EditTopics({ savedTopics }: { savedTopics?: ArticleTopic[] }) {
   const { field } = useController<ArticleEditValues, 'topicIds'>({
     name: 'topicIds',
   });
   return (
-    <ArticleDetailsTopics
-      topics={topics}
-      savedTopics={savedTopics}
-      suggestions={[]}
-      suggestionsLoading={false}
-      suggestionsUnavailable={false}
-      selectedIds={field.value}
+    <ArticleTopicsField
+      value={field.value}
       onChange={field.onChange}
-      onSearch={catalog?.search}
-      isLoading={catalog?.isLoading}
-      isFailed={catalog?.isFailed}
+      savedTopics={savedTopics}
     />
   );
 }

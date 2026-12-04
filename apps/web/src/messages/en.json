@@ -70,8 +70,6 @@
     "loadingSuggestions": "Finding suggested topics…",
     "topicSearchFailed": "Topics could not be loaded. You can still continue.",
     "submitFailed": "The article could not be created. Please try again.",
-    "selectedTopics": "Selected topics",
-    "noTopics": "No topics selected.",
     "suggestedTopics": "Suggested topics",
     "removeTopic": "Remove topic {name}",
     "suggestionsUnavailable": "Suggestions are unavailable. You can still search for and select topics.",

@@ -23,7 +23,7 @@ import {
   type ArticleDetailsValues,
 } from './article-details-fields';
 import {
-  ArticleDetailsTopics,
+  ArticleTopicsField,
   type ArticleTopic,
 } from './article-details-topics';
 import { ArticleIllustration } from './article-illustration';
@@ -32,28 +32,20 @@ export type ArticleDetails = Pick<CreateArticleDto, keyof ArticleDetailsValues>;
 
 export function ArticleCreationDetails({
   suggestedAbstract,
-  topics,
   suggestions = [],
   suggestionsLoading = false,
   suggestionsUnavailable = false,
   onAbstractChange,
-  onSearchTopics,
-  topicsLoading,
-  topicsFailed,
   isSubmitting = false,
   submitError,
   onBack,
   onSubmit,
 }: {
   suggestedAbstract?: string;
-  topics: ArticleTopic[];
   suggestions?: ArticleTopic[];
   suggestionsLoading?: boolean;
   suggestionsUnavailable?: boolean;
   onAbstractChange?: (abstract: string) => void;
-  onSearchTopics?: (query: string) => void;
-  topicsLoading?: boolean;
-  topicsFailed?: boolean;
   isSubmitting?: boolean;
   submitError?: string;
   onBack: () => void;
@@ -140,16 +132,12 @@ export function ArticleCreationDetails({
                 <ArticlePeerReviewField />
                 <ArticleJournalFields />
                 <Box borderTopWidth="1px" pt="5">
-                  <ArticleDetailsTopics
-                    topics={topics}
+                  <ArticleTopicsField
+                    value={topicIds.value}
+                    onChange={topicIds.onChange}
                     suggestions={suggestions}
                     suggestionsLoading={suggestionsLoading}
                     suggestionsUnavailable={suggestionsUnavailable}
-                    selectedIds={topicIds.value}
-                    onChange={topicIds.onChange}
-                    onSearch={onSearchTopics}
-                    isLoading={topicsLoading}
-                    isFailed={topicsFailed}
                   />
                 </Box>
                 {submitError && (
