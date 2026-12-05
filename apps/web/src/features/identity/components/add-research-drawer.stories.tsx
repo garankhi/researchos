@@ -30,21 +30,26 @@ export const Drawer: StoryObj<typeof meta> = {
       backgroundColor: 'rgba(232, 232, 232, 0.92)',
     });
 
-    for (const name of [
-      /Published research/,
-      /Preprint/,
-      /Conference paper/,
-      /Presentation/,
-      /Poster/,
-      /Data/,
-      /Other/,
-    ]) {
+    /*
+     * The top level of the drawer holds three entries: Published
+     * research (which opens a submenu), Preprint and Records.
+     */
+    for (const name of [/Published research/, /Preprint/, /Records/]) {
       const option = within(drawer).getByRole('button', { name });
       await expect(option).toBeEnabled();
-      await userEvent.click(option);
-      await expect(drawer).toBeVisible();
-      expect(location.href).toBe(initialUrl);
     }
+
+    /*
+     * The Preprint entry has no screen behind it yet, so clicking it
+     * states that plainly instead of silently doing nothing.
+     */
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: /Preprint/ }),
+    );
+    await expect(
+      within(drawer).getByText(/Preprints are not available yet/),
+    ).toBeVisible();
+    expect(location.href).toBe(initialUrl);
 
     await userEvent.keyboard('{Escape}');
     await expect(trigger).toHaveFocus();
@@ -74,11 +79,33 @@ export const PublishedResearch: StoryObj<typeof meta> = {
     await expect(
       publications.queryByRole('button', { name: /Preprint|Bản tiền ấn phẩm/ }),
     ).not.toBeInTheDocument();
+
+    /*
+     * The submenu lists the five kinds of work the platform creates from
+     * inside — and only those.
+     */
+    for (const name of [
+      /^(Article|Bài báo)$/,
+      /^(Dataset|Bộ dữ liệu)$/,
+      /^(Software|Phần mềm)$/,
+      /^(Report|Báo cáo)$/,
+      /^(Patent|Bằng sáng chế)$/,
+    ]) {
+      await expect(publications.getByRole('button', { name })).toBeVisible();
+    }
+
     const article = publications.getByRole('button', {
       name: /^(Article|Bài báo)$/,
     });
     await expect(article).toBeVisible();
-    await expect(article.querySelector('svg')).toBeNull();
+
+    /*
+     * Each kind of work carries its own mark, and the mark is
+     * decorative — the name of the kind is the text beside it.
+     */
+    const icon = article.querySelector('svg');
+    await expect(icon).not.toBeNull();
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
 
     const chevron = back.previousElementSibling;
     if (!chevron) throw new Error('The Back button needs a separate chevron.');

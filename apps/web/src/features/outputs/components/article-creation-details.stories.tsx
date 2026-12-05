@@ -244,6 +244,7 @@ export const CompleteFlow: Story = {
         <div hidden={step !== 'basics'}>
           <ArticleCreationBasics
             reader={reader}
+            outputType="ARTICLE"
             scope={{ scopeType: 'PERSONAL' }}
             onScopeChange={() => {}}
             onContinue={(values) => {

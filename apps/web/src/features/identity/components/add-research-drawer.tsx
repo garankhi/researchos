@@ -17,25 +17,42 @@ import {
   ChevronLeft,
   ChevronRight,
   Circle,
-  CirclePlus,
   ClipboardList,
+  Code,
   File,
-  Image,
-  Presentation,
+  FileText,
+  NotebookPen,
+  ScrollText,
+  Stamp,
   Table2,
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import {
+  ON_PLATFORM_OUTPUT_TYPES,
+  type OnPlatformOutputType,
+} from '@/utils/on-platform-output-type';
 
 const researchTypes = [
   { key: 'published', icon: File, hasMore: true },
   { key: 'preprint', icon: ClipboardList, hasMore: false },
-  { key: 'conference', icon: File, hasMore: false },
-  { key: 'presentation', icon: Presentation, hasMore: false },
-  { key: 'poster', icon: Image, hasMore: false },
-  { key: 'data', icon: Table2, hasMore: false },
-  { key: 'other', icon: CirclePlus, hasMore: true },
+  { key: 'records', icon: NotebookPen, hasMore: false },
 ] as const;
+
+/**
+ * The icon that names each kind of work in the submenu.
+ *
+ * The five kinds are the ones the platform creates from inside, and each
+ * gets its own mark so the submenu reads as a list of kinds rather than
+ * five lines of text.
+ */
+const outputTypeIcons: Record<OnPlatformOutputType, typeof File> = {
+  ARTICLE: FileText,
+  DATASET: Table2,
+  SOFTWARE: Code,
+  REPORT: ScrollText,
+  PATENT: Stamp,
+};
 
 export function AddResearchDrawer({
   inHeader = false,
@@ -43,17 +60,28 @@ export function AddResearchDrawer({
   onOpenChange,
   finalFocusEl,
   onSelectArticle,
+  onSelectRecord,
 }: {
   inHeader?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   finalFocusEl?: ComponentProps<typeof Drawer.Root>['finalFocusEl'];
-  onSelectArticle?: () => void;
+  /**
+   * Called with the kind of work the researcher picked.
+   *
+   * The five kinds are the ones the platform creates from inside, and the
+   * kind travels with the request — the creation screen sets it on the
+   * payload and names it in the header.
+   */
+  onSelectArticle?: (outputType: OnPlatformOutputType) => void;
+  /** Called when the researcher picks a research record. */
+  onSelectRecord?: () => void;
 }) {
   const t = useTranslations('addResearch');
   const common = useTranslations('common');
-  const article = useTranslations('articleBasics');
+  const types = useTranslations('outputs.types');
   const [publishedOpen, setPublishedOpen] = useState(false);
+  const [preprintSelected, setPreprintSelected] = useState(false);
   const publishedButton = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const returningToCategories = useRef(false);
@@ -72,7 +100,10 @@ export function AddResearchDrawer({
       placement="end"
       open={open}
       onOpenChange={({ open }) => {
-        if (!open) setPublishedOpen(false);
+        if (!open) {
+          setPublishedOpen(false);
+          setPreprintSelected(false);
+        }
         onOpenChange?.(open);
       }}
       finalFocusEl={finalFocusEl}
@@ -148,7 +179,7 @@ export function AddResearchDrawer({
                   size="sm"
                   ms="auto"
                   w="11"
-                  flexShrink="0"
+                  flexShrink={0}
                   borderRadius="9999px"
                   color="fg"
                   _hover={{ bg: 'bg.inverted', color: 'fg.inverted' }}
@@ -161,25 +192,33 @@ export function AddResearchDrawer({
             <Drawer.Body p="0">
               {publishedOpen ? (
                 <Stack as="ul" gap="0" listStyleType="none" py="2">
-                  <Box as="li">
-                    <Drawer.CloseTrigger asChild>
-                      <Button
-                        position="static"
-                        type="button"
-                        variant="ghost"
-                        layerStyle="interactiveRow"
-                        w="full"
-                        minH="12"
-                        px="6"
-                        justifyContent="start"
-                        textStyle="md"
-                        fontWeight="normal"
-                        onClick={onSelectArticle}
-                      >
-                        {article('article')}
-                      </Button>
-                    </Drawer.CloseTrigger>
-                  </Box>
+                  {ON_PLATFORM_OUTPUT_TYPES.map((outputType) => (
+                    <Box as="li" key={outputType}>
+                      <Drawer.CloseTrigger asChild>
+                        <Button
+                          position="static"
+                          type="button"
+                          variant="ghost"
+                          layerStyle="interactiveRow"
+                          w="full"
+                          minH="12"
+                          px="6"
+                          justifyContent="start"
+                          gap="3"
+                          textStyle="md"
+                          fontWeight="normal"
+                          onClick={() => onSelectArticle?.(outputType)}
+                        >
+                          <Icon
+                            as={outputTypeIcons[outputType]}
+                            boxSize="4"
+                            aria-hidden
+                          />
+                          {types(outputType)}
+                        </Button>
+                      </Drawer.CloseTrigger>
+                    </Box>
+                  ))}
                 </Stack>
               ) : (
                 <Stack gap="0" borderBottomWidth="1px">
@@ -188,9 +227,13 @@ export function AddResearchDrawer({
                       key={key}
                       ref={key === 'published' ? publishedButton : undefined}
                       onClick={
-                        key === 'published' && onSelectArticle
+                        key === 'published'
                           ? () => setPublishedOpen(true)
-                          : undefined
+                          : key === 'preprint'
+                            ? () => setPreprintSelected(true)
+                            : onSelectRecord
+                              ? () => onSelectRecord()
+                              : undefined
                       }
                       type="button"
                       variant="ghost"
@@ -206,13 +249,16 @@ export function AddResearchDrawer({
                       borderBottomWidth={
                         key === 'published' ? '1px' : undefined
                       }
+                      aria-expanded={
+                        key === 'published' ? publishedOpen : undefined
+                      }
                     >
                       <Box
                         position="relative"
                         display="inline-grid"
                         placeItems="center"
                         boxSize="9"
-                        flexShrink="0"
+                        flexShrink={0}
                       >
                         <Icon
                           as={Circle}
@@ -244,6 +290,26 @@ export function AddResearchDrawer({
                   ))}
                 </Stack>
               )}
+              {/*
+               * The Preprint entry has no screen behind it yet.
+               *
+               * A button that silently does nothing is worse than one
+               * that says so: the researcher clicks it and waits for a
+               * form that never opens. So the entry is a real, enabled,
+               * focusable button that states plainly that the screen is
+               * not here yet.
+               */}
+              {preprintSelected && !publishedOpen ? (
+                <Box
+                  role="status"
+                  borderTopWidth="1px"
+                  px="6"
+                  py="4"
+                  bg="bg.muted"
+                >
+                  <Text textStyle="sm">{t('preprint.comingSoon')}</Text>
+                </Box>
+              ) : null}
             </Drawer.Body>
           </Drawer.Content>
         </Drawer.Positioner>

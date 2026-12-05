@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/form';
 import type { ArticlePdfUploadStatusDtoMetadata } from '@/lib/api/models/articlePdfUploadStatusDtoMetadata';
 import type { CreateArticleDtoFileVisibility } from '@/lib/api/models/createArticleDtoFileVisibility';
+import type { OnPlatformOutputType } from '@/utils/on-platform-output-type';
 import {
   useArticlePdfPreview,
   type ArticlePdfReader,
@@ -49,6 +50,14 @@ type Props = {
   reader: ArticlePdfReader;
   /** The caller, whose permissions decide which researchers are found. */
   userId?: string;
+  /**
+   * The kind of work being created.
+   *
+   * The drawer offers the five kinds the platform creates from inside,
+   * and the chosen kind travels with the request: it names the work in
+   * the header and rides on the create payload.
+   */
+  outputType: OnPlatformOutputType;
   onSuggestionTitleChange?: (title: string) => void;
   onSuggestedAbstractChange?: (abstract: string | undefined) => void;
   scope: OutputScopeSelection;
@@ -59,6 +68,7 @@ type Props = {
 export function ArticleCreationBasics({
   reader,
   userId,
+  outputType,
   onSuggestionTitleChange,
   onSuggestedAbstractChange,
   scope,
@@ -66,6 +76,7 @@ export function ArticleCreationBasics({
   onContinue,
 }: Props) {
   const t = useTranslations('articleBasics');
+  const types = useTranslations('outputs.types');
   const [step, setStep] = useState<'file' | 'basics'>('file');
   const [awaitingTitleBlur, setAwaitingTitleBlur] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -119,7 +130,7 @@ export function ArticleCreationBasics({
         <HStack maxW={step === 'file' ? '3xl' : '6xl'} mx="auto" py="4" gap="3">
           <ArticleIllustration kind="header" />
           <Heading as="h1" ref={heading} tabIndex={-1} size="xl">
-            {step === 'file' ? t('addResearch') : t('yourArticle')}
+            {step === 'file' ? t('addResearch') : types(outputType)}
           </Heading>
         </HStack>
       </Box>
@@ -197,7 +208,7 @@ export function ArticleCreationBasics({
                           {t('type')}
                         </Text>
                         <OutputTypeBadge
-                          outputType="ARTICLE"
+                          outputType={outputType}
                           as="dd"
                           flexShrink={0}
                         />
