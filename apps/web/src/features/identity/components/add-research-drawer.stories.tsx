@@ -10,6 +10,7 @@ const meta = {
 export default meta;
 
 export const Drawer: StoryObj<typeof meta> = {
+  args: { onSelectProject: fn() },
   globals: { locale: 'en', colorMode: 'light' },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole('button', { name: 'Add new' });
@@ -45,6 +46,17 @@ export const Drawer: StoryObj<typeof meta> = {
       await expect(drawer).toBeVisible();
       expect(location.href).toBe(initialUrl);
     }
+
+    /*
+     * The project entry is the drawer's other creation, so it has to
+     * be reachable by keyboard and it has to reach the creation screen.
+     */
+    const project = within(drawer).getByRole('button', {
+      name: /Research project/,
+    });
+    await expect(project).toBeEnabled();
+    await userEvent.click(project);
+    expect(location.href).toBe(initialUrl);
 
     await userEvent.keyboard('{Escape}');
     await expect(trigger).toHaveFocus();

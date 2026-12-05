@@ -236,6 +236,10 @@
     "other": {
       "label": "Khác",
       "description": "Phương pháp, đề xuất, mã nguồn và các loại khác"
+    },
+    "project": {
+      "label": "Dự án nghiên cứu",
+      "description": "Hoạch định một nghiên cứu có đội ngũ, nhóm và bảng giai đoạn"
     }
   },
   "theme": {

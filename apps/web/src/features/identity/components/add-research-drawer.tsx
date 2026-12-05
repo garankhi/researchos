@@ -20,6 +20,7 @@ import {
   CirclePlus,
   ClipboardList,
   File,
+  FolderKanban,
   Image,
   Presentation,
   Table2,
@@ -35,6 +36,7 @@ const researchTypes = [
   { key: 'poster', icon: Image, hasMore: false },
   { key: 'data', icon: Table2, hasMore: false },
   { key: 'other', icon: CirclePlus, hasMore: true },
+  { key: 'project', icon: FolderKanban, hasMore: false },
 ] as const;
 
 export function AddResearchDrawer({
@@ -43,12 +45,22 @@ export function AddResearchDrawer({
   onOpenChange,
   finalFocusEl,
   onSelectArticle,
+  onSelectProject,
 }: {
   inHeader?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   finalFocusEl?: ComponentProps<typeof Drawer.Root>['finalFocusEl'];
   onSelectArticle?: () => void;
+  /**
+   * Called when the researcher picks a research project.
+   *
+   * The project is not a publication, but it is the other thing a
+   * researcher creates: the drawer is the platform's one "create
+   * something" menu, and a project that could only be started from a
+   * page nobody lands on would be a project nobody starts.
+   */
+  onSelectProject?: () => void;
 }) {
   const t = useTranslations('addResearch');
   const common = useTranslations('common');
@@ -190,7 +202,9 @@ export function AddResearchDrawer({
                       onClick={
                         key === 'published' && onSelectArticle
                           ? () => setPublishedOpen(true)
-                          : undefined
+                          : key === 'project' && onSelectProject
+                            ? () => onSelectProject()
+                            : undefined
                       }
                       type="button"
                       variant="ghost"

@@ -236,6 +236,10 @@
     "other": {
       "label": "Other",
       "description": "Methods, proposal, code, etc."
+    },
+    "project": {
+      "label": "Research project",
+      "description": "Plan a funded study with a team, a group and a stage board"
     }
   },
   "theme": {
