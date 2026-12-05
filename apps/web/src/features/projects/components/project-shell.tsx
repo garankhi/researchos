@@ -13,9 +13,11 @@ import {
   Tabs,
   Text,
 } from '@chakra-ui/react';
-import { CalendarDays, Hash, Users } from 'lucide-react';
+import { CalendarDays, Hash, Landmark, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { EntityLink } from '@/features/discovery';
 import { useProjectHub } from '../hooks/use-project-hub';
+import { useProjectAssociations } from '../hooks/use-project-associations';
 import type { ProjectTab } from '../types';
 import { ProjectBoard } from './project-board';
 import { ProjectDetails } from './project-details';
@@ -31,6 +33,20 @@ import { ProjectActionMenu } from './project-controls';
  * carrying the project title and the tab strip, then a two-column grid on
  * the `#f6f6f6` canvas — the main column on the left, a summary sidebar
  * on the right.
+ *
+ * The board is the exception. A board is a wide thing: eight columns of
+ * cards that the reader drags between, and the sidebar beside it takes
+ * a third of the width away from the pipeline for a summary the reader
+ * can get from the details tab. So on the board the sidebar is gone
+ * and the board has the whole canvas, and the canvas itself is wider
+ * than the workspace's usual measure so the columns have room to sit
+ * side by side.
+ *
+ * The banner keeps its usual measure. The board grows past it rather
+ * than pulling the title and the tab strip with it: the banner is the
+ * page's frame, and a frame that changes width with the tab under it
+ * moves the title out from under the reader every time they come back
+ * to the board.
  */
 export function ProjectShell({
   projectId,
@@ -49,6 +65,38 @@ export function ProjectShell({
   const members = hub.members.data ?? [];
   const milestones = hub.milestones.data ?? [];
   const archived = Boolean(project.archivedAt);
+
+  /*
+   * The group's and the direction's names live with the entities that
+   * own them, so they are read back rather than printed as uuids.
+   *
+   * The names are resolved once here and handed to the details tab, so
+   * the two places that show them read the same answer.
+   */
+  const {
+    groupName,
+    directionTitle,
+    isLoading: isNaming,
+  } = useProjectAssociations(project.groupId, project.directionId);
+
+  /*
+   * The board has the canvas to itself.
+   *
+   * The measure is wider than the workspace's usual one so the eight
+   * columns have room to sit side by side, and the sidebar is dropped
+   * so the board is not squeezed beside it.
+   *
+   * The measure is the width the eight columns need: eight 13rem
+   * columns and the gaps between them, plus the canvas's own padding.
+   * A board that has to scroll sideways to reach its last stage is a
+   * board whose pipeline the reader cannot take in at once.
+   *
+   * The measure belongs to the canvas alone. The banner above keeps the
+   * workspace's own measure, so the title and the tab strip do not move
+   * when the reader goes to the board and back.
+   */
+  const boardOnly = activeTab === 'board';
+  const measure = boardOnly ? '113rem' : '64rem';
 
   return (
     <Tabs.Root
@@ -107,6 +155,26 @@ export function ProjectShell({
                     <Flex align="center" gap="1.5" color="fg.muted">
                       <Icon as={Hash} boxSize="3.5" aria-hidden />
                       <Text as="span">{project.code}</Text>
+                    </Flex>
+                  ) : null}
+                  {/*
+                   * The group the project sits in. It is a link, so the
+                   * reader can open the group's own workspace — a
+                   * project is rarely read on its own.
+                   */}
+                  {project.groupId ? (
+                    <Flex align="center" gap="1.5" color="fg.muted" minW="0">
+                      <Icon as={Landmark} boxSize="3.5" aria-hidden />
+                      <Text as="span" minW="0" truncate>
+                        <EntityLink
+                          entityType="GROUP"
+                          entityId={project.groupId}
+                          href={`/groups/${project.groupId}`}
+                        >
+                          {groupName ??
+                            (isNaming ? t('loading') : project.groupId)}
+                        </EntityLink>
+                      </Text>
                     </Flex>
                   ) : null}
                   <Flex align="center" gap="1.5" color="fg.muted">
@@ -179,17 +247,27 @@ export function ProjectShell({
         </Container>
       </Box>
 
-      {/* Two-column grid on the canvas below the banner */}
+      {/*
+       * The canvas below the banner.
+       *
+       * On the board it is wider and single-column, so the pipeline has
+       * the whole width; on the other tabs it is the workspace's usual
+       * two-column measure.
+       */}
       <Container
-        maxW="64rem"
+        maxW={measure}
         px={{ base: '4', md: '6' }}
         py={{ base: '4', lg: '6' }}
       >
         <Grid
-          templateColumns={{
-            base: 'minmax(0, 1fr)',
-            lg: 'minmax(0, 1.95fr) minmax(0, 1fr)',
-          }}
+          templateColumns={
+            boardOnly
+              ? 'minmax(0, 1fr)'
+              : {
+                  base: 'minmax(0, 1fr)',
+                  lg: 'minmax(0, 1.95fr) minmax(0, 1fr)',
+                }
+          }
           alignItems="start"
           gap="4"
         >
@@ -235,17 +313,26 @@ export function ProjectShell({
                 project={project}
                 canManage={permissions.isLead}
                 archived={archived}
+                groupName={groupName}
+                directionTitle={directionTitle}
+                isNaming={isNaming}
               />
             </Tabs.Content>
           </Box>
 
-          <ProjectSidebar
-            project={project}
-            members={members}
-            milestones={milestones}
-            outputCount={hub.projectOutputs.length}
-            archived={archived}
-          />
+          {/*
+           * The board has the canvas to itself, so the sidebar is only
+           * rendered on the tabs that have room for it.
+           */}
+          {boardOnly ? null : (
+            <ProjectSidebar
+              project={project}
+              members={members}
+              milestones={milestones}
+              outputCount={hub.projectOutputs.length}
+              archived={archived}
+            />
+          )}
         </Grid>
       </Container>
     </Tabs.Root>
