@@ -60,12 +60,7 @@ function RequiredField() {
   const { control } = useForm({ defaultValues: { email: '' } });
 
   return (
-    <FormTextField
-      name="email"
-      label={t('email')}
-      control={control}
-      required
-    />
+    <FormTextField name="email" label={t('email')} control={control} required />
   );
 }
 
