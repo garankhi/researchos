@@ -7,11 +7,15 @@
  */
 
 /**
- * Output type for the Article creation flow.
+ * The kind of work this is. A work created inside the platform is one of five kinds — Paper (article), Dataset, Software, Report or Patent — and the wider import vocabulary is not offered here.
  */
 export type CreateArticleDtoOutputType =
   (typeof CreateArticleDtoOutputType)[keyof typeof CreateArticleDtoOutputType];
 
 export const CreateArticleDtoOutputType = {
   ARTICLE: 'ARTICLE',
+  DATASET: 'DATASET',
+  SOFTWARE: 'SOFTWARE',
+  REPORT: 'REPORT',
+  PATENT: 'PATENT',
 } as const;

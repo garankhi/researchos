@@ -132,6 +132,11 @@ export const domainErrorCodes = {
     recordContainerInvalid: 'record_container_invalid',
     recordLineageNotFound: 'record_lineage_not_found',
     recordLineageSelfLink: 'record_lineage_self_link',
+    recordFileVisibilityTooBroad: 'record_file_visibility_too_broad',
+    recordUploadNotFound: 'record_upload_not_found',
+    recordUploadExpired: 'record_upload_expired',
+    recordUploadNotVerified: 'record_upload_not_verified',
+    recordUploadConsumed: 'record_upload_consumed',
   },
   outputs: {
     outputNotFound: 'output_not_found',

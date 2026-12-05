@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
+import { RecordFileResponseDto } from './record-file-response.dto.js';
 import { RecordStatus, RecordVisibility } from '../record-vocabulary.js';
 
 /**
@@ -141,6 +142,15 @@ export class RecordResponseDto {
       'move it through its lifecycle or change its lineage.',
   })
   isOwner: boolean;
+
+  @ApiProperty({
+    description:
+      'The documents attached to the finding. They are the evidence the ' +
+      'claim was written from, so nothing is read out of them: the ' +
+      'researcher writes the finding themselves.',
+    type: [RecordFileResponseDto],
+  })
+  files: RecordFileResponseDto[];
 
   @ApiProperty({
     description: 'When the record was created.',

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { OutputType } from '@researchos/database';
 import {
   normalizeArticleDoi,
   parsePublicationDate,
@@ -36,6 +37,9 @@ export function normalizeArticleMetadata(dto: CreateArticleDto) {
     issue: dto.issue || null,
     pages: dto.pages || null,
     peerReviewed: dto.peerReviewed ?? null,
+    // The kind of work is part of the submission: a replay that names a
+    // different kind is a different submission, not the same one.
+    outputType: dto.outputType ?? OutputType.ARTICLE,
     authors: dto.authors.map(({ displayName, userId }, index) => ({
       name: displayName,
       order: index + 1,

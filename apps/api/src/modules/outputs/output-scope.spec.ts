@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import {
   OutputAudience,
   OutputScopeType,
+  OutputType,
   PrismaService,
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
@@ -177,7 +178,7 @@ describe('Output scope resolution', () => {
     authors: [{ name: 'Author', order: 1 }],
     abstract: 'An abstract.',
     publicationDate: '2026-01-01',
-    outputType: 'ARTICLE',
+    outputType: OutputType.ARTICLE,
     keywords: [],
     topicIds: [],
     scope,

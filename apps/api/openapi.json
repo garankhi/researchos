@@ -11117,6 +11117,302 @@
         ]
       }
     },
+    "/records/creation-uploads": {
+      "post": {
+        "description": "Returns a signed PUT URL for one document to attach to a record. Nothing is read out of the file: an attachment is evidence for a claim the researcher writes themselves.",
+        "operationId": "RecordCreationUploadController_createUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecordUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Upload session and signed PUT instructions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordUploadResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid upload payload or upload ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An active researcher account is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API request rate limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upload signing is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Prepare an upload for a research record attachment",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/creation-uploads/{uploadId}": {
+      "get": {
+        "description": "Reports whether the uploaded file is still pending, has been verified, has expired or has already been attached to a record.",
+        "operationId": "RecordCreationUploadController_getUpload",
+        "parameters": [
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "description": "Upload session ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current state of the uploaded file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordUploadStatusDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid upload payload or upload ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An active researcher account is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No upload with this ID belongs to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API request rate limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read the state of a research record upload",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/creation-uploads/{uploadId}/confirm": {
+      "post": {
+        "description": "Checks that the object reached the storage and matches the declared size, content type and digest, and marks the session verified. No job is submitted: nothing is extracted from a record attachment.",
+        "operationId": "RecordCreationUploadController_confirmUpload",
+        "parameters": [
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "description": "Upload session ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified or already attached upload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordUploadStatusDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid upload payload or upload ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An active researcher account is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No upload with this ID belongs to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The stored object is missing or differs from the declared file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The unclaimed upload has expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API request rate limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Object storage is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Confirm a research record upload",
+        "tags": [
+          "records"
+        ]
+      }
+    },
     "/research-projects": {
       "get": {
         "description": "Returns a paginated list of the projects the caller can reach: the ones they lead, the ones they are a member of, and the ones belonging to a group they are in. A project is a container of its own — the project lead and the leads of the parent group decide who may read the works posted into it.",
@@ -17928,10 +18224,15 @@
           "outputType": {
             "type": "string",
             "enum": [
-              "ARTICLE"
+              "ARTICLE",
+              "DATASET",
+              "SOFTWARE",
+              "REPORT",
+              "PATENT"
             ],
             "default": "ARTICLE",
-            "description": "Output type for the Article creation flow."
+            "description": "The kind of work this is. A work created inside the platform is one of five kinds — Paper (article), Dataset, Software, Report or Patent — and the wider import vocabulary is not offered here.",
+            "example": "ARTICLE"
           },
           "scope": {
             "description": "Where the Article is posted. Defaults to a personal post. Posting inside a group or a project hands the post to that container: the poster keeps the right to edit the content, but the container leads decide who may read it. The scope is fixed at creation.",
@@ -19411,10 +19712,68 @@
             "type": "string",
             "format": "uuid",
             "description": "The research topic the finding is filed under."
+          },
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An unclaimed, verified file upload to attach to the record. The file is evidence the finding was written from; nothing is read out of it. Requires fileVisibility."
+          },
+          "fileVisibility": {
+            "type": "string",
+            "enum": [
+              "PRIVATE",
+              "RESEARCH_GROUP",
+              "FPTU_COMMUNITY"
+            ],
+            "description": "Visibility of the attached file. Requires uploadId. The file may never be more widely visible than the record itself."
           }
         },
         "required": [
           "title"
+        ]
+      },
+      "RecordFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of the attached file.",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Original file name.",
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "Content type stored on the uploaded object."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size of the file in bytes."
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Who may read the file. It is never more widely visible than the record that carries it.",
+            "enum": [
+              "PRIVATE",
+              "RESEARCH_GROUP",
+              "FPTU_COMMUNITY"
+            ]
+          },
+          "uploadedAt": {
+            "type": "string",
+            "description": "When the file was attached."
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "visibility",
+          "uploadedAt"
         ]
       },
       "RecordResponseDto": {
@@ -19531,6 +19890,13 @@
             "type": "boolean",
             "description": "Whether the caller owns the record. Only the owner may edit it, move it through its lifecycle or change its lineage."
           },
+          "files": {
+            "description": "The documents attached to the finding. They are the evidence the claim was written from, so nothing is read out of them: the researcher writes the finding themselves.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordFileResponseDto"
+            }
+          },
           "createdAt": {
             "type": "string",
             "description": "When the record was created."
@@ -19561,6 +19927,7 @@
           "projectId",
           "topicId",
           "isOwner",
+          "files",
           "createdAt",
           "updatedAt"
         ]
@@ -19803,6 +20170,140 @@
           "rblOriginFlag",
           "direction",
           "createdAt"
+        ]
+      },
+      "CreateRecordUploadDto": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the file as a 64-character hex digest.",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Original file name.",
+            "maxLength": 255,
+            "example": "experiment-log.csv"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "text/plain",
+              "text/markdown",
+              "text/csv",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ],
+            "description": "Content type of the file, and the content type to send with the signed PUT request. A record attachment is evidence, not an Article PDF, so the accepted types are the document formats: PDF, plain text, Markdown, CSV, and the two Microsoft Word formats.",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52428800,
+            "description": "Exact size of the file in bytes."
+          }
+        },
+        "required": [
+          "sha256",
+          "fileName",
+          "mimeType",
+          "sizeBytes"
+        ]
+      },
+      "RecordUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string",
+            "description": "Presigned URL for a single PUT upload."
+          },
+          "headers": {
+            "type": "object",
+            "description": "Headers to send with the PUT request. Use a raw File or Blob body so the browser sends its signed Content-Length automatically.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifier of the new upload session."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Upload session expiry. The signed PUT URL expires in five minutes."
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "headers",
+          "uploadId",
+          "expiresAt"
+        ]
+      },
+      "RecordUploadStatusDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifier of the upload session."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Original file name."
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "text/plain",
+              "text/markdown",
+              "text/csv",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ],
+            "description": "Declared content type of the file."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Declared size in bytes."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time after which the upload cannot be attached."
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Time at which the stored file was verified, if available."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "CONSUMED",
+              "EXPIRED"
+            ],
+            "description": "State of the temporary upload."
+          }
+        },
+        "required": [
+          "uploadId",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "expiresAt",
+          "verifiedAt",
+          "status"
         ]
       },
       "ResearchProjectResponseDto": {
@@ -23378,6 +23879,54 @@
           },
           "data": {
             "$ref": "#/components/schemas/RecordLineageResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordUploadResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/RecordUploadResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordUploadStatusDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/RecordUploadStatusDto"
           },
           "message": {
             "type": "string",

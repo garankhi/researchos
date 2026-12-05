@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { CreateRecordDtoFileVisibility } from './createRecordDtoFileVisibility';
 
 export interface CreateRecordDto {
   /**
@@ -62,4 +63,8 @@ export interface CreateRecordDto {
   projectId?: string;
   /** The research topic the finding is filed under. */
   topicId?: string;
+  /** An unclaimed, verified file upload to attach to the record. The file is evidence the finding was written from; nothing is read out of it. Requires fileVisibility. */
+  uploadId?: string;
+  /** Visibility of the attached file. Requires uploadId. The file may never be more widely visible than the record itself. */
+  fileVisibility?: CreateRecordDtoFileVisibility;
 }

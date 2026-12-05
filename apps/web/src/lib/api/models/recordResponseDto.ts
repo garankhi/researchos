@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { RecordFileResponseDto } from './recordFileResponseDto';
 import type { RecordResponseDtoAiContributionSummary } from './recordResponseDtoAiContributionSummary';
 import type { RecordResponseDtoAiTaskDescription } from './recordResponseDtoAiTaskDescription';
 import type { RecordResponseDtoClaim } from './recordResponseDtoClaim';
@@ -96,6 +97,8 @@ export interface RecordResponseDto {
   topicId: RecordResponseDtoTopicId;
   /** Whether the caller owns the record. Only the owner may edit it, move it through its lifecycle or change its lineage. */
   isOwner: boolean;
+  /** The documents attached to the finding. They are the evidence the claim was written from, so nothing is read out of them: the researcher writes the finding themselves. */
+  files: RecordFileResponseDto[];
   /** When the record was created. */
   createdAt: string;
   /** When the record was last changed. */

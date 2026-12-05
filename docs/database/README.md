@@ -494,6 +494,8 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Phase sau | `interest_circles` | Nhóm quan tâm sơ khởi, có thể nâng thành group |
 | Phase sau | `interest_circle_members` | Thành viên circle |
 | Phase sau | `research_records` | Ghi chép nghiên cứu có cấu trúc, không phải publication; **phát hiện**, không phải công trình |
+| Phase sau | `record_files` | File bằng chứng đính kèm của một record; visibility không được rộng hơn record |
+| Phase sau | `record_creation_uploads` | Phiên upload tạm cho file bằng chứng của record, owner-scoped, hết hạn 24 giờ |
 | Phase sau | `record_lineage` | Liên hệ kế thừa giữa record |
 | Phase sau | `knowledge_graph_edges` | Quan hệ tri thức đa hình; không bắt buộc cho AI search |
 
@@ -644,6 +646,23 @@ Hướng của một dòng nói lên điều người khai đã khẳng định:
 - `rebuild_search_index()` biết loại entity thứ năm, nên đường rebuild và đường trigger không lệch nhau.
 
 Migration `20261205000000_research_record_output_link` thêm hai giá trị enum trong **một transaction riêng**, trước phần còn lại. PostgreSQL không cho dùng giá trị enum mới trong đúng transaction thêm nó ("unsafe use of new value"), mà các ràng buộc CHECK bên dưới lại phải nêu tên giá trị mới, nên giá trị phải được commit trước rồi mới tạo bảng, cột, ràng buộc và trigger.
+
+## Một phát hiện có thể mang theo tài liệu — 05/12/2026
+
+Trước đây chỉ **tác phẩm** mới mang được file: `output_files` đòi `output_id`, và luồng upload PDF của bài báo kết thúc ở `output_files`. Nhưng một record là **phát hiện**, và bằng chứng của một phát hiện rất có thể là một tài liệu. Vì vậy có hai bảng mới:
+
+| Bảng | Vai trò |
+|---|---|
+| `record_files` | Dòng bền vững của tài liệu đính kèm: payload viết một lần, sau đó chỉ `visibility` và `is_available` được đổi |
+| `record_creation_uploads` | Phiên upload tạm, owner-scoped, hết hạn sau 24 giờ; khi được xác minh và tiêu thụ thì sinh ra một dòng `record_files` |
+
+`record_files` sao chép cột của `output_files` (`storage_key` unique, `file_name`, `mime_type`, `size_bytes`, `sha256`, `visibility`, `access_group_id`, `is_available`, `uploaded_at`) và đổi chủ sở hữu từ `output_id` sang `record_id`. FK tới `research_records(id)` là `ON DELETE CASCADE` — xoá phát hiện thì tài liệu của nó đi theo, vì tài liệu chỉ có nghĩa là bằng chứng **của phát hiện đó**. FK tới `users(id)` và `research_groups(id)` là `ON DELETE RESTRICT`, đúng như `output_files`.
+
+`ck_record_file_access_scope` chép lại luật của `ck_file_access_scope`: `RESEARCH_GROUP` thì phải có `access_group_id`, `PRIVATE` thì không được có. Nhưng **luật quan trọng nhất không nằm trong database**: file không được rộng hơn record mang nó. `PRIVATE` chỉ mang được file `PRIVATE`; record `RESEARCH_GROUP` mang được file `RESEARCH_GROUP` hoặc `PRIVATE`; record `FPTU_COMMUNITY` mang được file ở cả ba tầng. Database không so được hai cột của hai dòng khác nhau, nên API kiểm tra luật này trong service.
+
+Không có giá trị enum nào được thêm: `visibility_level` đã có đúng ba tầng mà sản phẩm mô hình hoá, và `FPTU_COMMUNITY` là tầng trên cùng. Migration `20261205120000_record_files` vì vậy chỉ cần **một** transaction — không gặp ràng buộc "unsafe use of new value" của PostgreSQL.
+
+`idx_record_creation_uploads_cleanup` chép nguyên văn index dọn dẹp của `article_creation_uploads`: một phiên upload đã hết hạn mà chưa được tiêu thụ thì object trong storage bị xoá.
 
 ## Kiểm chứng thực tế và cách tái chạy
 

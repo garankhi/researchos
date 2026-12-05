@@ -11,7 +11,7 @@ import type { CreateArticleDtoOutputType } from './createArticleDtoOutputType';
 import type { OutputScopeDto } from './outputScopeDto';
 
 export interface CreateArticleDto {
-  /** Output type for the Article creation flow. */
+  /** The kind of work this is. A work created inside the platform is one of five kinds — Paper (article), Dataset, Software, Report or Patent — and the wider import vocabulary is not offered here. */
   outputType?: CreateArticleDtoOutputType;
   /** Where the Article is posted. Defaults to a personal post. Posting inside a group or a project hands the post to that container: the poster keeps the right to edit the content, but the container leads decide who may read it. The scope is fixed at creation. */
   scope?: OutputScopeDto;
