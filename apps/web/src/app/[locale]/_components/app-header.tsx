@@ -28,7 +28,10 @@ export function AppHeader({ accountSlot }: { accountSlot?: ReactNode }) {
         inHeader
         open={addResearchOpen}
         onOpenChange={setAddResearchOpen}
-        onSelectArticle={() => router.push('/outputs/new/article')}
+        onSelectArticle={(outputType) =>
+          router.push(`/outputs/new/article?type=${outputType}`)
+        }
+        onSelectRecord={() => router.push('/records/new')}
         onSelectProject={() => router.push('/projects/new')}
         finalFocusEl={() =>
           moreTrigger.current?.offsetWidth ? moreTrigger.current : null

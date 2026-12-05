@@ -71,6 +71,7 @@ const meta = {
   args: {
     reader,
     userId: '73300f56-725f-441e-90b5-de66578dc2e1',
+    outputType: 'ARTICLE',
     scope: { scopeType: 'PERSONAL' },
     onScopeChange: fn(),
     onContinue: fn(),

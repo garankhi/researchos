@@ -120,6 +120,150 @@
     "view": "Xem bài báo",
     "addMore": "Thêm nghiên cứu khác"
   },
+  "recordBasics": {
+    "header": "Hồ sơ nghiên cứu của bạn",
+    "select": "Chọn tài liệu",
+    "remove": "Bỏ tệp",
+    "retry": "Thử lại",
+    "uploading": "Đang tải lên {percent}%",
+    "failed": "Không thể tải lên hoặc xác minh tài liệu. Vui lòng thử lại.",
+    "fileVisibilityLabel": "Ai có thể xem tài liệu",
+    "fileVisibilityPrivate": "Chỉ bạn. Tài liệu đính kèm vào một hồ sơ riêng tư.",
+    "fileVisibilityHint": "Tài liệu không bao giờ được chia sẻ rộng hơn hồ sơ mang nó, và hồ sơ luôn bắt đầu ở mức riêng tư.",
+    "nextHint": "Bạn có thể ghi lại phát hiện ở bước tiếp theo.",
+    "skip": "Bỏ qua tài liệu",
+    "next": "Tiếp tục"
+  },
+  "recordDetails": {
+    "header": "Hồ sơ nghiên cứu của bạn",
+    "title": "Ghi lại phát hiện",
+    "hint": "Chỉ tiêu đề là bắt buộc. Phần còn lại có thể bổ sung dần khi phát hiện dần rõ.",
+    "titleLabel": "Tiêu đề",
+    "titlePlaceholder": "Gọi tên phát hiện bằng chính lời bạn",
+    "problemStatement": "Vấn đề nghiên cứu",
+    "problemStatementPlaceholder": "Vấn đề mà phát hiện này trả lời",
+    "researchQuestions": "Câu hỏi nghiên cứu",
+    "researchQuestionLabel": "Câu hỏi {number}",
+    "addQuestion": "Thêm một câu hỏi",
+    "removeQuestion": "Xoá câu hỏi cuối cùng",
+    "claim": "Luận điểm",
+    "claimPlaceholder": "Điều mà phát hiện khẳng định",
+    "claimHint": "Một hồ sơ không thể được xác nhận nếu chưa có luận điểm.",
+    "evidence": "Bằng chứng",
+    "evidencePlaceholder": "Điều chống đỡ cho luận điểm",
+    "evidenceHint": "Một hồ sơ không thể được kiểm định nếu chưa có bằng chứng.",
+    "methodology": "Phương pháp",
+    "methodologyPlaceholder": "Cách tạo ra phát hiện",
+    "methodologyHint": "Một hồ sơ không thể được xác nhận nếu chưa có phương pháp.",
+    "finding": "Kết quả",
+    "findingPlaceholder": "Điều đã học được, viết bằng văn xuôi",
+    "aiDisclosure": "Khai báo việc sử dụng AI",
+    "evidenceOfAiUse": "AI đã được dùng để tạo ra phát hiện này",
+    "aiTaskDescription": "AI được giao nhiệm vụ gì",
+    "aiTaskDescriptionPlaceholder": "Nhiệm vụ được giao cho AI",
+    "aiContributionSummary": "AI đã đóng góp gì",
+    "aiContributionSummaryPlaceholder": "Phần đến từ AI",
+    "humanDecisionPoints": "Điểm quyết định của con người",
+    "humanDecisionPointsPlaceholder": "Những quyết định do con người đưa ra, và ai đã đưa ra",
+    "containerLabel": "Nơi hồ sơ thuộc về",
+    "containerHint": "Một hồ sơ có thể thuộc về một nhóm nghiên cứu, một dự án nghiên cứu và một chủ đề. Nó cũng có thể đứng độc lập.",
+    "groupLabel": "Nhóm nghiên cứu",
+    "noGroup": "Không thuộc nhóm",
+    "projectLabel": "Dự án nghiên cứu",
+    "noProject": "Không thuộc dự án",
+    "topicLabel": "Chủ đề",
+    "searchTopics": "Tìm chủ đề",
+    "noMatches": "Không tìm thấy chủ đề phù hợp.",
+    "loadingTopics": "Đang tải chủ đề…",
+    "topicSearchFailed": "Không thể tải chủ đề. Bạn vẫn có thể tiếp tục.",
+    "containerFixedNote": "Nơi thuộc về được chọn một lần và không thay đổi sau đó.",
+    "submitFailed": "Không thể tạo hồ sơ. Vui lòng thử lại.",
+    "back": "Quay lại",
+    "add": "Tạo hồ sơ"
+  },
+  "recordCreationSuccess": {
+    "header": "Hồ sơ nghiên cứu của bạn",
+    "title": "Hồ sơ đã được tạo",
+    "visibility": "Hiện hồ sơ chỉ riêng tư với bạn. Bạn có thể mở rộng đối tượng đọc sau.",
+    "addedOn": "Đã thêm ngày {date}",
+    "attachmentAdded": "Một tài liệu đã được đính kèm",
+    "attachmentSkipped": "Không có tài liệu nào được đính kèm",
+    "editHint": "Bạn có thể chỉnh sửa phát hiện trên trang hồ sơ.",
+    "addHint": "Bạn có thể đính kèm tài liệu sau trên trang hồ sơ.",
+    "view": "Xem hồ sơ",
+    "addMore": "Thêm hồ sơ khác"
+  },
+  "records": {
+    "createdOn": "Tạo ngày {date}",
+    "updatedOn": "Cập nhật ngày {date}",
+    "ownerLabel": "Chủ sở hữu",
+    "ownerIsYou": "Bạn",
+    "ownerIsAnother": "Một nhà nghiên cứu khác",
+    "publishedBadge": "Đã được một công trình trích dẫn",
+    "metadataTitle": "Thông tin hồ sơ",
+    "statusRowLabel": "Trạng thái",
+    "visibilityRowLabel": "Đối tượng đọc",
+    "ownerRowLabel": "Mã chủ sở hữu",
+    "groupRowLabel": "Mã nhóm",
+    "projectRowLabel": "Mã dự án",
+    "filesTitle": "Tài liệu đính kèm",
+    "noFiles": "Hồ sơ này chưa có tài liệu đính kèm.",
+    "badges": {
+      "DRAFT": "Bản nháp",
+      "RESEARCHER_CONFIRMED": "Đã do nhà nghiên cứu xác nhận",
+      "VALIDATED": "Đã kiểm định",
+      "ARCHIVED": "Đã lưu trữ",
+      "PRIVATE": "Riêng tư",
+      "RESEARCH_GROUP": "Chỉ nhóm",
+      "FPTU_COMMUNITY": "Cộng đồng FPTU"
+    },
+    "lifecycle": {
+      "title": "Vòng đời",
+      "ownerOnly": "Chỉ chủ sở hữu hồ sơ này mới có thể chuyển nó qua các bước trong vòng đời.",
+      "confirm": "Xác nhận",
+      "validate": "Kiểm định",
+      "archive": "Lưu trữ",
+      "confirmed": "Hồ sơ đã được xác nhận.",
+      "validated": "Hồ sơ đã được kiểm định.",
+      "archived": "Hồ sơ đã được lưu trữ.",
+      "refused": "Hồ sơ này chưa thể tiến thêm bước."
+    },
+    "detail": {
+      "loadError": "Không thể tải hồ sơ. Vui lòng thử lại.",
+      "accessDeniedTitle": "Bạn không có quyền xem hồ sơ này.",
+      "accessDeniedMessage": "Hồ sơ này được chia sẻ với đối tượng hạn chế. Vui lòng đăng nhập bằng tài khoản có quyền truy cập.",
+      "notFoundTitle": "Không tìm thấy hồ sơ.",
+      "notFoundMessage": "Hồ sơ bạn đang tìm không tồn tại hoặc đã bị xoá.",
+      "knowledgeTitle": "Phát hiện",
+      "problemStatementLabel": "Vấn đề nghiên cứu",
+      "researchQuestionsLabel": "Câu hỏi nghiên cứu",
+      "claimLabel": "Luận điểm",
+      "evidenceLabel": "Bằng chứng",
+      "methodologyLabel": "Phương pháp",
+      "findingLabel": "Kết quả",
+      "aiDisclosureLabel": "Khai báo việc sử dụng AI",
+      "aiTaskDescriptionLabel": "AI được giao nhiệm vụ gì",
+      "aiContributionSummaryLabel": "AI đã đóng góp gì",
+      "humanDecisionPointsLabel": "Điểm quyết định của con người",
+      "worksTitle": "Công trình viết từ hồ sơ này",
+      "worksLoading": "Đang tải các công trình…",
+      "worksLoadError": "Không thể tải các công trình. Vui lòng thử lại.",
+      "worksEmptyTitle": "Chưa có công trình nào trích dẫn hồ sơ này",
+      "worksEmptyMessage": "Một hồ sơ chỉ trở thành công khai khi có công trình trích dẫn.",
+      "untitledWork": "Công trình chưa có tiêu đề",
+      "retryAction": "Thử lại",
+      "lineageTitle": "Dòng dõi",
+      "lineageLoading": "Đang tải dòng dõi…",
+      "lineageLoadError": "Không thể tải dòng dõi. Vui lòng thử lại.",
+      "lineageEmptyTitle": "Hồ sơ này đứng độc lập",
+      "lineageEmptyMessage": "Chưa có phát hiện nào được liên kết với hồ sơ này.",
+      "lineageStandsOn": "Đứng trên",
+      "lineageSupports": "Làm cơ sở cho",
+      "lineageOtherRecord": "một hồ sơ khác",
+      "lineageRoot": "gốc của dòng dõi",
+      "lineageHint": "Dòng dõi cho biết phát hiện này đứng trên phát hiện nào, và những phát hiện nào đứng trên nó."
+    }
+  },
   "common": {
     "appName": "ResearchOS",
     "loading": "Đang tải…",
@@ -212,35 +356,20 @@
     "goBack": "Quay lại",
     "published": {
       "label": "Công trình đã xuất bản",
-      "description": "Bài báo, sách và các ấn phẩm khác"
+      "description": "Bài báo, tập dữ liệu, phần mềm, báo cáo và sáng chứng"
     },
     "preprint": {
       "label": "Bản tiền ấn phẩm",
-      "description": "Bản thảo hoặc bài báo chưa qua bình duyệt"
-    },
-    "conference": {
-      "label": "Bài báo hội nghị",
-      "description": "Thêm một bài báo hội nghị"
-    },
-    "presentation": {
-      "label": "Bài trình bày",
-      "description": "Thêm một bài trình bày"
-    },
-    "poster": {
-      "label": "Áp phích",
-      "description": "Thêm một áp phích hội nghị"
-    },
-    "data": {
-      "label": "Dữ liệu",
-      "description": "Bảng, hình ảnh, chuỗi và dữ liệu khác"
-    },
-    "other": {
-      "label": "Khác",
-      "description": "Phương pháp, đề xuất, mã nguồn và các loại khác"
+      "description": "Bản thảo hoặc bài báo chưa qua bình duyệt",
+      "comingSoon": "Tính năng bản tiền ấn phẩm chưa sẵn sàng. Màn hình này sẽ mở tại đây khi nó hoàn tất."
     },
     "project": {
       "label": "Dự án nghiên cứu",
       "description": "Hoạch định một nghiên cứu có đội ngũ, nhóm và bảng giai đoạn"
+    },
+    "records": {
+      "label": "Hồ sơ nghiên cứu",
+      "description": "Ghi lại một phát hiện cùng bằng chứng đi kèm"
     }
   },
   "theme": {

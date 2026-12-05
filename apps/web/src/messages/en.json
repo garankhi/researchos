@@ -120,6 +120,150 @@
     "view": "View article",
     "addMore": "Add more research"
   },
+  "recordBasics": {
+    "header": "Your research record",
+    "select": "Select a document",
+    "remove": "Remove file",
+    "retry": "Retry",
+    "uploading": "Uploading {percent}%",
+    "failed": "The document could not be uploaded or verified. Please try again.",
+    "fileVisibilityLabel": "Who may see the document",
+    "fileVisibilityPrivate": "Only you. The document is attached to a private record.",
+    "fileVisibilityHint": "A document may never be more widely visible than the record that carries it, and a record starts private.",
+    "nextHint": "You can write down the finding in the next step.",
+    "skip": "Skip the document",
+    "next": "Continue"
+  },
+  "recordDetails": {
+    "header": "Your research record",
+    "title": "Write down the finding",
+    "hint": "Only the title is required. The rest can be filled in as the finding takes shape.",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Name the finding in your own words",
+    "problemStatement": "Problem statement",
+    "problemStatementPlaceholder": "The problem this finding answers",
+    "researchQuestions": "Research questions",
+    "researchQuestionLabel": "Question {number}",
+    "addQuestion": "Add a question",
+    "removeQuestion": "Remove the last question",
+    "claim": "Claim",
+    "claimPlaceholder": "What the finding asserts",
+    "claimHint": "A record cannot be confirmed without a claim.",
+    "evidence": "Evidence",
+    "evidencePlaceholder": "What supports the claim",
+    "evidenceHint": "A record cannot be validated without evidence.",
+    "methodology": "Methodology",
+    "methodologyPlaceholder": "How the finding was produced",
+    "methodologyHint": "A record cannot be confirmed without a methodology.",
+    "finding": "Finding",
+    "findingPlaceholder": "What was learned, in prose",
+    "aiDisclosure": "AI disclosure",
+    "evidenceOfAiUse": "AI was used in producing this finding",
+    "aiTaskDescription": "What the AI was asked to do",
+    "aiTaskDescriptionPlaceholder": "The task the AI was given",
+    "aiContributionSummary": "What the AI contributed",
+    "aiContributionSummaryPlaceholder": "What came from the AI",
+    "humanDecisionPoints": "Human decision points",
+    "humanDecisionPointsPlaceholder": "The decisions a human made, and who made them",
+    "containerLabel": "Where the record belongs",
+    "containerHint": "A record may belong to a research group, a research project and a research topic. It may also stand on its own.",
+    "groupLabel": "Research group",
+    "noGroup": "No group",
+    "projectLabel": "Research project",
+    "noProject": "No project",
+    "topicLabel": "Topic",
+    "searchTopics": "Search topics",
+    "noMatches": "No matching topics found.",
+    "loadingTopics": "Loading topics…",
+    "topicSearchFailed": "Topics could not be loaded. You can still continue.",
+    "containerFixedNote": "The container is chosen once and does not change afterwards.",
+    "submitFailed": "The record could not be created. Please try again.",
+    "back": "Back",
+    "add": "Create record"
+  },
+  "recordCreationSuccess": {
+    "header": "Your research record",
+    "title": "Your record has been created",
+    "visibility": "The record is private to you for now. You can widen its audience later.",
+    "addedOn": "Added on {date}",
+    "attachmentAdded": "A document was attached",
+    "attachmentSkipped": "No document was attached",
+    "editHint": "You can edit the finding on the record page.",
+    "addHint": "You can attach a document later on the record page.",
+    "view": "View record",
+    "addMore": "Add another record"
+  },
+  "records": {
+    "createdOn": "Created on {date}",
+    "updatedOn": "Updated on {date}",
+    "ownerLabel": "Owner",
+    "ownerIsYou": "You",
+    "ownerIsAnother": "Another researcher",
+    "publishedBadge": "Reported by a work",
+    "metadataTitle": "Record details",
+    "statusRowLabel": "Status",
+    "visibilityRowLabel": "Audience",
+    "ownerRowLabel": "Owner id",
+    "groupRowLabel": "Group id",
+    "projectRowLabel": "Project id",
+    "filesTitle": "Attached documents",
+    "noFiles": "No document is attached to this record.",
+    "badges": {
+      "DRAFT": "Draft",
+      "RESEARCHER_CONFIRMED": "Researcher confirmed",
+      "VALIDATED": "Validated",
+      "ARCHIVED": "Archived",
+      "PRIVATE": "Private",
+      "RESEARCH_GROUP": "Group only",
+      "FPTU_COMMUNITY": "FPTU community"
+    },
+    "lifecycle": {
+      "title": "Lifecycle",
+      "ownerOnly": "Only the owner of this record can move it through its lifecycle.",
+      "confirm": "Confirm",
+      "validate": "Validate",
+      "archive": "Archive",
+      "confirmed": "The record has been confirmed.",
+      "validated": "The record has been validated.",
+      "archived": "The record has been archived.",
+      "refused": "This record cannot move forward yet."
+    },
+    "detail": {
+      "loadError": "Could not load the record. Please try again.",
+      "accessDeniedTitle": "You do not have access to this record.",
+      "accessDeniedMessage": "This record is shared with a limited audience. Please sign in with an account that has access.",
+      "notFoundTitle": "Record not found.",
+      "notFoundMessage": "The record you are looking for does not exist or was removed.",
+      "knowledgeTitle": "The finding",
+      "problemStatementLabel": "Problem statement",
+      "researchQuestionsLabel": "Research questions",
+      "claimLabel": "Claim",
+      "evidenceLabel": "Evidence",
+      "methodologyLabel": "Methodology",
+      "findingLabel": "Finding",
+      "aiDisclosureLabel": "AI disclosure",
+      "aiTaskDescriptionLabel": "What the AI was asked to do",
+      "aiContributionSummaryLabel": "What the AI contributed",
+      "humanDecisionPointsLabel": "Human decision points",
+      "worksTitle": "Works made from this record",
+      "worksLoading": "Loading works…",
+      "worksLoadError": "Could not load the works. Please try again.",
+      "worksEmptyTitle": "No work reports this record yet",
+      "worksEmptyMessage": "A record stays internal until a work reports it.",
+      "untitledWork": "Untitled work",
+      "retryAction": "Try again",
+      "lineageTitle": "Lineage",
+      "lineageLoading": "Loading the lineage…",
+      "lineageLoadError": "Could not load the lineage. Please try again.",
+      "lineageEmptyTitle": "This record stands on its own",
+      "lineageEmptyMessage": "No finding has been linked to this one yet.",
+      "lineageStandsOn": "Stands on",
+      "lineageSupports": "Supports",
+      "lineageOtherRecord": "another record",
+      "lineageRoot": "a root of the lineage",
+      "lineageHint": "The lineage says which finding this one stands on, and which ones stand on it."
+    }
+  },
   "common": {
     "appName": "ResearchOS",
     "loading": "Loading…",
@@ -212,35 +356,20 @@
     "goBack": "Go back",
     "published": {
       "label": "Published research",
-      "description": "Articles, books, etc."
+      "description": "Papers, datasets, software, reports and patents"
     },
     "preprint": {
       "label": "Preprint",
-      "description": "Draft or paper before peer review"
-    },
-    "conference": {
-      "label": "Conference paper",
-      "description": "Add a conference paper"
-    },
-    "presentation": {
-      "label": "Presentation",
-      "description": "Add a presentation"
-    },
-    "poster": {
-      "label": "Poster",
-      "description": "Add a conference poster"
-    },
-    "data": {
-      "label": "Data",
-      "description": "Table, image, sequence, etc."
-    },
-    "other": {
-      "label": "Other",
-      "description": "Methods, proposal, code, etc."
+      "description": "Draft or paper before peer review",
+      "comingSoon": "Preprints are not available yet. This screen will open here once it is ready."
     },
     "project": {
       "label": "Research project",
       "description": "Plan a funded study with a team, a group and a stage board"
+    },
+    "records": {
+      "label": "Records",
+      "description": "Write down a finding and the evidence behind it"
     }
   },
   "theme": {

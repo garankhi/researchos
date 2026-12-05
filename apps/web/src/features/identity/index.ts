@@ -9,6 +9,7 @@
 export { AccountMenu } from './components/account-menu';
 export { AccountSlot } from './components/account-slot';
 export { AddResearchDrawer } from './components/add-research-drawer';
+export type { OnPlatformOutputType } from '@/utils/on-platform-output-type';
 export { LoginForm } from './components/login-form';
 export { RequireAuth } from './components/require-auth';
 export { RequireOnboarding } from './components/require-onboarding';
