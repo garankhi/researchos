@@ -1864,6 +1864,64 @@
       "CO_AUTHOR": "Co-author",
       "ADVISOR_CONSULTANT": "Adviser / consultant"
     },
-    "dragCard": "Drag the card"
+    "dragCard": "Drag the card",
+    "create": {
+      "title": "Create a research project",
+      "subtitle": "Two short steps set up your research project. Only the first one is required — nothing is saved until you press Create, so you can go back and change anything.",
+      "newProject": "New project",
+      "projectTitle": "Project title",
+      "code": "Project code",
+      "projectType": "Project type",
+      "noProjectType": "Choose a kind of project",
+      "group": "Research group",
+      "direction": "Research direction",
+      "standaloneGroup": "No group — a standalone project",
+      "noDirection": "No direction",
+      "directionLoadError": "Could not load the research directions of this group.",
+      "fundingSource": "Funding source",
+      "budget": "Budget",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "loadError": "Could not load the research groups.",
+      "loadMore": "Load more",
+      "steps": {
+        "info": {
+          "label": "Project information",
+          "mandatory": "Required"
+        },
+        "members": {
+          "label": "Add members"
+        }
+      },
+      "infoStep": {
+        "title": "Tell us about the project",
+        "description": "Name the project, say what kind of research it is and place it in one of your groups. The code identifies the project across the platform, so it has to be unique.",
+        "failed": "Could not save the project information. Try again."
+      },
+      "membersStep": {
+        "title": "Who is in the project?",
+        "description": "Add the colleagues who join the project right away. You become its lead when you create it, and you can add or remove members from the project's own Members tab later.",
+        "added": "{count, plural, =0 {No member added yet} =1 {1 member added} other {# members added}}",
+        "addTitle": "Add a member",
+        "userId": "Researcher ID",
+        "role": "Role in the project",
+        "add": "Add member",
+        "remove": "Remove this member",
+        "emptyTitle": "No member added",
+        "emptyMessage": "The project starts with you as its lead. You can also skip this step and invite people later.",
+        "failed": "Could not add the member. Try again."
+      },
+      "skip": "Skip for now",
+      "create": "Create project",
+      "created": "Research project created.",
+      "createdWithFailures": "The project was created, but {count, plural, =1 {1 item} other {# items}} could not be saved. Add them from the project's Members tab.",
+      "createError": "Could not create the research project",
+      "leaveGuard": {
+        "title": "Leave the project creation?",
+        "description": "Your answers are only kept on this page. If you leave now, everything you have entered so far is lost and you start again from the first step.",
+        "confirm": "Leave and lose my answers",
+        "cancel": "Stay on this page"
+      }
+    }
   }
 }

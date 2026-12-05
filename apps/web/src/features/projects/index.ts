@@ -5,6 +5,8 @@
  */
 
 export { ProjectHub } from './components/project-hub';
+export { CreateProjectButton } from './components/create-project-button';
+export { CreateProjectFlow } from './components/create-project-flow';
 export { ProjectShell } from './components/project-shell';
 export { ProjectBoard } from './components/project-board';
 export { ProjectBoardColumn } from './components/project-board-column';
