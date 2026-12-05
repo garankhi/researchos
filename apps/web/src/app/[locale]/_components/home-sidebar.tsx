@@ -18,9 +18,22 @@ import { useRouter } from '@/i18n/navigation';
 import { EntityLink } from '@/features/discovery';
 import { useGroups } from '@/features/groups';
 import { useOpportunities } from '@/features/opportunities';
+import { ProjectCard } from '@/features/projects';
+import { useProjectsControllerFindAll } from '@/lib/api';
 import { HomeSidebarSkeleton } from './home-sidebar-skeletons';
 
 const listLimit = 5;
+
+/**
+ * Reads a uuid the API sends as an open object.
+ *
+ * The generated model types the group's id as `{ [key: string]: unknown }`,
+ * because the OpenAPI document describes it as an object with a uuid
+ * format. The API sends a string, so it is narrowed back here.
+ */
+function readId(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
 
 /**
  * One panel of the home page's right column.
@@ -75,12 +88,13 @@ function SidebarPanel({
 /**
  * The home page's right column.
  *
- * Two short lists that would crowd the feed: the opportunities that are
- * open for applications, and the research groups that are active.
+ * Three short lists that would crowd the feed: the opportunities that are
+ * open for applications, the research groups that are active, and the
+ * research projects the reader may reach.
  *
- * The column is only rendered for a signed-in reader — both endpoints
- * need a session, so a signed-out visitor would see two failed requests
- * instead of two lists.
+ * The column is only rendered for a signed-in reader — all three endpoints
+ * need a session, so a signed-out visitor would see three failed requests
+ * instead of three lists.
  */
 export function HomeSidebar() {
   const t = useTranslations('home.sidebar');
@@ -90,8 +104,15 @@ export function HomeSidebar() {
     limit: listLimit,
   });
   const groups = useGroups({ limit: listLimit });
+  const projects = useProjectsControllerFindAll(
+    { page: 1, limit: listLimit },
+    { query: { staleTime: 60 * 1000 } },
+  );
 
-  const isLoading = opportunities.isLoading || groups.isLoading;
+  const projectItems = projects.data?.items ?? [];
+
+  const isLoading =
+    opportunities.isLoading || groups.isLoading || projects.isPending;
 
   if (isLoading) {
     return <HomeSidebarSkeleton />;
@@ -176,6 +197,36 @@ export function HomeSidebar() {
                   </Text>
                 </Box>
               </Flex>
+            ))}
+          </Stack>
+        )}
+      </SidebarPanel>
+
+      <SidebarPanel
+        title={t('projectsTitle')}
+        onViewAll={() => {
+          router.push('/');
+        }}
+      >
+        {projects.isError ? (
+          <Text textStyle="sm" color="fg.error">
+            {t('projectsError')}
+          </Text>
+        ) : projectItems.length === 0 ? (
+          <EmptyState title={t('projectsEmpty')} />
+        ) : (
+          <Stack gap="3">
+            {projectItems.map((project) => (
+              <ProjectCard
+                key={project.id}
+                id={project.id}
+                title={project.title}
+                description={project.description}
+                leadId={project.leadId}
+                leadName={project.leadName}
+                groupId={readId(project.groupId)}
+                groupName={project.groupName}
+              />
             ))}
           </Stack>
         )}

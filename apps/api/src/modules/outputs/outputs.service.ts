@@ -258,6 +258,11 @@ export class OutputsService {
     // The project carries its parent group. Reading it here keeps the
     // scope honest: a project post is readable by the whole group, so the
     // scope names that group and the group leads manage the post too.
+    //
+    // A cancelled project is refused here as well as an archived one: the
+    // project is over, so it is not somewhere to post. The two rules are
+    // one rule — the project has to be running — and they refuse the post
+    // with the same scope code.
     const [project] = await tx.$queryRaw<
       { lead_id: string; group_id: string | null }[]
     >`
@@ -265,6 +270,7 @@ export class OutputsService {
       FROM research_projects
       WHERE id = ${scope.scopeProjectId}::uuid
         AND archived_at IS NULL
+        AND status <> 'CANCELLED'::project_status
     `;
     if (!project) {
       throw new CodedHttpException(

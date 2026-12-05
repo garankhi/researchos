@@ -73,6 +73,18 @@ export const createProjectInfoSchema = z
       .trim()
       .max(255, 'project_funding_source_too_long'),
     /*
+     * The description is optional free text — the API accepts a project
+     * without one, and refuses one longer than 2,000 characters.
+     *
+     * It defaults to the empty string so an absent description and an
+     * empty one are the same answer: a project with no description.
+     */
+    description: z
+      .string()
+      .trim()
+      .max(2000, 'project_description_too_long')
+      .default(''),
+    /*
      * The budget is typed as text and converted at the submit, because
      * an empty budget and a budget of zero are different answers and a
      * number field cannot tell them apart.

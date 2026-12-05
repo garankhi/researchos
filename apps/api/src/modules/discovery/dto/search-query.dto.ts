@@ -11,13 +11,14 @@ import {
  * Search tabs supported by `GET /search`.
  *
  * Each tab maps to a dedicated query over a distinct `entity_type` slice of
- * `search_index` (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`).
+ * `search_index` (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`).
  */
 export enum SearchTab {
   RESEARCH = 'research',
   PEOPLE = 'people',
   GROUP = 'group',
   OPPORTUNITY = 'opportunity',
+  PROJECT = 'project',
 }
 
 export { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH };
@@ -28,7 +29,7 @@ export { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH };
 export class SearchQueryDto extends PaginationQueryDto {
   @ApiProperty({
     description:
-      'Search tab selecting which slice of the index to query (`research`, `people`, `group`, or `opportunity`).',
+      'Search tab selecting which slice of the index to query (`research`, `people`, `group`, `opportunity`, or `project`).',
     enum: SearchTab,
     example: SearchTab.RESEARCH,
   })

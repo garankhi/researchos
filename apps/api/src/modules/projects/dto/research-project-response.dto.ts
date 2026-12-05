@@ -37,6 +37,18 @@ export class ResearchProjectResponseDto {
   title: string;
 
   @ApiProperty({
+    description:
+      'Free text that says what the project is about. Null when the ' +
+      'project has no description.',
+    type: String,
+    nullable: true,
+    example:
+      'A three-year study of privacy-preserving model training across ' +
+      'three hospitals.',
+  })
+  description: string | null;
+
+  @ApiProperty({
     description: 'Kind of project.',
     enum: ProjectType,
     example: ProjectType.COLLABORATIVE_RESEARCH,
@@ -53,11 +65,28 @@ export class ResearchProjectResponseDto {
   groupId: string | null;
 
   @ApiProperty({
+    description:
+      'The name of the group the project belongs to. Null for a ' +
+      'standalone project.',
+    type: String,
+    nullable: true,
+    example: 'Biomedical Imaging Group',
+  })
+  groupName: string | null;
+
+  @ApiProperty({
     description: 'The user who leads the project.',
     format: 'uuid',
     example: '22222222-2222-4222-8222-222222222222',
   })
   leadId: string;
+
+  @ApiProperty({
+    description: 'The full name of the user who leads the project.',
+    type: String,
+    example: 'Nguyen Van A',
+  })
+  leadName: string;
 
   @ApiProperty({
     description: 'Lifecycle status of the project.',

@@ -15,6 +15,8 @@ export { ProjectMembers } from './components/project-members';
 export { ProjectOutputs } from './components/project-outputs';
 export { ProjectDetails } from './components/project-details';
 export { ProjectSidebar } from './components/project-sidebar';
+export { ProjectCard } from './components/project-card';
+export type { ProjectCardProps } from './components/project-card';
 export { ProjectHubSkeleton } from './components/project-skeletons';
 export { ProjectBoardSkeleton } from './components/project-skeletons';
 export { useProjectHub } from './hooks/use-project-hub';

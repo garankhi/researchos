@@ -33,7 +33,7 @@ export class FullTextMatchDto {
 /**
  * A single permission-filtered search result item from `search_index`.
  *
- * The item is deliberately one flat shape for all four entity types: the
+ * The item is deliberately one flat shape for all five entity types: the
  * client branches on `entityType` and picks the field that carries the
  * subtitle for that tab.
  *
@@ -43,6 +43,7 @@ export class FullTextMatchDto {
  * | `RESEARCHER` | researcher full name | bio | researcher full name |
  * | `GROUP` | group name | group description | group leader name |
  * | `OPPORTUNITY` | opportunity title | opportunity description | publishing group name |
+ * | `PROJECT` | project title | project description | project lead name |
  *
  * `avatarUrl` is the one field that only the `RESEARCHER` row
  * carries: it is the researcher's avatar, and an output, a group and an
@@ -60,7 +61,7 @@ export class FullTextMatchDto {
 export class SearchResultItemDto {
   @ApiProperty({
     description:
-      'Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, or `OPPORTUNITY`).',
+      'Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`).',
     enum: SearchEntityType,
     example: SearchEntityType.OUTPUT,
   })
@@ -84,7 +85,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, or opportunity creator ID).',
+      'Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, opportunity creator ID, or project lead ID).',
     format: 'uuid',
     nullable: true,
     example: '33333333-3333-4333-8333-333333333333',
@@ -130,7 +131,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Secondary text of the matched entity (abstract, researcher bio, group description, or opportunity description).',
+      'Secondary text of the matched entity (abstract, researcher bio, group description, opportunity description, or project description).',
     nullable: true,
     example: 'A survey of convolutional and transformer architectures...',
   })
@@ -138,7 +139,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Formatted author names, researcher full name, group leader name, or publishing group name.',
+      'Formatted author names, researcher full name, group leader name, publishing group name, or project lead name.',
     nullable: true,
     example: 'Nguyen Van A, Tran Thi B',
   })
@@ -146,7 +147,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      "Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group. `null` when the subtitle names no entity, as it does for an output's authors.",
+      "Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group or the group that owns a project. `null` when the subtitle names no entity, as it does for an output's authors.",
     enum: SearchEntityType,
     nullable: true,
     example: SearchEntityType.RESEARCHER,

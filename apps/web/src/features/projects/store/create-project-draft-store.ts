@@ -69,6 +69,8 @@ export interface CreateProjectInfoValues {
   directionId: string;
   /** Where the money comes from, when the creator wrote it. */
   fundingSource: string;
+  /** What the project is about, when the creator wrote it. */
+  description: string;
   /** The budget, as the creator typed it. */
   budgetAmount: string;
   /** The first day of the project. */

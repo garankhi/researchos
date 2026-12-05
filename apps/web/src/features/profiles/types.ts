@@ -13,12 +13,14 @@ export type ProfileTab =
   | 'overview'
   | 'outputs'
   | 'groups'
+  | 'projects'
   | 'interests'
   | 'following'
   | 'applications'
   | 'openalex';
 
-export type PublicProfileTab = 'overview' | 'outputs' | 'groups' | 'interests';
+export type PublicProfileTab =
+  'overview' | 'outputs' | 'groups' | 'projects' | 'interests';
 
 export type {
   ApplicationResponseDto,

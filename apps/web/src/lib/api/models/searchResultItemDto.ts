@@ -18,7 +18,7 @@ import type { SearchResultItemDtoSubtitleEntityId } from './searchResultItemDtoS
 import type { SearchResultItemDtoSubtitleEntityType } from './searchResultItemDtoSubtitleEntityType';
 
 export interface SearchResultItemDto {
-  /** Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, or `OPPORTUNITY`). */
+  /** Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`). */
   entityType: SearchResultItemDtoEntityType;
   /** Primary key UUID of the source entity. */
   entityId: string;
@@ -28,7 +28,7 @@ export interface SearchResultItemDto {
    */
   revisionId: SearchResultItemDtoRevisionId;
   /**
-   * Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, or opportunity creator ID).
+   * Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, opportunity creator ID, or project lead ID).
    * @nullable
    */
   ownerId: SearchResultItemDtoOwnerId;
@@ -44,17 +44,17 @@ export interface SearchResultItemDto {
   /** Display title of the matched entity. */
   title: string;
   /**
-   * Secondary text of the matched entity (abstract, researcher bio, group description, or opportunity description).
+   * Secondary text of the matched entity (abstract, researcher bio, group description, opportunity description, or project description).
    * @nullable
    */
   body: SearchResultItemDtoBody;
   /**
-   * Formatted author names, researcher full name, group leader name, or publishing group name.
+   * Formatted author names, researcher full name, group leader name, publishing group name, or project lead name.
    * @nullable
    */
   authorsText: SearchResultItemDtoAuthorsText;
   /**
-   * Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group. `null` when the subtitle names no entity, as it does for an output's authors.
+   * Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group or the group that owns a project. `null` when the subtitle names no entity, as it does for an output's authors.
    * @nullable
    */
   subtitleEntityType: SearchResultItemDtoSubtitleEntityType;

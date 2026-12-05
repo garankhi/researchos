@@ -12,6 +12,7 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { FieldError } from '@/components/ui/feedback';
+import { ProjectCard } from '@/features/projects';
 import type { FollowTargetDto, SearchResultItemDto } from '@/lib/api/models';
 import { resolveApiUrl } from '@/lib/api-url';
 import { followKey } from '@/features/follow';
@@ -68,6 +69,50 @@ function FollowButton({
   );
 }
 
+/**
+ * Reads a nullable string field off a search result.
+ *
+ * The generated types model the nullable text fields as an open object,
+ * because the API describes them as "any JSON value". On the wire they
+ * are plain strings, so the value is narrowed here rather than cast.
+ */
+function readText(value: unknown): string | null {
+  return typeof value === 'string' && value ? value : null;
+}
+
+/**
+ * The card of a project search result.
+ *
+ * A project has a card of its own, so a project result is read with the
+ * same card as the project list rather than with the generic result
+ * markup.
+ *
+ * The subtitle of a project names either the group that owns it or, when
+ * it belongs to no group, the person who leads it — the backend sends
+ * both as the one `authorsText` field, and the subtitle's own type says
+ * which of the two it is. So the name is read as the group's name when
+ * the subtitle is a group, and as the lead's name otherwise.
+ */
+function ProjectSearchResult({ item }: { item: SearchResultItemDto }) {
+  const authorsText = readText(item.authorsText);
+  const isGroupSubtitle = item.subtitleEntityType === 'GROUP';
+  const groupId = isGroupSubtitle ? readText(item.subtitleEntityId) : null;
+  const groupName = isGroupSubtitle ? authorsText : null;
+  const leadName = isGroupSubtitle ? null : authorsText;
+
+  return (
+    <ProjectCard
+      id={item.entityId}
+      title={item.title}
+      description={readText(item.body)}
+      leadId={readText(item.ownerId)}
+      leadName={leadName}
+      groupId={groupId}
+      groupName={groupName}
+    />
+  );
+}
+
 export function SearchResultCard({
   item,
   userId,
@@ -85,6 +130,15 @@ export function SearchResultCard({
   const t = useTranslations('search');
   const { entityType, entityId } = item;
   const isResearcher = entityType === 'RESEARCHER';
+
+  /**
+   * A project is read with the project's own card, and a project is not
+   * followable — so it leaves the generic result markup entirely, and
+   * with it the follow affordance that markup carries.
+   */
+  if (entityType === 'PROJECT') {
+    return <ProjectSearchResult item={item} />;
+  }
   /**
    * Every kind of result has a screen of its own, so every title links
    * to it. A result the reader cannot open is a dead end.

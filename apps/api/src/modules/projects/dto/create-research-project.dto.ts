@@ -49,6 +49,22 @@ export class CreateResearchProjectDto {
   @MaxLength(500, { message: 'project_title_too_long' })
   title: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Free text that says what the project is about. A project may be ' +
+      'created without one.',
+    example:
+      'A three-year study of privacy-preserving model training across ' +
+      'three hospitals.',
+    maxLength: 2000,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(trimText)
+  @IsString({ message: 'project_description_invalid' })
+  @MaxLength(2000, { message: 'project_description_too_long' })
+  description?: string | null;
+
   @ApiProperty({
     description: 'Kind of project.',
     enum: ProjectType,

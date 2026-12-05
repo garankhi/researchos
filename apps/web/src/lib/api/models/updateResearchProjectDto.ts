@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { UpdateResearchProjectDtoBudgetAmount } from './updateResearchProjectDtoBudgetAmount';
+import type { UpdateResearchProjectDtoDescription } from './updateResearchProjectDtoDescription';
 import type { UpdateResearchProjectDtoDirectionId } from './updateResearchProjectDtoDirectionId';
 import type { UpdateResearchProjectDtoEndDate } from './updateResearchProjectDtoEndDate';
 import type { UpdateResearchProjectDtoFundingSource } from './updateResearchProjectDtoFundingSource';
@@ -26,6 +27,12 @@ export interface UpdateResearchProjectDto {
    * @maxLength 500
    */
   title?: string;
+  /**
+   * Free text that says what the project is about. A project may be created without one.
+   * @maxLength 2000
+   * @nullable
+   */
+  description?: UpdateResearchProjectDtoDescription;
   /** Kind of project. */
   projectType?: UpdateResearchProjectDtoProjectType;
   /**

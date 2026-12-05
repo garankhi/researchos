@@ -25,6 +25,7 @@ import { ProjectMembers } from './project-members';
 import { ProjectOutputs } from './project-outputs';
 import { ProjectSidebar } from './project-sidebar';
 import { ProjectActionMenu } from './project-controls';
+import { ProjectStatusBadge } from './project-status-badge';
 
 /**
  * The project's workspace.
@@ -133,6 +134,7 @@ export function ProjectShell({
                   <Badge variant="subtle" colorPalette="blue">
                     {t(`types.${project.projectType}`)}
                   </Badge>
+                  <ProjectStatusBadge status={project.status} />
                   {permissions.isLead ? (
                     <Badge variant="subtle" colorPalette="purple">
                       {t('leadBadge')}
@@ -149,6 +151,25 @@ export function ProjectShell({
                 >
                   {project.title}
                 </Heading>
+
+                {/*
+                 * The project's own description.
+                 *
+                 * It is clamped, so a long description cannot push the
+                 * banner past the fold — the hero is a frame, not a
+                 * document. The details tab carries the full text.
+                 */}
+                {project.description ? (
+                  <Text
+                    textStyle="sm"
+                    color="fg.muted"
+                    lineClamp={3}
+                    lineHeight="1.55"
+                    overflowWrap="anywhere"
+                  >
+                    {project.description}
+                  </Text>
+                ) : null}
 
                 <Flex gap="3" align="center" flexWrap="wrap" textStyle="sm">
                   {project.code ? (

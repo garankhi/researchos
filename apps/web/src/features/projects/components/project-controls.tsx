@@ -17,11 +17,11 @@ import { useTranslations } from 'next-intl';
 import { FormModal } from '@/components/ui/form-modal';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { ErrorState } from '@/components/ui/feedback';
-import { FormSelect, FormTextField } from '@/components/ui/form';
+import { FormSelect, FormTextarea, FormTextField } from '@/components/ui/form';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useProjectRecordMutations } from '../hooks/use-project-hub';
-import { PROJECT_TYPES, type Project } from '../types';
+import { PROJECT_STATUSES, PROJECT_TYPES, type Project } from '../types';
 
 /**
  * The project's own action menu.
@@ -51,6 +51,8 @@ export function ProjectActionMenu({
       .max(500, 'title_too_long'),
     code: z.string().trim().max(100, 'title_too_long'),
     projectType: z.enum(PROJECT_TYPES),
+    status: z.enum(PROJECT_STATUSES),
+    description: z.string().trim().max(2000, 'project_description_too_long'),
     fundingSource: z.string().trim().max(255, 'title_too_long'),
     startDate: z.string().trim(),
     endDate: z.string().trim(),
@@ -101,6 +103,8 @@ export function ProjectActionMenu({
           title: project.title,
           code: project.code ?? '',
           projectType: project.projectType,
+          status: project.status,
+          description: project.description ?? '',
           fundingSource: project.fundingSource ?? '',
           startDate: project.startDate ?? '',
           endDate: project.endDate ?? '',
@@ -110,6 +114,8 @@ export function ProjectActionMenu({
             title: values.title,
             code: values.code || null,
             projectType: values.projectType,
+            status: values.status,
+            description: values.description || null,
             fundingSource: values.fundingSource || null,
             startDate: values.startDate || null,
             endDate: values.endDate || null,
@@ -134,6 +140,18 @@ export function ProjectActionMenu({
               </option>
             ))}
           </FormSelect>
+          {/*
+           * The lifecycle status. The options are the API's own
+           * statuses, so the lead can only pick one the API accepts.
+           */}
+          <FormSelect name="status" label={t('status')}>
+            {PROJECT_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {t(`statuses.${status}`)}
+              </option>
+            ))}
+          </FormSelect>
+          <FormTextarea name="description" label={t('description')} rows={4} />
           <FormTextField name="fundingSource" label={t('fundingSource')} />
           <FormTextField name="startDate" label={t('startDate')} type="date" />
           <FormTextField name="endDate" label={t('endDate')} type="date" />

@@ -20,6 +20,11 @@ export interface ResearchProjectResponseDto {
   code: string | null;
   /** Project title. */
   title: string;
+  /**
+   * Free text that says what the project is about. Null when the project has no description.
+   * @nullable
+   */
+  description: string | null;
   /** Kind of project. */
   projectType: ResearchProjectResponseDtoProjectType;
   /**
@@ -27,8 +32,15 @@ export interface ResearchProjectResponseDto {
    * @nullable
    */
   groupId: ResearchProjectResponseDtoGroupId;
+  /**
+   * The name of the group the project belongs to. Null for a standalone project.
+   * @nullable
+   */
+  groupName: string | null;
   /** The user who leads the project. */
   leadId: string;
+  /** The full name of the user who leads the project. */
+  leadName: string;
   /** Lifecycle status of the project. */
   status: ResearchProjectResponseDtoStatus;
   /** Whether the caller leads the project. A project lead manages the audience of the works posted into the project. */

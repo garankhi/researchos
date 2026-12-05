@@ -421,6 +421,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             people: 3n,
             group_count: 2n,
             opportunity: 7n,
+            project: 4n,
           },
         ]);
 
@@ -447,6 +448,7 @@ describe('DiscoveryController & DiscoveryService', () => {
         people: 3,
         group: 2,
         opportunity: 7,
+        project: 4,
       });
     });
 
@@ -460,6 +462,7 @@ describe('DiscoveryController & DiscoveryService', () => {
             people: 0n,
             group_count: 0n,
             opportunity: 0n,
+            project: 0n,
           },
         ]);
 
@@ -471,6 +474,7 @@ describe('DiscoveryController & DiscoveryService', () => {
         people: 0,
         group: 0,
         opportunity: 0,
+        project: 0,
       });
     });
 
@@ -718,7 +722,13 @@ describe('DiscoveryController & DiscoveryService', () => {
       prismaMock.tx.$queryRaw
         .mockResolvedValueOnce(prepared())
         .mockResolvedValueOnce([
-          { research: 1n, people: 0n, group_count: 0n, opportunity: 0n },
+          {
+            research: 1n,
+            people: 0n,
+            group_count: 0n,
+            opportunity: 0n,
+            project: 0n,
+          },
         ]);
 
       const { controller } = await setupController(prismaMock);

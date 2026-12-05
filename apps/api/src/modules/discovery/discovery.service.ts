@@ -90,6 +90,7 @@ interface RawSearchCountRow {
   people: bigint | number | null;
   group_count: bigint | number | null;
   opportunity: bigint | number | null;
+  project: bigint | number | null;
 }
 
 /**
@@ -103,7 +104,7 @@ function toCount(value: bigint | number | null | undefined): number {
  * Service backing the tabbed search endpoint (`GET /search`).
  *
  * - Each tab executes a separate, dedicated query over its slice of `search_index`
- *   (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`).
+ *   (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`).
  * - Permission filtering is applied inside the SQL query via `visible_search_index(actor)`
  *   so unauthorized records never enter the result set and `PRIVATE` shared works
  *   remain findable by their owner.
@@ -128,6 +129,8 @@ export class DiscoveryService {
         return this.searchGroups(actorId, query);
       case SearchTab.OPPORTUNITY:
         return this.searchOpportunities(actorId, query);
+      case SearchTab.PROJECT:
+        return this.searchProjects(actorId, query);
       default:
         throw new BadRequestException('validation_failed');
     }
@@ -175,7 +178,8 @@ export class DiscoveryService {
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OUTPUT}::search_entity_type)::bigint AS research,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.RESEARCHER}::search_entity_type)::bigint AS people,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.GROUP}::search_entity_type)::bigint AS group_count,
-          COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OPPORTUNITY}::search_entity_type)::bigint AS opportunity
+          COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OPPORTUNITY}::search_entity_type)::bigint AS opportunity,
+          COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.PROJECT}::search_entity_type)::bigint AS project
         ${from}
         ${join}
         ${where}
@@ -188,6 +192,7 @@ export class DiscoveryService {
           people: toCount(row?.people),
           group: toCount(row?.group_count),
           opportunity: toCount(row?.opportunity),
+          project: toCount(row?.project),
         };
         // One snapshot for the phrase lookup and the count, as in search().
       },
@@ -234,6 +239,16 @@ export class DiscoveryService {
     query: SearchQueryDto,
   ): Promise<PaginatedSearchResultsResponseDto> {
     return this.executeSliceQuery(actorId, SearchEntityType.OPPORTUNITY, query);
+  }
+
+  /**
+   * Queries the `PROJECT` slice of `search_index` for the `project` tab.
+   */
+  async searchProjects(
+    actorId: string,
+    query: SearchQueryDto,
+  ): Promise<PaginatedSearchResultsResponseDto> {
+    return this.executeSliceQuery(actorId, SearchEntityType.PROJECT, query);
   }
 
   private async executeSliceQuery(
@@ -368,8 +383,9 @@ export class DiscoveryService {
    * A group's subtitle is its leader, and an opportunity's subtitle is
    * the group that published it — both are entities with a screen of
    * their own, so the client needs their id to turn the subtitle into a
-   * link. An output's subtitle is a list of author names and names no
-   * entity, so it resolves to nothing.
+   * link. A project's subtitle is the group that owns it, when it has
+   * one, and the name of its lead otherwise. An output's subtitle is a
+   * list of author names and names no entity, so it resolves to nothing.
    *
    * The join is lateral and runs once per row, so it costs one lookup
    * per result rather than a second pass over the whole page.
@@ -384,15 +400,18 @@ export class DiscoveryService {
         CASE
           WHEN v.entity_type = 'GROUP' THEN g.lead_id
           WHEN v.entity_type = 'OPPORTUNITY' THEN og.id
+          WHEN v.entity_type = 'PROJECT' THEN pg.id
           ELSE NULL
         END AS entity_id,
         CASE
           WHEN v.entity_type = 'GROUP' THEN 'RESEARCHER'::search_entity_type
           WHEN v.entity_type = 'OPPORTUNITY' THEN 'GROUP'::search_entity_type
+          WHEN v.entity_type = 'PROJECT' AND pg.id IS NOT NULL THEN 'GROUP'::search_entity_type
           ELSE NULL
         END AS entity_type,
         CASE
           WHEN v.entity_type = 'OPPORTUNITY' THEN coalesce(og.name, v.authors_text)
+          WHEN v.entity_type = 'PROJECT' THEN coalesce(pg.name, v.authors_text)
           ELSE v.authors_text
         END AS authors_text
       FROM (SELECT 1) AS one
@@ -402,6 +421,10 @@ export class DiscoveryService {
         ON v.entity_type = 'OPPORTUNITY' AND op.id = v.entity_id
       LEFT JOIN research_groups og
         ON og.id = op.group_id
+      LEFT JOIN research_projects pj
+        ON v.entity_type = 'PROJECT' AND pj.id = v.entity_id
+      LEFT JOIN research_groups pg
+        ON pg.id = pj.group_id
     )`;
   }
 

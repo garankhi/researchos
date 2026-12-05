@@ -19,7 +19,7 @@ import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { FormModal } from '@/components/ui/form-modal';
 import { ErrorState } from '@/components/ui/feedback';
-import { FormSelect, FormTextField } from '@/components/ui/form';
+import { FormSelect, FormTextarea, FormTextField } from '@/components/ui/form';
 import { useProjectRecordMutations } from '../hooks/use-project-hub';
 import { PROJECT_STATUSES, PROJECT_TYPES, type Project } from '../types';
 import { ProjectSection } from './project-controls';
@@ -65,6 +65,7 @@ export function ProjectDetails({
     code: z.string().trim().max(100, 'title_too_long'),
     projectType: z.enum(PROJECT_TYPES),
     status: z.enum(PROJECT_STATUSES),
+    description: z.string().trim().max(2000, 'project_description_too_long'),
     fundingSource: z.string().trim().max(255, 'title_too_long'),
     budgetAmount: z.string().trim(),
     startDate: z.string().trim(),
@@ -134,6 +135,23 @@ export function ProjectDetails({
         />
       </SimpleGrid>
 
+      {/*
+       * The project's description, in full.
+       *
+       * The hero clamps it to three lines, so this is where the whole
+       * text is read.
+       */}
+      {project.description ? (
+        <Box>
+          <Text textStyle="xs" color="fg.muted">
+            {t('description')}
+          </Text>
+          <Text textStyle="sm" mt="1" lineHeight="1.6" overflowWrap="anywhere">
+            {project.description}
+          </Text>
+        </Box>
+      ) : null}
+
       {archived ? (
         <Box>
           <Badge variant="subtle" colorPalette="gray">
@@ -157,6 +175,7 @@ export function ProjectDetails({
           code: project.code ?? '',
           projectType: project.projectType,
           status: project.status,
+          description: project.description ?? '',
           fundingSource: project.fundingSource ?? '',
           budgetAmount:
             project.budgetAmount !== null ? String(project.budgetAmount) : '',
@@ -169,6 +188,7 @@ export function ProjectDetails({
             code: values.code || null,
             projectType: values.projectType,
             status: values.status,
+            description: values.description || null,
             fundingSource: values.fundingSource || null,
             budgetAmount:
               values.budgetAmount === '' ? null : Number(values.budgetAmount),
@@ -202,6 +222,7 @@ export function ProjectDetails({
               </option>
             ))}
           </FormSelect>
+          <FormTextarea name="description" label={t('description')} rows={4} />
           <FormTextField name="fundingSource" label={t('fundingSource')} />
           <FormTextField
             name="budgetAmount"

@@ -346,6 +346,7 @@ export function useProjectRecordMutations(projectId: string) {
       projectType?: Project['projectType'];
       groupId?: string | null;
       directionId?: string | null;
+      description?: string | null;
       fundingSource?: string | null;
       budgetAmount?: number | null;
       startDate?: string | null;
@@ -361,6 +362,9 @@ export function useProjectRecordMutations(projectId: string) {
         ...(values.groupId !== undefined ? { groupId: values.groupId } : {}),
         ...(values.directionId !== undefined
           ? { directionId: values.directionId }
+          : {}),
+        ...(values.description !== undefined
+          ? { description: values.description }
           : {}),
         ...(values.fundingSource !== undefined
           ? { fundingSource: values.fundingSource }

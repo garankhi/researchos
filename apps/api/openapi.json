@@ -3270,7 +3270,7 @@
     },
     "/search/counts": {
       "get": {
-        "description": "Returns one permission-filtered total per search tab (`research`, `people`, `group`, `opportunity`) for the given term, using the same matching expression as `GET /search`. The totals are the source for the tab badges, so a tab nobody has opened yet still has a count.",
+        "description": "Returns one permission-filtered total per search tab (`research`, `people`, `group`, `opportunity`, `project`) for the given term, using the same matching expression as `GET /search`. The totals are the source for the tab badges, so a tab nobody has opened yet still has a count.",
         "operationId": "DiscoveryController_counts",
         "parameters": [
           {
@@ -3331,7 +3331,7 @@
     },
     "/search": {
       "get": {
-        "description": "Queries the requested tab slice (`research`, `people`, `group`, or `opportunity`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`). The research tab also matches the indexed full text of Article PDFs the caller may open on the current revision, ranks title over abstract over PDF-only matches, and reports the matching pages in `fullTextMatch`; the text itself is never returned.",
+        "description": "Queries the requested tab slice (`research`, `people`, `group`, `opportunity`, or `project`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`). The research tab also matches the indexed full text of Article PDFs the caller may open on the current revision, ranks title over abstract over PDF-only matches, and reports the matching pages in `fullTextMatch`; the text itself is never returned.",
         "operationId": "DiscoveryController_search",
         "parameters": [
           {
@@ -3373,7 +3373,7 @@
             "name": "tab",
             "required": true,
             "in": "query",
-            "description": "Search tab selecting which slice of the index to query (`research`, `people`, `group`, or `opportunity`).",
+            "description": "Search tab selecting which slice of the index to query (`research`, `people`, `group`, `opportunity`, or `project`).",
             "schema": {
               "example": "research",
               "type": "string",
@@ -3381,7 +3381,8 @@
                 "research",
                 "people",
                 "group",
-                "opportunity"
+                "opportunity",
+                "project"
               ]
             }
           },
@@ -3435,7 +3436,7 @@
             "bearer": []
           }
         ],
-        "summary": "Search across research outputs, people, groups, and opportunities by tab",
+        "summary": "Search across research outputs, people, groups, opportunities, and projects by tab",
         "tags": [
           "discovery"
         ]
@@ -14887,13 +14888,19 @@
             "type": "number",
             "description": "Number of matching opportunities visible to the caller (the `opportunity` tab).",
             "example": 7
+          },
+          "project": {
+            "type": "number",
+            "description": "Number of matching research projects visible to the caller (the `project` tab).",
+            "example": 4
           }
         },
         "required": [
           "research",
           "people",
           "group",
-          "opportunity"
+          "opportunity",
+          "project"
         ]
       },
       "FullTextMatchDto": {
@@ -14927,12 +14934,13 @@
         "properties": {
           "entityType": {
             "type": "string",
-            "description": "Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, or `OPPORTUNITY`).",
+            "description": "Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`).",
             "enum": [
               "OUTPUT",
               "RESEARCHER",
               "GROUP",
-              "OPPORTUNITY"
+              "OPPORTUNITY",
+              "PROJECT"
             ],
             "example": "OUTPUT"
           },
@@ -14951,7 +14959,7 @@
           },
           "ownerId": {
             "type": "object",
-            "description": "Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, or opportunity creator ID).",
+            "description": "Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, opportunity creator ID, or project lead ID).",
             "format": "uuid",
             "nullable": true,
             "example": "33333333-3333-4333-8333-333333333333"
@@ -14990,24 +14998,25 @@
           },
           "body": {
             "type": "object",
-            "description": "Secondary text of the matched entity (abstract, researcher bio, group description, or opportunity description).",
+            "description": "Secondary text of the matched entity (abstract, researcher bio, group description, opportunity description, or project description).",
             "nullable": true,
             "example": "A survey of convolutional and transformer architectures..."
           },
           "authorsText": {
             "type": "object",
-            "description": "Formatted author names, researcher full name, group leader name, or publishing group name.",
+            "description": "Formatted author names, researcher full name, group leader name, publishing group name, or project lead name.",
             "nullable": true,
             "example": "Nguyen Van A, Tran Thi B"
           },
           "subtitleEntityType": {
             "type": "string",
-            "description": "Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group. `null` when the subtitle names no entity, as it does for an output's authors.",
+            "description": "Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group or the group that owns a project. `null` when the subtitle names no entity, as it does for an output's authors.",
             "enum": [
               "OUTPUT",
               "RESEARCHER",
               "GROUP",
-              "OPPORTUNITY"
+              "OPPORTUNITY",
+              "PROJECT"
             ],
             "nullable": true,
             "example": "RESEARCHER"
@@ -19071,6 +19080,12 @@
             "description": "Project title.",
             "example": "Federated learning for clinical imaging"
           },
+          "description": {
+            "type": "string",
+            "description": "Free text that says what the project is about. Null when the project has no description.",
+            "nullable": true,
+            "example": "A three-year study of privacy-preserving model training across three hospitals."
+          },
           "projectType": {
             "type": "string",
             "description": "Kind of project.",
@@ -19091,11 +19106,22 @@
             "nullable": true,
             "example": "55555555-5555-4555-8555-555555555555"
           },
+          "groupName": {
+            "type": "string",
+            "description": "The name of the group the project belongs to. Null for a standalone project.",
+            "nullable": true,
+            "example": "Biomedical Imaging Group"
+          },
           "leadId": {
             "type": "string",
             "description": "The user who leads the project.",
             "format": "uuid",
             "example": "22222222-2222-4222-8222-222222222222"
+          },
+          "leadName": {
+            "type": "string",
+            "description": "The full name of the user who leads the project.",
+            "example": "Nguyen Van A"
           },
           "status": {
             "type": "string",
@@ -19164,9 +19190,12 @@
           "id",
           "code",
           "title",
+          "description",
           "projectType",
           "groupId",
+          "groupName",
           "leadId",
+          "leadName",
           "status",
           "directionId",
           "fundingSource",
@@ -19216,6 +19245,13 @@
             "description": "Title of the research project.",
             "example": "Federated learning for clinical imaging",
             "maxLength": 500
+          },
+          "description": {
+            "type": "object",
+            "description": "Free text that says what the project is about. A project may be created without one.",
+            "example": "A three-year study of privacy-preserving model training across three hospitals.",
+            "maxLength": 2000,
+            "nullable": true
           },
           "projectType": {
             "type": "string",
@@ -19306,6 +19342,13 @@
             "description": "Title of the research project.",
             "example": "Federated learning for clinical imaging",
             "maxLength": 500
+          },
+          "description": {
+            "type": "object",
+            "description": "Free text that says what the project is about. A project may be created without one.",
+            "example": "A three-year study of privacy-preserving model training across three hospitals.",
+            "maxLength": 2000,
+            "nullable": true
           },
           "projectType": {
             "type": "string",

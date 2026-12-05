@@ -16,6 +16,7 @@ import { useProfile } from '../hooks/use-profile';
 import { useProfileGroups } from '../hooks/use-profile-groups';
 import { useProfileInterests } from '../hooks/use-profile-interests';
 import { useProfileOutputs } from '../hooks/use-profile-outputs';
+import { useProfileProjects } from '../hooks/use-profile-projects';
 import type { ProfileTab, PublicProfileTab } from '../types';
 import { ProfileEditDialog } from './profile-edit-dialog';
 import { ProfileHeader } from './profile-header';
@@ -27,6 +28,7 @@ import { ProfileInterestsTab } from './tabs/profile-interests-tab';
 import { ProfileOpenAlexTab } from './tabs/profile-openalex-tab';
 import { ProfileOutputsTab } from './tabs/profile-outputs-tab';
 import { ProfileOverviewTab } from './tabs/profile-overview-tab';
+import { ProfileProjectsTab } from './tabs/profile-projects-tab';
 
 export function ProfileShell({
   userId,
@@ -64,6 +66,11 @@ export function ProfileShell({
   });
   const interestsQuery = useProfileInterests({
     userId: effectiveUserId,
+  });
+  const projectsQuery = useProfileProjects({
+    userId: effectiveUserId,
+    isOwner,
+    enabled: hasProfileReady,
   });
   const { pendingCount } = useOpenAlexCandidates({ enabled: isOwner });
 
@@ -156,6 +163,10 @@ export function ProfileShell({
           <ProfileGroupsTab userId={effectiveUserId} isOwner={isOwner} />
         </Tabs.Content>
 
+        <Tabs.Content value="projects" pt="0">
+          <ProfileProjectsTab userId={effectiveUserId} isOwner={isOwner} />
+        </Tabs.Content>
+
         <Tabs.Content value="interests" pt="0">
           <ProfileInterestsTab userId={effectiveUserId} isOwner={isOwner} />
         </Tabs.Content>
@@ -237,6 +248,15 @@ export function ProfileShell({
               {profile && groupsQuery.allGroups.length > 0 ? (
                 <Badge variant="subtle" colorPalette="gray">
                   {groupsQuery.allGroups.length}
+                </Badge>
+              ) : null}
+            </Tabs.Trigger>
+
+            <Tabs.Trigger value="projects" height="12" px="0">
+              {t('tabs.projects')}
+              {projectsQuery.allProjects.length > 0 ? (
+                <Badge variant="subtle" colorPalette="gray">
+                  {projectsQuery.allProjects.length}
                 </Badge>
               ) : null}
             </Tabs.Trigger>

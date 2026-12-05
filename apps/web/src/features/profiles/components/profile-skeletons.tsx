@@ -168,6 +168,19 @@ const openAlexCard: SkeletonResult = {
   ],
 };
 
+const projectCard: SkeletonResult = {
+  name: 'profile-project-card',
+  viewportWidth: 768,
+  width: 640,
+  height: 96,
+  bones: [
+    [0, 0, 62, 18, 0],
+    [0, 28, 100, 12, 0],
+    [0, 48, 74, 12, 0],
+    [0, 72, 38, 14, 0],
+  ],
+};
+
 const followingRow: SkeletonResult = {
   name: 'profile-following-row',
   viewportWidth: 768,
@@ -370,12 +383,14 @@ export function ProfileTabSkeleton({
     outputs: outputCard,
     interests: interestCard,
     openalex: openAlexCard,
+    projects: projectCard,
   }[tab];
   const sideLayout = {
     applications: applicationAction,
     outputs: outputVisibility,
     interests: isOwner ? interestActions : undefined,
     openalex: openAlexActions,
+    projects: undefined,
   }[tab];
   const rowBreakpoint = tab === 'openalex' ? 'md' : 'sm';
   const showHeading = tab === 'openalex' || (tab === 'interests' && isOwner);

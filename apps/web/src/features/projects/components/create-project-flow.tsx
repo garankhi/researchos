@@ -211,6 +211,7 @@ export function CreateProjectFlow() {
       groupId: values.groupId ?? '',
       directionId: values.directionId ?? '',
       fundingSource: values.fundingSource ?? '',
+      description: values.description ?? '',
       budgetAmount: values.budgetAmount ?? '',
       startDate: values.startDate ?? '',
       endDate: values.endDate ?? '',
@@ -287,6 +288,13 @@ export function CreateProjectFlow() {
             : {}),
           ...(current.info.fundingSource.trim()
             ? { fundingSource: current.info.fundingSource.trim() }
+            : {}),
+          /*
+           * The description is optional, so an empty one is sent as the
+           * absence of a description rather than as an empty string.
+           */
+          ...(current.info.description.trim()
+            ? { description: current.info.description.trim() }
             : {}),
           ...(current.info.budgetAmount.trim()
             ? { budgetAmount: Number(current.info.budgetAmount.trim()) }

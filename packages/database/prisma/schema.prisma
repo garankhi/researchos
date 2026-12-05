@@ -927,6 +927,7 @@ model research_projects {
   id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code                   String?                  @unique @db.VarChar(100)
   title                  String                   @db.VarChar(500)
+  description            String?
   project_type           project_type
   group_id               String?                  @db.Uuid
   direction_id           String?                  @db.Uuid
@@ -1799,6 +1800,7 @@ enum search_entity_type {
   RESEARCHER
   GROUP
   OPPORTUNITY
+  PROJECT
 }
 
 enum seminar_type {

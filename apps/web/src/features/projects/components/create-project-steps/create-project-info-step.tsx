@@ -12,7 +12,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Box, Heading, Stack, Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import { FormSelect, FormTextField } from '@/components/ui/form';
+import { FormSelect, FormTextarea, FormTextField } from '@/components/ui/form';
 import { ErrorState } from '@/components/ui/feedback';
 import { useCurrentUser } from '@/features/identity';
 import {
@@ -135,6 +135,7 @@ export function CreateProjectInfoStep({
     groupId: draftValues?.groupId ?? '',
     directionId: draftValues?.directionId ?? '',
     fundingSource: draftValues?.fundingSource ?? '',
+    description: draftValues?.description ?? '',
     budgetAmount: draftValues?.budgetAmount ?? '',
     startDate: draftValues?.startDate ?? '',
     endDate: draftValues?.endDate ?? '',
@@ -241,7 +242,11 @@ export function CreateProjectInfoStep({
 
   const submit = handleSubmit((values) => {
     setSubmitError(null);
-    onSave(values);
+    /*
+     * The description is optional in the schema, so an absent one is
+     * the empty description: a project with no description.
+     */
+    onSave({ ...values, description: values.description ?? '' });
   });
 
   /*
@@ -259,6 +264,7 @@ export function CreateProjectInfoStep({
     projectType,
     directionId,
     fundingSource,
+    description,
     budgetAmount,
     startDate,
     endDate,
@@ -270,6 +276,7 @@ export function CreateProjectInfoStep({
       'projectType',
       'directionId',
       'fundingSource',
+      'description',
       'budgetAmount',
       'startDate',
       'endDate',
@@ -285,6 +292,7 @@ export function CreateProjectInfoStep({
       groupId: groupId ?? '',
       directionId: directionId ?? '',
       fundingSource: fundingSource ?? '',
+      description: description ?? '',
       budgetAmount: budgetAmount ?? '',
       startDate: startDate ?? '',
       endDate: endDate ?? '',
@@ -296,6 +304,7 @@ export function CreateProjectInfoStep({
     groupId,
     directionId,
     fundingSource,
+    description,
     budgetAmount,
     startDate,
     endDate,
@@ -324,6 +333,7 @@ export function CreateProjectInfoStep({
           groupId: values.groupId ?? '',
           directionId: values.directionId ?? '',
           fundingSource: values.fundingSource ?? '',
+          description: values.description ?? '',
           budgetAmount: values.budgetAmount ?? '',
           startDate: values.startDate ?? '',
           endDate: values.endDate ?? '',
@@ -471,6 +481,19 @@ export function CreateProjectInfoStep({
               name="fundingSource"
               label={t('fundingSource')}
               control={control}
+            />
+
+            {/*
+             * What the project is about.
+             *
+             * It is optional: the API creates a project without one, and
+             * the details tab carries the full text afterwards.
+             */}
+            <FormTextarea
+              name="description"
+              label={t('description')}
+              control={control}
+              rows={4}
             />
 
             <FormTextField

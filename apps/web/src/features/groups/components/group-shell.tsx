@@ -11,8 +11,13 @@ import {
   Tabs,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import { groupsControllerUpdate } from '@/lib/api';
+import { EmptyState, ErrorState } from '@/components/ui/feedback';
+import {
+  groupsControllerUpdate,
+  useProjectsControllerFindAll,
+} from '@/lib/api';
 import { FollowButton } from '@/features/follow';
+import { ProjectCard } from '@/features/projects';
 import { useGroupArchiveViews, useGroupHub } from '../hooks/use-group-hub';
 import type { GroupTab } from '../types';
 import { GroupApplications } from './group-applications';
@@ -22,7 +27,28 @@ import { GroupMembers } from './group-members';
 import { GroupOpportunities } from './group-opportunities';
 import { GroupOutputs } from './group-outputs';
 import { GroupSidebar } from './group-sidebar';
+import { GroupListSkeleton } from './group-skeletons';
 import { HubAction, HubEditor, HubMenu } from './hub-controls';
+
+/**
+ * The tabs of the group workspace.
+ *
+ * The projects tab is added here rather than to the feature's own union,
+ * because it is read from the projects endpoint rather than from the
+ * group's own hub.
+ */
+type GroupShellTab = GroupTab | 'projects';
+
+/**
+ * Reads a uuid the API sends as an open object.
+ *
+ * The generated model types the group's id as `{ [key: string]: unknown }`,
+ * because the OpenAPI document describes it as an object with a uuid
+ * format. The API sends a string, so it is narrowed back here.
+ */
+function readId(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
 
 /**
  * The group's workspace.
@@ -44,17 +70,33 @@ export function GroupShell({
   hub: ReturnType<typeof useGroupHub>;
 }) {
   const t = useTranslations('groups');
-  const [activeTab, setActiveTab] = useState<GroupTab>('outputs');
+  const [activeTab, setActiveTab] = useState<GroupShellTab>('outputs');
 
   const active = group.isActive && !group.archivedAt;
+  /*
+   * The archive views belong to the group's own tabs; the projects tab is
+   * not one of them, so it falls back to a tab that has no archive.
+   */
+  const hubTab: GroupTab = activeTab === 'projects' ? 'outputs' : activeTab;
   const archives = useGroupArchiveViews(
     groupId,
-    activeTab,
+    hubTab,
     permissions.manageMembers,
     permissions.manageOpportunities,
   );
   const isLeader = permissions.editInfo;
   const members = hub.members.data ?? [];
+
+  /*
+   * The group's projects are read from the projects endpoint rather than
+   * from the group's hub, so the list follows the projects endpoint's own
+   * visibility rules.
+   */
+  const projectsQuery = useProjectsControllerFindAll(
+    { groupId, page: 1, limit: 50 },
+    { query: { staleTime: 60 * 1000 } },
+  );
+  const groupProjects = projectsQuery.data?.items ?? [];
 
   return (
     <Tabs.Root
@@ -64,7 +106,7 @@ export function GroupShell({
       variant="line"
       colorPalette="blue"
       value={activeTab}
-      onValueChange={(details) => setActiveTab(details.value as GroupTab)}
+      onValueChange={(details) => setActiveTab(details.value as GroupShellTab)}
     >
       {/* Full-bleed white ResearchGate-style group hero banner */}
       <Box bg="bg.panel" borderBottomWidth="1px" borderColor="border">
@@ -181,6 +223,15 @@ export function GroupShell({
                 ) : null}
               </Tabs.Trigger>
 
+              <Tabs.Trigger value="projects" height="12" px="0">
+                {t('projects')}
+                {groupProjects.length > 0 ? (
+                  <Badge variant="subtle" colorPalette="gray">
+                    {groupProjects.length}
+                  </Badge>
+                ) : null}
+              </Tabs.Trigger>
+
               {permissions.manageOpportunities ? (
                 <Tabs.Trigger value="applications" height="12" px="0">
                   {t('applications')}
@@ -248,6 +299,40 @@ export function GroupShell({
                 query={hub.opportunities}
                 archive={archives.opportunities}
               />
+            </Tabs.Content>
+
+            <Tabs.Content value="projects" pt="0">
+              {projectsQuery.isPending ? (
+                <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
+                  <GroupListSkeleton />
+                </Box>
+              ) : projectsQuery.isError ? (
+                <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
+                  <ErrorState
+                    title={t('loadError')}
+                    onRetry={() => void projectsQuery.refetch()}
+                  />
+                </Box>
+              ) : groupProjects.length === 0 ? (
+                <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
+                  <EmptyState title={t('empty')} />
+                </Box>
+              ) : (
+                <Stack gap="4">
+                  {groupProjects.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      id={project.id}
+                      title={project.title}
+                      description={project.description}
+                      leadId={project.leadId}
+                      leadName={project.leadName}
+                      groupId={readId(project.groupId)}
+                      groupName={project.groupName}
+                    />
+                  ))}
+                </Stack>
+              )}
             </Tabs.Content>
 
             {permissions.manageOpportunities ? (

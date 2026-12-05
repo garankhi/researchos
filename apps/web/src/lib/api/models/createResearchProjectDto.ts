@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { CreateResearchProjectDtoBudgetAmount } from './createResearchProjectDtoBudgetAmount';
+import type { CreateResearchProjectDtoDescription } from './createResearchProjectDtoDescription';
 import type { CreateResearchProjectDtoDirectionId } from './createResearchProjectDtoDirectionId';
 import type { CreateResearchProjectDtoEndDate } from './createResearchProjectDtoEndDate';
 import type { CreateResearchProjectDtoFundingSource } from './createResearchProjectDtoFundingSource';
@@ -26,6 +27,12 @@ export interface CreateResearchProjectDto {
    * @maxLength 500
    */
   title: string;
+  /**
+   * Free text that says what the project is about. A project may be created without one.
+   * @maxLength 2000
+   * @nullable
+   */
+  description?: CreateResearchProjectDtoDescription;
   /** Kind of project. */
   projectType: CreateResearchProjectDtoProjectType;
   /**

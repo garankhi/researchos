@@ -14,4 +14,5 @@ export const DiscoveryControllerSearchTab = {
   people: 'people',
   group: 'group',
   opportunity: 'opportunity',
+  project: 'project',
 } as const;

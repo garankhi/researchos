@@ -290,7 +290,8 @@ CREATE TYPE "search_entity_type" AS ENUM (
   'OUTPUT',
   'RESEARCHER',
   'GROUP',
-  'OPPORTUNITY'
+  'OPPORTUNITY',
+  'PROJECT'
 );
 
 CREATE TYPE "group_output_status" AS ENUM (
@@ -1044,6 +1045,7 @@ CREATE TABLE "research_projects" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "code" varchar(100) UNIQUE,
   "title" varchar(500) NOT NULL,
+  "description" text,
   "project_type" project_type NOT NULL,
   "group_id" uuid,
   "direction_id" uuid,
@@ -1217,7 +1219,7 @@ CREATE TABLE "search_index" (
   "authors_text" text,
   "doc" tsvector NOT NULL,
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  CONSTRAINT "ck_search_index_entity_type" CHECK (entity_type IN ('OUTPUT','RESEARCHER','GROUP','OPPORTUNITY')),
+  CONSTRAINT "ck_search_index_entity_type" CHECK (entity_type IN ('OUTPUT','RESEARCHER','GROUP','OPPORTUNITY','PROJECT')),
   CONSTRAINT "ck_search_index_scope" CHECK (entity_type <> 'OUTPUT' OR (scope_type <> 'GROUP' OR access_group_id IS NULL OR access_group_id = scope_group_id)),
   PRIMARY KEY ("entity_type", "entity_id")
 );
@@ -1566,6 +1568,8 @@ COMMENT ON COLUMN "project_milestones"."position" IS 'The order of the milestone
 
 COMMENT ON COLUMN "research_projects"."archived_at" IS 'An archived project is retained but is not somewhere to post: it is kept out of the container list.';
 
+COMMENT ON COLUMN "research_projects"."description" IS 'Free text that says what the project is about. Nullable: a project may be created without one, and it is the body of the project row in the search index.';
+
 COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history.';
 
 COMMENT ON COLUMN "research_records"."group_id" IS 'Explicit access scope for RESEARCH_GROUP visibility, even without a project.';
@@ -1580,9 +1584,9 @@ COMMENT ON COLUMN "research_seminars"."organizer_id" IS 'Always a user; group af
 
 COMMENT ON TABLE "digest_preferences" IS 'Researcher opt-in only. Weekly MVP; no daily/monthly selector. Worker skips empty periods and rechecks role, account status, opt-out and visibility immediately before delivery.';
 
-COMMENT ON TABLE "search_index" IS 'Search index for the Search screen, covering four entity types: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY. A plain table, not a materialized view, so a publish is visible immediately instead of waiting for a refresh schedule. Triggers maintain it: sync_search_index upserts on the source rows, sync_search_index_delete removes the row when the source is deleted, guard_search_index_entity checks the polymorphic entity reference (entity_id has no foreign key because it points at four different tables). Only the current released revision of a SHARED output is indexed; an accepted but unpublished work stays out of Search and remains visible only in the owner profile. scope_type/scope_group_id/scope_project_id/audience are copied here so access filtering needs no join back to the source table. The document contains the author names, so a change to output_authors has to rebuild it (trigger sync_search_index_authors); deleting a researcher profile removes its index row even when the account is retained (trigger sync_search_index_profile_del). visible_search_index applies the same active-account requirement as can_view_output, so an unknown, NULL or inactive actor sees nothing.';
+COMMENT ON TABLE "search_index" IS 'Search index for the Search screen, covering five entity types: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT. A plain table, not a materialized view, so a publish is visible immediately instead of waiting for a refresh schedule. Triggers maintain it: sync_search_index upserts on the source rows, sync_search_index_delete removes the row when the source is deleted, guard_search_index_entity checks the polymorphic entity reference (entity_id has no foreign key because it points at five different tables). Only the current released revision of a SHARED output is indexed; an accepted but unpublished work stays out of Search and remains visible only in the owner profile. A project row is indexed while the project is running: an archived or cancelled project leaves the index. scope_type/scope_group_id/scope_project_id/audience are copied here so access filtering needs no join back to the source table. The document contains the author names, so a change to output_authors has to rebuild it (trigger sync_search_index_authors); deleting a researcher profile removes its index row even when the account is retained (trigger sync_search_index_profile_del). visible_search_index applies the same active-account requirement as can_view_output, so an unknown, NULL or inactive actor sees nothing.';
 
-COMMENT ON COLUMN "search_index"."entity_type" IS 'Which tab the row belongs to: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY. Constrained by the search_entity_type enum. Researcher, group and opportunity have no visibility column of their own - their access is derived from state (confirmed profile, active group, OPEN opportunity).';
+COMMENT ON COLUMN "search_index"."entity_type" IS 'Which tab the row belongs to: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT. Constrained by the search_entity_type enum. Researcher, group and opportunity have no visibility column of their own - their access is derived from state (confirmed profile, active group, OPEN opportunity). A project row is visible to the people who reach the project: its lead, its members and the members of the group that owns it.';
 
 COMMENT ON COLUMN "search_index"."entity_id" IS 'Primary key of the source row, together with entity_type. Polymorphic, so it carries no foreign key; guard_search_index_entity verifies it and sync_search_index_delete cleans it up.';
 
@@ -2564,6 +2568,11 @@ $$;
 -- owner in search.
 -- The non-output rows (researcher, group, opportunity) are not scoped work:
 -- they carry no audience of their own and their access is derived from state.
+-- A project row is different again: a project is a container of its own, so
+-- it is visible exactly to the people who reach it - the project lead, a
+-- project member, and a member of the group that owns it. That is the same
+-- triple the output scope uses for a PROJECT-scoped work, so the project
+-- row reuses that branch rather than inventing a rule of its own.
 -- The active-user requirement of can_view_output applies to every branch here:
 -- an unknown, NULL or inactive actor sees nothing at all, and an inactive
 -- owner does not reach their own private records either.
@@ -2571,8 +2580,17 @@ CREATE FUNCTION visible_search_index(actor uuid) RETURNS SETOF search_index LANG
  SELECT s.* FROM search_index s
  JOIN users u ON u.id=actor AND u.is_active
  WHERE s.owner_id = actor
-    OR s.entity_type <> 'OUTPUT'
-    OR s.audience = 'FPTU_COMMUNITY'
+    OR (s.entity_type <> 'OUTPUT' AND s.entity_type <> 'PROJECT')
+    OR (s.entity_type <> 'PROJECT' AND s.audience = 'FPTU_COMMUNITY')
+    OR (s.entity_type = 'PROJECT' AND EXISTS (
+         SELECT 1 FROM research_projects p
+          WHERE p.id = s.entity_id
+            AND ( p.lead_id = actor
+               OR (p.group_id IS NOT NULL AND is_group_member(actor, p.group_id))
+               OR EXISTS (SELECT 1 FROM project_members pm
+                           WHERE pm.project_id = p.id AND pm.user_id = actor)
+            )
+       ))
     OR (s.audience = 'CONTAINER' AND (
          (s.scope_type='GROUP' AND is_group_member(actor, s.scope_group_id))
          OR (s.scope_type='PROJECT' AND (
@@ -3116,9 +3134,14 @@ CREATE TRIGGER guard_digest_delivery BEFORE INSERT OR UPDATE ON digest_deliverie
 --   OPPORTUNITY   indexed when status = 'OPEN' and not archived. Visibility is
 --                 FPTU_COMMUNITY - an open call for collaboration is public.
 --                 The owner is the creator.
+--   PROJECT       indexed while the project runs: it is neither archived nor
+--                 cancelled. Visibility is not public - a project is a
+--                 container of its own, so its row is visible to the people
+--                 who reach it. The owner is the project lead.
 --
--- Drafts (accepted but not published), unconfirmed profiles, archived groups
--- and non-open opportunities stay out of the index by design.
+-- Drafts (accepted but not published), unconfirmed profiles, archived groups,
+-- non-open opportunities and finished projects stay out of the index by
+-- design.
 
 -- Recomputes the OUTPUT row of the index for one work. The work's document
 -- contains the author names, so every change to output_authors has to refresh
@@ -3300,6 +3323,38 @@ BEGIN
     authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
 END $$;
 
+CREATE FUNCTION sync_project_search_index(target uuid) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  p research_projects%ROWTYPE;
+  etitle text;
+  ebody text;
+  eauthors text;
+BEGIN
+  SELECT * INTO p FROM research_projects WHERE id=target;
+  IF NOT FOUND THEN
+    DELETE FROM search_index WHERE entity_type='PROJECT' AND entity_id=target;
+    RETURN;
+  END IF;
+  -- An archived or cancelled project is over: it is not somewhere to post,
+  -- so it is not something to search for either.
+  IF p.archived_at IS NOT NULL OR p.status='CANCELLED' THEN
+    DELETE FROM search_index WHERE entity_type='PROJECT' AND entity_id=target;
+    RETURN;
+  END IF;
+  etitle:=p.title; ebody:=coalesce(p.description,'');
+  eauthors:=coalesce((SELECT usr.full_name FROM users usr WHERE usr.id=p.lead_id),'');
+  INSERT INTO search_index(entity_type,entity_id,revision_id,owner_id,scope_type,scope_group_id,scope_project_id,audience,access_group_id,title,body,authors_text,doc)
+  VALUES ('PROJECT',p.id,NULL,p.lead_id,'PERSONAL',NULL,NULL,'FPTU_COMMUNITY',NULL,
+          etitle, ebody, eauthors,
+          to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(ebody,'')||' '||coalesce(eauthors,'')))
+  ON CONFLICT (entity_type,entity_id) DO UPDATE SET
+    revision_id=EXCLUDED.revision_id, owner_id=EXCLUDED.owner_id,
+    scope_type=EXCLUDED.scope_type, scope_group_id=EXCLUDED.scope_group_id,
+    scope_project_id=EXCLUDED.scope_project_id, audience=EXCLUDED.audience,
+    access_group_id=EXCLUDED.access_group_id, title=EXCLUDED.title, body=EXCLUDED.body,
+    authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
+END $$;
+
 CREATE FUNCTION sync_search_index() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   o research_outputs%ROWTYPE;
@@ -3341,6 +3396,9 @@ BEGIN
   ELSIF TG_TABLE_NAME='research_opportunities' THEN
     PERFORM sync_opportunity_search_index(NEW.id);
     RETURN NEW;
+  ELSIF TG_TABLE_NAME='research_projects' THEN
+    PERFORM sync_project_search_index(NEW.id);
+    RETURN NEW;
   END IF;
   RETURN NEW;
 END $$;
@@ -3351,6 +3409,7 @@ CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON researcher_profiles F
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON researcher_profile_majors FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_groups FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index();
+CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_projects FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index_ri BEFORE UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 -- The search document of a work contains its author names, so a change to the
@@ -3383,6 +3442,7 @@ CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_outputs FOR EACH R
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON users FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('RESEARCHER');
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_groups FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('GROUP');
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('OPPORTUNITY');
+CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_projects FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('PROJECT');
 
 -- Deleting the profile of a retained user also has to clean up the index.
 -- The delete trigger on users only fires when the account itself goes away;
@@ -3407,6 +3467,8 @@ BEGIN
     RAISE EXCEPTION 'Search index GROUP points at a missing group' USING ERRCODE='23503'; END IF;
   IF NEW.entity_type='OPPORTUNITY' AND NOT EXISTS (SELECT 1 FROM research_opportunities WHERE id=NEW.entity_id) THEN
     RAISE EXCEPTION 'Search index OPPORTUNITY points at a missing opportunity' USING ERRCODE='23503'; END IF;
+  IF NEW.entity_type='PROJECT' AND NOT EXISTS (SELECT 1 FROM research_projects WHERE id=NEW.entity_id) THEN
+    RAISE EXCEPTION 'Search index PROJECT points at a missing project' USING ERRCODE='23503'; END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER guard_search_index BEFORE INSERT OR UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION guard_search_index_entity();
@@ -3451,7 +3513,11 @@ BEGIN
      AND NOT EXISTS (
      SELECT 1 FROM research_opportunities op
       WHERE s.entity_type='OPPORTUNITY' AND op.id=s.entity_id
-        AND op.status='OPEN' AND op.archived_at IS NULL);
+        AND op.status='OPEN' AND op.archived_at IS NULL)
+     AND NOT EXISTS (
+     SELECT 1 FROM research_projects p
+      WHERE s.entity_type='PROJECT' AND p.id=s.entity_id
+        AND p.archived_at IS NULL AND p.status<>'CANCELLED');
 
   -- Recompute every indexable row. The helper deletes the row for an entity
   -- that must not be indexed, so a draft that was indexed by mistake leaves
@@ -3467,6 +3533,9 @@ BEGIN
   END LOOP;
   FOR r IN SELECT id FROM research_opportunities WHERE status='OPEN' AND archived_at IS NULL LOOP
     PERFORM sync_opportunity_search_index(r.id);
+  END LOOP;
+  FOR r IN SELECT id FROM research_projects WHERE archived_at IS NULL AND status<>'CANCELLED' LOOP
+    PERFORM sync_project_search_index(r.id);
   END LOOP;
 END $$;
 

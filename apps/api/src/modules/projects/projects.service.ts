@@ -55,6 +55,20 @@ type ProjectWithCounts = Prisma.research_projectsGetPayload<{
 }>;
 
 /**
+ * The project row with the counts and the display names.
+ *
+ * The lead's name and the group's name are read with the project, so a
+ * list of projects renders without a request per card.
+ */
+type ProjectWithDisplay = Prisma.research_projectsGetPayload<{
+  include: {
+    _count: { select: { project_members: true } };
+    users: { select: { full_name: true } };
+    research_groups: { select: { name: true } };
+  };
+}>;
+
+/**
  * The display fields of a project member.
  *
  * The join to the account row is what makes the roster renderable: the
@@ -151,6 +165,12 @@ export class ProjectsService {
         {
           OR: [{ archived_at: null }, { lead_id: callerId }],
         },
+        // A cancelled project is not somewhere to post either: the work it
+        // held is over, so offering it as a container would let a poster
+        // file into a project nobody runs any more. An explicit status
+        // filter is honoured, so a caller who asks for CANCELLED still
+        // gets those rows.
+        ...(query.status ? [] : [{ status: { not: ProjectStatus.CANCELLED } }]),
         ...andConditions,
       ],
     };
@@ -162,7 +182,11 @@ export class ProjectsService {
         skip,
         take: limit,
         orderBy: [{ archived_at: 'asc' }, { created_at: 'desc' }],
-        include: { _count: { select: { project_members: true } } },
+        include: {
+          _count: { select: { project_members: true } },
+          users: { select: { full_name: true } },
+          research_groups: { select: { name: true } },
+        },
       }),
     ]);
 
@@ -186,7 +210,11 @@ export class ProjectsService {
   ): Promise<ResearchProjectResponseDto> {
     const project = await this.prisma.research_projects.findUnique({
       where: { id: projectId },
-      include: { _count: { select: { project_members: true } } },
+      include: {
+        _count: { select: { project_members: true } },
+        users: { select: { full_name: true } },
+        research_groups: { select: { name: true } },
+      },
     });
 
     if (!project) {
@@ -269,6 +297,7 @@ export class ProjectsService {
         data: {
           code,
           title: dto.title.trim(),
+          description: dto.description?.trim() ? dto.description.trim() : null,
           project_type: dto.projectType,
           group_id: groupId,
           direction_id: dto.directionId ?? null,
@@ -282,7 +311,11 @@ export class ProjectsService {
           end_date: dto.endDate ? new Date(dto.endDate) : null,
           status: dto.status ?? ProjectStatus.PROPOSAL_DRAFT,
         },
-        include: { _count: { select: { project_members: true } } },
+        include: {
+          _count: { select: { project_members: true } },
+          users: { select: { full_name: true } },
+          research_groups: { select: { name: true } },
+        },
       });
 
       return this.mapToResponse(created, callerId);
@@ -335,6 +368,12 @@ export class ProjectsService {
 
       if (dto.title !== undefined) {
         data.title = dto.title.trim();
+      }
+
+      if (dto.description !== undefined) {
+        data.description = dto.description?.trim()
+          ? dto.description.trim()
+          : null;
       }
 
       if (dto.projectType !== undefined) {
@@ -406,7 +445,11 @@ export class ProjectsService {
         const updated = await tx.research_projects.update({
           where: { id: projectId },
           data,
-          include: { _count: { select: { project_members: true } } },
+          include: {
+            _count: { select: { project_members: true } },
+            users: { select: { full_name: true } },
+            research_groups: { select: { name: true } },
+          },
         });
 
         return this.mapToResponse(updated, callerId);
@@ -437,7 +480,11 @@ export class ProjectsService {
       const updated = await tx.research_projects.update({
         where: { id: projectId },
         data: { archived_at: project.archived_at ?? new Date() },
-        include: { _count: { select: { project_members: true } } },
+        include: {
+          _count: { select: { project_members: true } },
+          users: { select: { full_name: true } },
+          research_groups: { select: { name: true } },
+        },
       });
 
       return this.mapToResponse(updated, callerId);
@@ -738,19 +785,28 @@ export class ProjectsService {
   }
 
   private mapToResponse(
-    project: ProjectRow | ProjectWithCounts,
+    project: ProjectRow | ProjectWithCounts | ProjectWithDisplay,
     callerId: string,
   ): ResearchProjectResponseDto {
     const budget = 'budget_amount' in project ? project.budget_amount : null;
     const count = '_count' in project ? project._count.project_members : 0;
+    const leadName =
+      'users' in project ? (project.users ? project.users.full_name : '') : '';
+    const groupName =
+      'research_groups' in project
+        ? (project.research_groups?.name ?? null)
+        : null;
 
     return {
       id: project.id,
       code: project.code,
       title: project.title,
+      description: project.description ?? null,
       projectType: project.project_type,
       groupId: project.group_id,
+      groupName,
       leadId: project.lead_id,
+      leadName,
       status: project.status,
       isCallerLead: project.lead_id === callerId,
       directionId: project.direction_id,

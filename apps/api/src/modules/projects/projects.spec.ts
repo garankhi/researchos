@@ -30,6 +30,7 @@ function projectRow(overrides: Record<string, unknown> = {}) {
     id: projectId,
     code: 'AI-2026-01',
     title: 'Federated learning for clinical imaging',
+    description: null,
     project_type: ProjectType.COLLABORATIVE_RESEARCH,
     group_id: groupId,
     direction_id: null,
@@ -310,6 +311,43 @@ describe('the project reach rule', () => {
       status: HttpStatus.FORBIDDEN,
       code: domainErrorCodes.projects.projectAccessDenied,
     });
+  });
+});
+
+describe('the project list', () => {
+  it('keeps a cancelled project out of the default list', async () => {
+    const { service, tx } = setupProjects();
+
+    await service.findAll({ page: 1, limit: 20 }, leadId);
+
+    expect(tx.research_projects.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([
+            { status: { not: ProjectStatus.CANCELLED } },
+          ]),
+        }),
+      }),
+    );
+  });
+
+  it('returns a cancelled project when the caller asks for it', async () => {
+    const { service, tx } = setupProjects();
+
+    await service.findAll(
+      { page: 1, limit: 20, status: ProjectStatus.CANCELLED },
+      leadId,
+    );
+
+    const call = tx.research_projects.findMany.mock.calls[0][0];
+    const conditions = call.where.AND as unknown[];
+
+    expect(conditions).toEqual(
+      expect.arrayContaining([{ status: ProjectStatus.CANCELLED }]),
+    );
+    expect(conditions).not.toEqual(
+      expect.arrayContaining([{ status: { not: ProjectStatus.CANCELLED } }]),
+    );
   });
 });
 
