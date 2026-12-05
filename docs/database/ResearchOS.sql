@@ -1206,6 +1206,43 @@ CREATE TABLE "research_records" (
   CONSTRAINT "ck_record_group_scope" CHECK (visibility <> 'RESEARCH_GROUP' OR group_id IS NOT NULL)
 );
 
+CREATE TABLE "record_files" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "record_id" uuid NOT NULL,
+  "uploaded_by" uuid NOT NULL,
+  "storage_key" text UNIQUE NOT NULL,
+  "file_name" text NOT NULL,
+  "mime_type" varchar(100) NOT NULL,
+  "size_bytes" bigint NOT NULL,
+  "sha256" varchar(64) NOT NULL,
+  "visibility" visibility_level NOT NULL DEFAULT 'PRIVATE',
+  "access_group_id" uuid,
+  "is_available" boolean NOT NULL DEFAULT true,
+  "uploaded_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_record_file_size" CHECK (size_bytes > 0),
+  CONSTRAINT "ck_record_file_sha256" CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT "ck_record_file_access_scope" CHECK ((visibility = 'RESEARCH_GROUP' AND access_group_id IS NOT NULL) OR (visibility = 'FPTU_COMMUNITY') OR (visibility = 'PRIVATE' AND access_group_id IS NULL))
+);
+
+CREATE TABLE "record_creation_uploads" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "owner_id" uuid NOT NULL,
+  "storage_key" text UNIQUE NOT NULL,
+  "file_name" varchar(255) NOT NULL,
+  "mime_type" varchar(100) NOT NULL,
+  "size_bytes" bigint NOT NULL,
+  "sha256" varchar(64) NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  "expires_at" timestamptz NOT NULL,
+  "verified_at" timestamptz,
+  "consumed_at" timestamptz,
+  "consumed_file_id" uuid UNIQUE,
+  "storage_deleted_at" timestamptz,
+  CONSTRAINT "ck_record_creation_upload" CHECK (length(btrim(file_name)) > 0 AND size_bytes > 0 AND sha256 ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT "ck_record_creation_upload_expiry" CHECK (expires_at > created_at),
+  CONSTRAINT "ck_record_creation_upload_consumption" CHECK ((consumed_at IS NULL AND consumed_file_id IS NULL) OR (consumed_at IS NOT NULL AND consumed_file_id IS NOT NULL AND verified_at IS NOT NULL AND storage_deleted_at IS NULL))
+);
+
 CREATE TABLE "record_lineage" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "successor_record_id" uuid NOT NULL,
@@ -1500,6 +1537,13 @@ CREATE INDEX "idx_research_projects_active" ON "research_projects" ("created_at"
 
 CREATE INDEX ON "research_records" ("owner_id");
 
+-- The attachments of one finding: the reader opens a record and lists the
+-- documents that stand behind it.
+CREATE INDEX ON "record_files" ("record_id");
+
+-- The files a researcher uploaded themselves, for the owner's own view.
+CREATE INDEX ON "record_files" ("uploaded_by");
+
 CREATE INDEX ON "knowledge_graph_edges" ("source_entity_type", "source_entity_id");
 
 CREATE INDEX ON "knowledge_graph_edges" ("target_entity_type", "target_entity_id");
@@ -1667,6 +1711,10 @@ COMMENT ON COLUMN "research_records"."visibility" IS 'Who may read the finding. 
 COMMENT ON COLUMN "research_records"."group_id" IS 'Explicit access scope for RESEARCH_GROUP visibility, even without a project.';
 
 COMMENT ON COLUMN "research_records"."topic_id" IS 'Subfield and Field are derived from this Topic.';
+
+COMMENT ON TABLE "record_files" IS 'Immutable payload metadata of the documents attached to a finding. A record is a FINDING, so its files are the evidence behind it: the uploaded object is written once, and only its visibility and availability may change afterwards. An attachment is not an Article PDF - it is whatever document backs the claim, so nothing is extracted from it and no title, author or date is ever read out of it. The visibility of a file may never be broader than the visibility of the record that carries it, and the API enforces that rule because the database cannot compare two columns of two rows.';
+
+COMMENT ON TABLE "record_creation_uploads" IS 'Owner-scoped temporary evidence document. The session only verifies that the object landed and matches the declared digest; nothing is extracted from it and no job is submitted. Consumption links the verified object to its durable record_files row. Cleanup deletes only expired unconsumed objects.';
 
 COMMENT ON TABLE "knowledge_graph_edges" IS 'Polymorphic endpoints intentionally retained; backend validates existence, access and deletion handling. There are no database FKs for these endpoint UUIDs.';
 
@@ -1909,6 +1957,20 @@ ALTER TABLE "record_lineage" ADD FOREIGN KEY ("successor_record_id") REFERENCES 
 
 ALTER TABLE "record_lineage" ADD FOREIGN KEY ("predecessor_record_id") REFERENCES "research_records" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
+-- The attachments of a finding. A record outlives nothing here: the file
+-- belongs to the record, so deleting the record takes its evidence with it.
+ALTER TABLE "record_files" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "record_files" ADD FOREIGN KEY ("uploaded_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "record_files" ADD FOREIGN KEY ("access_group_id") REFERENCES "research_groups" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The temporary upload session a record's file was prepared in.
+ALTER TABLE "record_creation_uploads" ADD FOREIGN KEY ("owner_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The durable file the verified session became.
+ALTER TABLE "record_creation_uploads" ADD FOREIGN KEY ("consumed_file_id") REFERENCES "record_files" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "knowledge_graph_edges" ADD FOREIGN KEY ("confirmed_by_user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "user_follows" ADD FOREIGN KEY ("follower_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
@@ -1969,6 +2031,8 @@ CREATE UNIQUE INDEX uq_unrevoked_user_role ON user_role_assignments(user_id, rol
 CREATE UNIQUE INDEX uq_local_topic_name ON research_topics(subfield_id, lower(name)) WHERE source = 'LOCAL';
 CREATE UNIQUE INDEX uq_output_editable_draft ON output_revisions(output_id) WHERE released_at IS NULL;
 CREATE INDEX idx_article_creation_uploads_cleanup ON article_creation_uploads(expires_at, id)
+ WHERE consumed_at IS NULL AND storage_deleted_at IS NULL;
+CREATE INDEX idx_record_creation_uploads_cleanup ON record_creation_uploads(expires_at, id)
  WHERE consumed_at IS NULL AND storage_deleted_at IS NULL;
 CREATE UNIQUE INDEX uq_application_not_withdrawn ON opportunity_applications(opportunity_id, applicant_id) WHERE status <> 'WITHDRAWN';
 CREATE INDEX idx_topic_search ON research_topics USING gin(name gin_trgm_ops);

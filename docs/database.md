@@ -579,6 +579,41 @@ giá trị enum mới trong đúng transaction thêm nó (`unsafe use of new val
 mà các ràng buộc CHECK bên dưới lại phải nêu tên giá trị mới, nên giá trị phải
 được commit trước rồi mới tạo bảng, cột, ràng buộc và trigger.
 
+### 5.6.2 Một phát hiện có thể mang theo tài liệu
+
+Trước đây chỉ **tác phẩm** mới mang được file: `output_files` đòi `output_id`,
+và luồng upload PDF của bài báo kết thúc ở `output_files`. Một record là
+**phát hiện**, và bằng chứng của một phát hiện rất có thể là một tài liệu, nên
+hai bảng mới được thêm vào:
+
+| Bảng | Vai trò |
+| --- | --- |
+| `record_files` | Dòng bền vững của tài liệu đính kèm: payload viết một lần, sau đó chỉ `visibility` và `is_available` được đổi |
+| `record_creation_uploads` | Phiên upload tạm, owner-scoped, hết hạn sau 24 giờ; khi được xác minh và tiêu thụ thì sinh ra một dòng `record_files` |
+
+`record_files` sao chép cột của `output_files` và đổi chủ sở hữu từ `output_id`
+sang `record_id`. FK tới `research_records(id)` là `ON DELETE CASCADE` — xoá
+phát hiện thì tài liệu của nó đi theo, vì tài liệu chỉ có nghĩa là bằng chứng
+**của phát hiện đó**. FK tới `users(id)` và `research_groups(id)` là
+`ON DELETE RESTRICT`, đúng như `output_files`.
+
+**Luật quan trọng nhất nằm ở API, không nằm ở database.** File không được rộng
+hơn record mang nó:
+
+| `research_records.visibility` | `record_files.visibility` được phép |
+| --- | --- |
+| `PRIVATE` | chỉ `PRIVATE` |
+| `RESEARCH_GROUP` | `PRIVATE`, `RESEARCH_GROUP` |
+| `FPTU_COMMUNITY` | `PRIVATE`, `RESEARCH_GROUP`, `FPTU_COMMUNITY` |
+
+Database không so được hai cột của hai dòng khác nhau, nên API kiểm tra luật
+này trong service trước khi ghi.
+
+Không có giá trị enum nào được thêm: `visibility_level` đã có đúng ba tầng mà
+sản phẩm mô hình hoá, và `FPTU_COMMUNITY` là tầng trên cùng. Migration
+`20261205120000_record_files` vì vậy chỉ cần **một** transaction — không gặp
+ràng buộc `unsafe use of new value` của PostgreSQL.
+
 ### 5.7 Search index
 
 Bảng `search_index` là nguồn dữ liệu cho màn hình Search. Mô hình:

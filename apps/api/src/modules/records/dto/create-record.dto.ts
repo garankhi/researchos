@@ -4,13 +4,19 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
-import { trimText } from '../../../common/dto/submitted-value.js';
+import {
+  submittedValue,
+  trimText,
+} from '../../../common/dto/submitted-value.js';
+import { RecordVisibility } from '../record-vocabulary.js';
 
 /**
  * The knowledge a record carries when it is created.
@@ -181,4 +187,36 @@ export class CreateRecordDto {
   @IsOptional()
   @IsUUID(undefined, { message: 'id_uuid' })
   topicId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'An unclaimed, verified file upload to attach to the record. The ' +
+      'file is evidence the finding was written from; nothing is read ' +
+      'out of it. Requires fileVisibility.',
+  })
+  @Transform(submittedValue)
+  @ValidateIf(
+    (dto: CreateRecordDto, value) =>
+      value !== undefined || dto.fileVisibility !== undefined,
+  )
+  @IsUUID(undefined, { message: 'id_uuid' })
+  uploadId?: string;
+
+  @ApiPropertyOptional({
+    enum: RecordVisibility,
+    description:
+      'Visibility of the attached file. Requires uploadId. The file may ' +
+      'never be more widely visible than the record itself.',
+  })
+  @Transform(submittedValue)
+  @ValidateIf(
+    (dto: CreateRecordDto, value) =>
+      value !== undefined || dto.uploadId !== undefined,
+  )
+  @IsIn(Object.values(RecordVisibility), {
+    message: 'record_visibility_invalid',
+  })
+  fileVisibility?: RecordVisibility;
 }

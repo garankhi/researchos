@@ -25,9 +25,12 @@ import type {
   ApiErrorResponseDto,
   CreateRecordDto,
   CreateRecordLineageDto,
+  CreateRecordUploadDto,
   PaginatedRecordsResponseDtoEnvelope,
   RecordLineageResponseDtoEnvelope,
   RecordResponseDtoEnvelope,
+  RecordUploadResponseDtoEnvelope,
+  RecordUploadStatusDtoEnvelope,
   RecordsControllerFindAllParams,
   RecordsControllerFindLineageEnvelope,
   RecordsControllerFindOutputsEnvelope,
@@ -1397,6 +1400,387 @@ export const useRecordsControllerRemoveLineage = <
 > => {
   return useMutation(
     getRecordsControllerRemoveLineageMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns a signed PUT URL for one document to attach to a record. Nothing is read out of the file: an attachment is evidence for a claim the researcher writes themselves.
+ * @summary Prepare an upload for a research record attachment
+ */
+export const recordCreationUploadControllerCreateUpload = (
+  createRecordUploadDto: CreateRecordUploadDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<RecordUploadResponseDtoEnvelope>(
+    {
+      url: `/records/creation-uploads`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createRecordUploadDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRecordCreationUploadControllerCreateUploadMutationKey = () =>
+  ['recordCreationUploadControllerCreateUpload'] as const;
+
+export const getRecordCreationUploadControllerCreateUploadMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordCreationUploadControllerCreateUpload>>,
+    TError,
+    RecordCreationUploadControllerCreateUploadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordCreationUploadControllerCreateUpload>>,
+  TError,
+  RecordCreationUploadControllerCreateUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getRecordCreationUploadControllerCreateUploadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordCreationUploadControllerCreateUpload>>,
+    RecordCreationUploadControllerCreateUploadMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recordCreationUploadControllerCreateUpload(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordCreationUploadControllerCreateUploadMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof recordCreationUploadControllerCreateUpload>>
+  >;
+export type RecordCreationUploadControllerCreateUploadMutationBody =
+  CreateRecordUploadDto;
+export type RecordCreationUploadControllerCreateUploadMutationError =
+  ApiErrorResponseDto;
+export type RecordCreationUploadControllerCreateUploadMutationVariables = {
+  data: CreateRecordUploadDto;
+};
+
+/**
+ * @summary Prepare an upload for a research record attachment
+ */
+export const useRecordCreationUploadControllerCreateUpload = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordCreationUploadControllerCreateUpload>>,
+      TError,
+      RecordCreationUploadControllerCreateUploadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordCreationUploadControllerCreateUpload>>,
+  TError,
+  RecordCreationUploadControllerCreateUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecordCreationUploadControllerCreateUploadMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Reports whether the uploaded file is still pending, has been verified, has expired or has already been attached to a record.
+ * @summary Read the state of a research record upload
+ */
+export const recordCreationUploadControllerGetUpload = (
+  uploadId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<RecordUploadStatusDtoEnvelope>(
+    { url: `/records/creation-uploads/${uploadId}`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getRecordCreationUploadControllerGetUploadQueryKey = (
+  uploadId: string,
+) => {
+  return [`/records/creation-uploads/${uploadId}`] as const;
+};
+
+export const getRecordCreationUploadControllerGetUploadQueryOptions = <
+  TData = Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+  TError = ApiErrorResponseDto,
+>(
+  uploadId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getRecordCreationUploadControllerGetUploadQueryKey(uploadId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>
+  > = ({ signal }) =>
+    recordCreationUploadControllerGetUpload(uploadId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: uploadId !== null && uploadId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RecordCreationUploadControllerGetUploadQueryResult = NonNullable<
+  Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>
+>;
+export type RecordCreationUploadControllerGetUploadQueryError =
+  ApiErrorResponseDto;
+
+export function useRecordCreationUploadControllerGetUpload<
+  TData = Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+  TError = ApiErrorResponseDto,
+>(
+  uploadId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+          TError,
+          Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useRecordCreationUploadControllerGetUpload<
+  TData = Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+  TError = ApiErrorResponseDto,
+>(
+  uploadId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+          TError,
+          Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useRecordCreationUploadControllerGetUpload<
+  TData = Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+  TError = ApiErrorResponseDto,
+>(
+  uploadId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Read the state of a research record upload
+ */
+
+export function useRecordCreationUploadControllerGetUpload<
+  TData = Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+  TError = ApiErrorResponseDto,
+>(
+  uploadId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordCreationUploadControllerGetUpload>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getRecordCreationUploadControllerGetUploadQueryOptions(
+    uploadId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Checks that the object reached the storage and matches the declared size, content type and digest, and marks the session verified. No job is submitted: nothing is extracted from a record attachment.
+ * @summary Confirm a research record upload
+ */
+export const recordCreationUploadControllerConfirmUpload = (
+  uploadId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<RecordUploadStatusDtoEnvelope>(
+    {
+      url: `/records/creation-uploads/${uploadId}/confirm`,
+      method: 'POST',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRecordCreationUploadControllerConfirmUploadMutationKey = () =>
+  ['recordCreationUploadControllerConfirmUpload'] as const;
+
+export const getRecordCreationUploadControllerConfirmUploadMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordCreationUploadControllerConfirmUpload>>,
+    TError,
+    RecordCreationUploadControllerConfirmUploadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordCreationUploadControllerConfirmUpload>>,
+  TError,
+  RecordCreationUploadControllerConfirmUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getRecordCreationUploadControllerConfirmUploadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordCreationUploadControllerConfirmUpload>>,
+    RecordCreationUploadControllerConfirmUploadMutationVariables
+  > = (props) => {
+    const { uploadId } = props ?? {};
+
+    return recordCreationUploadControllerConfirmUpload(
+      uploadId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordCreationUploadControllerConfirmUploadMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof recordCreationUploadControllerConfirmUpload>>
+  >;
+
+export type RecordCreationUploadControllerConfirmUploadMutationError =
+  ApiErrorResponseDto;
+export type RecordCreationUploadControllerConfirmUploadMutationVariables = {
+  uploadId: string;
+};
+
+/**
+ * @summary Confirm a research record upload
+ */
+export const useRecordCreationUploadControllerConfirmUpload = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordCreationUploadControllerConfirmUpload>>,
+      TError,
+      RecordCreationUploadControllerConfirmUploadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordCreationUploadControllerConfirmUpload>>,
+  TError,
+  RecordCreationUploadControllerConfirmUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecordCreationUploadControllerConfirmUploadMutationOptions(options),
     queryClient,
   );
 };

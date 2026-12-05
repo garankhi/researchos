@@ -5,7 +5,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
-  Equals,
+  IsEnum,
   IsIn,
   IsNotEmpty,
   IsObject,
@@ -20,6 +20,11 @@ import {
   submittedValue,
   trimText,
 } from '../../../common/dto/submitted-value.js';
+import {
+  MANUAL_OUTPUT_TYPES,
+  MANUAL_OUTPUT_TYPE_VALUES,
+  type ManualOutputType,
+} from '../output-type-vocabulary.js';
 import {
   articlePdfVisibilities,
   type ArticlePdfVisibility,
@@ -52,14 +57,18 @@ export class CreateArticleAuthorDto {
 
 export class CreateArticleDto {
   @ApiPropertyOptional({
-    enum: [OutputType.ARTICLE],
+    enum: [...MANUAL_OUTPUT_TYPE_VALUES],
     default: OutputType.ARTICLE,
-    description: 'Output type for the Article creation flow.',
+    description:
+      'The kind of work this is. A work created inside the platform is ' +
+      'one of five kinds — Paper (article), Dataset, Software, Report or ' +
+      'Patent — and the wider import vocabulary is not offered here.',
+    example: OutputType.ARTICLE,
   })
   @Transform(trimText)
   @ValidateIf((_object, value) => value !== undefined)
-  @Equals(OutputType.ARTICLE, { message: 'article_type_invalid' })
-  outputType?: typeof OutputType.ARTICLE;
+  @IsEnum(MANUAL_OUTPUT_TYPES, { message: 'output_type_invalid' })
+  outputType?: ManualOutputType;
 
   @ApiPropertyOptional({
     type: OutputScopeDto,

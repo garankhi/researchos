@@ -62,6 +62,7 @@ import {
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
 import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
 import { diffRevisions } from './output-revision-history.js';
+import { isManualOutputType } from './output-type-vocabulary.js';
 import type { OutputScopeDto } from './dto/output-scope.dto.js';
 import { OutputTopicResponseDto } from './dto/output-topic-response.dto.js';
 import { PublishOutputDto } from './dto/publish-output.dto.js';
@@ -345,6 +346,17 @@ export class OutputsService {
       );
     }
     const article = normalizeArticleMetadata(dto);
+    // The column is a plain `varchar(50)`, not a database enum, so nothing
+    // below would stop a value the platform does not know from reaching it.
+    // The DTO already narrows the field to the five creation types, but
+    // `createArticle` is a public method and the wider import vocabulary
+    // must never be creatable here — `BOOK_CHAPTER` or `RETRACTION` are
+    // legitimate output types elsewhere, and illegal in this menu.
+    if (!isManualOutputType(article.outputType)) {
+      throw new BadRequestException({
+        message: { outputType: ['output_type_invalid'] },
+      });
+    }
     const pdf =
       dto.uploadId && dto.fileVisibility
         ? {
@@ -449,7 +461,7 @@ export class OutputsService {
               publication_date: article.publicationDate,
               publication_year: Number(article.publicationDate.slice(0, 4)),
               publication_status: PublicationStatusEnum.PUBLISHED,
-              output_type: OutputType.ARTICLE,
+              output_type: article.outputType,
               volume: article.volume,
               issue: article.issue,
               pages: article.pages,

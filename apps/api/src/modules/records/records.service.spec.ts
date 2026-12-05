@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RecordCreationUploadService } from './record-creation-upload.service.js';
 import { RecordsService } from './records.service.js';
 import { RecordStatus, RecordVisibility } from './record-vocabulary.js';
 
@@ -72,6 +73,13 @@ describe('RecordsService', () => {
         create: vi.fn(),
         delete: vi.fn(),
       },
+      record_files: {
+        create: vi.fn(),
+        // The resolved type is spelled out: an empty array literal widens to
+        // `never[]`, and a later `mockResolvedValue` with a real row would
+        // not type-check against it.
+        findMany: vi.fn().mockResolvedValue([] as unknown[]),
+      },
     };
 
     return {
@@ -94,13 +102,22 @@ describe('RecordsService', () => {
         create: vi.fn(),
         delete: vi.fn(),
       },
+      record_files: {
+        create: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([] as unknown[]),
+      },
     };
   };
 
   type PrismaMock = ReturnType<typeof createPrismaMock>;
 
   const setup = (prismaMock: PrismaMock) =>
-    new RecordsService(prismaMock as unknown as PrismaService);
+    new RecordsService(
+      prismaMock as unknown as PrismaService,
+      {
+        consumeVerifiedUpload: vi.fn(),
+      } as unknown as RecordCreationUploadService,
+    );
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -585,6 +602,103 @@ describe('RecordsService', () => {
       ).rejects.toMatchObject({
         status: HttpStatus.FORBIDDEN,
         code: domainErrorCodes.records.recordNotOwner,
+      });
+    });
+  });
+
+  describe('the attachments of a record', () => {
+    it('attaches a verified upload in the same transaction as the record', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.research_records.create.mockResolvedValue(baseRecord);
+      const consumeVerifiedUpload = vi.fn();
+      const service = new RecordsService(
+        prismaMock as unknown as PrismaService,
+        { consumeVerifiedUpload } as unknown as RecordCreationUploadService,
+      );
+
+      await service.create(ownerId, {
+        title: 'A finding',
+        uploadId: '88888888-8888-4888-8888-888888888888',
+        fileVisibility: RecordVisibility.PRIVATE,
+      });
+
+      expect(consumeVerifiedUpload).toHaveBeenCalledWith(
+        prismaMock.tx,
+        ownerId,
+        '88888888-8888-4888-8888-888888888888',
+        recordId,
+        RecordVisibility.PRIVATE,
+        RecordVisibility.PRIVATE,
+      );
+    });
+
+    it('creates the record without an attachment when no file is named', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.research_records.create.mockResolvedValue(baseRecord);
+      const consumeVerifiedUpload = vi.fn();
+      const service = new RecordsService(
+        prismaMock as unknown as PrismaService,
+        { consumeVerifiedUpload } as unknown as RecordCreationUploadService,
+      );
+
+      await service.create(ownerId, { title: 'A finding' });
+
+      expect(consumeVerifiedUpload).not.toHaveBeenCalled();
+    });
+
+    it('never suggests a title or an abstract from the attached file', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.research_records.create.mockResolvedValue(baseRecord);
+      const service = new RecordsService(
+        prismaMock as unknown as PrismaService,
+        {
+          consumeVerifiedUpload: vi.fn(),
+        } as unknown as RecordCreationUploadService,
+      );
+
+      await service.create(ownerId, {
+        title: 'A finding',
+        uploadId: '88888888-8888-4888-8888-888888888888',
+        fileVisibility: RecordVisibility.PRIVATE,
+      });
+
+      // The record's knowledge is the researcher's own writing: the upload
+      // attaches a document and nothing else.
+      const created = prismaMock.tx.research_records.create.mock.calls[0][0];
+      expect(created.data.title).toBe('A finding');
+      expect(created.data.claim).toBeNull();
+      expect(created.data.finding).toBeNull();
+    });
+
+    it('lists the attachments of a record', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue(baseRecord);
+      prismaMock.record_files.findMany.mockResolvedValue([
+        {
+          id: '88888888-8888-4888-8888-888888888888',
+          record_id: recordId,
+          uploaded_by: ownerId,
+          storage_key: 'record-uploads/x',
+          file_name: 'experiment-log.csv',
+          mime_type: 'text/csv',
+          size_bytes: 2048n,
+          sha256: 'a'.repeat(64),
+          visibility: RecordVisibility.PRIVATE,
+          access_group_id: null,
+          is_available: true,
+          uploaded_at: now,
+        },
+      ]);
+
+      const service = setup(prismaMock);
+      const result = await service.findOne(recordId, ownerId);
+
+      expect(result.files).toHaveLength(1);
+      expect(result.files[0]).toMatchObject({
+        fileName: 'experiment-log.csv',
+        mimeType: 'text/csv',
+        sizeBytes: 2048,
+        visibility: RecordVisibility.PRIVATE,
       });
     });
   });

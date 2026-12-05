@@ -6,6 +6,7 @@ import { CodedHttpException } from '../../common/errors/error-codes.js';
 import type { CreateRecordLineageDto } from './dto/create-record-lineage.dto.js';
 import type { CreateRecordDto } from './dto/create-record.dto.js';
 import type { ListRecordsQueryDto } from './dto/list-records-query.dto.js';
+import type { RecordFileResponseDto } from './dto/record-file-response.dto.js';
 import type { RecordLineageResponseDto } from './dto/record-lineage-response.dto.js';
 import type { RecordOutputResponseDto } from './dto/record-output-response.dto.js';
 import type {
@@ -13,6 +14,7 @@ import type {
   RecordResponseDto,
 } from './dto/record-response.dto.js';
 import type { UpdateRecordDto } from './dto/update-record.dto.js';
+import { RecordCreationUploadService } from './record-creation-upload.service.js';
 import { RecordStatus, RecordVisibility } from './record-vocabulary.js';
 
 /**
@@ -74,7 +76,10 @@ export interface RecordAccessRow {
  */
 @Injectable()
 export class RecordsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploads: RecordCreationUploadService,
+  ) {}
 
   /**
    * Creates a record owned by the caller.
@@ -83,6 +88,15 @@ export class RecordsService {
    * lifecycle and the audience are the database's defaults, and the
    * service states them explicitly so the contract is visible here rather
    * than implied by a schema default.
+   *
+   * A file may be attached in the same request. The file is EVIDENCE the
+   * finding was written from — the researcher writes the claim, the
+   * method and the finding themselves, and the upload only attaches a
+   * document. Nothing is read out of the file and no field of the record
+   * is filled in from it.
+   *
+   * The record and its file are written in one transaction, so a record
+   * never appears without the evidence it was created with.
    */
   async create(
     callerId: string,
@@ -90,27 +104,52 @@ export class RecordsService {
   ): Promise<RecordResponseDto> {
     await this.assertContainerAccess(callerId, dto.groupId, dto.projectId);
 
-    const row = await this.prisma.research_records.create({
-      data: {
-        title: dto.title,
-        owner_id: callerId,
-        problem_statement: dto.problemStatement ?? null,
-        research_questions: dto.researchQuestions ?? [],
-        claim: dto.claim ?? null,
-        evidence: dto.evidence ?? null,
-        methodology: dto.methodology ?? null,
-        finding: dto.finding ?? null,
-        evidence_of_ai_use: dto.evidenceOfAiUse ?? false,
-        ai_task_description: dto.aiTaskDescription ?? null,
-        ai_contribution_summary: dto.aiContributionSummary ?? null,
-        human_decision_points: dto.humanDecisionPoints ?? null,
-        record_status: RecordStatus.DRAFT,
-        visibility: RecordVisibility.PRIVATE,
-        pub_status: 'UNPUBLISHED',
-        group_id: dto.groupId ?? null,
-        project_id: dto.projectId ?? null,
-        topic_id: dto.topicId ?? null,
-      },
+    // The upload and its visibility travel together: one without the
+    // other is a half-written attachment, and the DTO refuses it.
+    const attachment =
+      dto.uploadId && dto.fileVisibility
+        ? {
+            uploadId: dto.uploadId.toLowerCase(),
+            fileVisibility: dto.fileVisibility,
+          }
+        : undefined;
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.research_records.create({
+        data: {
+          title: dto.title,
+          owner_id: callerId,
+          problem_statement: dto.problemStatement ?? null,
+          research_questions: dto.researchQuestions ?? [],
+          claim: dto.claim ?? null,
+          evidence: dto.evidence ?? null,
+          methodology: dto.methodology ?? null,
+          finding: dto.finding ?? null,
+          evidence_of_ai_use: dto.evidenceOfAiUse ?? false,
+          ai_task_description: dto.aiTaskDescription ?? null,
+          ai_contribution_summary: dto.aiContributionSummary ?? null,
+          human_decision_points: dto.humanDecisionPoints ?? null,
+          record_status: RecordStatus.DRAFT,
+          visibility: RecordVisibility.PRIVATE,
+          pub_status: 'UNPUBLISHED',
+          group_id: dto.groupId ?? null,
+          project_id: dto.projectId ?? null,
+          topic_id: dto.topicId ?? null,
+        },
+      });
+
+      if (attachment) {
+        await this.uploads.consumeVerifiedUpload(
+          tx,
+          callerId,
+          attachment.uploadId,
+          created.id,
+          RecordVisibility.PRIVATE,
+          attachment.fileVisibility,
+        );
+      }
+
+      return created;
     });
 
     return this.toResponse(row, callerId);
@@ -171,9 +210,12 @@ export class RecordsService {
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
     ]);
+    const files = await this.loadFiles(rows.map((row) => row.id));
 
     return {
-      items: rows.map((row) => this.toResponse(row, callerId)),
+      items: rows.map((row) =>
+        this.toResponse(row, callerId, files.get(row.id) ?? []),
+      ),
       meta: buildPaginationMeta({ page, limit }, rows.length, total),
     };
   }
@@ -187,7 +229,8 @@ export class RecordsService {
   ): Promise<RecordResponseDto> {
     const row = await this.load(recordId);
     await this.assertCanView(row, callerId);
-    return this.toResponse(row, callerId);
+    const files = await this.loadFiles([row.id]);
+    return this.toResponse(row, callerId, files.get(row.id) ?? []);
   }
 
   /**
@@ -906,7 +949,11 @@ export class RecordsService {
   /**
    * Maps a record onto the public response shape.
    */
-  private toResponse(row: RecordRow, callerId: string): RecordResponseDto {
+  private toResponse(
+    row: RecordRow,
+    callerId: string,
+    files: RecordFileResponseDto[] = [],
+  ): RecordResponseDto {
     return {
       id: row.id,
       title: row.title,
@@ -928,9 +975,43 @@ export class RecordsService {
       projectId: row.project_id,
       topicId: row.topic_id,
       isOwner: row.owner_id === callerId,
+      files,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
     };
+  }
+
+  /**
+   * The attachments of the given records, keyed by record.
+   *
+   * The files are loaded in one query rather than one per record, so a
+   * page of records does not turn into a page of round trips.
+   */
+  private async loadFiles(
+    recordIds: string[],
+  ): Promise<Map<string, RecordFileResponseDto[]>> {
+    const files = new Map<string, RecordFileResponseDto[]>();
+    if (recordIds.length === 0) return files;
+
+    const rows = await this.prisma.record_files.findMany({
+      where: { record_id: { in: recordIds } },
+      orderBy: [{ uploaded_at: 'asc' }, { id: 'asc' }],
+    });
+
+    for (const row of rows) {
+      const entry = files.get(row.record_id) ?? [];
+      entry.push({
+        id: row.id,
+        fileName: row.file_name,
+        mimeType: row.mime_type,
+        sizeBytes: Number(row.size_bytes),
+        visibility: row.visibility as RecordFileResponseDto['visibility'],
+        uploadedAt: row.uploaded_at.toISOString(),
+      });
+      files.set(row.record_id, entry);
+    }
+
+    return files;
   }
 
   /**
