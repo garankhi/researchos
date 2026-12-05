@@ -152,7 +152,10 @@ export class RecordsService {
       return created;
     });
 
-    return this.toResponse(row, callerId);
+    // The response carries the attachments the record was created with, so
+    // a caller that attaches a document does not have to fetch the record
+    // again to see what it got.
+    return this.toResponse(row, callerId, await this.filesOf(row.id));
   }
 
   /**
@@ -229,8 +232,7 @@ export class RecordsService {
   ): Promise<RecordResponseDto> {
     const row = await this.load(recordId);
     await this.assertCanView(row, callerId);
-    const files = await this.loadFiles([row.id]);
-    return this.toResponse(row, callerId, files.get(row.id) ?? []);
+    return this.toResponse(row, callerId, await this.filesOf(row.id));
   }
 
   /**
@@ -302,7 +304,7 @@ export class RecordsService {
     }
 
     if (Object.keys(data).length === 0) {
-      return this.toResponse(row, callerId);
+      return this.toResponse(row, callerId, await this.filesOf(row.id));
     }
 
     const updated = await this.prisma.research_records.update({
@@ -310,7 +312,7 @@ export class RecordsService {
       data,
     });
 
-    return this.toResponse(updated, callerId);
+    return this.toResponse(updated, callerId, await this.filesOf(row.id));
   }
 
   /**
@@ -353,7 +355,7 @@ export class RecordsService {
       data: { record_status: RecordStatus.RESEARCHER_CONFIRMED },
     });
 
-    return this.toResponse(updated, callerId);
+    return this.toResponse(updated, callerId, await this.filesOf(row.id));
   }
 
   /**
@@ -389,7 +391,7 @@ export class RecordsService {
       data: { record_status: RecordStatus.VALIDATED },
     });
 
-    return this.toResponse(updated, callerId);
+    return this.toResponse(updated, callerId, await this.filesOf(row.id));
   }
 
   /**
@@ -419,7 +421,7 @@ export class RecordsService {
       data: { record_status: RecordStatus.ARCHIVED },
     });
 
-    return this.toResponse(updated, callerId);
+    return this.toResponse(updated, callerId, await this.filesOf(row.id));
   }
 
   /**
@@ -979,6 +981,17 @@ export class RecordsService {
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
     };
+  }
+
+  /**
+   * The attachments of one record.
+   *
+   * The single-record shape of `loadFiles`, for the endpoints that answer
+   * with one record rather than a page of them.
+   */
+  private async filesOf(recordId: string): Promise<RecordFileResponseDto[]> {
+    const files = await this.loadFiles([recordId]);
+    return files.get(recordId) ?? [];
   }
 
   /**
