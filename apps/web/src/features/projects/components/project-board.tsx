@@ -88,9 +88,18 @@ export function ProjectBoard({
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ProjectMilestone | null>(null);
   const [deleting, setDeleting] = useState<ProjectMilestone | null>(null);
-  const [focusStage, setFocusStage] = useState<ProjectStage>('IDEA');
+  const [focusStage, setFocusStage] = useState<ProjectStage | null>(null);
+  /*
+   * The editor's own failure.
+   *
+   * The move mutation's error is not read here: it holds the last drag's
+   * failure, and a drag that failed hours ago has nothing to say about
+   * the dialog the reader is looking at now.
+   */
+  const [editError, setEditError] = useState<unknown>(null);
 
   const columnRefs = useRef(new Map<ProjectStage, HTMLDivElement | null>());
+  const stripRefs = useRef(new Map<ProjectStage, HTMLButtonElement | null>());
 
   const columns = useMemo(
     () => groupMilestonesByStage(milestones),
@@ -222,6 +231,11 @@ export function ProjectBoard({
    * pipeline, and activating a stage brings its column into view. Without
    * it a keyboard user cannot tell where they are on a board of eight
    * columns.
+   *
+   * The strip is a toolbar, so it follows the toolbar pattern: one stop
+   * in the tab order, and the arrow keys move between the stages. A row
+   * of eight buttons would put eight stops in the tab order and eight
+   * separate things to tab through on the way to the board.
    */
   function onStripKeyDown(event: React.KeyboardEvent, stage: ProjectStage) {
     const index = PROJECT_STAGES.indexOf(stage);
@@ -241,7 +255,25 @@ export function ProjectBoard({
     event.preventDefault();
     const target = PROJECT_STAGES[next];
     setFocusStage(target);
-    columnRefs.current.get(target)?.focus();
+    // The focus stays on the strip: moving it to the column would take
+    // the reader out of the index they are using.
+    stripRefs.current.get(target)?.focus();
+  }
+
+  /**
+   * Activating a stage.
+   *
+   * It scrolls the column into view rather than moving the focus there:
+   * the column is a list of cards, and the reader who used the index
+   * wants to see that column, not to be dropped into it.
+   */
+  function revealStage(stage: ProjectStage) {
+    setFocusStage(stage);
+    columnRefs.current.get(stage)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'nearest',
+    });
   }
 
   return (
@@ -268,26 +300,54 @@ export function ProjectBoard({
         ) : null}
       </Flex>
 
-      {/* The stage strip: the board's keyboard index. */}
+      {/*
+       * The stage strip: the board's keyboard index.
+       *
+       * It is a toolbar rather than a tablist, because it does not switch
+       * a panel — it brings a column into view, and the column stays
+       * visible afterwards. A tablist that never changes what is
+       * selected would be a lie to a screen reader.
+       *
+       * The strip carries the same eight stage names as the column
+       * headers below it, so it is labelled in words: without a label it
+       * reads as a second set of headers and the reader wonders why the
+       * board names its stages twice.
+       */}
       <Flex
         role="toolbar"
         aria-label={t('stageStrip')}
-        gap="1"
+        align="center"
+        gap="2"
         mb="3"
         overflowX="auto"
         pb="1"
       >
-        {PROJECT_STAGES.map((stage) => (
+        <Text textStyle="xs" color="fg.muted" flexShrink={0}>
+          {t('stageStripLabel')}
+        </Text>
+        {PROJECT_STAGES.map((stage, index) => (
           <Button
             key={stage}
+            ref={(element: HTMLButtonElement | null) => {
+              stripRefs.current.set(stage, element);
+            }}
             size="xs"
             variant={focusStage === stage ? 'solid' : 'outline'}
             aria-current={focusStage === stage ? 'step' : undefined}
+            // The roving tabindex: only the active stage is a tab stop,
+            // so the reader tabs onto the strip once and then walks it
+            // with the arrow keys.
+            tabIndex={
+              focusStage === null
+                ? index === 0
+                  ? 0
+                  : -1
+                : focusStage === stage
+                  ? 0
+                  : -1
+            }
             onKeyDown={(event) => onStripKeyDown(event, stage)}
-            onClick={() => {
-              setFocusStage(stage);
-              columnRefs.current.get(stage)?.focus();
-            }}
+            onClick={() => revealStage(stage)}
           >
             {t(`stages.${stage}`)}
           </Button>
@@ -394,25 +454,52 @@ export function ProjectBoard({
 
       <MilestoneEditor
         open={Boolean(editing)}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          setEditing(null);
+          setEditError(null);
+        }}
         title={t('editMilestone')}
         submitLabel={t('save')}
         members={members}
         milestone={editing}
         onSubmit={async (values) => {
           if (!editing) return;
-          await update.mutateAsync({
-            milestoneId: editing.id,
-            title: values.title,
-            dueDate: values.dueDate,
-            status: values.status,
-            ownerId: values.ownerId || null,
-            notes: values.notes || null,
-          });
-          setEditing(null);
+          setEditError(null);
+          try {
+            await update.mutateAsync({
+              milestoneId: editing.id,
+              title: values.title,
+              dueDate: values.dueDate,
+              status: values.status,
+              ownerId: values.ownerId || null,
+              notes: values.notes || null,
+            });
+            /*
+             * The stage is not part of the edit.
+             *
+             * A stage change is a move, and a move is the one write the
+             * server guards: a card advances one column at a time and
+             * never moves backwards. So the stage the reader picked is
+             * applied through the move endpoint, which enforces that
+             * rule, rather than through the edit, which does not know
+             * about stages.
+             */
+            if (values.stage !== editing.stage) {
+              await move.mutateAsync({
+                milestoneId: editing.id,
+                stage: values.stage,
+                position: columns[values.stage].length,
+              });
+            }
+            setEditing(null);
+          } catch (error) {
+            // The dialog stays open with the failure on it, so the
+            // reader can correct the card and try again.
+            setEditError(error);
+          }
         }}
-        isSubmitting={update.isPending}
-        error={update.error}
+        isSubmitting={update.isPending || move.isPending}
+        error={editError}
       />
 
       <ConfirmationModal
@@ -548,6 +635,24 @@ function MilestoneEditor({
   const t = useTranslations('projects');
   const errors = useTranslations('errors');
 
+  /*
+   * The stages the dropdown offers.
+   *
+   * A card advances one column at a time and never moves backwards, so
+   * the dropdown offers the card's own stage and the next one. Anything
+   * else would be a move the server refuses, and offering a choice that
+   * cannot be taken is worse than not offering it.
+   *
+   * A card in the last stage has no next stage, so it has no move to
+   * make: the dropdown offers its own stage alone.
+   */
+  const stageOptions = useMemo(() => {
+    if (!milestone) return PROJECT_STAGES;
+    const current = PROJECT_STAGES.indexOf(milestone.stage);
+    const next = PROJECT_STAGES[current + 1];
+    return next ? [milestone.stage, next] : [milestone.stage];
+  }, [milestone]);
+
   const schema = z.object({
     title: z
       .string()
@@ -555,17 +660,8 @@ function MilestoneEditor({
       .min(1, 'title_required')
       .max(255, 'title_too_long'),
     dueDate: z.string().trim().min(1, 'title_required'),
-    stage: z.enum([
-      'IDEA',
-      'PROPOSAL',
-      'APPROVED',
-      'IN_PROGRESS',
-      'FINDING',
-      'OUTPUT',
-      'PUBLICATION',
-      'FOLLOW_UP',
-    ]),
-    status: z.enum(['ON_TRACK', 'DELAYED', 'BLOCKED', 'COMPLETED']),
+    stage: z.enum(PROJECT_STAGES),
+    status: z.enum(PROJECT_HEALTHS),
     ownerId: z.string().trim(),
     notes: z.string().trim().max(2000, 'title_too_long'),
   });
@@ -581,8 +677,8 @@ function MilestoneEditor({
       defaultValues={{
         title: milestone?.title ?? '',
         dueDate: milestone?.dueDate ?? '',
-        stage: milestone?.stage ?? 'IDEA',
-        status: milestone?.status ?? 'ON_TRACK',
+        stage: milestone?.stage ?? PROJECT_STAGES[0],
+        status: milestone?.status ?? PROJECT_HEALTHS[0],
         ownerId: milestone?.ownerId ?? '',
         notes: milestone?.notes ?? '',
       }}
@@ -603,14 +699,18 @@ function MilestoneEditor({
           type="date"
           required
         />
-        <FormSelect name="stage" label={t('stage')}>
-          {PROJECT_STAGES.map((stage) => (
+        <FormSelect
+          name="stage"
+          label={t('stage')}
+          helperText={milestone ? t('stageHint') : undefined}
+        >
+          {stageOptions.map((stage) => (
             <option key={stage} value={stage}>
               {t(`stages.${stage}`)}
             </option>
           ))}
         </FormSelect>
-        <FormSelect name="status" label={t('health')}>
+        <FormSelect name="status" label={t('healthLabel')}>
           {PROJECT_HEALTHS.map((health) => (
             <option key={health} value={health}>
               {t(`health.${health}`)}
