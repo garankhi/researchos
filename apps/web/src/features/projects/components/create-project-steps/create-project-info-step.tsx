@@ -23,9 +23,9 @@ import { apiErrorCode } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import {
   createProjectInfoSchema,
-  PROJECT_TYPES,
   type CreateProjectInfoInput,
 } from '../../schemas/create-project.schema';
+import { PROJECT_TYPES } from '../../types';
 import type { CreateProjectInfoValues } from '../../store/create-project-draft-store';
 
 /**

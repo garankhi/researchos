@@ -21,7 +21,7 @@ import { FormSelect, FormTextField } from '@/components/ui/form';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useProjectRecordMutations } from '../hooks/use-project-hub';
-import type { Project } from '../types';
+import { PROJECT_TYPES, type Project } from '../types';
 
 /**
  * The project's own action menu.
@@ -50,14 +50,7 @@ export function ProjectActionMenu({
       .min(1, 'title_required')
       .max(500, 'title_too_long'),
     code: z.string().trim().max(100, 'title_too_long'),
-    projectType: z.enum([
-      'UNIVERSITY_GRANT',
-      'MINISTRY_GRANT',
-      'STATE_GRANT',
-      'INDUSTRY_LAB',
-      'INTERNATIONAL_JOINT',
-      'COLLABORATIVE_RESEARCH',
-    ]),
+    projectType: z.enum(PROJECT_TYPES),
     fundingSource: z.string().trim().max(255, 'title_too_long'),
     startDate: z.string().trim(),
     endDate: z.string().trim(),
@@ -135,16 +128,7 @@ export function ProjectActionMenu({
           <FormTextField name="title" label={t('title')} />
           <FormTextField name="code" label={t('code')} />
           <FormSelect name="projectType" label={t('projectType')}>
-            {(
-              [
-                'UNIVERSITY_GRANT',
-                'MINISTRY_GRANT',
-                'STATE_GRANT',
-                'INDUSTRY_LAB',
-                'INTERNATIONAL_JOINT',
-                'COLLABORATIVE_RESEARCH',
-              ] as const
-            ).map((type) => (
+            {PROJECT_TYPES.map((type) => (
               <option key={type} value={type}>
                 {t(`types.${type}`)}
               </option>

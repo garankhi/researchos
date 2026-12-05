@@ -1,21 +1,5 @@
 import { z } from 'zod';
-import { PROJECT_MEMBER_ROLES } from '../types';
-import type { ProjectType } from '../types';
-
-/**
- * The kinds of project the API accepts.
- *
- * The list mirrors the API's own enum, so the value the form carries is
- * the value the create call may send unchanged.
- */
-export const PROJECT_TYPES = [
-  'UNIVERSITY_GRANT',
-  'MINISTRY_GRANT',
-  'STATE_GRANT',
-  'INDUSTRY_LAB',
-  'INTERNATIONAL_JOINT',
-  'COLLABORATIVE_RESEARCH',
-] as const satisfies readonly ProjectType[];
+import { PROJECT_MEMBER_ROLES, PROJECT_TYPES } from '../types';
 
 /**
  * The shape of a UUID.

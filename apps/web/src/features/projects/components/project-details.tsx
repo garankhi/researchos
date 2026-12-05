@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -14,33 +14,15 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
+import { EntityLink } from '@/features/discovery';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { FormModal } from '@/components/ui/form-modal';
 import { ErrorState } from '@/components/ui/feedback';
 import { FormSelect, FormTextField } from '@/components/ui/form';
 import { useProjectRecordMutations } from '../hooks/use-project-hub';
-import type { Project } from '../types';
+import { PROJECT_STATUSES, PROJECT_TYPES, type Project } from '../types';
 import { ProjectSection } from './project-controls';
-
-const PROJECT_TYPES = [
-  'UNIVERSITY_GRANT',
-  'MINISTRY_GRANT',
-  'STATE_GRANT',
-  'INDUSTRY_LAB',
-  'INTERNATIONAL_JOINT',
-  'COLLABORATIVE_RESEARCH',
-] as const;
-
-const PROJECT_STATUSES = [
-  'PROPOSAL_DRAFT',
-  'APPROVED',
-  'IN_PROGRESS',
-  'ON_HOLD',
-  'COMPLETED',
-  'PUBLISHED_DELIVERED',
-  'CANCELLED',
-] as const;
 
 /**
  * The project's own fields.
@@ -54,11 +36,20 @@ export function ProjectDetails({
   project,
   canManage,
   archived,
+  groupName,
+  directionTitle,
+  isNaming,
 }: {
   projectId: string;
   project: Project;
   canManage: boolean;
   archived: boolean;
+  /** The name of the group the project belongs to, once it is read. */
+  groupName: string | null;
+  /** The title of the research direction the project follows. */
+  directionTitle: string | null;
+  /** Whether the names are still on their way. */
+  isNaming: boolean;
 }) {
   const t = useTranslations('projects');
   const errors = useTranslations('errors');
@@ -116,10 +107,30 @@ export function ProjectDetails({
           value={project.startDate ?? t('noDate')}
         />
         <Field label={t('endDate')} value={project.endDate ?? t('noDate')} />
-        <Field label={t('group')} value={project.groupId ?? t('notSet')} />
+        <Field
+          label={t('group')}
+          value={
+            project.groupId ? (
+              <EntityLink
+                entityType="GROUP"
+                entityId={project.groupId}
+                href={`/groups/${project.groupId}`}
+              >
+                {groupName ?? (isNaming ? t('loading') : project.groupId)}
+              </EntityLink>
+            ) : (
+              t('notSet')
+            )
+          }
+        />
         <Field
           label={t('direction')}
-          value={project.directionId ?? t('notSet')}
+          value={
+            project.directionId
+              ? (directionTitle ??
+                (isNaming ? t('loading') : project.directionId))
+              : t('notSet')
+          }
         />
       </SimpleGrid>
 
@@ -215,8 +226,14 @@ export function ProjectDetails({
   );
 }
 
-/** One field of the project, with its label and its value. */
-function Field({ label, value }: { label: string; value: string }) {
+/**
+ * One field of the project, with its label and its value.
+ *
+ * The value is a node rather than a string because a field may hold a
+ * link — the group the project belongs to is a link, so the reader can
+ * open the group the project sits in.
+ */
+function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Flex direction="column" gap="1" minW="0">
       <Text textStyle="xs" color="fg.muted">

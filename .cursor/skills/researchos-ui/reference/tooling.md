@@ -11,15 +11,42 @@ The eslint rule `no-restricted-imports` blocks **value** imports from
 | Import | Allowed |
 | --- | --- |
 | `import { hook } from '@/lib/api'` | ✅ value, from the barrel |
+| `import { Enum } from '@/lib/api/models'` | ✅ value — the generated enums |
 | `import type { Dto } from '@/lib/api'` | ✅ type |
 | `import type { Dto } from '@/lib/api/models'` | ✅ type |
 | `import type { Dto } from '@/lib/api/models/dto'` | ✅ type |
 | `import { hook } from '@/lib/api/health/health'` | ❌ deep value import |
-| `import { thing } from '@/lib/api/models'` | ❌ deep value import |
+| `import { thing } from '@/lib/api/models/some-file'` | ❌ deep value import |
 
 A type-only import is permitted via `allowTypeImports` because a type is
 erased at build time, so it cannot pull a deleted runtime module into the
 bundle — which is the actual risk the rule guards against.
+
+**The models barrel is exempt from the value-import block.** The rule's
+pattern is `["@/lib/api/*", "!@/lib/api/models"]`: the negation lifts the
+block for `src/lib/api/models/` alone.
+
+The reason is that `src/lib/api/models/` is *generated*, not hand-written.
+`clean: true` deletes hand-written files, but it deletes and regenerates
+this directory from the OpenAPI spec on every codegen — so a value
+imported from it is exactly as stable as the spec itself. The generated
+enums (`ResearchProjectResponseDtoProjectType` and friends) are runtime
+constants, and a feature that has to *enumerate* them needs the values,
+not just the type.
+
+Enumerate the generated enum rather than copying it:
+
+```typescript
+// Right — the list cannot drift away from the API.
+import { ResearchProjectResponseDtoProjectType } from '@/lib/api/models';
+
+export const PROJECT_TYPES = Object.values(
+  ResearchProjectResponseDtoProjectType,
+);
+```
+
+`Object.values` keeps the literal union, so the array is still typed as
+the generated enum and a renamed value fails the typecheck.
 
 **The guard only matches the `@/lib/api/*` alias.** A relative import such as
 `../../lib/api/health/health` would pass that rule untouched. The
@@ -180,7 +207,7 @@ config's `packageJson` is not set.
 | `override.query.useQuery: true` set globally in the Orval config | `POST`/`PATCH`/`DELETE` are generated as query hooks — cached, no `mutate`, no `onSuccess`/`onError` |
 | Hand-written file under `src/lib/api/` | Deleted on the next Orval run (`clean: true`) |
 | Deep import `@/lib/api/profiles/profiles` | Blocked by eslint; import from `@/lib/api` |
-| Value import from `@/lib/api/models` | Blocked by eslint; a *type-only* import is allowed |
+| Value import from `@/lib/api/models` | Allowed for the generated enums; a *deep* value import is still blocked |
 | Relative import `../../lib/api/profiles/profiles` | Blocked by `researchos/no-relative-imports-into-generated-api`; and `clean: true` still deletes the file |
 | Reading `query.data.data` | The mutator already unwrapped the envelope |
 | `String(error)` in an error state | Shows `"AxiosError: Request failed with status code 500"` instead of the server's message |

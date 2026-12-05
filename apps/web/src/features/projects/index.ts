@@ -18,10 +18,13 @@ export { ProjectSidebar } from './components/project-sidebar';
 export { ProjectHubSkeleton } from './components/project-skeletons';
 export { ProjectBoardSkeleton } from './components/project-skeletons';
 export { useProjectHub } from './hooks/use-project-hub';
+export { useProjectAssociations } from './hooks/use-project-associations';
 export {
   PROJECT_HEALTHS,
   PROJECT_MEMBER_ROLES,
   PROJECT_STAGES,
+  PROJECT_STATUSES,
+  PROJECT_TYPES,
   projectPermissions,
 } from './types';
 export type {

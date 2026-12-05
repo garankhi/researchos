@@ -1,12 +1,20 @@
 import type {
   ResearchProjectResponseDto,
-  ResearchProjectResponseDtoProjectType,
-  ResearchProjectResponseDtoStatus,
   ProjectMemberResponseDto,
-  ProjectMemberResponseDtoRole,
   ProjectMilestoneResponseDto,
+} from '@/lib/api/models';
+/*
+ * The generated enums are imported as values, because a feature that
+ * enumerates them needs the runtime constants — `Object.values` on them
+ * is what keeps the frontend's copy of the vocabulary from drifting away
+ * from the API's.
+ */
+import {
+  ProjectMemberResponseDtoRole,
   ProjectMilestoneResponseDtoStage,
   ProjectMilestoneResponseDtoStatus,
+  ResearchProjectResponseDtoProjectType,
+  ResearchProjectResponseDtoStatus,
 } from '@/lib/api/models';
 
 /**
@@ -58,17 +66,15 @@ export type ProjectTab = 'board' | 'members' | 'outputs' | 'details';
  * The order is fixed: it is the research pipeline the design doc lays out,
  * not a workflow the project may rearrange. The board renders the columns
  * in this order, and a move may only advance one stage.
+ *
+ * The values and their order come from the generated client, and that is
+ * not a coincidence: the API's stage enum *is* the pipeline — the
+ * database ranks a stage by its position in that enum, so "one step
+ * further along" means "one place further down this list". Reading the
+ * order from the generated enum is therefore the same order the server
+ * moves cards in.
  */
-export const PROJECT_STAGES = [
-  'IDEA',
-  'PROPOSAL',
-  'APPROVED',
-  'IN_PROGRESS',
-  'FINDING',
-  'OUTPUT',
-  'PUBLICATION',
-  'FOLLOW_UP',
-] as const satisfies readonly ProjectStage[];
+export const PROJECT_STAGES = Object.values(ProjectMilestoneResponseDtoStage);
 
 /**
  * The four health states a milestone reports.
@@ -76,23 +82,34 @@ export const PROJECT_STAGES = [
  * The health is a self-report: `ON_TRACK` means nobody reported a
  * problem. No inference is involved, so the card states it plainly.
  */
-export const PROJECT_HEALTHS = [
-  'ON_TRACK',
-  'DELAYED',
-  'BLOCKED',
-  'COMPLETED',
-] as const satisfies readonly ProjectHealth[];
+export const PROJECT_HEALTHS = Object.values(ProjectMilestoneResponseDtoStatus);
+
+/**
+ * The kinds of project the platform knows.
+ *
+ * The list is the API's own enum, read from the generated client rather
+ * than written out again here. A hand-written copy is a second source of
+ * truth for the same vocabulary, and it drifts: the API renames a type
+ * and the copy keeps offering the old one.
+ *
+ * `Object.values` keeps the literal union, so the array is still typed
+ * as the generated `ProjectType` and a renamed type fails the typecheck
+ * here rather than rendering as an unknown option.
+ */
+export const PROJECT_TYPES = Object.values(
+  ResearchProjectResponseDtoProjectType,
+);
+
+/**
+ * The lifecycle statuses a project may be in.
+ *
+ * The same reasoning as the project types: the values are the API's, read
+ * from the generated client instead of copied.
+ */
+export const PROJECT_STATUSES = Object.values(ResearchProjectResponseDtoStatus);
 
 /** The roles a person may play in a project. */
-export const PROJECT_MEMBER_ROLES = [
-  'CO_PI',
-  'METHODOLOGY_LEAD',
-  'DOMAIN_EXPERT',
-  'DATA_ENGINEER',
-  'STUDENT_RESEARCHER',
-  'CO_AUTHOR',
-  'ADVISOR_CONSULTANT',
-] as const satisfies readonly ProjectMemberRole[];
+export const PROJECT_MEMBER_ROLES = Object.values(ProjectMemberResponseDtoRole);
 
 /** Maps the generated project payload onto the feature's own shape. */
 export function toProject(dto: ResearchProjectResponseDto): Project {
