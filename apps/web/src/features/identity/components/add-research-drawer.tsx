@@ -36,7 +36,6 @@ const researchTypes = [
   { key: 'poster', icon: Image, hasMore: false },
   { key: 'data', icon: Table2, hasMore: false },
   { key: 'other', icon: CirclePlus, hasMore: true },
-  { key: 'project', icon: FolderKanban, hasMore: false },
 ] as const;
 
 export function AddResearchDrawer({
@@ -174,10 +173,15 @@ export function AddResearchDrawer({
               {publishedOpen ? (
                 <Stack as="ul" gap="0" listStyleType="none" py="2">
                   <Box as="li">
-                    <Drawer.CloseTrigger asChild>
+                    {/*
+                     * An action trigger closes the drawer without the
+                     * close trigger's chrome. A close trigger would
+                     * stamp its own positioning and its own id on the
+                     * row, which is meant for the header's close button
+                     * and nowhere else.
+                     */}
+                    <Drawer.ActionTrigger asChild>
                       <Button
-                        position="static"
-                        type="button"
                         variant="ghost"
                         layerStyle="interactiveRow"
                         w="full"
@@ -190,7 +194,7 @@ export function AddResearchDrawer({
                       >
                         {article('article')}
                       </Button>
-                    </Drawer.CloseTrigger>
+                    </Drawer.ActionTrigger>
                   </Box>
                 </Stack>
               ) : (
@@ -202,9 +206,7 @@ export function AddResearchDrawer({
                       onClick={
                         key === 'published' && onSelectArticle
                           ? () => setPublishedOpen(true)
-                          : key === 'project' && onSelectProject
-                            ? () => onSelectProject()
-                            : undefined
+                          : undefined
                       }
                       type="button"
                       variant="ghost"
@@ -256,6 +258,64 @@ export function AddResearchDrawer({
                       </Stack>
                     </Button>
                   ))}
+
+                  {/*
+                   * The project entry is not a publication, so it sits
+                   * below the research kinds rather than among them.
+                   *
+                   * The row is an action trigger: choosing the project
+                   * leaves the drawer behind, because the drawer is the
+                   * menu the researcher came from and the creation
+                   * screen is where the work continues. A drawer left
+                   * open over the new screen would be a second thing
+                   * asking for attention.
+                   *
+                   * An action trigger closes the drawer without the
+                   * close trigger's chrome, which belongs to the
+                   * header's close button and nowhere else.
+                   */}
+                  {onSelectProject ? (
+                    <Drawer.ActionTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        layerStyle="interactiveRow"
+                        justifyContent="start"
+                        textAlign="start"
+                        whiteSpace="normal"
+                        gap="4"
+                        minH="20"
+                        h="auto"
+                        px="6"
+                        py="4"
+                        onClick={onSelectProject}
+                      >
+                        <Box
+                          position="relative"
+                          display="inline-grid"
+                          placeItems="center"
+                          boxSize="9"
+                          flexShrink="0"
+                        >
+                          <Icon
+                            as={Circle}
+                            position="absolute"
+                            boxSize="9"
+                            strokeWidth={1}
+                            aria-hidden
+                          />
+                          <Icon as={FolderKanban} boxSize="4" aria-hidden />
+                        </Box>
+                        <Stack as="span" gap="1" align="start">
+                          <Text as="span" textStyle="md">
+                            {t('project.label')}
+                          </Text>
+                          <Text as="span" textStyle="sm" color="fg.muted">
+                            {t('project.description')}
+                          </Text>
+                        </Stack>
+                      </Button>
+                    </Drawer.ActionTrigger>
+                  ) : null}
                 </Stack>
               )}
             </Drawer.Body>
