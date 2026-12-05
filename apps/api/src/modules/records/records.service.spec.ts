@@ -701,6 +701,44 @@ describe('RecordsService', () => {
         visibility: RecordVisibility.PRIVATE,
       });
     });
+
+    it('answers the creation with the file that was attached', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.research_records.create.mockResolvedValue(baseRecord);
+      prismaMock.record_files.findMany.mockResolvedValue([
+        {
+          id: '88888888-8888-4888-8888-888888888888',
+          record_id: recordId,
+          uploaded_by: ownerId,
+          storage_key: 'record-uploads/x',
+          file_name: 'experiment-log.csv',
+          mime_type: 'text/csv',
+          size_bytes: 2048n,
+          sha256: 'a'.repeat(64),
+          visibility: RecordVisibility.PRIVATE,
+          access_group_id: null,
+          is_available: true,
+          uploaded_at: now,
+        },
+      ]);
+
+      const service = setup(prismaMock);
+      const result = await service.create(ownerId, {
+        title: 'A finding',
+        uploadId: '99999999-9999-4999-8999-999999999999',
+        fileVisibility: RecordVisibility.PRIVATE,
+      });
+
+      // The caller attached a document and gets it back in the same
+      // response, rather than having to fetch the record again.
+      expect(result.files).toHaveLength(1);
+      expect(result.files[0]).toMatchObject({
+        fileName: 'experiment-log.csv',
+        mimeType: 'text/csv',
+        sizeBytes: 2048,
+        visibility: RecordVisibility.PRIVATE,
+      });
+    });
   });
 
   describe('the works that report a record', () => {
