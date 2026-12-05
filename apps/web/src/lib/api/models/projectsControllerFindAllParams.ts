@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { ProjectsControllerFindAllRelation } from './projectsControllerFindAllRelation';
+import type { ProjectsControllerFindAllStatus } from './projectsControllerFindAllStatus';
 
 export type ProjectsControllerFindAllParams = {
   /**
@@ -32,9 +33,17 @@ export type ProjectsControllerFindAllParams = {
    */
   groupId?: string;
   /**
+   * Filter projects that follow a specific research direction (UUID).
+   */
+  directionId?: string;
+  /**
    * Filter by the caller's relationship to the project: LEAD (the caller leads it) or MEMBER (the caller is a project member).
    */
   relation?: ProjectsControllerFindAllRelation;
+  /**
+   * Filter projects by their lifecycle status.
+   */
+  status?: ProjectsControllerFindAllStatus;
   /**
    * Filter by archive state. Archived projects are excluded unless the caller leads one of them.
    */

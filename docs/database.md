@@ -237,6 +237,23 @@ Không gộp thành một cột `status`. Lý do: một bản ghi có thể đã
 minh (`VERIFIED`) nhưng vẫn là `DRAFT` và chỉ hiện với `PRIVATE`. Gộp ba trục
 lại sẽ mất thông tin và làm mọi truy vấn lọc phải suy đoán.
 
+Cùng nguyên tắc đó áp cho milestone của project: `stage` và `status` là hai
+trục, không phải một. `status` (`milestone_status`) là **sức khoẻ** của
+milestone do researcher báo cáo: `ON_TRACK`, `DELAYED`, `BLOCKED`,
+`COMPLETED`. `stage` (`milestone_stage`) là **vị trí** của milestone trong
+pipeline ý nghĩa: `IDEA`, `PROPOSAL`, `APPROVED`, `IN_PROGRESS`, `FINDING`,
+`OUTPUT`, `PUBLICATION`, `FOLLOW_UP`.
+
+Milestone đi `ON_TRACK → DELAYED` là **không tiến**, mà là bắt đầu trễ. Milestone
+đi `IN_PROGRESS → FINDING` là tiến, nhưng vẫn có thể `ON_TRACK`. Gộp hai trục
+lại thì board phải đoán `status` mang ý nghĩa nào, và một trong hai thông tin
+bị mất.
+
+Vì `stage` là một pipeline, database chặn nó: trigger `guard_milestone_stage`
+cho phép stage tiến **mỗi lần đúng một bước** và không bao giờ lùi. Từ chối
+trả về SQLSTATE `23514` với message bắt đầu bằng
+`project_milestone_stage_invalid` — đó là mã API ánh xạ sang.
+
 #### 5.1.1 Accept ≠ Publish: bài từ F0 khi nào lọt vào Discovery
 
 Quy trình một bài được nghiệp thu từ F0:
@@ -477,6 +494,14 @@ Ba ràng buộc ở tầng database:
 - Ràng buộc duy nhất được đặt ở tầng database, không chỉ ở tầng ứng dụng.
 - Dữ liệu nghiên cứu có xu hướng append-only: cân nhắc `createdAt` và
   `archivedAt` thay vì xoá cứng.
+- Cột lọc của read model nào cũng cần index, và index đó bắt đầu bằng chính
+  cột lọc đó. Read model của project hub lọc theo ba đường: `lead_id`,
+  `group_id`, và thành viên (`project_members (user_id, project_id)` đã có
+  sẵn).
+- Thứ tự bên trong một cột là **best effort**: `position` của milestone
+  không unique, và reader tie-break bằng `id`. Một unique index trên
+  `(project_id, stage, position)` sẽ khiến một lần sắp xếp lại phải đấu với
+  index thay vì với dữ liệu.
 
 ### 5.5 Audit trail
 

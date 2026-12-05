@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ProjectStatus } from '@researchos/database';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import {
   PaginationQueryDto,
   parseBooleanQueryParam,
@@ -31,6 +32,16 @@ export class ListResearchProjectsQueryDto extends PaginationQueryDto {
 
   @ApiPropertyOptional({
     description:
+      'Filter projects that follow a specific research direction (UUID).',
+    format: 'uuid',
+    example: '44444444-4444-4444-8444-444444444444',
+  })
+  @IsOptional()
+  @IsUUID()
+  directionId?: string;
+
+  @ApiPropertyOptional({
+    description:
       "Filter by the caller's relationship to the project: LEAD (the " +
       'caller leads it) or MEMBER (the caller is a project member).',
     type: String,
@@ -39,6 +50,15 @@ export class ListResearchProjectsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   relation?: 'LEAD' | 'MEMBER';
+
+  @ApiPropertyOptional({
+    description: 'Filter projects by their lifecycle status.',
+    enum: ProjectStatus,
+    example: ProjectStatus.IN_PROGRESS,
+  })
+  @IsOptional()
+  @IsEnum(ProjectStatus)
+  status?: ProjectStatus;
 
   @ApiPropertyOptional({
     description:

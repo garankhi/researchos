@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { ResearchProjectResponseDtoDirectionId } from './researchProjectResponseDtoDirectionId';
 import type { ResearchProjectResponseDtoGroupId } from './researchProjectResponseDtoGroupId';
 import type { ResearchProjectResponseDtoProjectType } from './researchProjectResponseDtoProjectType';
 import type { ResearchProjectResponseDtoStatus } from './researchProjectResponseDtoStatus';
@@ -32,4 +33,36 @@ export interface ResearchProjectResponseDto {
   status: ResearchProjectResponseDtoStatus;
   /** Whether the caller leads the project. A project lead manages the audience of the works posted into the project. */
   isCallerLead?: boolean;
+  /**
+   * The research direction the project follows.
+   * @nullable
+   */
+  directionId: ResearchProjectResponseDtoDirectionId;
+  /**
+   * Where the money for the project comes from.
+   * @nullable
+   */
+  fundingSource: string | null;
+  /**
+   * Budget of the project.
+   * @nullable
+   */
+  budgetAmount: number | null;
+  /**
+   * First day of the project.
+   * @nullable
+   */
+  startDate: string | null;
+  /**
+   * Last day of the project.
+   * @nullable
+   */
+  endDate: string | null;
+  /** How many people are members of the project. */
+  memberCount: number;
+  /**
+   * When the project was archived, if it was. An archived project is retained but is no longer a place to post.
+   * @nullable
+   */
+  archivedAt: string | null;
 }

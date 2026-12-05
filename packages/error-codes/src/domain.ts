@@ -119,6 +119,16 @@ export const domainErrorCodes = {
   projects: {
     projectNotFound: 'project_not_found',
     projectAccessDenied: 'project_access_denied',
+    projectCodeAlreadyExists: 'project_code_already_exists',
+    projectGroupInvalid: 'project_group_invalid',
+    projectLeadOnly: 'project_lead_only',
+    projectArchived: 'project_archived',
+    projectMemberNotFound: 'project_member_not_found',
+    projectMemberAlreadyExists: 'project_member_already_exists',
+    projectMemberInvalid: 'project_member_invalid',
+    projectMilestoneNotFound: 'project_milestone_not_found',
+    projectMilestoneNotManageable: 'project_milestone_not_manageable',
+    projectMilestoneStageInvalid: 'project_milestone_stage_invalid',
   },
   outputs: {
     outputNotFound: 'output_not_found',

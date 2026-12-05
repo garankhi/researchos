@@ -7,6 +7,12 @@ import { ProjectStatus, ProjectType } from '@researchos/database';
  * The project is the container of a work with a PROJECT scope: the
  * project lead and the leads of the parent group decide who may read
  * the work, while the poster keeps the right to edit the content.
+ *
+ * The fields beyond the identity of the project are what the project
+ * header shows: where the money comes from, how much of it there is,
+ * when the project runs, which direction it follows and how many people
+ * are in it. They are read with the project, so the header costs no
+ * second request.
  */
 export class ResearchProjectResponseDto {
   @ApiProperty({
@@ -67,4 +73,62 @@ export class ResearchProjectResponseDto {
     type: Boolean,
   })
   isCallerLead?: boolean;
+
+  @ApiProperty({
+    description: 'The research direction the project follows.',
+    format: 'uuid',
+    nullable: true,
+    example: '44444444-4444-4444-8444-444444444444',
+  })
+  directionId: string | null;
+
+  @ApiProperty({
+    description: 'Where the money for the project comes from.',
+    type: String,
+    nullable: true,
+    example: 'Ministry of Science and Technology — key project 2026',
+  })
+  fundingSource: string | null;
+
+  @ApiProperty({
+    description: 'Budget of the project.',
+    type: Number,
+    nullable: true,
+    example: 500000000,
+  })
+  budgetAmount: number | null;
+
+  @ApiProperty({
+    description: 'First day of the project.',
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '2026-01-01',
+  })
+  startDate: string | null;
+
+  @ApiProperty({
+    description: 'Last day of the project.',
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '2027-12-31',
+  })
+  endDate: string | null;
+
+  @ApiProperty({
+    description: 'How many people are members of the project.',
+    example: 4,
+  })
+  memberCount: number;
+
+  @ApiProperty({
+    description:
+      'When the project was archived, if it was. An archived project is ' +
+      'retained but is no longer a place to post.',
+    type: String,
+    format: 'date-time',
+    nullable: true,
+  })
+  archivedAt: string | null;
 }

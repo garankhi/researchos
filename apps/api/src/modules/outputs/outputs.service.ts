@@ -26,6 +26,7 @@ import {
 import { ProvenanceService } from '../provenance/provenance.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
+import { resolveProjectReach } from '../projects/project-reach.js';
 import {
   completeArticleByline,
   readArticleByline,
@@ -272,23 +273,22 @@ export class OutputsService {
       );
     }
 
-    const [member] = await tx.$queryRaw<{ allowed: boolean }[]>`
-      SELECT is_researcher(${callerId}::uuid) AND (
-        EXISTS (
-          SELECT 1 FROM research_projects p
-          WHERE p.id = ${scope.scopeProjectId}::uuid AND p.lead_id = ${callerId}::uuid
-        )
-        OR EXISTS (
-          SELECT 1 FROM project_members pm
-          WHERE pm.project_id = ${scope.scopeProjectId}::uuid AND pm.user_id = ${callerId}::uuid
-        )
-        OR (
-          ${project.group_id}::uuid IS NOT NULL
-          AND is_group_member(${callerId}::uuid, ${project.group_id}::uuid)
-        )
-      ) AS allowed
+    // The reach rule is the project module's own helper, so the project
+    // page and the works posted into it cannot disagree about who sees
+    // it: the project lead, a project member, and a member of the group
+    // that owns it.
+    const reach = await resolveProjectReach(tx, scope.scopeProjectId, callerId);
+    if (!reach.canReach) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputScopeInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const [researcher] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT is_researcher(${callerId}::uuid) AS allowed
     `;
-    if (!member?.allowed) {
+    if (!researcher?.allowed) {
       throw new CodedHttpException(
         domainErrorCodes.outputs.outputScopeInvalid,
         HttpStatus.BAD_REQUEST,

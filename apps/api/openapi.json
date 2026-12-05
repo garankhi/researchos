@@ -9928,6 +9928,17 @@
             }
           },
           {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Filter projects that follow a specific research direction (UUID).",
+            "schema": {
+              "format": "uuid",
+              "example": "44444444-4444-4444-8444-444444444444",
+              "type": "string"
+            }
+          },
+          {
             "name": "relation",
             "required": false,
             "in": "query",
@@ -9937,6 +9948,25 @@
               "enum": [
                 "LEAD",
                 "MEMBER"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter projects by their lifecycle status.",
+            "schema": {
+              "example": "IN_PROGRESS",
+              "type": "string",
+              "enum": [
+                "PROPOSAL_DRAFT",
+                "APPROVED",
+                "IN_PROGRESS",
+                "ON_HOLD",
+                "COMPLETED",
+                "PUBLISHED_DELIVERED",
+                "CANCELLED"
               ]
             }
           },
@@ -9991,11 +10021,87 @@
         "tags": [
           "projects"
         ]
+      },
+      "post": {
+        "description": "Creates a research project and makes the caller its lead. A project always has one lead, so the lead is never part of the payload. A duplicate code is refused with 409, and a group that does not exist is refused with 400.",
+        "operationId": "ProjectsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResearchProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchProjectResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload, or the research group of the project does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller does not hold the RESEARCHER role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A research project with this code already exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a research project",
+        "tags": [
+          "projects"
+        ]
       }
     },
     "/research-projects/{projectId}": {
       "get": {
-        "description": "Returns a single research project the caller may post into. Returns 404 when the project does not exist and 403 when the caller cannot reach it.",
+        "description": "Returns a single research project the caller may post into, with the fields the project header shows. Returns 404 when the project does not exist and 403 when the caller cannot reach it.",
         "operationId": "ProjectsController_findOne",
         "parameters": [
           {
@@ -10067,6 +10173,1025 @@
           }
         ],
         "summary": "Get details of a research project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "description": "Updates the details of a research project. Only the project lead may edit it: the lead runs the project, and the people who work in it do not get to re-scope it.",
+        "operationId": "ProjectsController_update",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research project (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateResearchProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchProjectResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload, invalid UUID, or the research group does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not the lead of this research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A research project with this code already exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Update a research project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/research-projects/{projectId}/archive": {
+      "post": {
+        "description": "Takes a research project out of the places a work may be posted into. The project row and its milestones are kept — an archived project is retained, it is just no longer somewhere to post. Only the project lead may archive it.",
+        "operationId": "ProjectsController_archive",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research project (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The archived research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchProjectResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The provided projectId is not a valid UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not the lead of this research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Archive a research project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/research-projects/{projectId}/members": {
+      "get": {
+        "description": "Returns the roster of the project: the people who work in it and the role each of them plays. Readable by anyone who reaches the project, because the project board shows who is on the hook for what.",
+        "operationId": "ProjectMembersController_findAll",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the membership belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The members of the research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMembersControllerFindAllEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to manage the membership of this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the membership does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the members of a research project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Adds an existing account to the project. The membership decides who may see the project, so only the project lead may add somebody.",
+        "operationId": "ProjectMembersController_add",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the membership belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProjectMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The member was added to the project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMemberResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to manage the membership of this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the membership does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The person is already a member of this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Add a person to a research project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/research-projects/{projectId}/members/{userId}": {
+      "patch": {
+        "description": "Changes the role a person plays in the project. Only the project lead may change it.",
+        "operationId": "ProjectMembersController_update",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the membership belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User whose membership is being changed.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The membership with its new role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMemberResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to manage the membership of this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the membership does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Change the role of a project member",
+        "tags": [
+          "projects"
+        ]
+      },
+      "delete": {
+        "description": "Removes a membership from the project. Only the project lead may remove somebody.",
+        "operationId": "ProjectMembersController_remove",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the membership belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User whose membership is being removed.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The membership that was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMemberResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to manage the membership of this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the membership does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a person from a research project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/research-projects/{projectId}/milestones": {
+      "get": {
+        "description": "Returns the whole board in one read, ordered by column, then by slot. A board is one screen rather than a paginated list.",
+        "operationId": "ProjectMilestonesController_findAll",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the milestone board belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The milestones of the research project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMilestonesControllerFindAllEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, payload or stage change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to read or curate this project board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the milestone does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read the milestone board of a research project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Adds a card to the board. Only the project lead may do this: the board is the project’s own statement of where it stands, and the lead curates it.",
+        "operationId": "ProjectMilestonesController_create",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the milestone board belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectMilestoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created milestone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMilestoneResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, payload or stage change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to read or curate this project board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the milestone does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project is archived, so its board is frozen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a milestone on a project board",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/research-projects/{projectId}/milestones/{milestoneId}": {
+      "patch": {
+        "description": "Changes the title, the due date, the notes, the health or the owner of a milestone. Any member of the project may do this: the health is a self-report, and no AI inference is involved.",
+        "operationId": "ProjectMilestonesController_update",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the milestone board belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestoneId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the milestone (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectMilestoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated milestone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMilestoneResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, payload or stage change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to read or curate this project board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the milestone does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Edit a milestone on a project board",
+        "tags": [
+          "projects"
+        ]
+      },
+      "delete": {
+        "description": "Removes a card from the board. Only the project lead may delete one.",
+        "operationId": "ProjectMilestonesController_remove",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the milestone board belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestoneId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the milestone (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The milestone that was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMilestoneResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, payload or stage change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to read or curate this project board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the milestone does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project is archived, so its board is frozen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Delete a milestone from a project board",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/research-projects/{projectId}/milestones/{milestoneId}/move": {
+      "post": {
+        "description": "The drag handler. It takes the target column and the target slot and recomputes the ordering of the affected columns in one transaction, so a reorder is never half applied. A column may advance by one step and never moves backwards — a move that skips a column or goes backwards is refused with `project_milestone_stage_invalid`.",
+        "operationId": "ProjectMilestonesController_move",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "description": "Research project the milestone board belongs to.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestoneId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the milestone (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveProjectMilestoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The milestone at its new slot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMilestoneResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, payload or stage change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not allowed to read or curate this project board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research project or the milestone does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project is archived, so its board is frozen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Move a milestone to another column of the project board",
         "tags": [
           "projects"
         ]
@@ -17989,6 +19114,50 @@
           "isCallerLead": {
             "type": "boolean",
             "description": "Whether the caller leads the project. A project lead manages the audience of the works posted into the project."
+          },
+          "directionId": {
+            "type": "object",
+            "description": "The research direction the project follows.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "44444444-4444-4444-8444-444444444444"
+          },
+          "fundingSource": {
+            "type": "string",
+            "description": "Where the money for the project comes from.",
+            "nullable": true,
+            "example": "Ministry of Science and Technology — key project 2026"
+          },
+          "budgetAmount": {
+            "type": "number",
+            "description": "Budget of the project.",
+            "nullable": true,
+            "example": 500000000
+          },
+          "startDate": {
+            "type": "string",
+            "description": "First day of the project.",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-01-01"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Last day of the project.",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-12-31"
+          },
+          "memberCount": {
+            "type": "number",
+            "description": "How many people are members of the project.",
+            "example": 4
+          },
+          "archivedAt": {
+            "type": "string",
+            "description": "When the project was archived, if it was. An archived project is retained but is no longer a place to post.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -17998,7 +19167,14 @@
           "projectType",
           "groupId",
           "leadId",
-          "status"
+          "status",
+          "directionId",
+          "fundingSource",
+          "budgetAmount",
+          "startDate",
+          "endDate",
+          "memberCount",
+          "archivedAt"
         ]
       },
       "PaginatedResearchProjectsResponseDto": {
@@ -18023,6 +19199,507 @@
         "required": [
           "items",
           "meta"
+        ]
+      },
+      "CreateResearchProjectDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Short code identifying the project. Unique across the platform, and optional — a project may be created without one.",
+            "example": "AI-2026-01",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the research project.",
+            "example": "Federated learning for clinical imaging",
+            "maxLength": 500
+          },
+          "projectType": {
+            "type": "string",
+            "description": "Kind of project.",
+            "enum": [
+              "UNIVERSITY_GRANT",
+              "MINISTRY_GRANT",
+              "STATE_GRANT",
+              "INDUSTRY_LAB",
+              "INTERNATIONAL_JOINT",
+              "COLLABORATIVE_RESEARCH"
+            ],
+            "example": "COLLABORATIVE_RESEARCH"
+          },
+          "groupId": {
+            "type": "object",
+            "description": "The research group that owns the project. Null for a standalone project. The group must exist when it is given.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "55555555-5555-4555-8555-555555555555"
+          },
+          "directionId": {
+            "type": "object",
+            "description": "The research direction of the group the project belongs to. A direction requires a group, so it may only be given together with a group.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "44444444-4444-4444-8444-444444444444"
+          },
+          "fundingSource": {
+            "type": "object",
+            "description": "Where the money for the project comes from.",
+            "example": "Ministry of Science and Technology — key project 2026",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "budgetAmount": {
+            "type": "object",
+            "description": "Budget of the project, in the currency of the institution.",
+            "example": 500000000,
+            "nullable": true
+          },
+          "startDate": {
+            "type": "object",
+            "description": "First day of the project.",
+            "example": "2026-01-01",
+            "format": "date",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "object",
+            "description": "Last day of the project. It cannot be before the start.",
+            "example": "2027-12-31",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle status of the project. A new project starts as PROPOSAL_DRAFT.",
+            "enum": [
+              "PROPOSAL_DRAFT",
+              "APPROVED",
+              "IN_PROGRESS",
+              "ON_HOLD",
+              "COMPLETED",
+              "PUBLISHED_DELIVERED",
+              "CANCELLED"
+            ],
+            "default": "PROPOSAL_DRAFT"
+          }
+        },
+        "required": [
+          "title",
+          "projectType"
+        ]
+      },
+      "UpdateResearchProjectDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Short code identifying the project. Unique across the platform, and optional — a project may be created without one.",
+            "example": "AI-2026-01",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the research project.",
+            "example": "Federated learning for clinical imaging",
+            "maxLength": 500
+          },
+          "projectType": {
+            "type": "string",
+            "description": "Kind of project.",
+            "enum": [
+              "UNIVERSITY_GRANT",
+              "MINISTRY_GRANT",
+              "STATE_GRANT",
+              "INDUSTRY_LAB",
+              "INTERNATIONAL_JOINT",
+              "COLLABORATIVE_RESEARCH"
+            ],
+            "example": "COLLABORATIVE_RESEARCH"
+          },
+          "groupId": {
+            "type": "object",
+            "description": "The research group that owns the project. Null for a standalone project. The group must exist when it is given.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "55555555-5555-4555-8555-555555555555"
+          },
+          "directionId": {
+            "type": "object",
+            "description": "The research direction of the group the project belongs to. A direction requires a group, so it may only be given together with a group.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "44444444-4444-4444-8444-444444444444"
+          },
+          "fundingSource": {
+            "type": "object",
+            "description": "Where the money for the project comes from.",
+            "example": "Ministry of Science and Technology — key project 2026",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "budgetAmount": {
+            "type": "object",
+            "description": "Budget of the project, in the currency of the institution.",
+            "example": 500000000,
+            "nullable": true
+          },
+          "startDate": {
+            "type": "object",
+            "description": "First day of the project.",
+            "example": "2026-01-01",
+            "format": "date",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "object",
+            "description": "Last day of the project. It cannot be before the start.",
+            "example": "2027-12-31",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle status of the project. A new project starts as PROPOSAL_DRAFT.",
+            "enum": [
+              "PROPOSAL_DRAFT",
+              "APPROVED",
+              "IN_PROGRESS",
+              "ON_HOLD",
+              "COMPLETED",
+              "PUBLISHED_DELIVERED",
+              "CANCELLED"
+            ],
+            "default": "PROPOSAL_DRAFT"
+          }
+        }
+      },
+      "ProjectMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "Project this membership belongs to.",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "description": "User this membership belongs to.",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "description": "The role the person plays in the project.",
+            "enum": [
+              "CO_PI",
+              "METHODOLOGY_LEAD",
+              "DOMAIN_EXPERT",
+              "DATA_ENGINEER",
+              "STUDENT_RESEARCHER",
+              "CO_AUTHOR",
+              "ADVISOR_CONSULTANT"
+            ],
+            "example": "CO_PI"
+          },
+          "joinedAt": {
+            "type": "string",
+            "description": "Timestamp when the person joined the project.",
+            "format": "date-time"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full display name of the member.",
+            "example": "PGS. TS. Nguyễn Văn A"
+          },
+          "email": {
+            "type": "string",
+            "description": "Institutional email address of the member.",
+            "example": "nguyenvana@fpt.edu.vn"
+          },
+          "departmentUnit": {
+            "type": "string",
+            "description": "Department or administrative unit of the member.",
+            "example": "Software Engineering"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Path of the member avatar image, served by the API. `null` when the member has no avatar.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "projectId",
+          "userId",
+          "role",
+          "joinedAt",
+          "fullName",
+          "email",
+          "departmentUnit"
+        ]
+      },
+      "AddProjectMemberDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The person to add to the project.",
+            "format": "uuid",
+            "example": "22222222-2222-4222-8222-222222222222"
+          },
+          "role": {
+            "type": "string",
+            "description": "The role the person plays in the project.",
+            "enum": [
+              "CO_PI",
+              "METHODOLOGY_LEAD",
+              "DOMAIN_EXPERT",
+              "DATA_ENGINEER",
+              "STUDENT_RESEARCHER",
+              "CO_AUTHOR",
+              "ADVISOR_CONSULTANT"
+            ],
+            "example": "CO_PI"
+          }
+        },
+        "required": [
+          "userId",
+          "role"
+        ]
+      },
+      "UpdateProjectMemberDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "The role the person plays in the project.",
+            "enum": [
+              "CO_PI",
+              "METHODOLOGY_LEAD",
+              "DOMAIN_EXPERT",
+              "DATA_ENGINEER",
+              "STUDENT_RESEARCHER",
+              "CO_AUTHOR",
+              "ADVISOR_CONSULTANT"
+            ],
+            "example": "METHODOLOGY_LEAD"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "ProjectMilestoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the milestone.",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "description": "Project the milestone belongs to.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the milestone.",
+            "example": "Submit the ethics application"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "The day the milestone is due.",
+            "example": "2026-06-30",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Free-form notes about the milestone.",
+            "nullable": true
+          },
+          "stage": {
+            "type": "string",
+            "description": "The stage the milestone sits in.",
+            "enum": [
+              "IDEA",
+              "PROPOSAL",
+              "APPROVED",
+              "IN_PROGRESS",
+              "FINDING",
+              "OUTPUT",
+              "PUBLICATION",
+              "FOLLOW_UP"
+            ],
+            "example": "IN_PROGRESS"
+          },
+          "status": {
+            "type": "string",
+            "description": "The health of the milestone.",
+            "enum": [
+              "ON_TRACK",
+              "DELAYED",
+              "BLOCKED",
+              "COMPLETED"
+            ],
+            "example": "ON_TRACK"
+          },
+          "ownerId": {
+            "type": "object",
+            "description": "The person responsible for the milestone. Null when the milestone is unowned.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "position": {
+            "type": "number",
+            "description": "The slot the milestone holds in its stage column.",
+            "example": 0
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "title",
+          "dueDate",
+          "notes",
+          "stage",
+          "status",
+          "ownerId",
+          "position"
+        ]
+      },
+      "CreateProjectMilestoneDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title of the milestone.",
+            "example": "Submit the ethics application",
+            "maxLength": 255
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "The day the milestone is due.",
+            "example": "2026-06-30",
+            "format": "date"
+          },
+          "stage": {
+            "type": "string",
+            "description": "The stage the milestone sits in.",
+            "enum": [
+              "IDEA",
+              "PROPOSAL",
+              "APPROVED",
+              "IN_PROGRESS",
+              "FINDING",
+              "OUTPUT",
+              "PUBLICATION",
+              "FOLLOW_UP"
+            ],
+            "default": "IDEA",
+            "example": "IDEA"
+          },
+          "status": {
+            "type": "string",
+            "description": "The health of the milestone. ON_TRACK means nobody reported a problem; it is a self-report, and no AI inference is involved.",
+            "enum": [
+              "ON_TRACK",
+              "DELAYED",
+              "BLOCKED",
+              "COMPLETED"
+            ],
+            "default": "ON_TRACK",
+            "example": "ON_TRACK"
+          },
+          "ownerId": {
+            "type": "object",
+            "description": "The person responsible for the milestone. A milestone may be unowned — nobody has to be on the hook for it yet.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "22222222-2222-4222-8222-222222222222"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Free-form notes about the milestone.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "dueDate",
+          "stage"
+        ]
+      },
+      "UpdateProjectMilestoneDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title of the milestone.",
+            "example": "Submit the ethics application",
+            "maxLength": 255
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "The day the milestone is due.",
+            "example": "2026-06-30",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "description": "The health of the milestone. ON_TRACK means nobody reported a problem; it is a self-report, and no AI inference is involved.",
+            "enum": [
+              "ON_TRACK",
+              "DELAYED",
+              "BLOCKED",
+              "COMPLETED"
+            ],
+            "example": "DELAYED"
+          },
+          "ownerId": {
+            "type": "object",
+            "description": "The person responsible for the milestone. Null leaves the milestone unowned.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "22222222-2222-4222-8222-222222222222"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Free-form notes about the milestone.",
+            "nullable": true
+          }
+        }
+      },
+      "MoveProjectMilestoneDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "description": "The stage the milestone is moved into.",
+            "enum": [
+              "IDEA",
+              "PROPOSAL",
+              "APPROVED",
+              "IN_PROGRESS",
+              "FINDING",
+              "OUTPUT",
+              "PUBLICATION",
+              "FOLLOW_UP"
+            ],
+            "example": "PROPOSAL"
+          },
+          "position": {
+            "type": "number",
+            "description": "The slot the milestone takes in the target column, counted from zero.",
+            "example": 0,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "stage",
+          "position"
         ]
       },
       "ProfileMajorResponseDto": {
@@ -21370,6 +23047,108 @@
           },
           "data": {
             "$ref": "#/components/schemas/ResearchProjectResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ProjectMembersControllerFindAllEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectMemberResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ProjectMemberResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProjectMemberResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ProjectMilestonesControllerFindAllEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectMilestoneResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ProjectMilestoneResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProjectMilestoneResponseDto"
           },
           "message": {
             "type": "string",

@@ -137,9 +137,25 @@ describe('Output scope resolution', () => {
           ? query
           : String((query as { text?: string })?.text ?? '');
 
-      // The order matters: the project membership query mentions the
-      // researcher check and the group members too, so the narrow
-      // answers have to be given first.
+      // The order matters: the reach query mentions the project members
+      // and the group members too, so the narrow answers have to be given
+      // first.
+      if (sql.includes('AS is_lead')) {
+        // The project module's reach helper: the lead, a project member,
+        // and a member of the group that owns it.
+        if (!answers.project) {
+          return [];
+        }
+
+        return [
+          {
+            project_exists: true,
+            is_lead: answers.member ?? true,
+            is_member: answers.member ?? true,
+            is_group_member: answers.member ?? true,
+          },
+        ];
+      }
       if (sql.includes('project_members')) {
         return [{ allowed: answers.member ?? true }];
       }

@@ -198,6 +198,28 @@ CREATE TYPE "milestone_status" AS ENUM (
   'COMPLETED'
 );
 
+-- The stage of a milestone in the research lifecycle (F6).
+--
+-- This is a *different axis* from `milestone_status`. The status is the
+-- health of the milestone, reported by the researcher: a milestone that
+-- goes ON_TRACK -> DELAYED has not advanced, it has started to slip. The
+-- stage is where the milestone sits in the pipeline of meaning: a
+-- milestone cannot be PUBLISHED without having gone through FINDING.
+--
+-- The order of the values is the order of the pipeline. The enum ordinal is
+-- what the stage guard trigger compares, so the order is part of the
+-- contract and the values may not be reordered or renumbered.
+CREATE TYPE "milestone_stage" AS ENUM (
+  'IDEA',
+  'PROPOSAL',
+  'APPROVED',
+  'IN_PROGRESS',
+  'FINDING',
+  'OUTPUT',
+  'PUBLICATION',
+  'FOLLOW_UP'
+);
+
 CREATE TYPE "project_status" AS ENUM (
   'PROPOSAL_DRAFT',
   'APPROVED',
@@ -1052,6 +1074,14 @@ CREATE TABLE "project_milestones" (
   "title" varchar(255) NOT NULL,
   "due_date" date NOT NULL,
   "status" milestone_status NOT NULL DEFAULT 'ON_TRACK',
+  -- The stage the milestone sits in, and the person responsible for it.
+  -- A milestone may be unowned: nobody has to be on the hook for it yet.
+  "stage" milestone_stage NOT NULL DEFAULT 'IDEA',
+  "owner_id" uuid,
+  -- The order of the milestone inside its stage column. The ordering is
+  -- best effort: a reorder is a normal operation, so `position` is not
+  -- unique and the readers tie-break on `id`.
+  "position" integer NOT NULL DEFAULT 0,
   "notes" text,
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
@@ -1361,6 +1391,35 @@ CREATE UNIQUE INDEX ON "project_milestones" ("id", "project_id");
 
 CREATE INDEX ON "project_milestones" ("project_id");
 
+-- The whole board of a project in board order, in one query.
+CREATE INDEX "idx_project_milestones_board" ON "project_milestones" ("project_id", "stage", "position");
+
+-- The owner of a milestone, for the "my milestones" read.
+CREATE INDEX "idx_project_milestones_owner" ON "project_milestones" ("owner_id");
+
+-- The project hub read model: a project list filtered by the lead, by the
+-- group, or by the membership of the caller. Each filter carries its own
+-- index, whose leading column is the column that carries the filter.
+--
+-- `archived_at` is the second column on purpose. An archived project is not
+-- somewhere to post, so the list that offers the containers to post into
+-- reads the active rows first and orders them by the archive column; the
+-- index carries that ordering instead of the database sorting the rows.
+CREATE INDEX "idx_research_projects_lead" ON "research_projects" ("lead_id", "archived_at");
+
+CREATE INDEX "idx_research_projects_group" ON "research_projects" ("group_id", "archived_at");
+
+CREATE INDEX "idx_research_projects_direction" ON "research_projects" ("direction_id");
+
+-- The archive rule: an archived project is not somewhere to post into, so
+-- the list that offers the containers to post into reads the active rows.
+-- The partial index keeps that read off the archived rows entirely: an
+-- archived project is retained, but it is not a candidate.
+CREATE INDEX "idx_research_projects_active" ON "research_projects" ("created_at") WHERE "archived_at" IS NULL;
+
+-- A project list filtered by member: the caller is a member of the project.
+-- The index on `project_members (user_id, project_id)` already carries it.
+
 CREATE INDEX ON "research_records" ("owner_id");
 
 CREATE INDEX ON "knowledge_graph_edges" ("source_entity_type", "source_entity_id");
@@ -1496,6 +1555,16 @@ COMMENT ON TABLE "opportunity_applications" IS 'SQL partial UNIQUE(opportunity_i
 COMMENT ON COLUMN "opportunity_applications"."response_due_at" IS 'SQL insert trigger sets applied_at and snapshots SLA in calendar days (Asia/Ho_Chi_Minh). Never recalculated on opportunity edit.';
 
 COMMENT ON TABLE "project_members" IS 'Project leadership remains research_projects.lead_id; membership is independent of group membership.';
+
+COMMENT ON COLUMN "project_members"."role" IS 'The role the member holds in the project. It is the expected role type, not the group membership role.';
+
+COMMENT ON COLUMN "project_milestones"."stage" IS 'Where the milestone sits in the research lifecycle. It is a different axis from the status: the status is the health of the milestone, the stage is its position in the pipeline.';
+
+COMMENT ON COLUMN "project_milestones"."owner_id" IS 'The person responsible for the milestone. Nullable: an unassigned milestone is legitimate, and a deleted user leaves the milestone unowned.';
+
+COMMENT ON COLUMN "project_milestones"."position" IS 'The order of the milestone inside its stage column. Best effort and not unique; the readers tie break on id.';
+
+COMMENT ON COLUMN "research_projects"."archived_at" IS 'An archived project is retained but is not somewhere to post: it is kept out of the container list.';
 
 COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history.';
 
@@ -1698,6 +1767,10 @@ ALTER TABLE "project_members" ADD FOREIGN KEY ("project_id") REFERENCES "researc
 ALTER TABLE "project_members" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "project_milestones" ADD FOREIGN KEY ("project_id") REFERENCES "research_projects" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+-- A milestone outlives its owner. Deleting the user leaves the milestone on
+-- the board, unowned, rather than deleting the milestone with it.
+ALTER TABLE "project_milestones" ADD FOREIGN KEY ("owner_id") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "mentoring_records" ADD FOREIGN KEY ("mentor_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -2060,6 +2133,39 @@ DO $$ DECLARE t text; BEGIN
  EXECUTE format('CREATE TRIGGER touch_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION touch_updated_at()',t);
  END LOOP;
 END $$;
+
+-- The milestone stage guard.
+--
+-- The stage of a milestone is a pipeline of meaning: a milestone cannot be
+-- PUBLISHED without having gone through FINDING, and it cannot go back to
+-- IDEA once it has been APPROVED. The enum order is the order of the
+-- pipeline, so the guard is a comparison of the two ordinals: a stage may
+-- only advance by one step.
+--
+-- The refusal answers `23514` with a message that starts with
+-- `project_milestone_stage_invalid`, which is the code the API maps the
+-- failure onto. The message is machine-readable on purpose: the trigger
+-- cannot name a constraint, so the message is the only handle the API has.
+--
+-- The status of the milestone is not consulted. `milestone_status` is the
+-- health of the milestone and lives on its own axis; a milestone that goes
+-- ON_TRACK -> DELAYED has not advanced and is not refused here.
+CREATE FUNCTION guard_milestone_stage() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE old_rank integer; new_rank integer;
+BEGIN
+ IF NEW.stage IS NOT DISTINCT FROM OLD.stage THEN RETURN NEW; END IF;
+ -- The ordinal of the stage in the enum is the position in the pipeline.
+ -- `enum_range` yields the values in that order, so the position in the
+ -- array is the rank.
+ old_rank := array_position(enum_range(NULL::milestone_stage), OLD.stage);
+ new_rank := array_position(enum_range(NULL::milestone_stage), NEW.stage);
+ IF new_rank < old_rank OR new_rank > old_rank + 1 THEN
+   RAISE EXCEPTION 'project_milestone_stage_invalid: a milestone stage advances one step at a time and never moves backwards' USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER guard_milestone_stage BEFORE UPDATE OF stage ON project_milestones
+  FOR EACH ROW EXECUTE FUNCTION guard_milestone_stage();
 
 -- Auth additions: caller authorization/password verification remain backend duties.
 CREATE FUNCTION normalize_user_email() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -2906,6 +3012,57 @@ CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON research_outputs F
 CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON group_output_links FOR EACH ROW EXECUTE FUNCTION emit_research_update();
 CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION emit_research_update();
 CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON research_seminars FOR EACH ROW EXECUTE FUNCTION emit_research_update();
+
+-- The project activity event.
+--
+-- `PROJECT_UPDATED` is a member of the `research_update_type` enum and the
+-- ledger constrains its shape, but nothing wrote it: the project module
+-- did not exist yet. Now that a project has a hub and a board, a project
+-- that changes in a way that matters has to reach the follow and digest
+-- stream like any other meaningful event.
+--
+-- The event is written straight into the ledger rather than through the
+-- outbox. The outbox path publishes a *pending* row that the worker later
+-- moves into the ledger, and the pending row has no project column to
+-- carry the subject; the ledger row does, and `guard_digest_item` reads it
+-- to label the digest subject as a PROJECT. The worker is a separate
+-- application and this is the database layer, so the event is written
+-- where the subject can be carried.
+--
+-- The key is the project and a per-project counter, so the event is
+-- idempotent and a replay cannot duplicate it. The counter is read under
+-- an advisory lock, so two concurrent changes of the same project cannot
+-- pick the same number.
+--
+-- A change only counts when it changes the meaning of the project: its
+-- title, its scope, its people, its money, its dates or its state. A
+-- write that touches none of them is not an event.
+CREATE FUNCTION emit_project_update() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE existing integer; meaningful boolean;
+BEGIN
+ IF TG_OP='INSERT' THEN
+   meaningful := true;
+ ELSE
+   meaningful := (NEW.title, NEW.code, NEW.project_type, NEW.group_id, NEW.direction_id, NEW.lead_id,
+                  NEW.funding_source, NEW.budget_amount, NEW.start_date, NEW.end_date, NEW.status, NEW.archived_at)
+                 IS DISTINCT FROM
+                 (OLD.title, OLD.code, OLD.project_type, OLD.group_id, OLD.direction_id, OLD.lead_id,
+                  OLD.funding_source, OLD.budget_amount, OLD.start_date, OLD.end_date, OLD.status, OLD.archived_at);
+ END IF;
+ IF NOT meaningful THEN RETURN NEW; END IF;
+
+ PERFORM pg_advisory_xact_lock(hashtext('researchos:project-event:' || NEW.id::text)::bigint);
+
+ SELECT count(*) INTO existing FROM research_updates
+  WHERE event_type='PROJECT_UPDATED' AND project_id=NEW.id;
+
+ INSERT INTO research_updates (event_key, event_type, actor_id, project_id, occurred_at)
+ VALUES ('project:' || NEW.id::text || ':' || existing::text, 'PROJECT_UPDATED', NEW.lead_id, NEW.id, clock_timestamp())
+ ON CONFLICT (event_key) DO NOTHING;
+
+ RETURN NEW;
+END $$;
+CREATE TRIGGER emit_project_update AFTER INSERT OR UPDATE ON research_projects FOR EACH ROW EXECUTE FUNCTION emit_project_update();
 CREATE FUNCTION reject_history_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'Research event history is immutable' USING ERRCODE='23514'; END $$;
 CREATE TRIGGER immutable_event BEFORE UPDATE OR DELETE ON research_updates FOR EACH ROW EXECUTE FUNCTION reject_history_mutation();
