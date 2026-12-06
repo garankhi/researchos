@@ -1,7 +1,7 @@
 'use client';
 
 import { useProjectsControllerFindAll } from '@/lib/api';
-import type { ResearchProjectResponseDto } from '@/lib/api/models';
+import { toProject, type Project } from '@/features/projects';
 
 /**
  * The projects shown on a researcher's profile.
@@ -45,9 +45,10 @@ export function useProfileProjects({
     },
   );
 
-  const projectsLed: ResearchProjectResponseDto[] = ledQuery.data?.items ?? [];
-  const projectsMember: ResearchProjectResponseDto[] =
-    memberQuery.data?.items ?? [];
+  const projectsLed: Project[] = (ledQuery.data?.items ?? []).map(toProject);
+  const projectsMember: Project[] = (memberQuery.data?.items ?? []).map(
+    toProject,
+  );
 
   // A project the caller leads is also one they belong to, so the led
   // projects are taken out of the member list to avoid duplicates.

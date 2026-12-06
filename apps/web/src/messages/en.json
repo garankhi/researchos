@@ -637,8 +637,6 @@
       "memberTitle": "Member Of",
       "emptyTitle": "No research projects",
       "emptyMessage": "This researcher does not lead or belong to any research projects yet.",
-      "leaderBadge": "Lead",
-      "memberBadge": "Member",
       "emptyLedMessage": "No projects led yet.",
       "emptyMemberMessage": "Not a member of any project yet."
     },

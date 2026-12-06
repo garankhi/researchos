@@ -130,6 +130,13 @@ describe('DiscoveryController & DiscoveryService', () => {
           avatarUrl: null,
           subtitleEntityType: null,
           subtitleEntityId: null,
+          // The project fields belong to a project, so they are null on
+          // a result of any other kind.
+          projectType: null,
+          leadId: null,
+          leadName: null,
+          groupId: null,
+          groupName: null,
           rank: 0.75,
           updatedAt: '2026-11-10T10:00:00.000Z',
           fullTextMatch: null,

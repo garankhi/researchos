@@ -256,17 +256,22 @@ function EntityPreviewCard({
  * @param entityId The entity's id.
  * @param href The path of the entity's screen.
  * @param children The link's content.
+ * @param layerStyle The Chakra layer style of the link, for the links that
+ *   are the title of a card rather than a mention inside one.
  */
 export function EntityLink({
   entityType,
   entityId,
   href,
   children,
+  layerStyle,
 }: {
   entityType: string;
   entityId: string;
   href: string;
   children: React.ReactNode;
+  /** The Chakra layer style of the link. */
+  layerStyle?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const t = useTranslations('entityPreview');
@@ -316,7 +321,7 @@ export function EntityLink({
 
   if (!isPreviewable(entityType)) {
     return (
-      <Link asChild>
+      <Link asChild layerStyle={layerStyle}>
         <NextLink href={href}>{children}</NextLink>
       </Link>
     );
@@ -340,6 +345,7 @@ export function EntityLink({
       <Popover.Anchor asChild>
         <Link
           asChild
+          layerStyle={layerStyle}
           onMouseEnter={scheduleOpen}
           onMouseLeave={scheduleClose}
           onFocus={scheduleOpen}

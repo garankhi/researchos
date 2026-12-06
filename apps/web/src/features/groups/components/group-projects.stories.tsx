@@ -60,8 +60,14 @@ type Story = StoryObj<typeof meta>;
  * The group's projects.
  *
  * The list reads like the other sections of the group workspace: a
- * heading, a title, a short description and the person who leads the
- * project.
+ * heading and the project cards. A card is the same one the search
+ * results and a researcher's profile show — the project's own name,
+ * what kind of project it is, a short description and the person who
+ * leads it.
+ *
+ * The group is left out here: the group is the page the reader is
+ * already on, so its name on every card would say nothing they cannot
+ * see.
  */
 export const ProjectList: Story = {
   play: async ({ canvas, globals }) => {
@@ -82,6 +88,15 @@ export const ProjectList: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Sample Researcher' }),
     ).toHaveAttribute('href', '/profile/30000000-0000-4000-8000-000000000002');
+
+    // The kind of the project, in the catalog's own words.
+    const projects = (globals.locale === 'en' ? en : vi).projects;
+    await expect(
+      canvas.getByText(projects.types.COLLABORATIVE_RESEARCH),
+    ).toBeVisible();
+
+    // The group is the page itself, so it is not named on the card.
+    await expect(canvas.queryByText('Biomedical Imaging Group')).toBeNull();
   },
 };
 

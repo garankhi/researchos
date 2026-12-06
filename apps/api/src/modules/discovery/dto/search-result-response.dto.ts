@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   OutputAudience,
   OutputScopeType,
+  ProjectType,
   SearchEntityType,
 } from '@researchos/database';
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
@@ -57,6 +58,13 @@ export class FullTextMatchDto {
  * A typed `subtitle` field was considered and rejected: it would add a
  * field the server has to keep in sync with the index, for a value the
  * client can already pick per tab.
+ *
+ * A project names four things — the project, the person who leads it,
+ * the group it belongs to and its kind — and the index holds only the
+ * title and the description. The subtitle can carry one of the two
+ * names, so the rest travel in their own fields: `projectType`,
+ * `leadId`, `leadName`, `groupId` and `groupName`. They are `null` for
+ * every entity type but `PROJECT`.
  */
 export class SearchResultItemDto {
   @ApiProperty({
@@ -153,6 +161,62 @@ export class SearchResultItemDto {
     example: SearchEntityType.RESEARCHER,
   })
   subtitleEntityType: SearchEntityType | null;
+
+  @ApiProperty({
+    description:
+      'Kind of project, when `entityType` is `PROJECT`. `null` for every ' +
+      'other entity type.',
+    enum: ProjectType,
+    nullable: true,
+    example: ProjectType.COLLABORATIVE_RESEARCH,
+  })
+  projectType: ProjectType | null;
+
+  @ApiProperty({
+    description:
+      'The uuid of the person who leads the project, when `entityType` is ' +
+      '`PROJECT`. This is the primary leader — the oldest ' +
+      '`PROJECT_LEADER` membership, tie-broken by the user id — and the ' +
+      'same person the `ownerId` names. `null` for every other entity type, ' +
+      'and for a project with no leader.',
+    format: 'uuid',
+    nullable: true,
+    example: '22222222-2222-4222-8222-222222222222',
+  })
+  leadId: string | null;
+
+  @ApiProperty({
+    description:
+      'The name of the person who leads the project, when `entityType` is ' +
+      '`PROJECT`. `null` for every other entity type, and for a project ' +
+      'with no leader.',
+    type: String,
+    nullable: true,
+    example: 'Nguyen Van A',
+  })
+  leadName: string | null;
+
+  @ApiProperty({
+    description:
+      'The uuid of the group the project belongs to, when `entityType` is ' +
+      '`PROJECT` and the project is not standalone. `null` for every other ' +
+      'entity type, and for a standalone project.',
+    format: 'uuid',
+    nullable: true,
+    example: '55555555-5555-4555-8555-555555555555',
+  })
+  groupId: string | null;
+
+  @ApiProperty({
+    description:
+      'The name of the group the project belongs to, when `entityType` is ' +
+      '`PROJECT` and the project is not standalone. `null` for every other ' +
+      'entity type, and for a standalone project.',
+    type: String,
+    nullable: true,
+    example: 'Biomedical Imaging Group',
+  })
+  groupName: string | null;
 
   @ApiProperty({
     type: String,

@@ -11,7 +11,10 @@ import type { SearchResultItemDtoAudience } from './searchResultItemDtoAudience'
 import type { SearchResultItemDtoAuthorsText } from './searchResultItemDtoAuthorsText';
 import type { SearchResultItemDtoBody } from './searchResultItemDtoBody';
 import type { SearchResultItemDtoEntityType } from './searchResultItemDtoEntityType';
+import type { SearchResultItemDtoGroupId } from './searchResultItemDtoGroupId';
+import type { SearchResultItemDtoLeadId } from './searchResultItemDtoLeadId';
 import type { SearchResultItemDtoOwnerId } from './searchResultItemDtoOwnerId';
+import type { SearchResultItemDtoProjectType } from './searchResultItemDtoProjectType';
 import type { SearchResultItemDtoRevisionId } from './searchResultItemDtoRevisionId';
 import type { SearchResultItemDtoScopeType } from './searchResultItemDtoScopeType';
 import type { SearchResultItemDtoSubtitleEntityId } from './searchResultItemDtoSubtitleEntityId';
@@ -58,6 +61,31 @@ export interface SearchResultItemDto {
    * @nullable
    */
   subtitleEntityType: SearchResultItemDtoSubtitleEntityType;
+  /**
+   * Kind of project, when `entityType` is `PROJECT`. `null` for every other entity type.
+   * @nullable
+   */
+  projectType: SearchResultItemDtoProjectType;
+  /**
+   * The uuid of the person who leads the project, when `entityType` is `PROJECT`. This is the primary leader — the oldest `PROJECT_LEADER` membership, tie-broken by the user id — and the same person the `ownerId` names. `null` for every other entity type, and for a project with no leader.
+   * @nullable
+   */
+  leadId: SearchResultItemDtoLeadId;
+  /**
+   * The name of the person who leads the project, when `entityType` is `PROJECT`. `null` for every other entity type, and for a project with no leader.
+   * @nullable
+   */
+  leadName: string | null;
+  /**
+   * The uuid of the group the project belongs to, when `entityType` is `PROJECT` and the project is not standalone. `null` for every other entity type, and for a standalone project.
+   * @nullable
+   */
+  groupId: SearchResultItemDtoGroupId;
+  /**
+   * The name of the group the project belongs to, when `entityType` is `PROJECT` and the project is not standalone. `null` for every other entity type, and for a standalone project.
+   * @nullable
+   */
+  groupName: string | null;
   /**
    * Path of the researcher's avatar image, served by the API. `null` for every entity type but `RESEARCHER`, and `null` for a researcher whose profile carries no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
    * @nullable

@@ -4,6 +4,7 @@ import {
   OutputScopeType,
   Prisma,
   PrismaService,
+  ProjectType,
   SearchEntityType,
 } from '@researchos/database';
 import {
@@ -82,6 +83,21 @@ interface RawSearchIndexRow {
   updated_at: Date | string;
   subtitle_entity_type: SearchEntityType | null;
   subtitle_entity_id: string | null;
+  /**
+   * The kind of project, when the row is a project. `null` otherwise.
+   */
+  project_type: ProjectType | null;
+  /**
+   * The primary leader of the project, when the row is a project. `null`
+   * otherwise, and for a project with no leader.
+   */
+  lead_id: string | null;
+  /** The name of that leader. */
+  lead_name: string | null;
+  /** The group the project belongs to, when it has one. */
+  group_id: string | null;
+  /** The name of that group. */
+  group_name: string | null;
   ft_file_id?: string | null;
   ft_extraction_id?: string | null;
 }
@@ -458,7 +474,12 @@ export class DiscoveryService {
             ${isResearch ? this.researchRank(term) : Prisma.sql`ts_rank(v.doc, q)::float8`} AS rank,
             v.updated_at,
             sub.entity_type AS subtitle_entity_type,
-            sub.entity_id AS subtitle_entity_id
+            sub.entity_id AS subtitle_entity_id,
+            sub.project_type AS project_type,
+            sub.lead_id AS lead_id,
+            sub.lead_name AS lead_name,
+            sub.group_id AS group_id,
+            sub.group_name AS group_name
             ${fullText ? Prisma.sql`, ft.file_id AS ft_file_id, ft.extraction_id AS ft_extraction_id` : Prisma.empty}
           ${from}
           ${join}
@@ -510,6 +531,18 @@ export class DiscoveryService {
    * The body is wrapped in parentheses because it is a subquery: a
    * `LEFT JOIN LATERAL` needs them, and the fragment is interpolated
    * straight into the statement.
+   *
+   * The project columns travel with the subtitle, because a project
+   * entry names four things: the project, the person who leads it, the
+   * group it belongs to and its kind. The index holds the title and the
+   * description, and the subtitle can only carry one of the two names —
+   * a grouped project shows its group there — so the rest is resolved
+   * here, from the same rows the projects endpoint reads.
+   *
+   * The leader is the primary one: the oldest `PROJECT_LEADER`
+   * membership, tie-broken by the user id. That is the same rule the
+   * projects endpoint applies, so a project reads the same in search and
+   * in a project's own list.
    */
   private subtitleJoin(): Prisma.Sql {
     return Prisma.sql`(
@@ -538,7 +571,27 @@ export class DiscoveryService {
           WHEN v.entity_type = 'OPPORTUNITY' THEN coalesce(og.name, v.authors_text)
           WHEN v.entity_type = 'PROJECT' THEN coalesce(pg.name, v.authors_text)
           ELSE v.authors_text
-        END AS authors_text
+        END AS authors_text,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pj.project_type
+          ELSE NULL
+        END AS project_type,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pl.user_id
+          ELSE NULL
+        END AS lead_id,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pl.full_name
+          ELSE NULL
+        END AS lead_name,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pg.id
+          ELSE NULL
+        END AS group_id,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pg.name
+          ELSE NULL
+        END AS group_name
       FROM (SELECT 1) AS one
       LEFT JOIN research_groups g
         ON v.entity_type = 'GROUP' AND g.id = v.entity_id
@@ -550,6 +603,15 @@ export class DiscoveryService {
         ON v.entity_type = 'PROJECT' AND pj.id = v.entity_id
       LEFT JOIN research_groups pg
         ON pg.id = pj.group_id
+      LEFT JOIN LATERAL (
+        SELECT pm.user_id, u.full_name
+        FROM project_members pm
+        JOIN users u ON u.id = pm.user_id
+        WHERE pm.project_id = pj.id
+          AND pm.membership_role = 'PROJECT_LEADER'::project_member_role
+        ORDER BY pm.joined_at ASC, pm.user_id ASC
+        LIMIT 1
+      ) pl ON TRUE
     )`;
   }
 
@@ -620,6 +682,11 @@ export class DiscoveryService {
       avatarUrl: avatarUrlFor(row.entity_id, row.avatar_storage_key),
       subtitleEntityType: row.subtitle_entity_type ?? null,
       subtitleEntityId: row.subtitle_entity_id ?? null,
+      projectType: row.project_type ?? null,
+      leadId: row.lead_id ?? null,
+      leadName: row.lead_name ?? null,
+      groupId: row.group_id ?? null,
+      groupName: row.group_name ?? null,
       rank: typeof row.rank === 'number' ? row.rank : Number(row.rank),
       updatedAt:
         row.updated_at instanceof Date

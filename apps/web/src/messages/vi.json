@@ -637,8 +637,6 @@
       "memberTitle": "Thành viên",
       "emptyTitle": "Chưa có dự án nghiên cứu",
       "emptyMessage": "Nhà nghiên cứu này chưa phụ trách hoặc tham gia dự án nghiên cứu nào.",
-      "leaderBadge": "Trưởng dự án",
-      "memberBadge": "Thành viên",
       "emptyLedMessage": "Chưa phụ trách dự án nào.",
       "emptyMemberMessage": "Chưa tham gia dự án nào."
     },

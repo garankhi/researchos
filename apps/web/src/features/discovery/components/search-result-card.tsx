@@ -87,29 +87,36 @@ function readText(value: unknown): string | null {
  * same card as the project list rather than with the generic result
  * markup.
  *
- * The subtitle of a project names either the group that owns it or, when
- * it belongs to no group, the person who leads it — the backend sends
- * both as the one `authorsText` field, and the subtitle's own type says
- * which of the two it is. So the name is read as the group's name when
- * the subtitle is a group, and as the lead's name otherwise.
+ * The search payload states the four things a project entry names: its
+ * kind, the person who leads it, the group it belongs to and its own
+ * name. The leader and the group arrive as ids, which the generated
+ * types model as open objects — the API describes them as "any JSON
+ * value" — so they are narrowed here the same way the text fields are.
  */
 function ProjectSearchResult({ item }: { item: SearchResultItemDto }) {
-  const authorsText = readText(item.authorsText);
-  const isGroupSubtitle = item.subtitleEntityType === 'GROUP';
-  const groupId = isGroupSubtitle ? readText(item.subtitleEntityId) : null;
-  const groupName = isGroupSubtitle ? authorsText : null;
-  const leadName = isGroupSubtitle ? null : authorsText;
+  const leadId = readText(item.leadId);
+  const leadName = readText(item.leadName);
+  const groupId = readText(item.groupId);
+  const groupName = readText(item.groupName);
 
+  /*
+   * A search result sits on a panel of its own, the way every other
+   * result does, so the panel is the search screen's to draw rather
+   * than the project card's.
+   */
   return (
-    <ProjectCard
-      id={item.entityId}
-      title={item.title}
-      description={readText(item.body)}
-      leadId={readText(item.ownerId)}
-      leadName={leadName}
-      groupId={groupId}
-      groupName={groupName}
-    />
+    <Stack as="article" bg="bg.panel" gap="3" p={{ base: '4', lg: '5' }}>
+      <ProjectCard
+        id={item.entityId}
+        title={item.title}
+        description={readText(item.body)}
+        projectType={item.projectType}
+        leadId={leadId}
+        leadName={leadName}
+        groupId={groupId}
+        groupName={groupName}
+      />
+    </Stack>
   );
 }
 

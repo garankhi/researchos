@@ -1,21 +1,10 @@
 'use client';
 
-import {
-  Badge,
-  Box,
-  Flex,
-  Heading,
-  Icon,
-  Link,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
-import { Layers } from 'lucide-react';
+import { Box, Heading, Stack, Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import NextLink from '@/components/ui/link';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
+import { ProjectCard, type Project } from '@/features/projects';
 import { useProfileProjects } from '../../hooks/use-profile-projects';
-import type { ResearchProjectResponseDto } from '@/lib/api/models';
 import { ProfileTabSkeleton } from '../profile-skeletons';
 
 /**
@@ -80,11 +69,10 @@ function ProfileProjectList({
   projects,
   userId,
 }: {
-  projects: ResearchProjectResponseDto[];
+  projects: Project[];
   userId?: string;
 }) {
   const t = useTranslations('profile');
-  const tProjects = useTranslations('projects');
   const viewedUserId = userId ?? '';
 
   const projectsLed = projects.filter((project) =>
@@ -94,11 +82,17 @@ function ProfileProjectList({
     (project) => !project.leadIds?.includes(viewedUserId),
   );
 
-  const renderProjectRow = (
-    project: ResearchProjectResponseDto,
-    isLeader: boolean,
-    showBottomBorder: boolean,
-  ) => (
+  /*
+   * The row frame belongs to the list, not to the project: the rows sit
+   * inside a panel the tab already owns, and a rule between them is what
+   * separates one project from the next. The project itself only
+   * supplies its contents.
+   *
+   * There is no badge here. The tab is already split into the projects
+   * the researcher leads and the projects they belong to, so a badge
+   * saying which of the two it is would repeat the heading above it.
+   */
+  const renderProjectRow = (project: Project, showBottomBorder: boolean) => (
     <Box
       key={project.id}
       py="4"
@@ -106,61 +100,16 @@ function ProfileProjectList({
       borderBottomWidth={showBottomBorder ? '1px' : '0'}
       borderColor="border"
     >
-      <Flex
-        direction={{ base: 'column', sm: 'row' }}
-        gap="3"
-        justify="space-between"
-        align={{ base: 'flex-start', sm: 'flex-start' }}
-      >
-        <Flex gap="3" align="flex-start" flex="1" minW="0">
-          <Flex
-            boxSize="10"
-            bg="bg.muted"
-            align="center"
-            justify="center"
-            flexShrink={0}
-            mt="0.5"
-          >
-            <Icon as={Layers} boxSize="5" color="fg.muted" aria-hidden />
-          </Flex>
-
-          <Stack gap="1" minW="0" flex="1">
-            <Heading as="h3" size="sm" fontWeight="bold" lineHeight="1.35">
-              <Link asChild>
-                <NextLink href={`/projects/${project.id}`}>
-                  {project.title}
-                </NextLink>
-              </Link>
-            </Heading>
-
-            <Text textStyle="xs" color="fg.muted">
-              {tProjects(`types.${project.projectType}`)}
-            </Text>
-
-            {project.description ? (
-              <Text
-                textStyle="sm"
-                color="fg.muted"
-                lineClamp={2}
-                lineHeight="1.55"
-                pt="0.5"
-              >
-                {project.description}
-              </Text>
-            ) : null}
-          </Stack>
-        </Flex>
-
-        <Badge
-          variant="subtle"
-          colorPalette={isLeader ? 'blue' : 'gray'}
-          flexShrink={0}
-        >
-          {isLeader
-            ? t('projectsTab.leaderBadge')
-            : t('projectsTab.memberBadge')}
-        </Badge>
-      </Flex>
+      <ProjectCard
+        id={project.id}
+        title={project.title}
+        description={project.description}
+        projectType={project.projectType}
+        leadId={project.leadId}
+        leadName={project.leadName}
+        groupId={project.groupId}
+        groupName={project.groupName}
+      />
     </Box>
   );
 
@@ -180,7 +129,7 @@ function ProfileProjectList({
         <Box>
           {projectsLed.length > 0 ? (
             projectsLed.map((project, idx) =>
-              renderProjectRow(project, true, idx < projectsLed.length - 1),
+              renderProjectRow(project, idx < projectsLed.length - 1),
             )
           ) : (
             <Box px={{ base: '4', md: '6' }} py="4">
@@ -206,7 +155,7 @@ function ProfileProjectList({
         <Box>
           {memberProjects.length > 0 ? (
             memberProjects.map((project, idx) =>
-              renderProjectRow(project, false, idx < memberProjects.length - 1),
+              renderProjectRow(project, idx < memberProjects.length - 1),
             )
           ) : (
             <Box px={{ base: '4', md: '6' }} py="4">

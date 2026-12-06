@@ -1,10 +1,9 @@
 'use client';
 
-import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react';
+import { Box, Button } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
-import { EntityLink } from '@/features/discovery';
-import type { Project } from '@/features/projects';
+import { ProjectCard, type Project } from '@/features/projects';
 import { HubList, HubSection } from './hub-controls';
 
 /**
@@ -14,10 +13,13 @@ import { HubList, HubSection } from './hub-controls';
  * group's own hub, so it follows the projects endpoint's own visibility
  * rules: a reader sees the projects of the group they may reach.
  *
- * The rows are the same compact rows the other sections use — a title, a
- * short description and the person who leads the project — rather than
- * the project card, which carries the group's own name and therefore
- * repeats what the reader is already looking at.
+ * The rows are the compact rows the other sections use — a rule between
+ * them and the project's own contents — rather than a card of their own,
+ * so the list reads like the members and directions lists beside it.
+ *
+ * The group is left out of a project's contents here: the group is the
+ * page the reader is already on, so its name on every row would say
+ * nothing they cannot see.
  */
 export function GroupProjects({
   groupId,
@@ -56,39 +58,17 @@ export function GroupProjects({
               borderColor="border"
               pb={index < projects.length - 1 ? '4' : '0'}
             >
-              <Stack gap="2">
-                <Heading as="h3" size="md">
-                  {/*
-                   * The project is an entity of its own, so its name
-                   * carries the same preview the rest of the platform
-                   * gives it.
-                   */}
-                  <EntityLink
-                    entityType="PROJECT"
-                    entityId={project.id}
-                    href={`/projects/${project.id}`}
-                  >
-                    {project.title}
-                  </EntityLink>
-                </Heading>
-                {project.description ? (
-                  <Text textStyle="sm" color="fg.muted" lineClamp={3}>
-                    {project.description}
-                  </Text>
-                ) : null}
-                {project.leadName ? (
-                  <Text textStyle="sm" color="fg.muted">
-                    {t('projectLead')}:{' '}
-                    <EntityLink
-                      entityType="RESEARCHER"
-                      entityId={project.leadId}
-                      href={`/profile/${project.leadId}`}
-                    >
-                      {project.leadName}
-                    </EntityLink>
-                  </Text>
-                ) : null}
-              </Stack>
+              <ProjectCard
+                id={project.id}
+                title={project.title}
+                description={project.description}
+                projectType={project.projectType}
+                leadId={project.leadId}
+                leadName={project.leadName}
+                groupId={project.groupId}
+                groupName={project.groupName}
+                hideGroup
+              />
             </Box>
           ))
         }

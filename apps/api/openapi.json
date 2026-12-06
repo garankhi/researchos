@@ -15273,6 +15273,46 @@
             "nullable": true,
             "example": "RESEARCHER"
           },
+          "projectType": {
+            "type": "string",
+            "description": "Kind of project, when `entityType` is `PROJECT`. `null` for every other entity type.",
+            "enum": [
+              "UNIVERSITY_GRANT",
+              "MINISTRY_GRANT",
+              "STATE_GRANT",
+              "INDUSTRY_LAB",
+              "INTERNATIONAL_JOINT",
+              "COLLABORATIVE_RESEARCH"
+            ],
+            "nullable": true,
+            "example": "COLLABORATIVE_RESEARCH"
+          },
+          "leadId": {
+            "type": "object",
+            "description": "The uuid of the person who leads the project, when `entityType` is `PROJECT`. This is the primary leader — the oldest `PROJECT_LEADER` membership, tie-broken by the user id — and the same person the `ownerId` names. `null` for every other entity type, and for a project with no leader.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "22222222-2222-4222-8222-222222222222"
+          },
+          "leadName": {
+            "type": "string",
+            "description": "The name of the person who leads the project, when `entityType` is `PROJECT`. `null` for every other entity type, and for a project with no leader.",
+            "nullable": true,
+            "example": "Nguyen Van A"
+          },
+          "groupId": {
+            "type": "object",
+            "description": "The uuid of the group the project belongs to, when `entityType` is `PROJECT` and the project is not standalone. `null` for every other entity type, and for a standalone project.",
+            "format": "uuid",
+            "nullable": true,
+            "example": "55555555-5555-4555-8555-555555555555"
+          },
+          "groupName": {
+            "type": "string",
+            "description": "The name of the group the project belongs to, when `entityType` is `PROJECT` and the project is not standalone. `null` for every other entity type, and for a standalone project.",
+            "nullable": true,
+            "example": "Biomedical Imaging Group"
+          },
           "avatarUrl": {
             "type": "string",
             "description": "Path of the researcher's avatar image, served by the API. `null` for every entity type but `RESEARCHER`, and `null` for a researcher whose profile carries no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.",
@@ -15320,6 +15360,11 @@
           "body",
           "authorsText",
           "subtitleEntityType",
+          "projectType",
+          "leadId",
+          "leadName",
+          "groupId",
+          "groupName",
           "avatarUrl",
           "subtitleEntityId",
           "rank",
