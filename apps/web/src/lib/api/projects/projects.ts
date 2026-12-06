@@ -5,24 +5,40 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
+  AddProjectMemberDto,
   ApiErrorResponseDto,
+  CreateProjectMilestoneDto,
+  CreateResearchProjectDto,
+  MoveProjectMilestoneDto,
   PaginatedResearchProjectsResponseDtoEnvelope,
+  PaginatedUserCandidatesResponseDtoEnvelope,
+  ProjectMemberResponseDtoEnvelope,
+  ProjectMembersControllerFindAllEnvelope,
+  ProjectMembersControllerFindCandidatesParams,
+  ProjectMilestoneResponseDtoEnvelope,
+  ProjectMilestonesControllerFindAllEnvelope,
   ProjectsControllerFindAllParams,
   ResearchProjectResponseDtoEnvelope,
+  UpdateProjectMemberDto,
+  UpdateProjectMilestoneDto,
+  UpdateResearchProjectDto,
 } from '../models';
 
 import { axiosInstance } from '../../axios-instance';
@@ -215,7 +231,106 @@ export function useProjectsControllerFindAll<
 }
 
 /**
- * Returns a single research project the caller may post into. Returns 404 when the project does not exist and 403 when the caller cannot reach it.
+ * Creates a research project and makes the caller its lead. A project always has one lead, so the lead is never part of the payload. A duplicate code is refused with 409, and a group that does not exist is refused with 400.
+ * @summary Create a research project
+ */
+export const projectsControllerCreate = (
+  createResearchProjectDto: CreateResearchProjectDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ResearchProjectResponseDtoEnvelope>(
+    {
+      url: `/research-projects`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createResearchProjectDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectsControllerCreateMutationKey = () =>
+  ['projectsControllerCreate'] as const;
+
+export const getProjectsControllerCreateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectsControllerCreate>>,
+    TError,
+    ProjectsControllerCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectsControllerCreate>>,
+  TError,
+  ProjectsControllerCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectsControllerCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectsControllerCreate>>,
+    ProjectsControllerCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return projectsControllerCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectsControllerCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectsControllerCreate>>
+>;
+export type ProjectsControllerCreateMutationBody = CreateResearchProjectDto;
+export type ProjectsControllerCreateMutationError = ApiErrorResponseDto;
+export type ProjectsControllerCreateMutationVariables = {
+  data: CreateResearchProjectDto;
+};
+
+/**
+ * @summary Create a research project
+ */
+export const useProjectsControllerCreate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectsControllerCreate>>,
+      TError,
+      ProjectsControllerCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectsControllerCreate>>,
+  TError,
+  ProjectsControllerCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectsControllerCreateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns a single research project the caller may post into, with the fields the project header shows. Returns 404 when the project does not exist and 403 when the caller cannot reach it.
  * @summary Get details of a research project
  */
 export const projectsControllerFindOne = (
@@ -384,3 +499,1478 @@ export function useProjectsControllerFindOne<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * Updates the details of a research project. Only the project lead may edit it: the lead runs the project, and the people who work in it do not get to re-scope it.
+ * @summary Update a research project
+ */
+export const projectsControllerUpdate = (
+  projectId: string,
+  updateResearchProjectDto: UpdateResearchProjectDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ResearchProjectResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateResearchProjectDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectsControllerUpdateMutationKey = () =>
+  ['projectsControllerUpdate'] as const;
+
+export const getProjectsControllerUpdateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectsControllerUpdate>>,
+    TError,
+    ProjectsControllerUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectsControllerUpdate>>,
+  TError,
+  ProjectsControllerUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectsControllerUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectsControllerUpdate>>,
+    ProjectsControllerUpdateMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return projectsControllerUpdate(projectId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectsControllerUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectsControllerUpdate>>
+>;
+export type ProjectsControllerUpdateMutationBody = UpdateResearchProjectDto;
+export type ProjectsControllerUpdateMutationError = ApiErrorResponseDto;
+export type ProjectsControllerUpdateMutationVariables = {
+  projectId: string;
+  data: UpdateResearchProjectDto;
+};
+
+/**
+ * @summary Update a research project
+ */
+export const useProjectsControllerUpdate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectsControllerUpdate>>,
+      TError,
+      ProjectsControllerUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectsControllerUpdate>>,
+  TError,
+  ProjectsControllerUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectsControllerUpdateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Takes a research project out of the places a work may be posted into. The project row and its milestones are kept — an archived project is retained, it is just no longer somewhere to post. Only the project lead may archive it.
+ * @summary Archive a research project
+ */
+export const projectsControllerArchive = (
+  projectId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ResearchProjectResponseDtoEnvelope>(
+    { url: `/research-projects/${projectId}/archive`, method: 'POST', signal },
+    options,
+  );
+};
+
+export const getProjectsControllerArchiveMutationKey = () =>
+  ['projectsControllerArchive'] as const;
+
+export const getProjectsControllerArchiveMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectsControllerArchive>>,
+    TError,
+    ProjectsControllerArchiveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectsControllerArchive>>,
+  TError,
+  ProjectsControllerArchiveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectsControllerArchiveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectsControllerArchive>>,
+    ProjectsControllerArchiveMutationVariables
+  > = (props) => {
+    const { projectId } = props ?? {};
+
+    return projectsControllerArchive(projectId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectsControllerArchiveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectsControllerArchive>>
+>;
+
+export type ProjectsControllerArchiveMutationError = ApiErrorResponseDto;
+export type ProjectsControllerArchiveMutationVariables = { projectId: string };
+
+/**
+ * @summary Archive a research project
+ */
+export const useProjectsControllerArchive = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectsControllerArchive>>,
+      TError,
+      ProjectsControllerArchiveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectsControllerArchive>>,
+  TError,
+  ProjectsControllerArchiveMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectsControllerArchiveMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns the roster of the project: the people who work in it and the role each of them plays. Readable by anyone who reaches the project, because the project board shows who is on the hook for what.
+ * @summary List the members of a research project
+ */
+export const projectMembersControllerFindAll = (
+  projectId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMembersControllerFindAllEnvelope>(
+    { url: `/research-projects/${projectId}/members`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getProjectMembersControllerFindAllQueryKey = (
+  projectId: string,
+) => {
+  return [`/research-projects/${projectId}/members`] as const;
+};
+
+export const getProjectMembersControllerFindAllQueryOptions = <
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getProjectMembersControllerFindAllQueryKey(projectId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof projectMembersControllerFindAll>>
+  > = ({ signal }) =>
+    projectMembersControllerFindAll(projectId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ProjectMembersControllerFindAllQueryResult = NonNullable<
+  Awaited<ReturnType<typeof projectMembersControllerFindAll>>
+>;
+export type ProjectMembersControllerFindAllQueryError = ApiErrorResponseDto;
+
+export function useProjectMembersControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+          TError,
+          Awaited<ReturnType<typeof projectMembersControllerFindAll>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMembersControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+          TError,
+          Awaited<ReturnType<typeof projectMembersControllerFindAll>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMembersControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the members of a research project
+ */
+
+export function useProjectMembersControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindAll>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getProjectMembersControllerFindAllQueryOptions(
+    projectId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Adds an existing account to the project. The membership decides who may see the project, so only the project lead may add somebody.
+ * @summary Add a person to a research project
+ */
+export const projectMembersControllerAdd = (
+  projectId: string,
+  addProjectMemberDto: AddProjectMemberDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMemberResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/members`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: addProjectMemberDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMembersControllerAddMutationKey = () =>
+  ['projectMembersControllerAdd'] as const;
+
+export const getProjectMembersControllerAddMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMembersControllerAdd>>,
+    TError,
+    ProjectMembersControllerAddMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMembersControllerAdd>>,
+  TError,
+  ProjectMembersControllerAddMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMembersControllerAddMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMembersControllerAdd>>,
+    ProjectMembersControllerAddMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return projectMembersControllerAdd(projectId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMembersControllerAddMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMembersControllerAdd>>
+>;
+export type ProjectMembersControllerAddMutationBody = AddProjectMemberDto;
+export type ProjectMembersControllerAddMutationError = ApiErrorResponseDto;
+export type ProjectMembersControllerAddMutationVariables = {
+  projectId: string;
+  data: AddProjectMemberDto;
+};
+
+/**
+ * @summary Add a person to a research project
+ */
+export const useProjectMembersControllerAdd = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMembersControllerAdd>>,
+      TError,
+      ProjectMembersControllerAddMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMembersControllerAdd>>,
+  TError,
+  ProjectMembersControllerAddMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMembersControllerAddMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns a page of people that may be added to the project: the researchers who are not members of it yet. The people are read from the search index, so the picker offers the same people the discovery search finds by name. Only the project lead may read this list.
+ * @summary List the people who can be added to a research project
+ */
+export const projectMembersControllerFindCandidates = (
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<PaginatedUserCandidatesResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/members/candidates`,
+      method: 'GET',
+      params,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMembersControllerFindCandidatesQueryKey = (
+  projectId: string,
+  params?: ProjectMembersControllerFindCandidatesParams,
+) => {
+  return [
+    `/research-projects/${projectId}/members/candidates`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getProjectMembersControllerFindCandidatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getProjectMembersControllerFindCandidatesQueryKey(projectId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+  > = ({ signal }) =>
+    projectMembersControllerFindCandidates(
+      projectId,
+      params,
+      requestOptions,
+      signal,
+    );
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ProjectMembersControllerFindCandidatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+>;
+export type ProjectMembersControllerFindCandidatesQueryError =
+  ApiErrorResponseDto;
+
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the people who can be added to a research project
+ */
+
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getProjectMembersControllerFindCandidatesQueryOptions(
+    projectId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Changes the role a person plays in the project. Only the project lead may change it.
+ * @summary Change the role of a project member
+ */
+export const projectMembersControllerUpdate = (
+  projectId: string,
+  userId: string,
+  updateProjectMemberDto: UpdateProjectMemberDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMemberResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/members/${userId}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateProjectMemberDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMembersControllerUpdateMutationKey = () =>
+  ['projectMembersControllerUpdate'] as const;
+
+export const getProjectMembersControllerUpdateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMembersControllerUpdate>>,
+    TError,
+    ProjectMembersControllerUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMembersControllerUpdate>>,
+  TError,
+  ProjectMembersControllerUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMembersControllerUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMembersControllerUpdate>>,
+    ProjectMembersControllerUpdateMutationVariables
+  > = (props) => {
+    const { projectId, userId, data } = props ?? {};
+
+    return projectMembersControllerUpdate(
+      projectId,
+      userId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMembersControllerUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMembersControllerUpdate>>
+>;
+export type ProjectMembersControllerUpdateMutationBody = UpdateProjectMemberDto;
+export type ProjectMembersControllerUpdateMutationError = ApiErrorResponseDto;
+export type ProjectMembersControllerUpdateMutationVariables = {
+  projectId: string;
+  userId: string;
+  data: UpdateProjectMemberDto;
+};
+
+/**
+ * @summary Change the role of a project member
+ */
+export const useProjectMembersControllerUpdate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMembersControllerUpdate>>,
+      TError,
+      ProjectMembersControllerUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMembersControllerUpdate>>,
+  TError,
+  ProjectMembersControllerUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMembersControllerUpdateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Removes a membership from the project. Only the project lead may remove somebody.
+ * @summary Remove a person from a research project
+ */
+export const projectMembersControllerRemove = (
+  projectId: string,
+  userId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMemberResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/members/${userId}`,
+      method: 'DELETE',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMembersControllerRemoveMutationKey = () =>
+  ['projectMembersControllerRemove'] as const;
+
+export const getProjectMembersControllerRemoveMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMembersControllerRemove>>,
+    TError,
+    ProjectMembersControllerRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMembersControllerRemove>>,
+  TError,
+  ProjectMembersControllerRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMembersControllerRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMembersControllerRemove>>,
+    ProjectMembersControllerRemoveMutationVariables
+  > = (props) => {
+    const { projectId, userId } = props ?? {};
+
+    return projectMembersControllerRemove(projectId, userId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMembersControllerRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMembersControllerRemove>>
+>;
+
+export type ProjectMembersControllerRemoveMutationError = ApiErrorResponseDto;
+export type ProjectMembersControllerRemoveMutationVariables = {
+  projectId: string;
+  userId: string;
+};
+
+/**
+ * @summary Remove a person from a research project
+ */
+export const useProjectMembersControllerRemove = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMembersControllerRemove>>,
+      TError,
+      ProjectMembersControllerRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMembersControllerRemove>>,
+  TError,
+  ProjectMembersControllerRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMembersControllerRemoveMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns the whole board in one read, ordered by column, then by slot. A board is one screen rather than a paginated list.
+ * @summary Read the milestone board of a research project
+ */
+export const projectMilestonesControllerFindAll = (
+  projectId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMilestonesControllerFindAllEnvelope>(
+    {
+      url: `/research-projects/${projectId}/milestones`,
+      method: 'GET',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMilestonesControllerFindAllQueryKey = (
+  projectId: string,
+) => {
+  return [`/research-projects/${projectId}/milestones`] as const;
+};
+
+export const getProjectMilestonesControllerFindAllQueryOptions = <
+  TData = Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getProjectMilestonesControllerFindAllQueryKey(projectId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>
+  > = ({ signal }) =>
+    projectMilestonesControllerFindAll(projectId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ProjectMilestonesControllerFindAllQueryResult = NonNullable<
+  Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>
+>;
+export type ProjectMilestonesControllerFindAllQueryError = ApiErrorResponseDto;
+
+export function useProjectMilestonesControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+          TError,
+          Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMilestonesControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+          TError,
+          Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMilestonesControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Read the milestone board of a research project
+ */
+
+export function useProjectMilestonesControllerFindAll<
+  TData = Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMilestonesControllerFindAll>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getProjectMilestonesControllerFindAllQueryOptions(
+    projectId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Adds a card to the board. Only the project lead may do this: the board is the project’s own statement of where it stands, and the lead curates it.
+ * @summary Create a milestone on a project board
+ */
+export const projectMilestonesControllerCreate = (
+  projectId: string,
+  createProjectMilestoneDto: CreateProjectMilestoneDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMilestoneResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/milestones`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createProjectMilestoneDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMilestonesControllerCreateMutationKey = () =>
+  ['projectMilestonesControllerCreate'] as const;
+
+export const getProjectMilestonesControllerCreateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMilestonesControllerCreate>>,
+    TError,
+    ProjectMilestonesControllerCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMilestonesControllerCreate>>,
+  TError,
+  ProjectMilestonesControllerCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMilestonesControllerCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMilestonesControllerCreate>>,
+    ProjectMilestonesControllerCreateMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return projectMilestonesControllerCreate(projectId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMilestonesControllerCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMilestonesControllerCreate>>
+>;
+export type ProjectMilestonesControllerCreateMutationBody =
+  CreateProjectMilestoneDto;
+export type ProjectMilestonesControllerCreateMutationError =
+  ApiErrorResponseDto;
+export type ProjectMilestonesControllerCreateMutationVariables = {
+  projectId: string;
+  data: CreateProjectMilestoneDto;
+};
+
+/**
+ * @summary Create a milestone on a project board
+ */
+export const useProjectMilestonesControllerCreate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMilestonesControllerCreate>>,
+      TError,
+      ProjectMilestonesControllerCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMilestonesControllerCreate>>,
+  TError,
+  ProjectMilestonesControllerCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMilestonesControllerCreateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Changes the title, the due date, the notes, the health or the owner of a milestone. Any member of the project may do this: the health is a self-report, and no AI inference is involved.
+ * @summary Edit a milestone on a project board
+ */
+export const projectMilestonesControllerUpdate = (
+  projectId: string,
+  milestoneId: string,
+  updateProjectMilestoneDto: UpdateProjectMilestoneDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMilestoneResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/milestones/${milestoneId}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateProjectMilestoneDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMilestonesControllerUpdateMutationKey = () =>
+  ['projectMilestonesControllerUpdate'] as const;
+
+export const getProjectMilestonesControllerUpdateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMilestonesControllerUpdate>>,
+    TError,
+    ProjectMilestonesControllerUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMilestonesControllerUpdate>>,
+  TError,
+  ProjectMilestonesControllerUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMilestonesControllerUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMilestonesControllerUpdate>>,
+    ProjectMilestonesControllerUpdateMutationVariables
+  > = (props) => {
+    const { projectId, milestoneId, data } = props ?? {};
+
+    return projectMilestonesControllerUpdate(
+      projectId,
+      milestoneId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMilestonesControllerUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMilestonesControllerUpdate>>
+>;
+export type ProjectMilestonesControllerUpdateMutationBody =
+  UpdateProjectMilestoneDto;
+export type ProjectMilestonesControllerUpdateMutationError =
+  ApiErrorResponseDto;
+export type ProjectMilestonesControllerUpdateMutationVariables = {
+  projectId: string;
+  milestoneId: string;
+  data: UpdateProjectMilestoneDto;
+};
+
+/**
+ * @summary Edit a milestone on a project board
+ */
+export const useProjectMilestonesControllerUpdate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMilestonesControllerUpdate>>,
+      TError,
+      ProjectMilestonesControllerUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMilestonesControllerUpdate>>,
+  TError,
+  ProjectMilestonesControllerUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMilestonesControllerUpdateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Removes a card from the board. Only the project lead may delete one.
+ * @summary Delete a milestone from a project board
+ */
+export const projectMilestonesControllerRemove = (
+  projectId: string,
+  milestoneId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMilestoneResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/milestones/${milestoneId}`,
+      method: 'DELETE',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMilestonesControllerRemoveMutationKey = () =>
+  ['projectMilestonesControllerRemove'] as const;
+
+export const getProjectMilestonesControllerRemoveMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMilestonesControllerRemove>>,
+    TError,
+    ProjectMilestonesControllerRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMilestonesControllerRemove>>,
+  TError,
+  ProjectMilestonesControllerRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMilestonesControllerRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMilestonesControllerRemove>>,
+    ProjectMilestonesControllerRemoveMutationVariables
+  > = (props) => {
+    const { projectId, milestoneId } = props ?? {};
+
+    return projectMilestonesControllerRemove(
+      projectId,
+      milestoneId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMilestonesControllerRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMilestonesControllerRemove>>
+>;
+
+export type ProjectMilestonesControllerRemoveMutationError =
+  ApiErrorResponseDto;
+export type ProjectMilestonesControllerRemoveMutationVariables = {
+  projectId: string;
+  milestoneId: string;
+};
+
+/**
+ * @summary Delete a milestone from a project board
+ */
+export const useProjectMilestonesControllerRemove = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMilestonesControllerRemove>>,
+      TError,
+      ProjectMilestonesControllerRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMilestonesControllerRemove>>,
+  TError,
+  ProjectMilestonesControllerRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMilestonesControllerRemoveMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * The drag handler. It takes the target column and the target slot and recomputes the ordering of the affected columns in one transaction, so a reorder is never half applied. A column may advance by one step and never moves backwards — a move that skips a column or goes backwards is refused with `project_milestone_stage_invalid`.
+ * @summary Move a milestone to another column of the project board
+ */
+export const projectMilestonesControllerMove = (
+  projectId: string,
+  milestoneId: string,
+  moveProjectMilestoneDto: MoveProjectMilestoneDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProjectMilestoneResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/milestones/${milestoneId}/move`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: moveProjectMilestoneDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMilestonesControllerMoveMutationKey = () =>
+  ['projectMilestonesControllerMove'] as const;
+
+export const getProjectMilestonesControllerMoveMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof projectMilestonesControllerMove>>,
+    TError,
+    ProjectMilestonesControllerMoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof projectMilestonesControllerMove>>,
+  TError,
+  ProjectMilestonesControllerMoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProjectMilestonesControllerMoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof projectMilestonesControllerMove>>,
+    ProjectMilestonesControllerMoveMutationVariables
+  > = (props) => {
+    const { projectId, milestoneId, data } = props ?? {};
+
+    return projectMilestonesControllerMove(
+      projectId,
+      milestoneId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProjectMilestonesControllerMoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof projectMilestonesControllerMove>>
+>;
+export type ProjectMilestonesControllerMoveMutationBody =
+  MoveProjectMilestoneDto;
+export type ProjectMilestonesControllerMoveMutationError = ApiErrorResponseDto;
+export type ProjectMilestonesControllerMoveMutationVariables = {
+  projectId: string;
+  milestoneId: string;
+  data: MoveProjectMilestoneDto;
+};
+
+/**
+ * @summary Move a milestone to another column of the project board
+ */
+export const useProjectMilestonesControllerMove = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof projectMilestonesControllerMove>>,
+      TError,
+      ProjectMilestonesControllerMoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof projectMilestonesControllerMove>>,
+  TError,
+  ProjectMilestonesControllerMoveMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProjectMilestonesControllerMoveMutationOptions(options),
+    queryClient,
+  );
+};

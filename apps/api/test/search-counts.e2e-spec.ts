@@ -134,9 +134,13 @@ describe('Search API', () => {
 
     // The group slice.
     await database.query(
-      `INSERT INTO research_groups(id, code, name, lead_id, description)
-       VALUES ($1, $2, 'Quantum Materials Lab', $3, 'Quantum materials and photonics.')`,
-      [groupId, `COUNTS-${ownerId.slice(0, 8)}`, ownerId],
+      `INSERT INTO research_groups(id, code, name, description)
+       VALUES ($1, $2, 'Quantum Materials Lab', 'Quantum materials and photonics.')`,
+      [groupId, `COUNTS-${ownerId.slice(0, 8)}`],
+    );
+    await database.query(
+      "INSERT INTO group_members(group_id, user_id, role) VALUES ($1, $2, 'GROUP_LEADER')",
+      [groupId, ownerId],
     );
     await database.query(
       'INSERT INTO group_members(group_id, user_id) VALUES ($1, $2)',
@@ -484,6 +488,7 @@ describe('Search API', () => {
       people: 1,
       group: 1,
       opportunity: 1,
+      project: 0,
     });
     expect(before.pages[1].items).toMatchObject([
       { entityId: output, fullTextMatch: { fileId: publicFile, pages: [2] } },
@@ -624,6 +629,7 @@ describe('Search API', () => {
         people: 0,
         group: 0,
         opportunity: 0,
+        project: 0,
       });
       expect(results.text).not.toContain(marker);
       expect(counts.text).not.toContain(marker);

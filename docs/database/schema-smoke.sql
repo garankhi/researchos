@@ -101,15 +101,16 @@ BEGIN
  PERFORM pg_temp.expect_error(format('DELETE FROM output_topics WHERE revision_id=%L',r1),'23514');
  PERFORM pg_temp.expect_error(format('INSERT INTO output_topics(output_id,revision_id,topic_id,added_by) VALUES(%L,%L,%L,%L)',otherwork,r2,topic,b),'23503');
  PERFORM pg_temp.expect_error(format('UPDATE output_files SET storage_key=''overwritten'' WHERE id=%L',file1),'23514');
- INSERT INTO research_groups(id,code,name,lead_id) VALUES(g1,'test-g1','Group',b),(g2,'test-g2','Singleton',a);
- INSERT INTO group_members(group_id,user_id) VALUES(g1,a);
+ INSERT INTO research_groups(id,code,name) VALUES(g1,'test-g1','Group'),(g2,'test-g2','Singleton');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
+ INSERT INTO group_members(group_id,user_id,role) VALUES(g1,b,'GROUP_LEADER'),(g1,a,'MEMBER'),(g2,a,'GROUP_LEADER');
  INSERT INTO group_output_links(output_id,group_id,requested_revision_id,requested_by) VALUES(work,g1,r1,a);
  PERFORM pg_temp.assert_true(NOT EXISTS(SELECT 1 FROM group_output_releases WHERE group_id=g1),'B: pending not displayed');
  PERFORM pg_temp.expect_error(format('UPDATE group_output_links SET status=''ACCEPTED'',decided_by=%L,decided_at=CURRENT_TIMESTAMP,accepted_revision_id=%L,accepted_by=%L,accepted_at=CURRENT_TIMESTAMP WHERE output_id=%L AND group_id=%L',x,r1,x,work,g1),'23514');
  UPDATE group_output_links SET status='ACCEPTED',decided_by=b,decided_at=CURRENT_TIMESTAMP,accepted_revision_id=r1,accepted_by=b,accepted_at=CURRENT_TIMESTAMP WHERE output_id=work AND group_id=g1;
  INSERT INTO group_output_links(output_id,group_id,requested_revision_id,requested_by,status,decided_by,decided_at,accepted_revision_id,accepted_by,accepted_at)
  VALUES(work,g2,r1,a,'ACCEPTED',a,CURRENT_TIMESTAMP,r1,a,CURRENT_TIMESTAMP);
- PERFORM pg_temp.assert_true((SELECT count(*)=2 FROM group_output_releases WHERE output_id=work) AND NOT EXISTS(SELECT 1 FROM group_members WHERE group_id=g2),'C/D: singleton direct include / one output in two groups');
+ PERFORM pg_temp.assert_true((SELECT count(*)=2 FROM group_output_releases WHERE output_id=work) AND NOT EXISTS(SELECT 1 FROM group_members WHERE group_id=g2 AND user_id<>a),'C/D: singleton direct include / one output in two groups');
  UPDATE output_revisions SET released_by=a,released_at=clock_timestamp() WHERE id=r2;
  UPDATE research_outputs SET current_release_id=r2 WHERE id=work;
  PERFORM pg_temp.assert_true((SELECT title='DRAFT SECRET' FROM released_output_versions WHERE output_id=work) AND (SELECT bool_and(title='Released title') FROM group_output_releases WHERE output_id=work),'personal revision advances without changing group pins');

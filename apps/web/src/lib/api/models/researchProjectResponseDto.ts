@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { ResearchProjectResponseDtoDirectionId } from './researchProjectResponseDtoDirectionId';
 import type { ResearchProjectResponseDtoGroupId } from './researchProjectResponseDtoGroupId';
 import type { ResearchProjectResponseDtoProjectType } from './researchProjectResponseDtoProjectType';
 import type { ResearchProjectResponseDtoStatus } from './researchProjectResponseDtoStatus';
@@ -19,6 +20,11 @@ export interface ResearchProjectResponseDto {
   code: string | null;
   /** Project title. */
   title: string;
+  /**
+   * Free text that says what the project is about. Null when the project has no description.
+   * @nullable
+   */
+  description: string | null;
   /** Kind of project. */
   projectType: ResearchProjectResponseDtoProjectType;
   /**
@@ -26,10 +32,51 @@ export interface ResearchProjectResponseDto {
    * @nullable
    */
   groupId: ResearchProjectResponseDtoGroupId;
+  /**
+   * The name of the group the project belongs to. Null for a standalone project.
+   * @nullable
+   */
+  groupName: string | null;
   /** The user who leads the project. */
   leadId: string;
+  /** The full name of the user who leads the project. */
+  leadName: string;
+  /** Every user who leads the project. Leadership lives in the membership table, so a project may have more than one leader. */
+  leadIds: string[];
   /** Lifecycle status of the project. */
   status: ResearchProjectResponseDtoStatus;
   /** Whether the caller leads the project. A project lead manages the audience of the works posted into the project. */
   isCallerLead?: boolean;
+  /**
+   * The research direction the project follows.
+   * @nullable
+   */
+  directionId: ResearchProjectResponseDtoDirectionId;
+  /**
+   * Where the money for the project comes from.
+   * @nullable
+   */
+  fundingSource: string | null;
+  /**
+   * Budget of the project.
+   * @nullable
+   */
+  budgetAmount: number | null;
+  /**
+   * First day of the project.
+   * @nullable
+   */
+  startDate: string | null;
+  /**
+   * Last day of the project.
+   * @nullable
+   */
+  endDate: string | null;
+  /** How many people are members of the project. */
+  memberCount: number;
+  /**
+   * When the project was archived, if it was. An archived project is retained but is no longer a place to post.
+   * @nullable
+   */
+  archivedAt: string | null;
 }

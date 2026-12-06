@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   OutputAudience,
   OutputScopeType,
+  ProjectType,
   SearchEntityType,
 } from '@researchos/database';
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
@@ -33,7 +34,7 @@ export class FullTextMatchDto {
 /**
  * A single permission-filtered search result item from `search_index`.
  *
- * The item is deliberately one flat shape for all four entity types: the
+ * The item is deliberately one flat shape for all five entity types: the
  * client branches on `entityType` and picks the field that carries the
  * subtitle for that tab.
  *
@@ -43,6 +44,7 @@ export class FullTextMatchDto {
  * | `RESEARCHER` | researcher full name | bio | researcher full name |
  * | `GROUP` | group name | group description | group leader name |
  * | `OPPORTUNITY` | opportunity title | opportunity description | publishing group name |
+ * | `PROJECT` | project title | project description | project lead name |
  *
  * `avatarUrl` is the one field that only the `RESEARCHER` row
  * carries: it is the researcher's avatar, and an output, a group and an
@@ -56,11 +58,18 @@ export class FullTextMatchDto {
  * A typed `subtitle` field was considered and rejected: it would add a
  * field the server has to keep in sync with the index, for a value the
  * client can already pick per tab.
+ *
+ * A project names four things — the project, the person who leads it,
+ * the group it belongs to and its kind — and the index holds only the
+ * title and the description. The subtitle can carry one of the two
+ * names, so the rest travel in their own fields: `projectType`,
+ * `leadId`, `leadName`, `groupId` and `groupName`. They are `null` for
+ * every entity type but `PROJECT`.
  */
 export class SearchResultItemDto {
   @ApiProperty({
     description:
-      'Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, or `OPPORTUNITY`).',
+      'Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`).',
     enum: SearchEntityType,
     example: SearchEntityType.OUTPUT,
   })
@@ -84,7 +93,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, or opportunity creator ID).',
+      'Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, opportunity creator ID, or project lead ID).',
     format: 'uuid',
     nullable: true,
     example: '33333333-3333-4333-8333-333333333333',
@@ -130,7 +139,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Secondary text of the matched entity (abstract, researcher bio, group description, or opportunity description).',
+      'Secondary text of the matched entity (abstract, researcher bio, group description, opportunity description, or project description).',
     nullable: true,
     example: 'A survey of convolutional and transformer architectures...',
   })
@@ -138,7 +147,7 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      'Formatted author names, researcher full name, group leader name, or publishing group name.',
+      'Formatted author names, researcher full name, group leader name, publishing group name, or project lead name.',
     nullable: true,
     example: 'Nguyen Van A, Tran Thi B',
   })
@@ -146,12 +155,68 @@ export class SearchResultItemDto {
 
   @ApiProperty({
     description:
-      "Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group. `null` when the subtitle names no entity, as it does for an output's authors.",
+      "Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group or the group that owns a project. `null` when the subtitle names no entity, as it does for an output's authors.",
     enum: SearchEntityType,
     nullable: true,
     example: SearchEntityType.RESEARCHER,
   })
   subtitleEntityType: SearchEntityType | null;
+
+  @ApiProperty({
+    description:
+      'Kind of project, when `entityType` is `PROJECT`. `null` for every ' +
+      'other entity type.',
+    enum: ProjectType,
+    nullable: true,
+    example: ProjectType.COLLABORATIVE_RESEARCH,
+  })
+  projectType: ProjectType | null;
+
+  @ApiProperty({
+    description:
+      'The uuid of the person who leads the project, when `entityType` is ' +
+      '`PROJECT`. This is the primary leader — the oldest ' +
+      '`PROJECT_LEADER` membership, tie-broken by the user id — and the ' +
+      'same person the `ownerId` names. `null` for every other entity type, ' +
+      'and for a project with no leader.',
+    format: 'uuid',
+    nullable: true,
+    example: '22222222-2222-4222-8222-222222222222',
+  })
+  leadId: string | null;
+
+  @ApiProperty({
+    description:
+      'The name of the person who leads the project, when `entityType` is ' +
+      '`PROJECT`. `null` for every other entity type, and for a project ' +
+      'with no leader.',
+    type: String,
+    nullable: true,
+    example: 'Nguyen Van A',
+  })
+  leadName: string | null;
+
+  @ApiProperty({
+    description:
+      'The uuid of the group the project belongs to, when `entityType` is ' +
+      '`PROJECT` and the project is not standalone. `null` for every other ' +
+      'entity type, and for a standalone project.',
+    format: 'uuid',
+    nullable: true,
+    example: '55555555-5555-4555-8555-555555555555',
+  })
+  groupId: string | null;
+
+  @ApiProperty({
+    description:
+      'The name of the group the project belongs to, when `entityType` is ' +
+      '`PROJECT` and the project is not standalone. `null` for every other ' +
+      'entity type, and for a standalone project.',
+    type: String,
+    nullable: true,
+    example: 'Biomedical Imaging Group',
+  })
+  groupName: string | null;
 
   @ApiProperty({
     type: String,

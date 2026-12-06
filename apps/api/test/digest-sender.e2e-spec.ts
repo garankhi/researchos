@@ -115,8 +115,15 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
     const project = await prisma.research_projects.create({
       data: {
         title: 'Unsupported project',
-        lead_id: author,
         project_type: 'COLLABORATIVE_RESEARCH',
+      },
+    });
+    await prisma.project_members.create({
+      data: {
+        project_id: project.id,
+        user_id: author,
+        role: 'CO_PI' as const,
+        membership_role: 'PROJECT_LEADER' as const,
       },
     });
     projectEvent = (
@@ -382,7 +389,14 @@ describe('digest sender: PostgreSQL → outbox → Redis → standalone worker',
     const disabled = await createUser();
     const empty = await createUser();
     const group = await prisma.research_groups.create({
-      data: { name: 'Weekly research group', code: 'DIGEST', lead_id: author },
+      data: { name: 'Weekly research group', code: 'DIGEST' },
+    });
+    await prisma.group_members.create({
+      data: {
+        group_id: group.id,
+        user_id: author,
+        role: 'GROUP_LEADER' as const,
+      },
     });
     const field = await prisma.research_fields.create({
       data: { name: 'Digest field', source: 'LOCAL' },

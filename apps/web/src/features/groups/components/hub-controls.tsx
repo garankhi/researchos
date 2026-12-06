@@ -10,6 +10,8 @@ import { z } from 'zod';
 import {
   Box,
   Button,
+  CloseButton,
+  Dialog,
   Flex,
   Heading,
   IconButton,
@@ -21,6 +23,7 @@ import {
 import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { FormSelect, FormTextarea, FormTextField } from '@/components/ui/form';
+import { PeopleComboboxField } from '@/features/discovery';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { FormModal } from '@/components/ui/form-modal';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
@@ -33,9 +36,34 @@ export type HubField = {
   label: string;
   initial?: string;
   required?: boolean;
-  type?: 'textarea' | 'uuid' | 'number' | 'datetime-local';
+  type?: 'textarea' | 'uuid' | 'number' | 'datetime-local' | 'people';
   max?: number;
   options?: { value: string; label: string }[];
+  /**
+   * The labels the people picker shows.
+   *
+   * The picker is the only field that reads a screen of its own, so it
+   * carries the strings it needs rather than being hard-wired to one
+   * namespace.
+   */
+  people?: {
+    /** Where the people come from. */
+    source: 'container' | 'directory';
+    /** The kind of container the person is added to. */
+    container?: 'group' | 'project';
+    /** The id of the container. */
+    containerId?: string | undefined;
+    /** The input's placeholder. */
+    placeholder: string;
+    /** Shown when the people cannot be reached. */
+    searchFailedLabel: string;
+    /** Shown when nothing matches the term. */
+    noResultsLabel: string;
+    /** Shown while the people are on their way. */
+    loadingLabel: string;
+    /** Shown while the term is too short to be a search. */
+    searchHintLabel: string;
+  };
 };
 
 const MenuContext = createContext<{
@@ -156,7 +184,12 @@ function hubFieldSchema(fields: HubField[]) {
         if (field.max) value = value.max(field.max, 'validation_failed');
         const checked = value.refine((input) => {
           if (!input) return true;
-          if (field.type === 'uuid') return z.uuid().safeParse(input).success;
+          /*
+           * The people picker writes the id of the picked researcher, so
+           * its value is a uuid like the plain id field it replaces.
+           */
+          if (field.type === 'uuid' || field.type === 'people')
+            return z.uuid().safeParse(input).success;
           if (field.type === 'number')
             return (
               Number.isInteger(Number(input)) &&
@@ -209,6 +242,26 @@ export function HubFields({
               </option>
             ))}
           </FormSelect>
+        ) : field.type === 'people' ? (
+          /*
+           * The picker of a researcher. It writes the picked id into
+           * the field it is bound to, so the form submits the id it has
+           * always submitted.
+           */
+          <PeopleComboboxField
+            key={field.name}
+            name={field.name}
+            source={field.people?.source ?? 'container'}
+            container={field.people?.container ?? 'group'}
+            containerId={field.people?.containerId}
+            label={field.label}
+            placeholder={field.people?.placeholder ?? field.label}
+            searchFailedLabel={field.people?.searchFailedLabel ?? field.label}
+            noResultsLabel={field.people?.noResultsLabel ?? field.label}
+            loadingLabel={field.people?.loadingLabel ?? field.label}
+            searchHintLabel={field.people?.searchHintLabel ?? field.label}
+            disabled={disabled}
+          />
         ) : field.type === 'textarea' ? (
           <FormTextarea
             key={field.name}
@@ -457,6 +510,70 @@ export function HubList<T>({
   );
 }
 
+/**
+ * The dialog that lists what a section archived.
+ *
+ * The archive used to replace the section's own list with the archived
+ * one, inline: pressing **Archived** turned the members tab into the
+ * archived members and left the reader to work out where they were.
+ * The archive is a second reading of the section rather than a
+ * replacement of it, so it gets a dialog of its own and the section
+ * keeps showing what it is for.
+ */
+export function HubArchiveDialog({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  /** Whether the dialog is open. */
+  open: boolean;
+  /** Called when the dialog asks to close. */
+  onClose: () => void;
+  /** The dialog's title. */
+  title: ReactNode;
+  /** The archived list. */
+  children: ReactNode;
+}) {
+  const t = useTranslations('common');
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(details) => {
+        if (!details.open) onClose();
+      }}
+      placement="center"
+      size="lg"
+      scrollBehavior="inside"
+      lazyMount
+      unmountOnExit
+    >
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content
+            borderRadius="0"
+            shadow="overlayPanel"
+            mx="4"
+            maxW="lg"
+            w="full"
+          >
+            <Dialog.Header>
+              <Dialog.Title>{title}</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body>
+              <Stack gap="4">{children}</Stack>
+            </Dialog.Body>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" aria-label={t('close')} />
+            </Dialog.CloseTrigger>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}
+
 export function HubSection({
   title,
   action,
@@ -466,7 +583,25 @@ export function HubSection({
   title: string;
   /** Rendered on the right of the section heading. */
   action?: ReactNode;
-  archive?: { showing: boolean; toggle: () => void };
+  /**
+   * The archive of this section.
+   *
+   * The archive opens a dialog rather than replacing the section's list,
+   * so the section keeps showing the live list while the archive is read
+   * beside it.
+   */
+  archive?: {
+    /** Whether the dialog is open. */
+    showing: boolean;
+    /** Opens or closes the dialog. */
+    toggle: () => void;
+    /** Closes the dialog. */
+    close: () => void;
+    /** The dialog's title. */
+    title: string;
+    /** The archived list, rendered inside the dialog. */
+    content: ReactNode;
+  };
   children: ReactNode;
 }) {
   const t = useTranslations('groups');
@@ -489,8 +624,8 @@ export function HubSection({
           {archive ? (
             <Button
               size="sm"
-              variant={archive.showing ? 'solid' : 'outline'}
-              aria-pressed={archive.showing}
+              variant="outline"
+              aria-haspopup="dialog"
               onClick={archive.toggle}
             >
               {t('archived')}
@@ -502,6 +637,15 @@ export function HubSection({
       <Box p={{ base: '4', md: '6' }}>
         <Stack gap="4">{children}</Stack>
       </Box>
+      {archive ? (
+        <HubArchiveDialog
+          open={archive.showing}
+          onClose={archive.close}
+          title={archive.title}
+        >
+          {archive.content}
+        </HubArchiveDialog>
+      ) : null}
     </Box>
   );
 }

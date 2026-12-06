@@ -1,0 +1,18 @@
+-- The description of a research project (RES-210).
+--
+-- A project already carried everything the board needs to place it: a
+-- code, a title, a type, a group, a direction, a lead, a funding source,
+-- a budget, a start and an end date, a status and an archive stamp. What
+-- it did not carry was the sentence that says what the project is
+-- actually about.
+--
+-- The column is nullable on purpose. A project may be created before
+-- anybody writes that sentence, and forcing a placeholder would put
+-- noise in every row that has none. An absent description reads as NULL
+-- all the way to the API, where it is the null the client renders as
+-- "no description".
+--
+-- The column is `text` rather than a bounded `varchar`: the description is
+-- free prose, and the length the API accepts is a validation rule of the
+-- application, not a property of the storage.
+ALTER TABLE "research_projects" ADD COLUMN "description" text;

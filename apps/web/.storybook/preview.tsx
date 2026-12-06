@@ -8,6 +8,30 @@ import { fontVariableClasses } from '../src/theme/fonts';
 
 const messages = { en, vi };
 
+/*
+ * The styles that make a component settle at once.
+ *
+ * Chakra's overlays fade in from `opacity: 0`, so an overlay is in the
+ * DOM for a moment before it is visible. A test that finds the element
+ * and immediately asserts on its visibility can catch that moment and
+ * fail, which is a race against the animation rather than a fault in
+ * the component.
+ *
+ * The animations are removed for the test run only. The interactive
+ * Storybook keeps them, because there they are the thing being looked
+ * at.
+ */
+const settleStyles = `
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+`;
+
 const preview: Preview = {
   globalTypes: {
     locale: {
@@ -54,6 +78,19 @@ const preview: Preview = {
       root.classList.remove('light', 'dark');
       root.classList.add(...fontVariableClasses, colorMode);
       root.style.colorScheme = colorMode;
+
+      /*
+       * The animations are removed while the tests run, so a component
+       * is visible as soon as it is in the DOM. The interactive
+       * Storybook keeps them, because there they are the thing being
+       * looked at.
+       */
+      if (import.meta.env.VITEST) {
+        const style = document.createElement('style');
+        style.dataset.storybookSettle = 'true';
+        style.textContent = settleStyles;
+        document.head.append(style);
+      }
 
       return (
         <ChakraThemeProvider>

@@ -39,10 +39,12 @@ BEGIN
  RAISE NOTICE 'PASS last-active-admin management guard (backend must call before mutation)';
 
  INSERT INTO user_role_assignments(user_id,role,granted_by) VALUES(student,'RESEARCHER',admin1);
- INSERT INTO research_groups(id,code,name,lead_id) VALUES(grp,'policy-student-group','Student singleton',student),(other_grp,'policy-owner-group','Owner singleton',owner1);
- PERFORM pg_temp.policy_assert(can_manage_group(student,grp) AND NOT EXISTS(SELECT 1 FROM group_members WHERE group_id=grp),'granted student can lead singleton group');
- PERFORM pg_temp.policy_error(format('INSERT INTO research_groups(code,name,lead_id) VALUES(''policy-guest-group'',''Invalid'',%L)',guest),'23514');
- PERFORM pg_temp.policy_error(format('INSERT INTO research_groups(code,name,lead_id) VALUES(''policy-admin-only-group'',''Invalid'',%L)',admin1),'23514');
+ INSERT INTO research_groups(id,code,name) VALUES(grp,'policy-student-group','Student singleton'),(other_grp,'policy-owner-group','Owner singleton');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
+ INSERT INTO group_members(group_id,user_id,role) VALUES(grp,student,'GROUP_LEADER'),(other_grp,owner1,'GROUP_LEADER');
+ PERFORM pg_temp.policy_assert(can_manage_group(student,grp),'granted student can lead a group');
+ PERFORM pg_temp.policy_error(format('INSERT INTO group_members(group_id,user_id,role) SELECT id,%L,''GROUP_LEADER'' FROM research_groups WHERE code=''policy-student-group''',guest),'23514');
+ PERFORM pg_temp.policy_error(format('INSERT INTO group_members(group_id,user_id,role) SELECT id,%L,''GROUP_LEADER'' FROM research_groups WHERE code=''policy-student-group''',admin1),'23514');
 
  INSERT INTO research_outputs(id,owner_id,created_by,doi,audience) VALUES(work,owner1,owner1,'  HTTPS://DOI.ORG/10.1234/Policy.Article  ','FPTU_COMMUNITY');
  PERFORM pg_temp.policy_assert((SELECT doi='10.1234/policy.article' FROM research_outputs WHERE id=work),'DOI canonical form');
@@ -74,7 +76,7 @@ BEGIN
  VALUES(session1,owner1,'LOCAL',repeat('c',64),CURRENT_TIMESTAMP,CURRENT_TIMESTAMP+interval '1 day',CURRENT_TIMESTAMP+interval '1 hour');
  UPDATE users SET is_active=false WHERE id=owner1;
  PERFORM pg_temp.policy_assert(NOT can_manage_output(owner1,work) AND (SELECT revocation_reason='ACCOUNT_DEACTIVATED' FROM user_sessions WHERE id=session1),'inactive disables writes and revokes sessions');
- PERFORM pg_temp.policy_assert(EXISTS(SELECT 1 FROM visible_output_releases(guest) WHERE output_id=work) AND (SELECT lead_id=owner1 FROM research_groups WHERE id=other_grp),'inactive preserves shared work and group without automatic reassignment');
+ PERFORM pg_temp.policy_assert(EXISTS(SELECT 1 FROM visible_output_releases(guest) WHERE output_id=work) AND EXISTS(SELECT 1 FROM group_members WHERE group_id=other_grp AND user_id=owner1 AND role='GROUP_LEADER'),'inactive preserves shared work and group without automatic reassignment');
  UPDATE users SET is_active=true WHERE id=owner1;
  PERFORM pg_temp.policy_assert(NOT EXISTS(SELECT 1 FROM active_user_sessions WHERE id=session1),'old session stays revoked after reactivation');
  RAISE NOTICE 'PASS group creation eligibility, DOI reuse constraint and inactive-account preservation';
@@ -98,7 +100,7 @@ BEGIN
  INSERT INTO resource_handovers(id,group_id,previous_user_id,new_user_id,performed_by,basis,authorization_reference,reason)
  VALUES(log1,other_grp,owner1,recipient,admin1,'HOLDER_CONSENT','Test conflict','Must not transfer') ON CONFLICT(id) DO NOTHING;
  PERFORM pg_temp.policy_assert((SELECT owner_id=owner1 FROM research_outputs WHERE id=other_work)
-   AND (SELECT lead_id=owner1 FROM research_groups WHERE id=other_grp)
+   AND EXISTS(SELECT 1 FROM group_members WHERE group_id=other_grp AND user_id=owner1 AND role='GROUP_LEADER')
    AND (SELECT count(*)=1 FROM resource_handovers)
    AND NOT EXISTS(SELECT 1 FROM resource_handovers WHERE output_id=other_work OR group_id=other_grp),
    'ON CONFLICT skipped handovers never change owner/Leader or add history');
@@ -109,7 +111,7 @@ BEGIN
  PERFORM pg_temp.policy_error(format('INSERT INTO resource_handovers(group_id,previous_user_id,new_user_id,performed_by,basis,authorization_reference,reason) VALUES(%L,%L,%L,%L,''HOLDER_CONSENT'',''ref'',''reason'')',other_grp,owner1,student,admin1),'23514');
  INSERT INTO resource_handovers(group_id,previous_user_id,new_user_id,performed_by,basis,authorization_reference,reason)
  VALUES(other_grp,owner1,student,admin1,'INSTITUTIONAL_AUTHORIZATION','Official decision #2','Replacement of inactive leader');
- PERFORM pg_temp.policy_assert((SELECT lead_id=student FROM research_groups WHERE id=other_grp) AND can_manage_group(student,other_grp) AND NOT can_manage_group(admin1,other_grp),'leader handover grants only recipient group authority');
+ PERFORM pg_temp.policy_assert(EXISTS(SELECT 1 FROM group_members WHERE group_id=other_grp AND user_id=student AND role='GROUP_LEADER') AND NOT EXISTS(SELECT 1 FROM group_members WHERE group_id=other_grp AND user_id=owner1 AND role='GROUP_LEADER') AND can_manage_group(student,other_grp) AND NOT can_manage_group(admin1,other_grp),'leader handover grants only recipient group authority');
  UPDATE research_outputs SET audience='PRIVATE' WHERE id=work;
  PERFORM pg_temp.policy_assert(NOT can_view_output(admin1,work) AND NOT can_manage_output(admin1,work) AND can_manage_output(recipient,work),'admin handover does not grant admin private/owner rights');
  RAISE NOTICE 'PASS atomic owner/Leader handover, conflict no-op, evidence shape, stale holder, immutability and admin scope';

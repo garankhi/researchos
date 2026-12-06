@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { Badge, Box, NativeSelect, Stack, Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/identity';
@@ -26,22 +26,53 @@ export interface OutputScopeSelection {
   scopeProjectId?: string;
 }
 
+/**
+ * The scope types that need a container, and the code that says so.
+ *
+ * The codes are catalog keys: the message catalog resolves them into the
+ * user's own language, and the raw code never reaches the screen.
+ */
+export const OUTPUT_SCOPE_GROUP_REQUIRED = 'output_scope_group_required';
+export const OUTPUT_SCOPE_PROJECT_REQUIRED = 'output_scope_project_required';
+
+/**
+ * The code for a scope that names a container but does not have one yet.
+ *
+ * A group or a project scope without its container is not a valid post:
+ * the container decides who owns the work and who may read it, so an
+ * empty one has to be refused before the work is created.
+ *
+ * Returns `undefined` for a personal scope and for a complete one.
+ */
+export function missingScopeCode(
+  scope: OutputScopeSelection,
+): string | undefined {
+  if (scope.scopeType === 'GROUP' && !scope.scopeGroupId) {
+    return OUTPUT_SCOPE_GROUP_REQUIRED;
+  }
+  if (scope.scopeType === 'PROJECT' && !scope.scopeProjectId) {
+    return OUTPUT_SCOPE_PROJECT_REQUIRED;
+  }
+  return undefined;
+}
+
 export function OutputScopePicker({
   value,
   onChange,
   disabled = false,
+  errorMessage,
 }: {
   value: OutputScopeSelection;
   onChange: (next: OutputScopeSelection) => void;
   disabled?: boolean;
+  /** The localized reason the current scope cannot be submitted. */
+  errorMessage?: string;
 }) {
   const t = useTranslations('outputScope');
   const user = useCurrentUser();
   const scopeId = useId();
   const groupId = useId();
   const projectId = useId();
-  const [groupIdValue, setGroupIdValue] = useState('');
-  const [projectIdValue, setProjectIdValue] = useState('');
 
   const groupsQuery = useGroupsControllerFindAll(
     { memberId: user?.id, limit: 100 },
@@ -85,22 +116,31 @@ export function OutputScopePicker({
     return items;
   }, [groups.length, projects.length, t]);
 
+  /**
+   * Switching the scope drops the container that no longer applies.
+   *
+   * A group id must never travel with a project scope, and the other way
+   * round: the payload carries only the field that belongs to the chosen
+   * scope, so a stale id cannot be submitted with the wrong container.
+   */
   function changeScope(next: OutputScopeDtoScopeType) {
-    if (next === 'PERSONAL') {
-      onChange({ scopeType: 'PERSONAL' });
-      return;
-    }
     if (next === 'GROUP') {
       onChange({
         scopeType: 'GROUP',
-        scopeGroupId: groupIdValue || groups[0]?.id,
+        ...(value.scopeGroupId ? { scopeGroupId: value.scopeGroupId } : {}),
       });
       return;
     }
-    onChange({
-      scopeType: 'PROJECT',
-      scopeProjectId: projectIdValue || projects[0]?.id,
-    });
+    if (next === 'PROJECT') {
+      onChange({
+        scopeType: 'PROJECT',
+        ...(value.scopeProjectId
+          ? { scopeProjectId: value.scopeProjectId }
+          : {}),
+      });
+      return;
+    }
+    onChange({ scopeType: 'PERSONAL' });
   }
 
   return (
@@ -136,13 +176,13 @@ export function OutputScopePicker({
           <NativeSelect.Field
             id={groupId}
             aria-label={t('groupOption')}
-            value={value.scopeGroupId ?? groups[0]?.id}
+            value={value.scopeGroupId ?? ''}
             onChange={(event) => {
               const next = event.currentTarget.value;
-              setGroupIdValue(next);
               onChange({ scopeType: 'GROUP', scopeGroupId: next });
             }}
           >
+            <option value="">{t('groupPlaceholder')}</option>
             {groups.map((group) => (
               <option key={group.id} value={group.id}>
                 {group.name}
@@ -158,13 +198,13 @@ export function OutputScopePicker({
           <NativeSelect.Field
             id={projectId}
             aria-label={t('projectOption')}
-            value={value.scopeProjectId ?? projects[0]?.id}
+            value={value.scopeProjectId ?? ''}
             onChange={(event) => {
               const next = event.currentTarget.value;
-              setProjectIdValue(next);
               onChange({ scopeType: 'PROJECT', scopeProjectId: next });
             }}
           >
+            <option value="">{t('projectPlaceholder')}</option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.title}
@@ -179,6 +219,12 @@ export function OutputScopePicker({
         <Badge variant="subtle" colorPalette="blue" alignSelf="flex-start">
           {t('containerNote')}
         </Badge>
+      ) : null}
+
+      {errorMessage ? (
+        <Text role="alert" textStyle="sm" color="fg.error">
+          {errorMessage}
+        </Text>
       ) : null}
 
       <Text textStyle="xs" color="fg.muted">

@@ -15,4 +15,6 @@ export interface SearchCountsResponseDto {
   group: number;
   /** Number of matching opportunities visible to the caller (the `opportunity` tab). */
   opportunity: number;
+  /** Number of matching research projects visible to the caller (the `project` tab). */
+  project: number;
 }

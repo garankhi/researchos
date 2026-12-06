@@ -1,7 +1,7 @@
 /**
  * The route of a searchable entity.
  *
- * The search index covers four kinds of entity, and each has a screen of
+ * The search index covers five kinds of entity, and each has a screen of
  * its own. A result that cannot be opened is a dead end, so every kind
  * maps to a route here — the one place that knows the mapping.
  */
@@ -11,7 +11,7 @@
  * own.
  *
  * @param entityType The kind of entity — `RESEARCHER`, `GROUP`,
- *   `OUTPUT` or `OPPORTUNITY`.
+ *   `OUTPUT`, `OPPORTUNITY` or `PROJECT`.
  * @param entityId The entity's id.
  */
 export function entityHref(
@@ -27,6 +27,8 @@ export function entityHref(
       return `/outputs/${entityId}`;
     case 'OPPORTUNITY':
       return `/opportunities/${entityId}`;
+    case 'PROJECT':
+      return `/projects/${entityId}`;
     default:
       return null;
   }

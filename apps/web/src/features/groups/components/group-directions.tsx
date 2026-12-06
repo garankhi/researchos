@@ -121,75 +121,102 @@ export function GroupDirections({
   archive?: HubArchive<Direction>;
 }) {
   const t = useTranslations('groups');
+
+  /*
+   * One direction row.
+   *
+   * The archived directions are read in the archive dialog, and their
+   * row offers the restore rather than the edit.
+   */
+  const renderRow = (
+    direction: Direction,
+    index: number,
+    total: number,
+    archived: boolean,
+  ) => (
+    <Box
+      key={direction.id}
+      position="relative"
+      borderBottomWidth={index < total - 1 ? '1px' : '0'}
+      borderColor="border"
+      pb={index < total - 1 ? '4' : '0'}
+    >
+      <Stack gap="3">
+        <Heading as="h3" size="md" pe={canEdit ? '8' : '0'}>
+          {direction.title}
+        </Heading>
+        {direction.topicPath ? (
+          <Text textStyle="sm" color="fg.muted">
+            {[
+              direction.topicPath.field.name,
+              direction.topicPath.subfield.name,
+              direction.topicPath.topic.name,
+            ].join(' / ')}
+          </Text>
+        ) : null}
+        {direction.description ? (
+          <Text textStyle="sm" color="fg.muted" lineClamp={3}>
+            {direction.description}
+          </Text>
+        ) : null}
+        {canEdit && archived ? (
+          <HubMenu positioned>
+            <HubAction
+              groupId={groupId}
+              label={t('restoreDirection')}
+              confirm
+              action={() =>
+                groupDirectionsControllerRestore(groupId, direction.id)
+              }
+            />
+          </HubMenu>
+        ) : canEdit ? (
+          <HubMenu positioned>
+            <DirectionEditor groupId={groupId} direction={direction} />
+            <HubAction
+              groupId={groupId}
+              label={t('removeDirection')}
+              confirm
+              danger
+              action={() =>
+                groupDirectionsControllerRemove(groupId, direction.id)
+              }
+            />
+          </HubMenu>
+        ) : null}
+      </Stack>
+    </Box>
+  );
+
   return (
     <HubSection
       title={t('directions')}
-      archive={archive}
-      action={
-        canPublish && !archive?.showing ? (
-          <DirectionEditor groupId={groupId} />
-        ) : null
+      action={canPublish ? <DirectionEditor groupId={groupId} /> : null}
+      archive={
+        archive
+          ? {
+              showing: archive.showing,
+              toggle: archive.toggle,
+              close: archive.close,
+              title: t('archivedDirections'),
+              content: (
+                <HubList query={archive.query} archived>
+                  {(directions) =>
+                    directions.map((direction, index) =>
+                      renderRow(direction, index, directions.length, true),
+                    )
+                  }
+                </HubList>
+              ),
+            }
+          : undefined
       }
     >
-      <HubList
-        query={archive?.showing ? archive.query : query}
-        archived={archive?.showing}
-      >
+      <HubList query={query}>
         {(directions) =>
-          directions.map((direction, index) => (
-            <Box
-              key={direction.id}
-              position="relative"
-              borderBottomWidth={index < directions.length - 1 ? '1px' : '0'}
-              borderColor="border"
-              pb={index < directions.length - 1 ? '4' : '0'}
-            >
-              <Stack gap="3">
-                <Heading as="h3" size="md" pe={canEdit ? '8' : '0'}>
-                  {direction.title}
-                </Heading>
-                {direction.topicPath ? (
-                  <Text textStyle="sm" color="fg.muted">
-                    {[
-                      direction.topicPath.field.name,
-                      direction.topicPath.subfield.name,
-                      direction.topicPath.topic.name,
-                    ].join(' / ')}
-                  </Text>
-                ) : null}
-                {direction.description ? (
-                  <Text textStyle="sm" color="fg.muted" lineClamp={3}>
-                    {direction.description}
-                  </Text>
-                ) : null}
-                {canEdit && archive?.showing ? (
-                  <HubMenu positioned>
-                    <HubAction
-                      groupId={groupId}
-                      label={t('restoreDirection')}
-                      confirm
-                      action={() =>
-                        groupDirectionsControllerRestore(groupId, direction.id)
-                      }
-                    />
-                  </HubMenu>
-                ) : canEdit ? (
-                  <HubMenu positioned>
-                    <DirectionEditor groupId={groupId} direction={direction} />
-                    <HubAction
-                      groupId={groupId}
-                      label={t('removeDirection')}
-                      confirm
-                      danger
-                      action={() =>
-                        groupDirectionsControllerRemove(groupId, direction.id)
-                      }
-                    />
-                  </HubMenu>
-                ) : null}
-              </Stack>
-            </Box>
-          ))
+          directions.map((direction, index) =>
+            renderRow(direction, index, directions.length, false),
+          )
         }
       </HubList>
     </HubSection>

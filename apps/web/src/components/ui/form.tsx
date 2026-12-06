@@ -7,6 +7,7 @@ import {
   Input,
   NativeSelect,
   Textarea,
+  chakra,
   type ButtonProps,
   type FieldRootProps,
   type InputProps,
@@ -68,6 +69,29 @@ function useFormField<
   };
 }
 
+/**
+ * The mark that tells a required field apart from an optional one.
+ *
+ * The asterisk is drawn by the browser from a CSS rule rather than
+ * written into the markup. That is deliberate: the label's text is the
+ * field's accessible name, so a literal `*` inside the label would make
+ * the name "Group code*" rather than "Group code", and every query on
+ * the field's name would have to know about the mark.
+ *
+ * The required state itself is carried by the field markup, not by this
+ * mark, so the mark can stay purely visual.
+ */
+function FieldRequiredMark() {
+  return (
+    <chakra.span
+      aria-hidden="true"
+      css={{ '&::after': { content: "'*'" } }}
+      color="fg.error"
+      lineHeight="1"
+    />
+  );
+}
+
 function FieldMessage({
   error,
   helperText,
@@ -123,7 +147,10 @@ export function FormTextField<
       required={required}
       {...wrapperProps}
     >
-      <Field.Label>{label}</Field.Label>
+      <Field.Label>
+        {label}
+        {required ? <FieldRequiredMark /> : null}
+      </Field.Label>
       {/*
        * The input keeps the shared control height. `flexShrink: 0` stops a
        * flex parent from compressing it — a field that sits next to another
@@ -170,7 +197,10 @@ export function FormTextarea<
       disabled={field.disabled}
       required={required}
     >
-      <Field.Label>{label}</Field.Label>
+      <Field.Label>
+        {label}
+        {required ? <FieldRequiredMark /> : null}
+      </Field.Label>
       <Textarea {...textareaProps} {...field} value={field.value ?? ''} />
       <FieldMessage error={errorMessage} helperText={helperText} />
     </Field.Root>
@@ -213,7 +243,10 @@ export function FormSelect<
       required={required}
       {...wrapperProps}
     >
-      <Field.Label>{label}</Field.Label>
+      <Field.Label>
+        {label}
+        {required ? <FieldRequiredMark /> : null}
+      </Field.Label>
       <NativeSelect.Root>
         <NativeSelect.Field
           {...selectProps}
@@ -264,7 +297,10 @@ export function FormCheckbox<
       >
         <Checkbox.HiddenInput ref={ref} onBlur={onBlur} />
         <Checkbox.Control />
-        <Checkbox.Label>{label}</Checkbox.Label>
+        <Checkbox.Label>
+          {label}
+          {required ? <FieldRequiredMark /> : null}
+        </Checkbox.Label>
       </Checkbox.Root>
       <FieldMessage error={errorMessage} helperText={helperText} />
     </Field.Root>

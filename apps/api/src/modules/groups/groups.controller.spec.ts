@@ -33,12 +33,12 @@ describe('GroupsController', () => {
     id: groupId,
     code: 'AI-LAB',
     name: 'Artificial Intelligence Lab',
-    lead_id: leadId,
     description: 'Deep learning and NLP research.',
     is_active: true,
     archived_at: null,
     created_at: new Date('2026-11-07T08:00:00.000Z'),
     updated_at: new Date('2026-11-07T08:00:00.000Z'),
+    group_members: [{ user_id: leadId }],
   };
 
   const createPrismaMock = () => {
@@ -57,7 +57,10 @@ describe('GroupsController', () => {
       },
       group_members: {
         findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(0),
         create: vi.fn(),
+        upsert: vi.fn(),
       },
     };
     return {
@@ -109,13 +112,18 @@ describe('GroupsController', () => {
       expect(result.id).toBe(groupId);
       expect(result.code).toBe('AI-LAB');
       expect(result.leadId).toBe(leadId);
+      expect(result.leadIds).toEqual([leadId]);
+      // The leader is a membership row, written with the group.
       expect(prismaMock.research_groups.create).toHaveBeenCalledWith({
         data: {
           code: 'AI-LAB',
           name: 'Artificial Intelligence Lab',
-          lead_id: leadId,
           description: 'Deep learning and NLP research.',
+          group_members: {
+            create: { user_id: leadId, role: 'GROUP_LEADER' },
+          },
         },
+        include: expect.anything(),
       });
       expect(prismaMock.group_members.create).not.toHaveBeenCalled();
     });
@@ -241,7 +249,15 @@ describe('GroupsController', () => {
               {
                 OR: [
                   { is_active: true, archived_at: null },
-                  { lead_id: memberId },
+                  {
+                    group_members: {
+                      some: {
+                        user_id: memberId,
+                        role: 'GROUP_LEADER',
+                        archived_at: null,
+                      },
+                    },
+                  },
                   {
                     group_members: {
                       some: { user_id: memberId, archived_at: null },
@@ -358,6 +374,14 @@ describe('GroupsController', () => {
 
       const controller = await setupController(prismaMock);
 
+      // A leader of an archived group is a member row whose role says
+      // GROUP_LEADER.
+      prismaMock.group_members.findUnique.mockResolvedValueOnce({
+        group_id: groupId,
+        user_id: leadId,
+        role: 'GROUP_LEADER',
+        archived_at: null,
+      });
       const leadView = await controller.findOne(groupId, leadId);
       expect(leadView.isActive).toBe(false);
 
@@ -430,13 +454,15 @@ describe('GroupsController', () => {
 
       expect(result.isActive).toBe(false);
       expect(result.archivedAt).toBe(archivedAt.toISOString());
-      expect(prismaMock.research_groups.update).toHaveBeenCalledWith({
-        where: { id: groupId },
-        data: {
-          is_active: false,
-          archived_at: expect.any(Date),
-        },
-      });
+      expect(prismaMock.research_groups.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: groupId },
+          data: {
+            is_active: false,
+            archived_at: expect.any(Date),
+          },
+        }),
+      );
     });
 
     it('throws 403 when a non-leader attempts to update the group', async () => {

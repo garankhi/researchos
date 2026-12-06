@@ -55,6 +55,7 @@ const SMOKE_FILES = [
   'schema-search-rebuild-smoke.sql',
   'schema-full-text-smoke.sql',
   'schema-full-text-search-doc-smoke.sql',
+  'schema-project-milestone-smoke.sql',
 ];
 
 /**

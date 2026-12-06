@@ -13,6 +13,18 @@ export default defineConfig({
   ],
   test: {
     name: 'storybook',
+    /*
+     * The stories run in a real browser, so they are slower than the
+     * node tests, and the whole suite runs the files in parallel. A
+     * story that walks the whole article creation flow takes a couple
+     * of seconds on its own and considerably longer when it competes
+     * with the rest of the suite for the machine.
+     *
+     * Vitest's browser mode defaults to 15 seconds, which is enough for
+     * a fast machine and not enough for this one. The timeout is raised
+     * rather than left to fail the longest flow.
+     */
+    testTimeout: 60_000,
     browser: {
       enabled: true,
       headless: true,

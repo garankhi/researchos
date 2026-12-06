@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DiscoveryModule } from '../discovery/discovery.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { GroupsController } from './groups.controller.js';
 import { GroupsService } from './groups.service.js';
@@ -13,7 +14,7 @@ import { GroupOutputLinksService } from './group-output-links.service.js';
  * Module providing research group management endpoints (`research_groups`).
  */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, DiscoveryModule],
   controllers: [
     GroupsController,
     GroupMembersController,

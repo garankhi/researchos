@@ -8,6 +8,13 @@ Branch: `RES-126-group-member-endpoints-add-remove-role`
 
 Implemented: 2026-11-09
 
+> **Superseded.** This document records the membership endpoints as they were
+> implemented, when a group's leader was named by the `research_groups.lead_id`
+> column and the leader was not a membership row. That column has since been
+> dropped: leadership now lives only in `group_members`, where a leader is a
+> membership row with `role = 'GROUP_LEADER'`. The body below is kept unchanged
+> as a historical record.
+
 ## What changed
 
 Added `GroupMembersController` and `GroupMembersService` to the existing

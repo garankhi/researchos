@@ -19,6 +19,11 @@ import { readDatabaseFailure } from '../../common/errors/database-errors.js';
 import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
 import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
+import { DiscoveryService } from '../discovery/discovery.service.js';
+import type {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
 import { hasGroupManagementAuthority } from './group-management.js';
 import type {
   AddGroupMemberDto,
@@ -54,7 +59,10 @@ interface MemberDisplay {
 
 @Injectable()
 export class GroupMembersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly discovery: DiscoveryService,
+  ) {}
 
   async findAll(
     groupId: string,
@@ -95,6 +103,44 @@ export class GroupMembersService {
         meta: buildPaginationMeta({ page, limit }, items.length, total),
       };
     });
+  }
+
+  /**
+   * Lists the people who could be added to this group.
+   *
+   * Only a caller with group management authority may look: the picker
+   * feeds a write, and the write is theirs to make.
+   *
+   * The people are read from the search index, so the picker offers the
+   * same researchers the discovery search finds by name.
+   *
+   * The people who are already active members are left out. A person
+   * whose membership was archived is *not* left out: adding them again
+   * restores the membership, so they are still a valid candidate.
+   */
+  async findCandidates(
+    groupId: string,
+    query: UserCandidateQueryDto,
+    callerId: string,
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    const memberIds = await this.prisma.$transaction(async (tx) => {
+      if (!(await hasGroupManagementAuthority(tx, groupId, callerId)))
+        throw new CodedHttpException(
+          domainErrorCodes.groups.accessDenied,
+          HttpStatus.FORBIDDEN,
+        );
+
+      // Only an active membership blocks the candidate. An archived one
+      // is restored by the add, so such a person may be offered again.
+      const members = await tx.group_members.findMany({
+        where: { group_id: groupId, archived_at: null },
+        select: { user_id: true },
+      });
+
+      return members.map((member) => member.user_id);
+    });
+
+    return this.discovery.findUserCandidates(callerId, query, memberIds);
   }
 
   async add(
@@ -184,11 +230,23 @@ export class GroupMembersService {
   ): Promise<void> {
     await this.write(async (tx) => {
       const group = await this.authorize(tx, groupId, callerId, 'write');
-      if (group.is_active && group.lead_id === userId.toLowerCase())
-        throw new CodedHttpException(
-          domainErrorCodes.groups.leadRemovalDenied,
-          HttpStatus.FORBIDDEN,
-        );
+
+      const target = await tx.group_members.findUnique({
+        where: { group_id_user_id: { group_id: groupId, user_id: userId } },
+      });
+
+      // Leadership lives in the membership table, so removing a leader is
+      // removing a row whose role says GROUP_LEADER. The last active
+      // leader of an active group cannot go: the group would have nobody
+      // who may manage it.
+      if (
+        group.is_active &&
+        target?.role === GroupMemberRole.GROUP_LEADER &&
+        !target.archived_at
+      ) {
+        await this.requireAnotherLeader(tx, groupId, userId);
+      }
+
       const archivedAt = new Date();
       await tx.group_members.update({
         where: {
@@ -257,9 +315,10 @@ export class GroupMembersService {
     }
     // The roster of an active group is public to any signed-in researcher, so
     // the group hub is not empty for an outsider. An archived or inactive
-    // group keeps its private roster: only the lead and its members read it.
+    // group keeps its private roster: only its leaders and its members
+    // read it.
     const active = group.is_active && group.archived_at === null;
-    if (active || group.lead_id === callerId.toLowerCase()) return group;
+    if (active) return group;
     const member = await tx.group_members.findUnique({
       where: { group_id_user_id: { group_id: groupId, user_id: callerId } },
     });
@@ -269,6 +328,37 @@ export class GroupMembersService {
         HttpStatus.FORBIDDEN,
       );
     return group;
+  }
+
+  /**
+   * Refuses an archiving that would leave the group without a leader.
+   *
+   * A group always has somebody who may manage it, so the last active
+   * leader of an active group cannot be archived. A group with other
+   * leaders is left alone — the rule is about the last one, not about
+   * every leader.
+   */
+  private async requireAnotherLeader(
+    tx: Prisma.TransactionClient,
+    groupId: string,
+    excludedUserId: string,
+  ): Promise<void> {
+    const others = await tx.group_members.findFirst({
+      where: {
+        group_id: groupId,
+        user_id: { not: excludedUserId },
+        role: GroupMemberRole.GROUP_LEADER,
+        archived_at: null,
+      },
+      select: { user_id: true },
+    });
+
+    if (!others) {
+      throw new CodedHttpException(
+        domainErrorCodes.groups.leadRemovalDenied,
+        HttpStatus.FORBIDDEN,
+      );
+    }
   }
 
   private async write<T>(

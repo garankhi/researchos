@@ -12,6 +12,7 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { FieldError } from '@/components/ui/feedback';
+import { ProjectCard } from '@/features/projects';
 import type { FollowTargetDto, SearchResultItemDto } from '@/lib/api/models';
 import { resolveApiUrl } from '@/lib/api-url';
 import { followKey } from '@/features/follow';
@@ -68,6 +69,57 @@ function FollowButton({
   );
 }
 
+/**
+ * Reads a nullable string field off a search result.
+ *
+ * The generated types model the nullable text fields as an open object,
+ * because the API describes them as "any JSON value". On the wire they
+ * are plain strings, so the value is narrowed here rather than cast.
+ */
+function readText(value: unknown): string | null {
+  return typeof value === 'string' && value ? value : null;
+}
+
+/**
+ * The card of a project search result.
+ *
+ * A project has a card of its own, so a project result is read with the
+ * same card as the project list rather than with the generic result
+ * markup.
+ *
+ * The search payload states the four things a project entry names: its
+ * kind, the person who leads it, the group it belongs to and its own
+ * name. The leader and the group arrive as ids, which the generated
+ * types model as open objects — the API describes them as "any JSON
+ * value" — so they are narrowed here the same way the text fields are.
+ */
+function ProjectSearchResult({ item }: { item: SearchResultItemDto }) {
+  const leadId = readText(item.leadId);
+  const leadName = readText(item.leadName);
+  const groupId = readText(item.groupId);
+  const groupName = readText(item.groupName);
+
+  /*
+   * A search result sits on a panel of its own, the way every other
+   * result does, so the panel is the search screen's to draw rather
+   * than the project card's.
+   */
+  return (
+    <Stack as="article" bg="bg.panel" gap="3" p={{ base: '4', lg: '5' }}>
+      <ProjectCard
+        id={item.entityId}
+        title={item.title}
+        description={readText(item.body)}
+        projectType={item.projectType}
+        leadId={leadId}
+        leadName={leadName}
+        groupId={groupId}
+        groupName={groupName}
+      />
+    </Stack>
+  );
+}
+
 export function SearchResultCard({
   item,
   userId,
@@ -85,6 +137,15 @@ export function SearchResultCard({
   const t = useTranslations('search');
   const { entityType, entityId } = item;
   const isResearcher = entityType === 'RESEARCHER';
+
+  /**
+   * A project is read with the project's own card, and a project is not
+   * followable — so it leaves the generic result markup entirely, and
+   * with it the follow affordance that markup carries.
+   */
+  if (entityType === 'PROJECT') {
+    return <ProjectSearchResult item={item} />;
+  }
   /**
    * Every kind of result has a screen of its own, so every title links
    * to it. A result the reader cannot open is a dead end.

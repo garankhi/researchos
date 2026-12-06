@@ -4,6 +4,7 @@ import {
   OutputScopeType,
   Prisma,
   PrismaService,
+  ProjectType,
   SearchEntityType,
 } from '@researchos/database';
 import {
@@ -37,6 +38,10 @@ import {
   PaginatedSearchResultsResponseDto,
   SearchResultItemDto,
 } from './dto/search-result-response.dto.js';
+import type {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
 
 export {
@@ -78,6 +83,21 @@ interface RawSearchIndexRow {
   updated_at: Date | string;
   subtitle_entity_type: SearchEntityType | null;
   subtitle_entity_id: string | null;
+  /**
+   * The kind of project, when the row is a project. `null` otherwise.
+   */
+  project_type: ProjectType | null;
+  /**
+   * The primary leader of the project, when the row is a project. `null`
+   * otherwise, and for a project with no leader.
+   */
+  lead_id: string | null;
+  /** The name of that leader. */
+  lead_name: string | null;
+  /** The group the project belongs to, when it has one. */
+  group_id: string | null;
+  /** The name of that group. */
+  group_name: string | null;
   ft_file_id?: string | null;
   ft_extraction_id?: string | null;
 }
@@ -90,6 +110,18 @@ interface RawSearchCountRow {
   people: bigint | number | null;
   group_count: bigint | number | null;
   opportunity: bigint | number | null;
+  project: bigint | number | null;
+}
+
+/**
+ * One row of the candidate query: a researcher of the index.
+ */
+interface RawCandidateRow {
+  entity_id: string;
+  title: string;
+  authors_text: string | null;
+  avatar_storage_key: string | null;
+  rank: number | string;
 }
 
 /**
@@ -103,7 +135,7 @@ function toCount(value: bigint | number | null | undefined): number {
  * Service backing the tabbed search endpoint (`GET /search`).
  *
  * - Each tab executes a separate, dedicated query over its slice of `search_index`
- *   (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`).
+ *   (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`).
  * - Permission filtering is applied inside the SQL query via `visible_search_index(actor)`
  *   so unauthorized records never enter the result set and `PRIVATE` shared works
  *   remain findable by their owner.
@@ -128,6 +160,8 @@ export class DiscoveryService {
         return this.searchGroups(actorId, query);
       case SearchTab.OPPORTUNITY:
         return this.searchOpportunities(actorId, query);
+      case SearchTab.PROJECT:
+        return this.searchProjects(actorId, query);
       default:
         throw new BadRequestException('validation_failed');
     }
@@ -175,7 +209,8 @@ export class DiscoveryService {
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OUTPUT}::search_entity_type)::bigint AS research,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.RESEARCHER}::search_entity_type)::bigint AS people,
           COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.GROUP}::search_entity_type)::bigint AS group_count,
-          COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OPPORTUNITY}::search_entity_type)::bigint AS opportunity
+          COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.OPPORTUNITY}::search_entity_type)::bigint AS opportunity,
+          COUNT(*) FILTER (WHERE v.entity_type = ${SearchEntityType.PROJECT}::search_entity_type)::bigint AS project
         ${from}
         ${join}
         ${where}
@@ -188,8 +223,111 @@ export class DiscoveryService {
           people: toCount(row?.people),
           group: toCount(row?.group_count),
           opportunity: toCount(row?.opportunity),
+          project: toCount(row?.project),
         };
         // One snapshot for the phrase lookup and the count, as in search().
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  /**
+   * Queries the `RESEARCHER` slice of `search_index` for the member
+   * pickers of the groups and the projects.
+   *
+   * The candidates are the same people the discovery `people` tab finds
+   * by name: the index carries the confirmed researchers, and a picker
+   * built on it agrees with the rest of the platform about who a
+   * researcher is.
+   *
+   * The caller and the people already on the roster are left out. The
+   * caller is left out because they cannot add themselves, and the
+   * members are left out because they are already there.
+   *
+   * The name of a candidate is the *bare* name: the index stores the
+   * honorific-prefixed name in `title` and the plain `users.full_name`
+   * in `authors_text`, and a roster shows plain names.
+   */
+  async findUserCandidates(
+    actorId: string,
+    query: UserCandidateQueryDto,
+    excludeIds: string[] = [],
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    const term = searchTerm(query.q);
+    const from = visibleSearchFrom(actorId, term);
+
+    /**
+     * The people who must not be offered: the caller themself, plus the
+     * members the caller passed in. A member who is passed in twice is
+     * excluded once.
+     */
+    const excluded = [...new Set([actorId, ...excludeIds])];
+    const where = visibleSearchWhere(actorId, term, undefined, excluded);
+    const slice = Prisma.sql`
+      AND v.entity_type = ${SearchEntityType.RESEARCHER}::search_entity_type
+    `;
+
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(
+      MAX_PAGE_SIZE,
+      Math.max(1, query.limit ?? DEFAULT_PAGE_SIZE),
+    );
+    const offset = (page - 1) * limit;
+
+    // Use one snapshot for both the total and the page while the index changes.
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
+        );
+
+        const countRows = await tx.$queryRaw<{ total: bigint }[]>(Prisma.sql`
+          SELECT COUNT(*)::bigint AS total
+          ${from}
+          ${where}
+          ${slice}
+        `);
+
+        const total = toCount(countRows[0]?.total);
+        const pagination = { page, limit };
+
+        if (offset >= total) {
+          return {
+            items: [],
+            meta: buildPaginationMeta(pagination, 0, total),
+          };
+        }
+
+        const rows = await tx.$queryRaw<RawCandidateRow[]>(Prisma.sql`
+          SELECT
+            v.entity_id,
+            v.title,
+            v.authors_text,
+            rp.avatar_storage_key,
+            ts_rank(v.doc, q)::float8 AS rank
+          ${from}
+          LEFT JOIN researcher_profiles rp
+            ON v.entity_type = 'RESEARCHER'::search_entity_type
+            AND rp.user_id = v.entity_id
+          ${where}
+          ${slice}
+          ORDER BY rank DESC, v.updated_at DESC, v.entity_id ASC
+          LIMIT ${limit}
+          OFFSET ${offset}
+        `);
+
+        const items = rows.map((row) => ({
+          id: row.entity_id,
+          // The index holds the honorific-prefixed name in `title` and the
+          // bare name in `authors_text`; a roster shows the bare name.
+          fullName: row.authors_text?.trim() || row.title,
+          avatarUrl: avatarUrlFor(row.entity_id, row.avatar_storage_key),
+        }));
+
+        return {
+          items,
+          meta: buildPaginationMeta(pagination, items.length, total),
+        };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
@@ -234,6 +372,16 @@ export class DiscoveryService {
     query: SearchQueryDto,
   ): Promise<PaginatedSearchResultsResponseDto> {
     return this.executeSliceQuery(actorId, SearchEntityType.OPPORTUNITY, query);
+  }
+
+  /**
+   * Queries the `PROJECT` slice of `search_index` for the `project` tab.
+   */
+  async searchProjects(
+    actorId: string,
+    query: SearchQueryDto,
+  ): Promise<PaginatedSearchResultsResponseDto> {
+    return this.executeSliceQuery(actorId, SearchEntityType.PROJECT, query);
   }
 
   private async executeSliceQuery(
@@ -326,7 +474,12 @@ export class DiscoveryService {
             ${isResearch ? this.researchRank(term) : Prisma.sql`ts_rank(v.doc, q)::float8`} AS rank,
             v.updated_at,
             sub.entity_type AS subtitle_entity_type,
-            sub.entity_id AS subtitle_entity_id
+            sub.entity_id AS subtitle_entity_id,
+            sub.project_type AS project_type,
+            sub.lead_id AS lead_id,
+            sub.lead_name AS lead_name,
+            sub.group_id AS group_id,
+            sub.group_name AS group_name
             ${fullText ? Prisma.sql`, ft.file_id AS ft_file_id, ft.extraction_id AS ft_extraction_id` : Prisma.empty}
           ${from}
           ${join}
@@ -368,8 +521,9 @@ export class DiscoveryService {
    * A group's subtitle is its leader, and an opportunity's subtitle is
    * the group that published it — both are entities with a screen of
    * their own, so the client needs their id to turn the subtitle into a
-   * link. An output's subtitle is a list of author names and names no
-   * entity, so it resolves to nothing.
+   * link. A project's subtitle is the group that owns it, when it has
+   * one, and the name of its lead otherwise. An output's subtitle is a
+   * list of author names and names no entity, so it resolves to nothing.
    *
    * The join is lateral and runs once per row, so it costs one lookup
    * per result rather than a second pass over the whole page.
@@ -377,24 +531,67 @@ export class DiscoveryService {
    * The body is wrapped in parentheses because it is a subquery: a
    * `LEFT JOIN LATERAL` needs them, and the fragment is interpolated
    * straight into the statement.
+   *
+   * The project columns travel with the subtitle, because a project
+   * entry names four things: the project, the person who leads it, the
+   * group it belongs to and its kind. The index holds the title and the
+   * description, and the subtitle can only carry one of the two names —
+   * a grouped project shows its group there — so the rest is resolved
+   * here, from the same rows the projects endpoint reads.
+   *
+   * The leader is the primary one: the oldest `PROJECT_LEADER`
+   * membership, tie-broken by the user id. That is the same rule the
+   * projects endpoint applies, so a project reads the same in search and
+   * in a project's own list.
    */
   private subtitleJoin(): Prisma.Sql {
     return Prisma.sql`(
       SELECT
         CASE
-          WHEN v.entity_type = 'GROUP' THEN g.lead_id
+          WHEN v.entity_type = 'GROUP' THEN (
+            SELECT gm.user_id
+            FROM group_members gm
+            WHERE gm.group_id = g.id
+              AND gm.role = 'GROUP_LEADER'::group_member_role
+              AND gm.archived_at IS NULL
+            ORDER BY gm.joined_at ASC, gm.user_id ASC
+            LIMIT 1
+          )
           WHEN v.entity_type = 'OPPORTUNITY' THEN og.id
+          WHEN v.entity_type = 'PROJECT' THEN pg.id
           ELSE NULL
         END AS entity_id,
         CASE
           WHEN v.entity_type = 'GROUP' THEN 'RESEARCHER'::search_entity_type
           WHEN v.entity_type = 'OPPORTUNITY' THEN 'GROUP'::search_entity_type
+          WHEN v.entity_type = 'PROJECT' AND pg.id IS NOT NULL THEN 'GROUP'::search_entity_type
           ELSE NULL
         END AS entity_type,
         CASE
           WHEN v.entity_type = 'OPPORTUNITY' THEN coalesce(og.name, v.authors_text)
+          WHEN v.entity_type = 'PROJECT' THEN coalesce(pg.name, v.authors_text)
           ELSE v.authors_text
-        END AS authors_text
+        END AS authors_text,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pj.project_type
+          ELSE NULL
+        END AS project_type,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pl.user_id
+          ELSE NULL
+        END AS lead_id,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pl.full_name
+          ELSE NULL
+        END AS lead_name,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pg.id
+          ELSE NULL
+        END AS group_id,
+        CASE
+          WHEN v.entity_type = 'PROJECT' THEN pg.name
+          ELSE NULL
+        END AS group_name
       FROM (SELECT 1) AS one
       LEFT JOIN research_groups g
         ON v.entity_type = 'GROUP' AND g.id = v.entity_id
@@ -402,6 +599,19 @@ export class DiscoveryService {
         ON v.entity_type = 'OPPORTUNITY' AND op.id = v.entity_id
       LEFT JOIN research_groups og
         ON og.id = op.group_id
+      LEFT JOIN research_projects pj
+        ON v.entity_type = 'PROJECT' AND pj.id = v.entity_id
+      LEFT JOIN research_groups pg
+        ON pg.id = pj.group_id
+      LEFT JOIN LATERAL (
+        SELECT pm.user_id, u.full_name
+        FROM project_members pm
+        JOIN users u ON u.id = pm.user_id
+        WHERE pm.project_id = pj.id
+          AND pm.membership_role = 'PROJECT_LEADER'::project_member_role
+        ORDER BY pm.joined_at ASC, pm.user_id ASC
+        LIMIT 1
+      ) pl ON TRUE
     )`;
   }
 
@@ -472,6 +682,11 @@ export class DiscoveryService {
       avatarUrl: avatarUrlFor(row.entity_id, row.avatar_storage_key),
       subtitleEntityType: row.subtitle_entity_type ?? null,
       subtitleEntityId: row.subtitle_entity_id ?? null,
+      projectType: row.project_type ?? null,
+      leadId: row.lead_id ?? null,
+      leadName: row.lead_name ?? null,
+      groupId: row.group_id ?? null,
+      groupName: row.group_name ?? null,
       rank: typeof row.rank === 'number' ? row.rank : Number(row.rank),
       updatedAt:
         row.updated_at instanceof Date

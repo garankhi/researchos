@@ -2687,8 +2687,12 @@ describe('Article creation', () => {
 
     const groupId = randomUUID();
     await db.query(
-      'INSERT INTO research_groups (id, code, name, lead_id) VALUES ($1, $2, $3, $4)',
-      [groupId, 'article-pdf-pin', 'Article PDF group', actors.owner],
+      'INSERT INTO research_groups (id, code, name) VALUES ($1, $2, $3)',
+      [groupId, 'article-pdf-pin', 'Article PDF group'],
+    );
+    await db.query(
+      "INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'GROUP_LEADER')",
+      [groupId, actors.owner],
     );
     await db.query(
       `INSERT INTO group_output_links (
@@ -3554,13 +3558,12 @@ describe('Article creation', () => {
       try {
         const groupId = randomUUID();
         await db.query(
-          'INSERT INTO research_groups (id, code, name, lead_id) VALUES ($1, $2, $3, $4)',
-          [
-            groupId,
-            `fa-${groupId.slice(0, 8)}`,
-            'File access pin',
-            actors.owner,
-          ],
+          'INSERT INTO research_groups (id, code, name) VALUES ($1, $2, $3)',
+          [groupId, `fa-${groupId.slice(0, 8)}`, 'File access pin'],
+        );
+        await db.query(
+          "INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'GROUP_LEADER')",
+          [groupId, actors.owner],
         );
         await db.query(
           `INSERT INTO group_output_links (

@@ -220,7 +220,13 @@ describe('durable jobs: HTTP → PostgreSQL outbox → Redis → standalone work
           id: groupId,
           code: groupId,
           name: 'Follow fixture',
-          lead_id: targetId,
+        },
+      });
+      await prisma.group_members.create({
+        data: {
+          group_id: groupId,
+          user_id: targetId,
+          role: 'GROUP_LEADER' as const,
         },
       });
       await prisma.research_fields.create({

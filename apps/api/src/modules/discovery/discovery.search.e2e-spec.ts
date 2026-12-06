@@ -30,6 +30,7 @@ describe('DiscoveryService against PostgreSQL', () => {
   const memberId = randomUUID();
   const groupId = randomUUID();
   const opportunityId = randomUUID();
+  const projectId = randomUUID();
   const term = 'quantum';
 
   const originalDatabaseUrl = process.env.DATABASE_URL;
@@ -101,9 +102,16 @@ describe('DiscoveryService against PostgreSQL', () => {
     );
 
     await database.query(
-      `INSERT INTO research_groups(id, code, name, lead_id, description)
-       VALUES ($1, $2, 'Quantum Lab', $3, 'Quantum materials and photonics.')`,
-      [groupId, `DISC-${leaderId.slice(0, 8)}`, leaderId],
+      `INSERT INTO research_groups(id, code, name, description)
+       VALUES ($1, $2, 'Quantum Lab', 'Quantum materials and photonics.')`,
+      [groupId, `DISC-${leaderId.slice(0, 8)}`],
+    );
+    // Leadership lives in the membership table, so the leader is a row
+    // whose role says GROUP_LEADER.
+    await database.query(
+      `INSERT INTO group_members(group_id, user_id, role)
+       VALUES ($1, $2, 'GROUP_LEADER')`,
+      [groupId, leaderId],
     );
     await database.query(
       'INSERT INTO group_members(group_id, user_id) VALUES ($1, $2)',
@@ -126,6 +134,24 @@ describe('DiscoveryService against PostgreSQL', () => {
            published_at = now()
        WHERE id = $1`,
       [opportunityId],
+    );
+
+    /*
+     * A project of the group, led by the leader. The project names four
+     * things — itself, its kind, the person who leads it and the group
+     * it belongs to — so the search result has to carry all four.
+     */
+    await database.query(
+      `INSERT INTO research_projects(id, group_id, title, description, project_type, status)
+       VALUES ($1, $2, 'Quantum Imaging Study', 'A study of quantum imaging.', 'COLLABORATIVE_RESEARCH', 'IN_PROGRESS')`,
+      [projectId, groupId],
+    );
+    // Leadership lives in the membership table, so the leader of a
+    // project is a membership row whose membership role says so.
+    await database.query(
+      `INSERT INTO project_members(project_id, user_id, role, membership_role)
+       VALUES ($1, $2, 'CO_PI', 'PROJECT_LEADER')`,
+      [projectId, leaderId],
     );
   }
 
@@ -340,6 +366,60 @@ describe('DiscoveryService against PostgreSQL', () => {
       expect(group).not.toBeNull();
       // The subtitle text is the group's name.
       expect(item.authorsText).toBe(group?.name);
+    }
+  });
+
+  /**
+   * A project names four things — itself, its kind, the person who
+   * leads it and the group it belongs to — and a project entry has to
+   * show all of them, wherever it is listed. The search payload
+   * therefore carries the kind, the leader and the group, not only the
+   * subtitle.
+   */
+  it('returns project results carrying their kind, their leader and their group', async () => {
+    const result = await service.search(leaderId, {
+      tab: SearchTab.PROJECT,
+      q: term,
+      page: 1,
+      limit: 5,
+    });
+
+    expect(result.items.length).toBeGreaterThan(0);
+
+    const item = result.items.find((entry) => entry.entityId === projectId);
+    expect(item).toBeDefined();
+
+    // The kind of the project.
+    expect(item?.projectType).toBe('COLLABORATIVE_RESEARCH');
+
+    // The leader — the primary one, the oldest PROJECT_LEADER row. The
+    // id is the one the client needs to link the name to a profile.
+    expect(item?.leadId).toBe(leaderId);
+    expect(item?.leadName).toBe('Quantum Leader');
+
+    // The group the project belongs to.
+    expect(item?.groupId).toBe(groupId);
+    expect(item?.groupName).toBe('Quantum Lab');
+  });
+
+  it('carries no project fields on a result that is not a project', async () => {
+    const result = await service.search(leaderId, {
+      tab: SearchTab.GROUP,
+      q: term,
+      page: 1,
+      limit: 5,
+    });
+
+    expect(result.items.length).toBeGreaterThan(0);
+
+    for (const item of result.items) {
+      expect(item.entityType).toBe('GROUP');
+      // The fields belong to a project, so they are null everywhere else.
+      expect(item.projectType).toBeNull();
+      expect(item.leadId).toBeNull();
+      expect(item.leadName).toBeNull();
+      expect(item.groupId).toBeNull();
+      expect(item.groupName).toBeNull();
     }
   });
 
@@ -606,6 +686,7 @@ describe('DiscoveryService against PostgreSQL', () => {
       people: 0,
       group: 0,
       opportunity: 0,
+      project: 0,
     });
   });
 

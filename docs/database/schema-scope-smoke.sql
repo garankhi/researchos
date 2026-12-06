@@ -53,16 +53,22 @@ BEGIN
  (project_lead,'FACULTY','scope-project-lead@test.invalid','Project Lead','FPTU'),
  (project_member,'FACULTY','scope-project-member@test.invalid','Project Member','FPTU'),
  (outsider,'FACULTY','scope-outsider@test.invalid','Outsider','FPTU');
- INSERT INTO research_groups(id,code,name,lead_id) VALUES
- (grp,'scope-group','Scope group',group_lead),(other_grp,'scope-other-group','Other group',group_lead);
+ INSERT INTO research_groups(id,code,name) VALUES
+ (grp,'scope-group','Scope group'),(other_grp,'scope-other-group','Other group');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
  INSERT INTO group_members(group_id,user_id,role) VALUES
- (grp,group_member,'MEMBER'),(grp,author,'MEMBER');
+ (grp,group_lead,'GROUP_LEADER'),(grp,group_member,'MEMBER'),(grp,author,'MEMBER'),
+ (other_grp,group_lead,'GROUP_LEADER');
  -- A project inside the group, and a project that stands alone.
- INSERT INTO research_projects(id,code,title,project_type,group_id,lead_id,status) VALUES
- (grp_project,'scope-grp-project','Project in a group','COLLABORATIVE_RESEARCH',grp,project_lead,'IN_PROGRESS'),
- (standalone_project,'scope-standalone-project','Standalone project','COLLABORATIVE_RESEARCH',NULL,project_lead,'IN_PROGRESS');
- INSERT INTO project_members(project_id,user_id,role) VALUES
- (standalone_project,project_member,'CO_PI');
+ INSERT INTO research_projects(id,code,title,project_type,group_id,status) VALUES
+ (grp_project,'scope-grp-project','Project in a group','COLLABORATIVE_RESEARCH',grp,'IN_PROGRESS'),
+ (standalone_project,'scope-standalone-project','Standalone project','COLLABORATIVE_RESEARCH',NULL,'IN_PROGRESS');
+ -- A project leader is a membership row whose membership_role says
+ -- PROJECT_LEADER. The contribution role is a different axis.
+ INSERT INTO project_members(project_id,user_id,role,membership_role) VALUES
+ (grp_project,project_lead,'CO_PI','PROJECT_LEADER'),
+ (standalone_project,project_lead,'CO_PI','PROJECT_LEADER'),
+ (standalone_project,project_member,'CO_PI','MEMBER');
 
  -- ---------------------------------------------------------------------
  -- The scope of a work is fixed at creation.

@@ -7,7 +7,7 @@
  */
 
 /**
- * Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, or opportunity creator ID).
+ * Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, opportunity creator ID, or project lead ID).
  * @nullable
  */
 export type SearchResultItemDtoOwnerId = { [key: string]: unknown } | null;

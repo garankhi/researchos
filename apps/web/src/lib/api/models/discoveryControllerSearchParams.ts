@@ -24,7 +24,7 @@ export type DiscoveryControllerSearchParams = {
    */
   sort?: string;
   /**
-   * Search tab selecting which slice of the index to query (`research`, `people`, `group`, or `opportunity`).
+   * Search tab selecting which slice of the index to query (`research`, `people`, `group`, `opportunity`, or `project`).
    */
   tab: DiscoveryControllerSearchTab;
   /**

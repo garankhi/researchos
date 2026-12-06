@@ -53,6 +53,14 @@ type Props = {
   onSuggestedAbstractChange?: (abstract: string | undefined) => void;
   scope: OutputScopeSelection;
   onScopeChange: (scope: OutputScopeSelection) => void;
+  /**
+   * Why the current scope cannot be submitted, already localized.
+   *
+   * The scope itself lives outside this form, so the flow validates it
+   * and hands the reason back; the picker shows it next to the choice
+   * that caused it.
+   */
+  scopeError?: string;
   onContinue: (draft: ArticleDraft) => void;
 };
 
@@ -63,6 +71,7 @@ export function ArticleCreationBasics({
   onSuggestedAbstractChange,
   scope,
   onScopeChange,
+  scopeError,
   onContinue,
 }: Props) {
   const t = useTranslations('articleBasics');
@@ -208,6 +217,7 @@ export function ArticleCreationBasics({
                       <OutputScopePicker
                         value={scope}
                         onChange={onScopeChange}
+                        errorMessage={scopeError}
                       />
                     </Box>
                     <FormTextarea

@@ -9,6 +9,7 @@ import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
+import { DiscoveryService } from '../discovery/discovery.service.js';
 import {
   AddGroupMemberDto,
   UpdateGroupMemberDto,
@@ -55,7 +56,6 @@ function memberRow(overrides: Record<string, unknown> = {}) {
 function setup() {
   const group = {
     id: groupId,
-    lead_id: leadId,
     is_active: true,
     archived_at: null,
   };
@@ -73,13 +73,14 @@ function setup() {
     users: { findUnique: vi.fn().mockResolvedValue({ id: userId }) },
     group_members: {
       findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
+      count: vi.fn().mockResolvedValue(1),
       create: vi.fn().mockResolvedValue(row),
       update: vi
         .fn()
         .mockResolvedValue({ ...row, role: GroupMemberRole.GROUP_LEADER }),
       delete: vi.fn().mockResolvedValue(row),
       findMany: vi.fn().mockResolvedValue([row]),
-      count: vi.fn().mockResolvedValue(1),
     },
   };
   const prisma = {
@@ -87,7 +88,10 @@ function setup() {
       run(tx),
     ),
   };
-  const service = new GroupMembersService(prisma as unknown as PrismaService);
+  const service = new GroupMembersService(
+    prisma as unknown as PrismaService,
+    {} as unknown as DiscoveryService,
+  );
   return { service, tx, group };
 }
 
@@ -281,20 +285,48 @@ describe('Group membership policies', () => {
     expect(tx.group_members.create).not.toHaveBeenCalled();
   });
 
-  it('rejects removal of the active lead even with uppercase UUIDs', async () => {
+  it('rejects removal of the last active leader of an active group', async () => {
     const { service, tx } = setup();
+    tx.group_members.findUnique.mockResolvedValue(
+      memberRow({
+        user_id: leadId,
+        role: GroupMemberRole.GROUP_LEADER,
+      }),
+    );
     await expect(
       service.remove(groupId, leadId.toUpperCase(), leadId),
     ).rejects.toMatchObject({
       status: HttpStatus.FORBIDDEN,
       code: domainErrorCodes.groups.leadRemovalDenied,
     });
-    expect(tx.group_members.delete).not.toHaveBeenCalled();
+    expect(tx.group_members.update).not.toHaveBeenCalled();
+  });
+
+  it('allows removal of a leader when another leader is left', async () => {
+    const { service, tx } = setup();
+    tx.group_members.findUnique.mockResolvedValue(
+      memberRow({
+        user_id: leadId,
+        role: GroupMemberRole.GROUP_LEADER,
+      }),
+    );
+    tx.group_members.findFirst.mockResolvedValue({ user_id: userId });
+
+    await expect(
+      service.remove(groupId, leadId, leadId),
+    ).resolves.toBeUndefined();
+    expect(tx.group_members.update).toHaveBeenCalled();
   });
 
   it('allows removal of the lead membership once the group is inactive', async () => {
     const { service, tx, group } = setup();
     group.is_active = false;
+    tx.group_members.findUnique.mockResolvedValue(
+      memberRow({
+        user_id: leadId,
+        role: GroupMemberRole.GROUP_LEADER,
+      }),
+    );
     await service.remove(groupId, leadId, leadId);
     expect(tx.group_members.update).toHaveBeenCalled();
     expect(tx.group_members.delete).not.toHaveBeenCalled();

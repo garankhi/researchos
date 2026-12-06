@@ -7,7 +7,7 @@
  */
 
 /**
- * Secondary text of the matched entity (abstract, researcher bio, group description, or opportunity description).
+ * Secondary text of the matched entity (abstract, researcher bio, group description, opportunity description, or project description).
  * @nullable
  */
 export type SearchResultItemDtoBody = { [key: string]: unknown } | null;

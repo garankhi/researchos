@@ -21,8 +21,18 @@ import { GroupHeader } from './group-header';
 import { GroupMembers } from './group-members';
 import { GroupOpportunities } from './group-opportunities';
 import { GroupOutputs } from './group-outputs';
+import { GroupProjects } from './group-projects';
 import { GroupSidebar } from './group-sidebar';
 import { HubAction, HubEditor, HubMenu } from './hub-controls';
+
+/**
+ * The tabs of the group workspace.
+ *
+ * The projects tab is added here rather than to the feature's own union,
+ * because it is read from the projects endpoint rather than from the
+ * group's own hub.
+ */
+type GroupShellTab = GroupTab | 'projects';
 
 /**
  * The group's workspace.
@@ -44,12 +54,17 @@ export function GroupShell({
   hub: ReturnType<typeof useGroupHub>;
 }) {
   const t = useTranslations('groups');
-  const [activeTab, setActiveTab] = useState<GroupTab>('outputs');
+  const [activeTab, setActiveTab] = useState<GroupShellTab>('outputs');
 
   const active = group.isActive && !group.archivedAt;
+  /*
+   * The archive views belong to the group's own tabs; the projects tab is
+   * not one of them, so it falls back to a tab that has no archive.
+   */
+  const hubTab: GroupTab = activeTab === 'projects' ? 'outputs' : activeTab;
   const archives = useGroupArchiveViews(
     groupId,
-    activeTab,
+    hubTab,
     permissions.manageMembers,
     permissions.manageOpportunities,
   );
@@ -64,7 +79,7 @@ export function GroupShell({
       variant="line"
       colorPalette="blue"
       value={activeTab}
-      onValueChange={(details) => setActiveTab(details.value as GroupTab)}
+      onValueChange={(details) => setActiveTab(details.value as GroupShellTab)}
     >
       {/* Full-bleed white ResearchGate-style group hero banner */}
       <Box bg="bg.panel" borderBottomWidth="1px" borderColor="border">
@@ -181,6 +196,15 @@ export function GroupShell({
                 ) : null}
               </Tabs.Trigger>
 
+              <Tabs.Trigger value="projects" height="12" px="0">
+                {t('projects')}
+                {hub.projects.data && hub.projects.data.length > 0 ? (
+                  <Badge variant="subtle" colorPalette="gray">
+                    {hub.projects.data.length}
+                  </Badge>
+                ) : null}
+              </Tabs.Trigger>
+
               {permissions.manageOpportunities ? (
                 <Tabs.Trigger value="applications" height="12" px="0">
                   {t('applications')}
@@ -223,7 +247,6 @@ export function GroupShell({
             <Tabs.Content value="members" pt="0">
               <GroupMembers
                 groupId={groupId}
-                leadId={group.leadId}
                 active={active}
                 canManage={permissions.manageMembers}
                 query={hub.members}
@@ -248,6 +271,10 @@ export function GroupShell({
                 query={hub.opportunities}
                 archive={archives.opportunities}
               />
+            </Tabs.Content>
+
+            <Tabs.Content value="projects" pt="0">
+              <GroupProjects groupId={groupId} query={hub.projects} />
             </Tabs.Content>
 
             {permissions.manageOpportunities ? (

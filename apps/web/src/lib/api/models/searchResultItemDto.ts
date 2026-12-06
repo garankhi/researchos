@@ -11,14 +11,17 @@ import type { SearchResultItemDtoAudience } from './searchResultItemDtoAudience'
 import type { SearchResultItemDtoAuthorsText } from './searchResultItemDtoAuthorsText';
 import type { SearchResultItemDtoBody } from './searchResultItemDtoBody';
 import type { SearchResultItemDtoEntityType } from './searchResultItemDtoEntityType';
+import type { SearchResultItemDtoGroupId } from './searchResultItemDtoGroupId';
+import type { SearchResultItemDtoLeadId } from './searchResultItemDtoLeadId';
 import type { SearchResultItemDtoOwnerId } from './searchResultItemDtoOwnerId';
+import type { SearchResultItemDtoProjectType } from './searchResultItemDtoProjectType';
 import type { SearchResultItemDtoRevisionId } from './searchResultItemDtoRevisionId';
 import type { SearchResultItemDtoScopeType } from './searchResultItemDtoScopeType';
 import type { SearchResultItemDtoSubtitleEntityId } from './searchResultItemDtoSubtitleEntityId';
 import type { SearchResultItemDtoSubtitleEntityType } from './searchResultItemDtoSubtitleEntityType';
 
 export interface SearchResultItemDto {
-  /** Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, or `OPPORTUNITY`). */
+  /** Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`). */
   entityType: SearchResultItemDtoEntityType;
   /** Primary key UUID of the source entity. */
   entityId: string;
@@ -28,7 +31,7 @@ export interface SearchResultItemDto {
    */
   revisionId: SearchResultItemDtoRevisionId;
   /**
-   * Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, or opportunity creator ID).
+   * Owner UUID of the indexed record (output owner, researcher user ID, group lead ID, opportunity creator ID, or project lead ID).
    * @nullable
    */
   ownerId: SearchResultItemDtoOwnerId;
@@ -44,20 +47,45 @@ export interface SearchResultItemDto {
   /** Display title of the matched entity. */
   title: string;
   /**
-   * Secondary text of the matched entity (abstract, researcher bio, group description, or opportunity description).
+   * Secondary text of the matched entity (abstract, researcher bio, group description, opportunity description, or project description).
    * @nullable
    */
   body: SearchResultItemDtoBody;
   /**
-   * Formatted author names, researcher full name, group leader name, or publishing group name.
+   * Formatted author names, researcher full name, group leader name, publishing group name, or project lead name.
    * @nullable
    */
   authorsText: SearchResultItemDtoAuthorsText;
   /**
-   * Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group. `null` when the subtitle names no entity, as it does for an output's authors.
+   * Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group or the group that owns a project. `null` when the subtitle names no entity, as it does for an output's authors.
    * @nullable
    */
   subtitleEntityType: SearchResultItemDtoSubtitleEntityType;
+  /**
+   * Kind of project, when `entityType` is `PROJECT`. `null` for every other entity type.
+   * @nullable
+   */
+  projectType: SearchResultItemDtoProjectType;
+  /**
+   * The uuid of the person who leads the project, when `entityType` is `PROJECT`. This is the primary leader — the oldest `PROJECT_LEADER` membership, tie-broken by the user id — and the same person the `ownerId` names. `null` for every other entity type, and for a project with no leader.
+   * @nullable
+   */
+  leadId: SearchResultItemDtoLeadId;
+  /**
+   * The name of the person who leads the project, when `entityType` is `PROJECT`. `null` for every other entity type, and for a project with no leader.
+   * @nullable
+   */
+  leadName: string | null;
+  /**
+   * The uuid of the group the project belongs to, when `entityType` is `PROJECT` and the project is not standalone. `null` for every other entity type, and for a standalone project.
+   * @nullable
+   */
+  groupId: SearchResultItemDtoGroupId;
+  /**
+   * The name of the group the project belongs to, when `entityType` is `PROJECT` and the project is not standalone. `null` for every other entity type, and for a standalone project.
+   * @nullable
+   */
+  groupName: string | null;
   /**
    * Path of the researcher's avatar image, served by the API. `null` for every entity type but `RESEARCHER`, and `null` for a researcher whose profile carries no avatar. The path is resolved against the API origin by the client — it is never a storage key or a bucket URL.
    * @nullable

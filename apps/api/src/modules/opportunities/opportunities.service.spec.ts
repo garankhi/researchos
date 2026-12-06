@@ -173,7 +173,7 @@ describe('OpportunitiesService', () => {
   it('rejects a project scoped to a different group', async () => {
     tx.$queryRaw
       .mockResolvedValueOnce([{ allowed: true }])
-      .mockResolvedValueOnce([{ leadId: actor, groupId: id }]);
+      .mockResolvedValueOnce([{ isLeader: true, groupId: id }]);
     await expect(
       service.create(actor, { ...draft, projectId: id }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -186,7 +186,7 @@ describe('OpportunitiesService', () => {
     tx.$queryRaw
       .mockResolvedValueOnce([{ allowed: true }])
       .mockResolvedValueOnce([{ allowed: true }])
-      .mockResolvedValueOnce([{ leadId: actor, groupId: id }]);
+      .mockResolvedValueOnce([{ isLeader: true, groupId: id }]);
     await expect(
       service.create(actor, {
         ...draft,
@@ -201,7 +201,7 @@ describe('OpportunitiesService', () => {
     tx.$queryRaw
       .mockResolvedValueOnce([{ allowed: true }])
       .mockResolvedValueOnce([{ allowed: true }])
-      .mockResolvedValueOnce([{ leadId: 'another-project-lead', groupId: id }]);
+      .mockResolvedValueOnce([{ isLeader: false, groupId: id }]);
     await expect(
       service.create(actor, { ...draft, groupId: id, projectId: id }),
     ).resolves.toMatchObject({ id });
@@ -212,7 +212,7 @@ describe('OpportunitiesService', () => {
       .mockResolvedValueOnce([{ allowed: true }])
       .mockResolvedValueOnce([{ allowed: true }])
       .mockResolvedValueOnce([
-        { leadId: actor, groupId: '00000000-0000-4000-8000-00000000ffff' },
+        { isLeader: true, groupId: '00000000-0000-4000-8000-00000000ffff' },
       ]);
     await expect(
       service.create(actor, {

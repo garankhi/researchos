@@ -10,7 +10,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { FolderKanban, Users } from 'lucide-react';
+import { FolderKanban, Layers, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EmptyState } from '@/components/ui/feedback';
@@ -18,6 +18,7 @@ import { useRouter } from '@/i18n/navigation';
 import { EntityLink } from '@/features/discovery';
 import { useGroups } from '@/features/groups';
 import { useOpportunities } from '@/features/opportunities';
+import { useProjectsControllerFindAll } from '@/lib/api';
 import { HomeSidebarSkeleton } from './home-sidebar-skeletons';
 
 const listLimit = 5;
@@ -75,12 +76,13 @@ function SidebarPanel({
 /**
  * The home page's right column.
  *
- * Two short lists that would crowd the feed: the opportunities that are
- * open for applications, and the research groups that are active.
+ * Three short lists that would crowd the feed: the opportunities that are
+ * open for applications, the research groups that are active, and the
+ * research projects the reader may reach.
  *
- * The column is only rendered for a signed-in reader — both endpoints
- * need a session, so a signed-out visitor would see two failed requests
- * instead of two lists.
+ * The column is only rendered for a signed-in reader — all three endpoints
+ * need a session, so a signed-out visitor would see three failed requests
+ * instead of three lists.
  */
 export function HomeSidebar() {
   const t = useTranslations('home.sidebar');
@@ -90,8 +92,15 @@ export function HomeSidebar() {
     limit: listLimit,
   });
   const groups = useGroups({ limit: listLimit });
+  const projects = useProjectsControllerFindAll(
+    { page: 1, limit: listLimit },
+    { query: { staleTime: 60 * 1000 } },
+  );
 
-  const isLoading = opportunities.isLoading || groups.isLoading;
+  const projectItems = projects.data?.items ?? [];
+
+  const isLoading =
+    opportunities.isLoading || groups.isLoading || projects.isPending;
 
   if (isLoading) {
     return <HomeSidebarSkeleton />;
@@ -173,6 +182,46 @@ export function HomeSidebar() {
                   </EntityLink>
                   <Text textStyle="xs" color="fg.muted" truncate>
                     {group.code}
+                  </Text>
+                </Box>
+              </Flex>
+            ))}
+          </Stack>
+        )}
+      </SidebarPanel>
+
+      <SidebarPanel
+        title={t('projectsTitle')}
+        onViewAll={() => {
+          router.push('/');
+        }}
+      >
+        {projects.isError ? (
+          <Text textStyle="sm" color="fg.error">
+            {t('projectsError')}
+          </Text>
+        ) : projectItems.length === 0 ? (
+          <EmptyState title={t('projectsEmpty')} />
+        ) : (
+          <Stack gap="3">
+            {projectItems.map((project) => (
+              <Flex key={project.id} align="flex-start" gap="2" minW="0">
+                <Icon
+                  as={Layers}
+                  boxSize="4"
+                  color="fg.muted"
+                  mt="0.5"
+                  flexShrink={0}
+                  aria-hidden
+                />
+                <Box minW="0">
+                  <Link asChild textStyle="sm" layerStyle="researchTextLink">
+                    <NextLink href={`/projects/${project.id}`}>
+                      {project.title}
+                    </NextLink>
+                  </Link>
+                  <Text textStyle="xs" color="fg.muted">
+                    {t(`projectTypes.${project.projectType}`)}
                   </Text>
                 </Box>
               </Flex>

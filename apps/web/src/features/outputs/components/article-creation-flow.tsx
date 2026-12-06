@@ -16,7 +16,10 @@ import {
   type ArticleDetails,
 } from './article-creation-details';
 import { ArticleCreationSuccess } from './article-creation-success';
-import { type OutputScopeSelection } from './output-scope-picker';
+import {
+  missingScopeCode,
+  type OutputScopeSelection,
+} from './output-scope-picker';
 
 type Success = {
   outputId: string;
@@ -32,6 +35,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
   const [scope, setScope] = useState<OutputScopeSelection>({
     scopeType: 'PERSONAL',
   });
+  const [scopeError, setScopeError] = useState<string>();
   const [abstract, setAbstract] = useState<string>();
   const [editedAbstract, setEditedAbstract] = useState<string>();
   const [suggestionTitle, setSuggestionTitle] = useState('');
@@ -60,8 +64,48 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
     }
   }, [step]);
 
+  /**
+   * The localized reason the current scope cannot be submitted.
+   *
+   * A group or a project scope without its container is refused: the
+   * container decides who owns the work and who may read it, so there is
+   * no valid post without one.
+   */
+  function scopeErrorMessage(): string | undefined {
+    const code = missingScopeCode(scope);
+    if (!code) return undefined;
+    return resolveErrorCode(tErrors, code, tErrors('unknown'), 'field');
+  }
+
+  /**
+   * Guards the "Next" step: the article is not created while the scope
+   * names a container that was never chosen.
+   */
+  function continueWithScope(draftValues: ArticleDraft) {
+    const error = scopeErrorMessage();
+    if (error) {
+      setScopeError(error);
+      return;
+    }
+    setScopeError(undefined);
+    const { suggestedAbstract, ...values } = draftValues;
+    setDraft(values);
+    setAbstract(suggestedAbstract);
+    setSubmitError(undefined);
+    setStep('details');
+  }
+
   async function publish(details: ArticleDetails) {
     if (!draft) return;
+    const scopeFailure = scopeErrorMessage();
+    if (scopeFailure) {
+      // The scope changed after the details step, so the work goes back
+      // to the step that owns the choice.
+      setScopeError(scopeFailure);
+      setStep('basics');
+      return;
+    }
+    setScopeError(undefined);
     setSubmitError(undefined);
     try {
       const article = await create({
@@ -109,6 +153,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
             setEditedAbstract(undefined);
             setSuggestionTitle('');
             setResult(undefined);
+            setScopeError(undefined);
             setStep('basics');
           }}
         />
@@ -121,13 +166,14 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
               onSuggestionTitleChange={setSuggestionTitle}
               onSuggestedAbstractChange={setAbstract}
               scope={scope}
-              onScopeChange={setScope}
-              onContinue={({ suggestedAbstract, ...values }) => {
-                setDraft(values);
-                setAbstract(suggestedAbstract);
-                setSubmitError(undefined);
-                setStep('details');
+              onScopeChange={(next) => {
+                setScope(next);
+                // A new scope may have fixed the missing container, so the
+                // stale reason is dropped with the choice that caused it.
+                setScopeError(undefined);
               }}
+              scopeError={scopeError}
+              onContinue={continueWithScope}
             />
           </div>
           {draft && (

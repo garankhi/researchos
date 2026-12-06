@@ -7,7 +7,7 @@
  */
 
 /**
- * Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group. `null` when the subtitle names no entity, as it does for an output's authors.
+ * Kind of entity the subtitle refers to — `RESEARCHER` for a group leader, `GROUP` for an opportunity publishing group or the group that owns a project. `null` when the subtitle names no entity, as it does for an output's authors.
  * @nullable
  */
 export type SearchResultItemDtoSubtitleEntityType =
@@ -19,4 +19,5 @@ export const SearchResultItemDtoSubtitleEntityType = {
   RESEARCHER: 'RESEARCHER',
   GROUP: 'GROUP',
   OPPORTUNITY: 'OPPORTUNITY',
+  PROJECT: 'PROJECT',
 } as const;

@@ -50,6 +50,7 @@ export { toRequestablePdf } from './utils/requestable-file';
 export { OutputDetailSkeleton } from './components/output-skeletons';
 export { OutputHistorySkeleton } from './components/output-skeletons';
 export {
+  missingScopeCode,
   OutputScopePicker,
   type OutputScopeSelection,
 } from './components/output-scope-picker';

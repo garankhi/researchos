@@ -134,12 +134,12 @@ try {
   );
   const groupId = randomUUID();
   await db.query(
-    "INSERT INTO research_groups(id,code,name,lead_id) VALUES($1,'res121-group','Integration group',$2)",
-    [groupId, ids.lead],
+    "INSERT INTO research_groups(id,code,name) VALUES($1,'res121-group','Integration group')",
+    [groupId],
   );
   await db.query(
-    "INSERT INTO group_members(group_id,user_id,role) VALUES($1,$2,'GROUP_LEADER'),($1,$3,'MEMBER')",
-    [groupId, ids.core, ids.collaborator],
+    "INSERT INTO group_members(group_id,user_id,role) VALUES($1,$2,'GROUP_LEADER'),($1,$3,'GROUP_LEADER'),($1,$4,'MEMBER')",
+    [groupId, ids.lead, ids.core, ids.collaborator],
   );
 
   process.env.DATABASE_URL = testUrl.href;

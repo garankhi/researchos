@@ -63,22 +63,38 @@ export function visibleSearchFrom(actorId: string, query: string): Prisma.Sql {
 }
 
 /**
+ * The exclusion of the entities a caller must not be offered.
+ *
+ * The predicate is empty for an empty list, so a query that excludes
+ * nothing carries no extra condition at all.
+ */
+export function excludedEntities(excludeIds: string[]): Prisma.Sql {
+  if (excludeIds.length === 0) return Prisma.empty;
+  const ids = Prisma.join(excludeIds.map((id) => Prisma.sql`${id}::uuid`));
+  return Prisma.sql`AND v.entity_id NOT IN (${ids})`;
+}
+
+/**
  * The `WHERE` clause of a search query: the rows the term matches.
  *
  * @param actorId The reader the rows are filtered for.
  * @param query The term the reader typed.
  * @param alsoMatches Another way a row can match, such as a joined
  *   full-text hit; it is OR-ed with the index match.
+ * @param excludeIds Entities the reader must not be offered; they are
+ *   left out of the result set.
  */
 export function visibleSearchWhere(
   actorId: string,
   query: string,
   alsoMatches?: Prisma.Sql,
+  excludeIds: string[] = [],
 ): Prisma.Sql {
   const term = searchTerm(query);
   const extra = alsoMatches ? Prisma.sql`OR ${alsoMatches}` : Prisma.empty;
   return Prisma.sql`
     WHERE (v.doc @@ q OR ${titleMatches(term)} ${extra})
+    ${excludedEntities(excludeIds)}
   `;
 }
 

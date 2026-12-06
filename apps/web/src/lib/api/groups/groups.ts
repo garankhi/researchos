@@ -28,11 +28,13 @@ import type {
   GroupMemberPageDtoEnvelope,
   GroupMemberResponseDtoEnvelope,
   GroupMembersControllerFindAllParams,
+  GroupMembersControllerFindCandidatesParams,
   GroupPreviewResponseDtoEnvelope,
   GroupsControllerDiscoverParams,
   GroupsControllerFindAllParams,
   PaginatedDiscoverableResearchGroupsResponseDtoEnvelope,
   PaginatedResearchGroupsResponseDtoEnvelope,
+  PaginatedUserCandidatesResponseDtoEnvelope,
   ResearchGroupResponseDtoEnvelope,
   UpdateGroupMemberDto,
   UpdateResearchGroupDto,
@@ -1212,6 +1214,202 @@ export const useGroupMembersControllerAdd = <
     queryClient,
   );
 };
+/**
+ * Returns a page of people that may be added to the group: the researchers who are not active members of it yet. The people are read from the search index, so the picker offers the same people the discovery search finds by name. A person whose membership was archived is still offered, because adding them restores the membership. Only a caller who may manage the group may read this list.
+ * @summary List the people who can be added to a research group
+ */
+export const groupMembersControllerFindCandidates = (
+  groupId: string,
+  params: GroupMembersControllerFindCandidatesParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<PaginatedUserCandidatesResponseDtoEnvelope>(
+    {
+      url: `/research-groups/${groupId}/members/candidates`,
+      method: 'GET',
+      params,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getGroupMembersControllerFindCandidatesQueryKey = (
+  groupId: string,
+  params?: GroupMembersControllerFindCandidatesParams,
+) => {
+  return [
+    `/research-groups/${groupId}/members/candidates`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGroupMembersControllerFindCandidatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  groupId: string,
+  params: GroupMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGroupMembersControllerFindCandidatesQueryKey(groupId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>
+  > = ({ signal }) =>
+    groupMembersControllerFindCandidates(
+      groupId,
+      params,
+      requestOptions,
+      signal,
+    );
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: groupId !== null && groupId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GroupMembersControllerFindCandidatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>
+>;
+export type GroupMembersControllerFindCandidatesQueryError =
+  ApiErrorResponseDto;
+
+export function useGroupMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  groupId: string,
+  params: GroupMembersControllerFindCandidatesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGroupMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  groupId: string,
+  params: GroupMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGroupMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  groupId: string,
+  params: GroupMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the people who can be added to a research group
+ */
+
+export function useGroupMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  groupId: string,
+  params: GroupMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof groupMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGroupMembersControllerFindCandidatesQueryOptions(
+    groupId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * @summary Change a group member role
  */

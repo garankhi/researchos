@@ -5,6 +5,7 @@ export const searchTabs = [
   'people',
   'research',
   'group',
+  'project',
 ] as const satisfies readonly DiscoveryControllerSearchTab[];
 export type SearchTab = (typeof searchTabs)[number];
 export const defaultSearchTab: SearchTab = 'opportunity';

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { AddResearchDrawer } from './add-research-drawer';
 
 const meta = {
@@ -10,6 +10,7 @@ const meta = {
 export default meta;
 
 export const Drawer: StoryObj<typeof meta> = {
+  args: { onSelectProject: fn() },
   globals: { locale: 'en', colorMode: 'light' },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole('button', { name: 'Add new' });
@@ -21,6 +22,12 @@ export const Drawer: StoryObj<typeof meta> = {
     const drawer = await page.findByRole('dialog', {
       name: 'Add your research',
     });
+    /*
+     * The drawer fades in, so it is in the DOM before it is visible.
+     * The wait is here rather than at each later assertion because
+     * every later assertion depends on the drawer being settled.
+     */
+    await waitFor(() => expect(drawer).toBeVisible());
     await expect(drawer).toHaveStyle({ borderRadius: '0px' });
     expect(window.getComputedStyle(drawer).boxShadow).not.toBe('none');
     const backdrop = canvasElement.ownerDocument.querySelector(
@@ -42,12 +49,27 @@ export const Drawer: StoryObj<typeof meta> = {
       const option = within(drawer).getByRole('button', { name });
       await expect(option).toBeEnabled();
       await userEvent.click(option);
-      await expect(drawer).toBeVisible();
+      await waitFor(() => expect(drawer).toBeVisible());
       expect(location.href).toBe(initialUrl);
     }
 
-    await userEvent.keyboard('{Escape}');
-    await expect(trigger).toHaveFocus();
+    /*
+     * The project entry is the drawer's other creation, so it has to
+     * be reachable by keyboard, and choosing it has to take the drawer
+     * down: the researcher is leaving the menu for the creation screen.
+     */
+    const project = within(drawer).getByRole('button', {
+      name: /Research project/,
+    });
+    await expect(project).toBeEnabled();
+    await userEvent.click(project);
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.querySelector(
+          '[data-scope="dialog"][data-part="content"]',
+        ),
+      ).toBeNull(),
+    );
   },
 };
 
@@ -77,14 +99,35 @@ export const PublishedResearch: StoryObj<typeof meta> = {
     const article = publications.getByRole('button', {
       name: /^(Article|Bài báo)$/,
     });
-    await expect(article).toBeVisible();
+    // The drawer fades in, so the row is in the DOM before it shows.
+    await waitFor(() => expect(article).toBeVisible());
     await expect(article.querySelector('svg')).toBeNull();
+
+    /*
+     * The article row closes the drawer without being the drawer's
+     * close button.
+     *
+     * A close trigger stamps its own id and its own absolute
+     * positioning onto whatever it wraps, which belongs to the
+     * header's close button. A row carrying them lands on top of
+     * the header and turns invisible.
+     */
+    const closeButtons = canvasElement.ownerDocument.querySelectorAll(
+      '[data-part="close-trigger"]',
+    );
+    // Only the header's close button is a close trigger.
+    expect(closeButtons).toHaveLength(1);
+    await expect(article).not.toHaveAttribute('data-part', 'close-trigger');
+    await expect(article).not.toHaveAttribute(
+      'id',
+      closeButtons[0]?.getAttribute('id') ?? '',
+    );
 
     const chevron = back.previousElementSibling;
     if (!chevron) throw new Error('The Back button needs a separate chevron.');
     await expect(chevron).toHaveAttribute('aria-hidden', 'true');
     await userEvent.click(chevron);
-    await expect(article).toBeVisible();
+    await waitFor(() => expect(article).toBeVisible());
     await userEvent.click(back);
     const categories = within(
       await page.findByRole('dialog', { name: mainName }),

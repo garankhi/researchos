@@ -17,6 +17,13 @@ function item(
     subtitleEntityId: string;
   },
   fullTextMatch: SearchResultItemDto['fullTextMatch'] = null,
+  project?: {
+    projectType: SearchResultItemDto['projectType'];
+    leadId: string;
+    leadName: string;
+    groupId: string | null;
+    groupName: string | null;
+  },
 ): SearchResultItemDto {
   return {
     entityType,
@@ -38,6 +45,13 @@ function item(
     subtitleEntityType: subtitle?.subtitleEntityType ?? null,
     subtitleEntityId: (subtitle?.subtitleEntityId ??
       null) as unknown as SearchResultItemDto['subtitleEntityId'],
+    projectType: project?.projectType ?? null,
+    leadId: (project?.leadId ??
+      null) as unknown as SearchResultItemDto['leadId'],
+    leadName: project?.leadName ?? null,
+    groupId: (project?.groupId ??
+      null) as unknown as SearchResultItemDto['groupId'],
+    groupName: project?.groupName ?? null,
     fullTextMatch,
   };
 }
@@ -183,6 +197,112 @@ export const SubtitleLinksToItsEntity: Story = {
     await expect(
       canvas.getByRole('link', { name: 'AI & Robotics Lab' }),
     ).toHaveAttribute('href', '/groups/group-2');
+  },
+};
+
+/**
+ * A project result names the four things a project entry names: the
+ * project itself, the kind of project it is, the person who leads it and
+ * the group it belongs to. Each of them links to its own screen.
+ */
+export const ProjectNamesItsLeadAndGroup: Story = {
+  args: {
+    item: item(
+      'PROJECT',
+      'project-1',
+      'Federated learning for imaging',
+      undefined,
+      null,
+      {
+        projectType: 'COLLABORATIVE_RESEARCH',
+        leadId: 'researcher-9',
+        leadName: 'Dr. Lead',
+        groupId: 'group-2',
+        groupName: 'Biomedical Imaging Group',
+      },
+    ),
+  },
+  render: () => (
+    <SearchResultCard
+      item={item(
+        'PROJECT',
+        'project-1',
+        'Federated learning for imaging',
+        undefined,
+        null,
+        {
+          projectType: 'COLLABORATIVE_RESEARCH',
+          leadId: 'researcher-9',
+          leadName: 'Dr. Lead',
+          groupId: 'group-2',
+          groupName: 'Biomedical Imaging Group',
+        },
+      )}
+      userId={userId}
+      canFollow={false}
+      follows={new Set<string>()}
+      followsReady
+    />
+  ),
+  globals: { locale: 'en' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Federated learning for imaging' }),
+    ).toHaveAttribute('href', '/projects/project-1');
+    // The kind of project, in the catalog's own words.
+    await expect(canvas.getByText('Collaborative research')).toBeVisible();
+    // The leader and the group each link to their own screen.
+    await expect(
+      canvas.getByRole('link', { name: 'Dr. Lead' }),
+    ).toHaveAttribute('href', '/profile/researcher-9');
+    await expect(
+      canvas.getByRole('link', { name: 'Biomedical Imaging Group' }),
+    ).toHaveAttribute('href', '/groups/group-2');
+  },
+};
+
+/**
+ * A standalone project belongs to no group, so the card shows only the
+ * leader — there is no group to name.
+ */
+export const StandaloneProjectNamesOnlyItsLead: Story = {
+  args: {
+    item: item('PROJECT', 'project-2', 'A standalone study', undefined, null, {
+      projectType: 'UNIVERSITY_GRANT',
+      leadId: 'researcher-9',
+      leadName: 'Dr. Lead',
+      groupId: null,
+      groupName: null,
+    }),
+  },
+  render: () => (
+    <SearchResultCard
+      item={item(
+        'PROJECT',
+        'project-2',
+        'A standalone study',
+        undefined,
+        null,
+        {
+          projectType: 'UNIVERSITY_GRANT',
+          leadId: 'researcher-9',
+          leadName: 'Dr. Lead',
+          groupId: null,
+          groupName: null,
+        },
+      )}
+      userId={userId}
+      canFollow={false}
+      follows={new Set<string>()}
+      followsReady
+    />
+  ),
+  globals: { locale: 'en' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Dr. Lead' }),
+    ).toHaveAttribute('href', '/profile/researcher-9');
+    await expect(canvas.queryByRole('link', { name: /Group/ })).toBeNull();
   },
 };
 

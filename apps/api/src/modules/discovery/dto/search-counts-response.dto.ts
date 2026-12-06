@@ -36,4 +36,11 @@ export class SearchCountsResponseDto {
     example: 7,
   })
   opportunity: number;
+
+  @ApiProperty({
+    description:
+      'Number of matching research projects visible to the caller (the `project` tab).',
+    example: 4,
+  })
+  project: number;
 }

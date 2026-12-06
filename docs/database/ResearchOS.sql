@@ -136,6 +136,14 @@ CREATE TYPE "group_member_role" AS ENUM (
   'GROUP_LEADER'
 );
 
+-- The authority tier of a project membership. It is deliberately separate
+-- from the contribution role (expected_role_type): a project leader is a
+-- member who carries a contribution role AND holds this authority.
+CREATE TYPE "project_member_role" AS ENUM (
+  'PROJECT_LEADER',
+  'MEMBER'
+);
+
 CREATE TYPE "post_type" AS ENUM (
   'GENERAL_NEWS',
   'PUBLICATION',
@@ -196,6 +204,28 @@ CREATE TYPE "milestone_status" AS ENUM (
   'DELAYED',
   'BLOCKED',
   'COMPLETED'
+);
+
+-- The stage of a milestone in the research lifecycle (F6).
+--
+-- This is a *different axis* from `milestone_status`. The status is the
+-- health of the milestone, reported by the researcher: a milestone that
+-- goes ON_TRACK -> DELAYED has not advanced, it has started to slip. The
+-- stage is where the milestone sits in the pipeline of meaning: a
+-- milestone cannot be PUBLISHED without having gone through FINDING.
+--
+-- The order of the values is the order of the pipeline. The enum ordinal is
+-- what the stage guard trigger compares, so the order is part of the
+-- contract and the values may not be reordered or renumbered.
+CREATE TYPE "milestone_stage" AS ENUM (
+  'IDEA',
+  'PROPOSAL',
+  'APPROVED',
+  'IN_PROGRESS',
+  'FINDING',
+  'OUTPUT',
+  'PUBLICATION',
+  'FOLLOW_UP'
 );
 
 CREATE TYPE "project_status" AS ENUM (
@@ -268,7 +298,8 @@ CREATE TYPE "search_entity_type" AS ENUM (
   'OUTPUT',
   'RESEARCHER',
   'GROUP',
-  'OPPORTUNITY'
+  'OPPORTUNITY',
+  'PROJECT'
 );
 
 CREATE TYPE "group_output_status" AS ENUM (
@@ -707,7 +738,6 @@ CREATE TABLE "research_groups" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "code" varchar(50) UNIQUE NOT NULL,
   "name" varchar(255) NOT NULL,
-  "lead_id" uuid NOT NULL,
   "description" text,
   "is_active" boolean NOT NULL DEFAULT true,
   "archived_at" timestamptz,
@@ -1022,10 +1052,10 @@ CREATE TABLE "research_projects" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "code" varchar(100) UNIQUE,
   "title" varchar(500) NOT NULL,
+  "description" text,
   "project_type" project_type NOT NULL,
   "group_id" uuid,
   "direction_id" uuid,
-  "lead_id" uuid NOT NULL,
   "funding_source" varchar(255),
   "budget_amount" decimal(15,2),
   "start_date" date,
@@ -1042,6 +1072,7 @@ CREATE TABLE "project_members" (
   "project_id" uuid NOT NULL,
   "user_id" uuid NOT NULL,
   "role" expected_role_type NOT NULL,
+  "membership_role" project_member_role NOT NULL DEFAULT 'MEMBER',
   "joined_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   PRIMARY KEY ("project_id", "user_id")
 );
@@ -1052,6 +1083,14 @@ CREATE TABLE "project_milestones" (
   "title" varchar(255) NOT NULL,
   "due_date" date NOT NULL,
   "status" milestone_status NOT NULL DEFAULT 'ON_TRACK',
+  -- The stage the milestone sits in, and the person responsible for it.
+  -- A milestone may be unowned: nobody has to be on the hook for it yet.
+  "stage" milestone_stage NOT NULL DEFAULT 'IDEA',
+  "owner_id" uuid,
+  -- The order of the milestone inside its stage column. The ordering is
+  -- best effort: a reorder is a normal operation, so `position` is not
+  -- unique and the readers tie-break on `id`.
+  "position" integer NOT NULL DEFAULT 0,
   "notes" text,
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
@@ -1187,7 +1226,7 @@ CREATE TABLE "search_index" (
   "authors_text" text,
   "doc" tsvector NOT NULL,
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  CONSTRAINT "ck_search_index_entity_type" CHECK (entity_type IN ('OUTPUT','RESEARCHER','GROUP','OPPORTUNITY')),
+  CONSTRAINT "ck_search_index_entity_type" CHECK (entity_type IN ('OUTPUT','RESEARCHER','GROUP','OPPORTUNITY','PROJECT')),
   CONSTRAINT "ck_search_index_scope" CHECK (entity_type <> 'OUTPUT' OR (scope_type <> 'GROUP' OR access_group_id IS NULL OR access_group_id = scope_group_id)),
   PRIMARY KEY ("entity_type", "entity_id")
 );
@@ -1309,6 +1348,10 @@ CREATE INDEX ON "researcher_profile_majors" ("subfield_id");
 
 CREATE INDEX ON "group_members" ("user_id", "group_id");
 
+-- The leaders of a group. The partial index keeps the read off the plain
+-- member rows: a group leader is a membership row whose role says so.
+CREATE INDEX "idx_group_members_leader" ON "group_members" ("group_id") WHERE role = 'GROUP_LEADER';
+
 CREATE UNIQUE INDEX ON "group_directions" ("id", "group_id");
 
 CREATE INDEX ON "research_outputs" ("owner_id");
@@ -1357,9 +1400,42 @@ CREATE INDEX ON "opportunity_applications" ("opportunity_id", "status", "applied
 
 CREATE INDEX ON "project_members" ("user_id", "project_id");
 
+-- The leaders of a project. The partial index keeps the read off the plain
+-- member rows: a project leader is a membership row whose membership_role
+-- says so. The contribution role is a different axis and is not indexed here.
+CREATE INDEX "idx_project_members_leader" ON "project_members" ("project_id") WHERE membership_role = 'PROJECT_LEADER';
+
 CREATE UNIQUE INDEX ON "project_milestones" ("id", "project_id");
 
 CREATE INDEX ON "project_milestones" ("project_id");
+
+-- The whole board of a project in board order, in one query.
+CREATE INDEX "idx_project_milestones_board" ON "project_milestones" ("project_id", "stage", "position");
+
+-- The owner of a milestone, for the "my milestones" read.
+CREATE INDEX "idx_project_milestones_owner" ON "project_milestones" ("owner_id");
+
+-- The project hub read model: a project list filtered by the group, by the
+-- membership of the caller, or by the leadership of the caller. Each filter
+-- carries its own index, whose leading column is the column that carries the
+-- filter.
+--
+-- `archived_at` is the second column on purpose. An archived project is not
+-- somewhere to post, so the list that offers the containers to post into
+-- reads the active rows first and orders them by the archive column; the
+-- index carries that ordering instead of the database sorting the rows.
+CREATE INDEX "idx_research_projects_group" ON "research_projects" ("group_id", "archived_at");
+
+CREATE INDEX "idx_research_projects_direction" ON "research_projects" ("direction_id");
+
+-- The archive rule: an archived project is not somewhere to post into, so
+-- the list that offers the containers to post into reads the active rows.
+-- The partial index keeps that read off the archived rows entirely: an
+-- archived project is retained, but it is not a candidate.
+CREATE INDEX "idx_research_projects_active" ON "research_projects" ("created_at") WHERE "archived_at" IS NULL;
+
+-- A project list filtered by member: the caller is a member of the project.
+-- The index on `project_members (user_id, project_id)` already carries it.
 
 CREATE INDEX ON "research_records" ("owner_id");
 
@@ -1429,9 +1505,7 @@ COMMENT ON TABLE "research_topics" IS 'Other creates an active LOCAL topic immed
 
 COMMENT ON TABLE "research_interests" IS 'One effective interest per user/topic. User selection, even of OPENALEX topics, is DECLARED/ACTIVE. Personal inference is INFERRED/SUGGESTED; acceptance preserves INFERRED and sets ACTIVE. Rejection keeps negative feedback. Guest cannot write interests.';
 
-COMMENT ON TABLE "research_groups" IS 'Every active researcher, including a granted student/staff researcher, may create a group with themselves as Leader. No minimum members. Backend authenticates creator; SQL requires eligible leader. Membership queries include lead_id. Handover through resource_handovers preserves history; inactive leader does not delete/archive the group.';
-
-COMMENT ON COLUMN "research_groups"."lead_id" IS 'Single authority for group leadership; LEAD is not duplicated in group_members.role.';
+COMMENT ON TABLE "research_groups" IS 'Every active researcher, including a granted student/staff researcher, may create a group and become its Leader. No minimum members. Backend authenticates creator; SQL requires eligible leader. Leadership lives in group_members: a leader is a membership row with role = GROUP_LEADER, and several leaders per group are allowed. Membership queries include the group_members rows. Handover through resource_handovers preserves history; inactive leader does not delete/archive the group.';
 
 COMMENT ON COLUMN "research_groups"."visibility" IS 'The default audience of the new posts of a group. CONTAINER keeps them for the members, FPTU_COMMUNITY opens them to the whole community. A post keeps the audience it was created with, so changing this affects new posts only.';
 
@@ -1457,7 +1531,7 @@ COMMENT ON COLUMN "research_outputs"."owner_id" IS 'MVP researcher explicitly ad
 
 COMMENT ON COLUMN "research_outputs"."import_state" IS 'State of the external ingest for this work. NONE: not from an external pull. CANDIDATE: pulled from OpenAlex, still waiting for a researcher to review it. ACCEPTED: a researcher confirmed the work is theirs; owner_id is set. This is a property of the work, not of a reviewer: rejecting a candidate is recorded per researcher in publication_claims.status = REJECTED and never changes this column, because one researcher rejecting a work says nothing about whether a co-author may still claim it. There is no global REJECTED or DISMISSED state - a rejected candidate is still stored, it is just never suggested again to the researcher who rejected it.';
 
-COMMENT ON TABLE "resource_handovers" IS 'Append-only owner/Leader handover ledger, not generic audit. BEFORE INSERT prepares evidence/time; AFTER INSERT locks resource, compares expected previous holder, checks declared actor is active ADMIN and recipient active researcher, and updates holder. Skipped ON CONFLICT inserts have no holder side effects; errors roll back history and holder together. SQL has partial history indexes for non-null output_id/group_id. Backend verifies authenticated actor/evidence; inactive previous holder requires institutional authorization. No automatic transfer or private-content bypass. Runtime must route all existing-holder changes through this table, never direct owner_id/lead_id updates.';
+COMMENT ON TABLE "resource_handovers" IS 'Append-only owner/Leader handover ledger, not generic audit. BEFORE INSERT prepares evidence/time; AFTER INSERT locks resource, compares expected previous holder, checks declared actor is active ADMIN and recipient active researcher, and updates holder. For a group the holder is the set of GROUP_LEADER members, so a handover promotes the new user to GROUP_LEADER and demotes the previous leaders to MEMBER. Skipped ON CONFLICT inserts have no holder side effects; errors roll back history and holder together. SQL has partial history indexes for non-null output_id/group_id. Backend verifies authenticated actor/evidence; inactive previous holder requires institutional authorization. No automatic transfer or private-content bypass. Runtime must route all existing-holder changes through this table, never direct owner_id or membership-role updates.';
 
 COMMENT ON COLUMN "resource_handovers"."authorization_reference" IS 'Reference to verified consent/official authorization, not a client assertion. Backend verifies evidence before insert.';
 
@@ -1495,7 +1569,21 @@ COMMENT ON TABLE "opportunity_applications" IS 'SQL partial UNIQUE(opportunity_i
 
 COMMENT ON COLUMN "opportunity_applications"."response_due_at" IS 'SQL insert trigger sets applied_at and snapshots SLA in calendar days (Asia/Ho_Chi_Minh). Never recalculated on opportunity edit.';
 
-COMMENT ON TABLE "project_members" IS 'Project leadership remains research_projects.lead_id; membership is independent of group membership.';
+COMMENT ON TABLE "project_members" IS 'Project leadership lives in this table: a project leader is a membership row with membership_role = PROJECT_LEADER, and several leaders per project are allowed. The contribution role (role) is a different axis and says what the member contributes. Project membership is independent of group membership.';
+
+COMMENT ON COLUMN "project_members"."role" IS 'The role the member holds in the project. It is the expected role type, not the group membership role, and it carries no authority: the authority of a member is the separate membership_role column.';
+
+COMMENT ON COLUMN "project_members"."membership_role" IS 'The authority tier of the membership: PROJECT_LEADER or MEMBER. It is deliberately separate from the contribution role, because what a member contributes and whether they may manage the project are two independent facts. Several PROJECT_LEADER rows per project are allowed, and no leader is more authoritative than another.';
+
+COMMENT ON COLUMN "project_milestones"."stage" IS 'Where the milestone sits in the research lifecycle. It is a different axis from the status: the status is the health of the milestone, the stage is its position in the pipeline.';
+
+COMMENT ON COLUMN "project_milestones"."owner_id" IS 'The person responsible for the milestone. Nullable: an unassigned milestone is legitimate, and a deleted user leaves the milestone unowned.';
+
+COMMENT ON COLUMN "project_milestones"."position" IS 'The order of the milestone inside its stage column. Best effort and not unique; the readers tie break on id.';
+
+COMMENT ON COLUMN "research_projects"."archived_at" IS 'An archived project is retained but is not somewhere to post: it is kept out of the container list.';
+
+COMMENT ON COLUMN "research_projects"."description" IS 'Free text that says what the project is about. Nullable: a project may be created without one, and it is the body of the project row in the search index.';
 
 COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history.';
 
@@ -1511,9 +1599,9 @@ COMMENT ON COLUMN "research_seminars"."organizer_id" IS 'Always a user; group af
 
 COMMENT ON TABLE "digest_preferences" IS 'Researcher opt-in only. Weekly MVP; no daily/monthly selector. Worker skips empty periods and rechecks role, account status, opt-out and visibility immediately before delivery.';
 
-COMMENT ON TABLE "search_index" IS 'Search index for the Search screen, covering four entity types: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY. A plain table, not a materialized view, so a publish is visible immediately instead of waiting for a refresh schedule. Triggers maintain it: sync_search_index upserts on the source rows, sync_search_index_delete removes the row when the source is deleted, guard_search_index_entity checks the polymorphic entity reference (entity_id has no foreign key because it points at four different tables). Only the current released revision of a SHARED output is indexed; an accepted but unpublished work stays out of Search and remains visible only in the owner profile. scope_type/scope_group_id/scope_project_id/audience are copied here so access filtering needs no join back to the source table. The document contains the author names, so a change to output_authors has to rebuild it (trigger sync_search_index_authors); deleting a researcher profile removes its index row even when the account is retained (trigger sync_search_index_profile_del). visible_search_index applies the same active-account requirement as can_view_output, so an unknown, NULL or inactive actor sees nothing.';
+COMMENT ON TABLE "search_index" IS 'Search index for the Search screen, covering five entity types: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT. A plain table, not a materialized view, so a publish is visible immediately instead of waiting for a refresh schedule. Triggers maintain it: sync_search_index upserts on the source rows, sync_search_index_delete removes the row when the source is deleted, guard_search_index_entity checks the polymorphic entity reference (entity_id has no foreign key because it points at five different tables). Only the current released revision of a SHARED output is indexed; an accepted but unpublished work stays out of Search and remains visible only in the owner profile. A project row is indexed while the project is running: an archived or cancelled project leaves the index. scope_type/scope_group_id/scope_project_id/audience are copied here so access filtering needs no join back to the source table. The document contains the author names, so a change to output_authors has to rebuild it (trigger sync_search_index_authors); deleting a researcher profile removes its index row even when the account is retained (trigger sync_search_index_profile_del). visible_search_index applies the same active-account requirement as can_view_output, so an unknown, NULL or inactive actor sees nothing.';
 
-COMMENT ON COLUMN "search_index"."entity_type" IS 'Which tab the row belongs to: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY. Constrained by the search_entity_type enum. Researcher, group and opportunity have no visibility column of their own - their access is derived from state (confirmed profile, active group, OPEN opportunity).';
+COMMENT ON COLUMN "search_index"."entity_type" IS 'Which tab the row belongs to: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT. Constrained by the search_entity_type enum. Researcher, group and opportunity have no visibility column of their own - their access is derived from state (confirmed profile, active group, OPEN opportunity). A project row is visible to the people who reach the project: its lead, its members and the members of the group that owns it.';
 
 COMMENT ON COLUMN "search_index"."entity_id" IS 'Primary key of the source row, together with entity_type. Polymorphic, so it carries no foreign key; guard_search_index_entity verifies it and sync_search_index_delete cleans it up.';
 
@@ -1574,8 +1662,6 @@ ALTER TABLE "topic_suggestion_requests" ADD FOREIGN KEY ("job_id") REFERENCES "b
 ALTER TABLE "research_interests" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "research_interests" ADD FOREIGN KEY ("topic_id") REFERENCES "research_topics" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
-
-ALTER TABLE "research_groups" ADD FOREIGN KEY ("lead_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "group_members" ADD FOREIGN KEY ("group_id") REFERENCES "research_groups" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -1691,13 +1777,15 @@ ALTER TABLE "research_projects" ADD FOREIGN KEY ("group_id") REFERENCES "researc
 
 ALTER TABLE "research_projects" ADD FOREIGN KEY ("direction_id", "group_id") REFERENCES "group_directions" ("id", "group_id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "research_projects" ADD FOREIGN KEY ("lead_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
-
 ALTER TABLE "project_members" ADD FOREIGN KEY ("project_id") REFERENCES "research_projects" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "project_members" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "project_milestones" ADD FOREIGN KEY ("project_id") REFERENCES "research_projects" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+-- A milestone outlives its owner. Deleting the user leaves the milestone on
+-- the board, unowned, rather than deleting the milestone with it.
+ALTER TABLE "project_milestones" ADD FOREIGN KEY ("owner_id") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "mentoring_records" ADD FOREIGN KEY ("mentor_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -1844,19 +1932,19 @@ CREATE VIEW active_user_sessions AS
  WHERE u.is_active AND s.revoked_at IS NULL AND s.expires_at > CURRENT_TIMESTAMP AND s.idle_expires_at > CURRENT_TIMESTAMP;
 CREATE FUNCTION is_group_member(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT EXISTS (SELECT 1 FROM research_groups g JOIN users u ON u.id=actor AND u.is_active
- WHERE g.id=target AND g.is_active AND g.archived_at IS NULL AND
- (g.lead_id=actor OR EXISTS (SELECT 1 FROM group_members m
-   WHERE m.group_id=g.id AND m.user_id=actor AND m.archived_at IS NULL)));
+ WHERE g.id=target AND g.is_active AND g.archived_at IS NULL
+ AND EXISTS (SELECT 1 FROM group_members m
+   WHERE m.group_id=g.id AND m.user_id=actor AND m.archived_at IS NULL));
 $$;
--- The designated lead holds authority through the group assignment, even
--- when a separate membership row is archived. Delegation requires an active
--- membership. Keep lifecycle checks separate so managers can restore groups.
+-- Leadership lives in group_members: a leader is a membership row whose role
+-- says GROUP_LEADER. Delegation requires an active membership. Keep lifecycle
+-- checks separate so managers can restore groups.
 CREATE FUNCTION has_group_management_authority(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT is_researcher(actor) AND EXISTS (
    SELECT 1 FROM research_groups g WHERE g.id=target
-     AND (g.lead_id=actor OR EXISTS (
+     AND EXISTS (
        SELECT 1 FROM group_members m WHERE m.group_id=g.id AND m.user_id=actor
-         AND m.role='GROUP_LEADER' AND m.archived_at IS NULL)));
+         AND m.role='GROUP_LEADER' AND m.archived_at IS NULL));
 $$;
 CREATE FUNCTION can_manage_group(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT has_group_management_authority(actor, target) AND EXISTS (
@@ -1881,9 +1969,9 @@ $$;
 --
 -- A group post is readable by the members of that group. A project post is
 -- readable by the members of the project's parent group, or by the project
--- members when the project stands alone. The project lead always reads it
--- too: they own the project, and a lead who cannot read what their own
--- project produced is not a lead.
+-- members when the project stands alone. A project leader always reads it
+-- too: they own the project, and a leader who cannot read what their own
+-- project produced is not a leader.
 CREATE FUNCTION output_scope_audience(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS (
     SELECT 1 FROM research_outputs o
@@ -1892,7 +1980,9 @@ CREATE FUNCTION output_scope_audience(actor uuid, target uuid) RETURNS boolean L
         (o.scope_type='GROUP' AND is_group_member(actor, o.scope_group_id))
         OR (o.scope_type='PROJECT' AND (
           EXISTS (SELECT 1 FROM research_projects p
-            WHERE p.id=o.scope_project_id AND p.lead_id=actor)
+            WHERE p.id=o.scope_project_id AND EXISTS (
+              SELECT 1 FROM project_members pm
+                WHERE pm.project_id=p.id AND pm.user_id=actor AND pm.membership_role='PROJECT_LEADER'))
           OR (o.scope_group_id IS NOT NULL AND is_group_member(actor, o.scope_group_id))
           OR (o.scope_group_id IS NULL AND EXISTS (
             SELECT 1 FROM project_members pm
@@ -1904,8 +1994,8 @@ $$;
 -- The container managers of a work: whoever may change its audience.
 --
 -- A personal post is managed by its owner. A group post is managed by the
--- group's leads. A project post is managed by the project's lead and by the
--- parent group's leads.
+-- group's leads. A project post is managed by the project's leaders and by
+-- the parent group's leads.
 --
 -- The affiliation plays no part here. A group lead has no say over a work
 -- that merely carries their banner.
@@ -1919,7 +2009,9 @@ CREATE FUNCTION can_manage_output_content(actor uuid, target uuid) RETURNS boole
             AND can_manage_group(actor, o.scope_group_id))
         OR (o.scope_type='PROJECT' AND o.scope_project_id IS NOT NULL AND (
           EXISTS (SELECT 1 FROM research_projects p
-            WHERE p.id=o.scope_project_id AND p.lead_id=actor AND p.archived_at IS NULL)
+            WHERE p.id=o.scope_project_id AND p.archived_at IS NULL AND EXISTS (
+              SELECT 1 FROM project_members pm
+                WHERE pm.project_id=p.id AND pm.user_id=actor AND pm.membership_role='PROJECT_LEADER'))
           OR (o.scope_group_id IS NOT NULL AND can_manage_group(actor, o.scope_group_id))
         ))
       ));
@@ -2047,7 +2139,9 @@ CREATE FUNCTION can_manage_opportunity(actor uuid, target uuid) RETURNS boolean 
            AND p.group_id=o.group_id AND p.archived_at IS NULL))
      WHEN o.project_id IS NOT NULL THEN EXISTS (
        SELECT 1 FROM research_projects p WHERE p.id=o.project_id
-         AND p.group_id IS NULL AND p.lead_id=actor AND p.archived_at IS NULL)
+         AND p.group_id IS NULL AND p.archived_at IS NULL AND EXISTS (
+           SELECT 1 FROM project_members pm
+             WHERE pm.project_id=p.id AND pm.user_id=actor AND pm.membership_role='PROJECT_LEADER'))
      ELSE o.creator_id=actor
    END);
 $$;
@@ -2060,6 +2154,39 @@ DO $$ DECLARE t text; BEGIN
  EXECUTE format('CREATE TRIGGER touch_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION touch_updated_at()',t);
  END LOOP;
 END $$;
+
+-- The milestone stage guard.
+--
+-- The stage of a milestone is a pipeline of meaning: a milestone cannot be
+-- PUBLISHED without having gone through FINDING, and it cannot go back to
+-- IDEA once it has been APPROVED. The enum order is the order of the
+-- pipeline, so the guard is a comparison of the two ordinals: a stage may
+-- only advance by one step.
+--
+-- The refusal answers `23514` with a message that starts with
+-- `project_milestone_stage_invalid`, which is the code the API maps the
+-- failure onto. The message is machine-readable on purpose: the trigger
+-- cannot name a constraint, so the message is the only handle the API has.
+--
+-- The status of the milestone is not consulted. `milestone_status` is the
+-- health of the milestone and lives on its own axis; a milestone that goes
+-- ON_TRACK -> DELAYED has not advanced and is not refused here.
+CREATE FUNCTION guard_milestone_stage() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE old_rank integer; new_rank integer;
+BEGIN
+ IF NEW.stage IS NOT DISTINCT FROM OLD.stage THEN RETURN NEW; END IF;
+ -- The ordinal of the stage in the enum is the position in the pipeline.
+ -- `enum_range` yields the values in that order, so the position in the
+ -- array is the rank.
+ old_rank := array_position(enum_range(NULL::milestone_stage), OLD.stage);
+ new_rank := array_position(enum_range(NULL::milestone_stage), NEW.stage);
+ IF new_rank < old_rank OR new_rank > old_rank + 1 THEN
+   RAISE EXCEPTION 'project_milestone_stage_invalid: a milestone stage advances one step at a time and never moves backwards' USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER guard_milestone_stage BEFORE UPDATE OF stage ON project_milestones
+  FOR EACH ROW EXECUTE FUNCTION guard_milestone_stage();
 
 -- Auth additions: caller authorization/password verification remain backend duties.
 CREATE FUNCTION normalize_user_email() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -2151,15 +2278,30 @@ END $$;
 CREATE TRIGGER normalize_output_doi BEFORE INSERT OR UPDATE OF doi ON research_outputs
  FOR EACH ROW EXECUTE FUNCTION normalize_output_doi();
 
+-- A group leader is a membership row whose role says GROUP_LEADER. The
+-- leader has to be an active researcher, so the check follows the role
+-- rather than a column on the group.
 CREATE FUNCTION guard_group_leader_eligibility() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
- IF NOT is_researcher(NEW.lead_id) THEN
+ IF NEW.role='GROUP_LEADER' AND NOT is_researcher(NEW.user_id) THEN
    RAISE EXCEPTION 'Group leader must be an active researcher' USING ERRCODE='23514';
  END IF;
  RETURN NEW;
 END $$;
-CREATE TRIGGER guard_group_leader_eligibility BEFORE INSERT OR UPDATE OF lead_id ON research_groups
+CREATE TRIGGER guard_group_leader_eligibility BEFORE INSERT OR UPDATE ON group_members
  FOR EACH ROW EXECUTE FUNCTION guard_group_leader_eligibility();
+
+-- The same rule for a project leader: a membership row whose membership_role
+-- says PROJECT_LEADER has to belong to an active researcher.
+CREATE FUNCTION guard_project_leader_eligibility() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NEW.membership_role='PROJECT_LEADER' AND NOT is_researcher(NEW.user_id) THEN
+   RAISE EXCEPTION 'Project leader must be an active researcher' USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER guard_project_leader_eligibility BEFORE INSERT OR UPDATE ON project_members
+ FOR EACH ROW EXECUTE FUNCTION guard_project_leader_eligibility();
 
 -- Log insertion and holder update commit/rollback together. Row locking and
 -- expected previous_user_id reject stale/concurrent handover requests.
@@ -2175,7 +2317,7 @@ END $$;
 CREATE TRIGGER prepare_resource_handover BEFORE INSERT ON resource_handovers
  FOR EACH ROW EXECUTE FUNCTION prepare_resource_handover();
 CREATE FUNCTION apply_resource_handover() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE current_holder uuid; holder_active boolean;
+DECLARE current_holder uuid; holder_active boolean; locked_group uuid;
 BEGIN
  IF num_nonnulls(NEW.output_id,NEW.group_id)<>1 THEN
    RAISE EXCEPTION 'Handover must target exactly one output or group' USING ERRCODE='23514';
@@ -2184,12 +2326,26 @@ BEGIN
    -- Holder changes do not change resource keys. This lock serializes transfers
    -- without conflicting with FK KEY SHARE locks taken by history inserts.
    SELECT owner_id INTO current_holder FROM research_outputs WHERE id=NEW.output_id FOR NO KEY UPDATE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Handover resource does not exist' USING ERRCODE='23503'; END IF;
  ELSE
-   SELECT lead_id INTO current_holder FROM research_groups WHERE id=NEW.group_id FOR NO KEY UPDATE;
+   -- The holders of a group are its leaders. The lock serializes the transfer.
+   SELECT g.id INTO locked_group FROM research_groups g WHERE g.id=NEW.group_id FOR NO KEY UPDATE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Handover resource does not exist' USING ERRCODE='23503'; END IF;
  END IF;
- IF NOT FOUND THEN RAISE EXCEPTION 'Handover resource does not exist' USING ERRCODE='23503'; END IF;
- IF current_holder IS NULL OR current_holder IS DISTINCT FROM NEW.previous_user_id THEN
-   RAISE EXCEPTION 'Previous holder is missing or changed; reload before handover' USING ERRCODE='23514';
+ IF NEW.output_id IS NOT NULL THEN
+   IF current_holder IS NULL OR current_holder IS DISTINCT FROM NEW.previous_user_id THEN
+     RAISE EXCEPTION 'Previous holder is missing or changed; reload before handover' USING ERRCODE='23514';
+   END IF;
+ ELSE
+   -- A group may have several leaders, so the expected previous holder has to
+   -- be one of the current leaders rather than the only one.
+   IF NOT EXISTS (
+     SELECT 1 FROM group_members m WHERE m.group_id=NEW.group_id AND m.user_id=NEW.previous_user_id
+       AND m.role='GROUP_LEADER' AND m.archived_at IS NULL
+   ) THEN
+     RAISE EXCEPTION 'Previous holder is missing or changed; reload before handover' USING ERRCODE='23514';
+   END IF;
+   current_holder:=NEW.previous_user_id;
  END IF;
  IF NOT is_admin(NEW.performed_by) OR NOT is_researcher(NEW.new_user_id) OR NEW.performed_by=NEW.new_user_id THEN
    RAISE EXCEPTION 'Handover requires an active admin and a different active researcher recipient' USING ERRCODE='23514';
@@ -2201,7 +2357,14 @@ BEGIN
  IF NEW.output_id IS NOT NULL THEN
    UPDATE research_outputs SET owner_id=NEW.new_user_id WHERE id=NEW.output_id;
  ELSE
-   UPDATE research_groups SET lead_id=NEW.new_user_id WHERE id=NEW.group_id;
+   -- The handover moves the leadership of the group: the recipient becomes a
+   -- GROUP_LEADER and the previous leaders step down to plain members. The
+   -- history row keeps the chain of holders.
+   INSERT INTO group_members (group_id,user_id,role,joined_at)
+   VALUES (NEW.group_id, NEW.new_user_id, 'GROUP_LEADER', clock_timestamp())
+   ON CONFLICT (group_id,user_id) DO UPDATE SET role='GROUP_LEADER', archived_at=NULL;
+   UPDATE group_members SET role='MEMBER'
+    WHERE group_id=NEW.group_id AND role='GROUP_LEADER' AND user_id<>NEW.new_user_id;
  END IF;
  RETURN NEW;
 END $$;
@@ -2458,6 +2621,11 @@ $$;
 -- owner in search.
 -- The non-output rows (researcher, group, opportunity) are not scoped work:
 -- they carry no audience of their own and their access is derived from state.
+-- A project row is different again: a project is a container of its own, so
+-- it is visible exactly to the people who reach it - a project leader, a
+-- project member, and a member of the group that owns it. That is the same
+-- triple the output scope uses for a PROJECT-scoped work, so the project
+-- row reuses that branch rather than inventing a rule of its own.
 -- The active-user requirement of can_view_output applies to every branch here:
 -- an unknown, NULL or inactive actor sees nothing at all, and an inactive
 -- owner does not reach their own private records either.
@@ -2465,13 +2633,26 @@ CREATE FUNCTION visible_search_index(actor uuid) RETURNS SETOF search_index LANG
  SELECT s.* FROM search_index s
  JOIN users u ON u.id=actor AND u.is_active
  WHERE s.owner_id = actor
-    OR s.entity_type <> 'OUTPUT'
-    OR s.audience = 'FPTU_COMMUNITY'
+    OR (s.entity_type <> 'OUTPUT' AND s.entity_type <> 'PROJECT')
+    OR (s.entity_type <> 'PROJECT' AND s.audience = 'FPTU_COMMUNITY')
+    OR (s.entity_type = 'PROJECT' AND EXISTS (
+         SELECT 1 FROM research_projects p
+          WHERE p.id = s.entity_id
+            AND ( EXISTS (SELECT 1 FROM project_members pm
+                           WHERE pm.project_id = p.id AND pm.user_id = actor
+                             AND pm.membership_role = 'PROJECT_LEADER')
+               OR (p.group_id IS NOT NULL AND is_group_member(actor, p.group_id))
+               OR EXISTS (SELECT 1 FROM project_members pm
+                           WHERE pm.project_id = p.id AND pm.user_id = actor)
+            )
+       ))
     OR (s.audience = 'CONTAINER' AND (
          (s.scope_type='GROUP' AND is_group_member(actor, s.scope_group_id))
          OR (s.scope_type='PROJECT' AND (
            EXISTS (SELECT 1 FROM research_projects p
-             WHERE p.id=s.scope_project_id AND p.lead_id=actor)
+             WHERE p.id=s.scope_project_id AND EXISTS (
+               SELECT 1 FROM project_members pm
+                 WHERE pm.project_id=p.id AND pm.user_id=actor AND pm.membership_role='PROJECT_LEADER'))
            OR (s.scope_group_id IS NOT NULL AND is_group_member(actor, s.scope_group_id))
            OR (s.scope_group_id IS NULL AND EXISTS (
              SELECT 1 FROM project_members pm
@@ -2906,6 +3087,64 @@ CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON research_outputs F
 CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON group_output_links FOR EACH ROW EXECUTE FUNCTION emit_research_update();
 CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION emit_research_update();
 CREATE TRIGGER emit_research_update AFTER INSERT OR UPDATE ON research_seminars FOR EACH ROW EXECUTE FUNCTION emit_research_update();
+
+-- The project activity event.
+--
+-- `PROJECT_UPDATED` is a member of the `research_update_type` enum and the
+-- ledger constrains its shape, but nothing wrote it: the project module
+-- did not exist yet. Now that a project has a hub and a board, a project
+-- that changes in a way that matters has to reach the follow and digest
+-- stream like any other meaningful event.
+--
+-- The event is written straight into the ledger rather than through the
+-- outbox. The outbox path publishes a *pending* row that the worker later
+-- moves into the ledger, and the pending row has no project column to
+-- carry the subject; the ledger row does, and `guard_digest_item` reads it
+-- to label the digest subject as a PROJECT. The worker is a separate
+-- application and this is the database layer, so the event is written
+-- where the subject can be carried.
+--
+-- The key is the project and a per-project counter, so the event is
+-- idempotent and a replay cannot duplicate it. The counter is read under
+-- an advisory lock, so two concurrent changes of the same project cannot
+-- pick the same number.
+--
+-- The trigger watches the membership of a project: a change to the
+-- authority of a member - who leads the project and who is in it - changes
+-- the meaning of the project, so it is an event. A write that touches none
+-- of them is not an event.
+CREATE FUNCTION emit_project_update() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE existing integer; meaningful boolean; leader uuid;
+BEGIN
+ IF TG_OP='INSERT' THEN
+   meaningful := true;
+ ELSE
+   meaningful := (NEW.project_id, NEW.user_id, NEW.role, NEW.membership_role)
+                 IS DISTINCT FROM
+                 (OLD.project_id, OLD.user_id, OLD.role, OLD.membership_role);
+ END IF;
+ IF NOT meaningful THEN RETURN NEW; END IF;
+
+ PERFORM pg_advisory_xact_lock(hashtext('researchos:project-event:' || NEW.project_id::text)::bigint);
+
+ SELECT count(*) INTO existing FROM research_updates
+  WHERE event_type='PROJECT_UPDATED' AND project_id=NEW.project_id;
+
+ -- The event is attributed to a leader of the project: the primary one, the
+ -- oldest PROJECT_LEADER row, tie-broken by the user id. A project without a
+ -- leader has nobody to attribute the event to, so no event is written.
+ SELECT m.user_id INTO leader FROM project_members m
+  WHERE m.project_id=NEW.project_id AND m.membership_role='PROJECT_LEADER'
+  ORDER BY m.joined_at ASC, m.user_id ASC LIMIT 1;
+ IF leader IS NULL THEN RETURN NEW; END IF;
+
+ INSERT INTO research_updates (event_key, event_type, actor_id, project_id, occurred_at)
+ VALUES ('project:' || NEW.project_id::text || ':' || existing::text, 'PROJECT_UPDATED', leader, NEW.project_id, clock_timestamp())
+ ON CONFLICT (event_key) DO NOTHING;
+
+ RETURN NEW;
+END $$;
+CREATE TRIGGER emit_project_update AFTER INSERT OR UPDATE ON project_members FOR EACH ROW EXECUTE FUNCTION emit_project_update();
 CREATE FUNCTION reject_history_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'Research event history is immutable' USING ERRCODE='23514'; END $$;
 CREATE TRIGGER immutable_event BEFORE UPDATE OR DELETE ON research_updates FOR EACH ROW EXECUTE FUNCTION reject_history_mutation();
@@ -2959,9 +3198,14 @@ CREATE TRIGGER guard_digest_delivery BEFORE INSERT OR UPDATE ON digest_deliverie
 --   OPPORTUNITY   indexed when status = 'OPEN' and not archived. Visibility is
 --                 FPTU_COMMUNITY - an open call for collaboration is public.
 --                 The owner is the creator.
+--   PROJECT       indexed while the project runs: it is neither archived nor
+--                 cancelled. Visibility is not public - a project is a
+--                 container of its own, so its row is visible to the people
+--                 who reach it. The owner is the project lead.
 --
--- Drafts (accepted but not published), unconfirmed profiles, archived groups
--- and non-open opportunities stay out of the index by design.
+-- Drafts (accepted but not published), unconfirmed profiles, archived groups,
+-- non-open opportunities and finished projects stay out of the index by
+-- design.
 
 -- Recomputes the OUTPUT row of the index for one work. The work's document
 -- contains the author names, so every change to output_authors has to refresh
@@ -3081,6 +3325,7 @@ DECLARE
   etitle text;
   ebody text;
   eauthors text;
+  eowner uuid;
 BEGIN
   SELECT * INTO g FROM research_groups WHERE id=target;
   IF NOT FOUND THEN
@@ -3092,9 +3337,21 @@ BEGIN
     RETURN;
   END IF;
   etitle:=g.name; ebody:=coalesce(g.description,'');
-  eauthors:=coalesce((SELECT usr.full_name FROM users usr WHERE usr.id=g.lead_id),'');
+  -- The leaders of a group are its GROUP_LEADER members. Several of them are
+  -- allowed and none of them outranks another, so all of them are listed as
+  -- the authors of the group.
+  eauthors:=coalesce((
+    SELECT string_agg(usr.full_name, ' ' ORDER BY m.joined_at ASC, m.user_id ASC)
+    FROM group_members m JOIN users usr ON usr.id=m.user_id
+    WHERE m.group_id=g.id AND m.role='GROUP_LEADER' AND m.archived_at IS NULL),'');
+  -- The owner of the index row is the primary leader: the oldest active
+  -- GROUP_LEADER row, tie-broken by the user id. A group without a leader has
+  -- no owner.
+  SELECT m.user_id INTO eowner FROM group_members m
+   WHERE m.group_id=g.id AND m.role='GROUP_LEADER' AND m.archived_at IS NULL
+   ORDER BY m.joined_at ASC, m.user_id ASC LIMIT 1;
   INSERT INTO search_index(entity_type,entity_id,revision_id,owner_id,scope_type,scope_group_id,scope_project_id,audience,access_group_id,title,body,authors_text,doc)
-  VALUES ('GROUP',g.id,NULL,g.lead_id,'PERSONAL',NULL,NULL,'FPTU_COMMUNITY',NULL,
+  VALUES ('GROUP',g.id,NULL,eowner,'PERSONAL',NULL,NULL,'FPTU_COMMUNITY',NULL,
           etitle, ebody, eauthors,
           to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(ebody,'')||' '||coalesce(eauthors,'')))
   ON CONFLICT (entity_type,entity_id) DO UPDATE SET
@@ -3143,6 +3400,51 @@ BEGIN
     authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
 END $$;
 
+CREATE FUNCTION sync_project_search_index(target uuid) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  p research_projects%ROWTYPE;
+  etitle text;
+  ebody text;
+  eauthors text;
+  eowner uuid;
+BEGIN
+  SELECT * INTO p FROM research_projects WHERE id=target;
+  IF NOT FOUND THEN
+    DELETE FROM search_index WHERE entity_type='PROJECT' AND entity_id=target;
+    RETURN;
+  END IF;
+  -- An archived or cancelled project is over: it is not somewhere to post,
+  -- so it is not something to search for either.
+  IF p.archived_at IS NOT NULL OR p.status='CANCELLED' THEN
+    DELETE FROM search_index WHERE entity_type='PROJECT' AND entity_id=target;
+    RETURN;
+  END IF;
+  etitle:=p.title; ebody:=coalesce(p.description,'');
+  -- The leaders of a project are its PROJECT_LEADER members. Several of them
+  -- are allowed and none of them outranks another, so all of them are listed
+  -- as the authors of the project.
+  eauthors:=coalesce((
+    SELECT string_agg(usr.full_name, ' ' ORDER BY m.joined_at ASC, m.user_id ASC)
+    FROM project_members m JOIN users usr ON usr.id=m.user_id
+    WHERE m.project_id=p.id AND m.membership_role='PROJECT_LEADER'),'');
+  -- The owner of the index row is the primary leader: the oldest
+  -- PROJECT_LEADER row, tie-broken by the user id. A project without a leader
+  -- has no owner.
+  SELECT m.user_id INTO eowner FROM project_members m
+   WHERE m.project_id=p.id AND m.membership_role='PROJECT_LEADER'
+   ORDER BY m.joined_at ASC, m.user_id ASC LIMIT 1;
+  INSERT INTO search_index(entity_type,entity_id,revision_id,owner_id,scope_type,scope_group_id,scope_project_id,audience,access_group_id,title,body,authors_text,doc)
+  VALUES ('PROJECT',p.id,NULL,eowner,'PERSONAL',NULL,NULL,'FPTU_COMMUNITY',NULL,
+          etitle, ebody, eauthors,
+          to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(ebody,'')||' '||coalesce(eauthors,'')))
+  ON CONFLICT (entity_type,entity_id) DO UPDATE SET
+    revision_id=EXCLUDED.revision_id, owner_id=EXCLUDED.owner_id,
+    scope_type=EXCLUDED.scope_type, scope_group_id=EXCLUDED.scope_group_id,
+    scope_project_id=EXCLUDED.scope_project_id, audience=EXCLUDED.audience,
+    access_group_id=EXCLUDED.access_group_id, title=EXCLUDED.title, body=EXCLUDED.body,
+    authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
+END $$;
+
 CREATE FUNCTION sync_search_index() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   o research_outputs%ROWTYPE;
@@ -3181,8 +3483,37 @@ BEGIN
   ELSIF TG_TABLE_NAME='research_groups' THEN
     PERFORM sync_group_search_index(NEW.id);
     RETURN NEW;
+  ELSIF TG_TABLE_NAME='group_members' THEN
+    -- The leaders of a group are its members, so a change to a membership
+    -- row changes the group document.
+    IF TG_OP='DELETE' THEN
+      PERFORM sync_group_search_index(OLD.group_id);
+      RETURN OLD;
+    END IF;
+    PERFORM sync_group_search_index(NEW.group_id);
+    -- An update may move a member to another group; both documents change.
+    IF TG_OP='UPDATE' AND OLD.group_id IS DISTINCT FROM NEW.group_id THEN
+      PERFORM sync_group_search_index(OLD.group_id);
+    END IF;
+    RETURN NEW;
   ELSIF TG_TABLE_NAME='research_opportunities' THEN
     PERFORM sync_opportunity_search_index(NEW.id);
+    RETURN NEW;
+  ELSIF TG_TABLE_NAME='research_projects' THEN
+    PERFORM sync_project_search_index(NEW.id);
+    RETURN NEW;
+  ELSIF TG_TABLE_NAME='project_members' THEN
+    -- The leaders of a project are its members, so a change to a membership
+    -- row changes the project document.
+    IF TG_OP='DELETE' THEN
+      PERFORM sync_project_search_index(OLD.project_id);
+      RETURN OLD;
+    END IF;
+    PERFORM sync_project_search_index(NEW.project_id);
+    -- An update may move a member to another project; both documents change.
+    IF TG_OP='UPDATE' AND OLD.project_id IS DISTINCT FROM NEW.project_id THEN
+      PERFORM sync_project_search_index(OLD.project_id);
+    END IF;
     RETURN NEW;
   END IF;
   RETURN NEW;
@@ -3193,7 +3524,10 @@ CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON users FOR EACH ROW EX
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON researcher_profiles FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON researcher_profile_majors FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_groups FOR EACH ROW EXECUTE FUNCTION sync_search_index();
+CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON group_members FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index();
+CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_projects FOR EACH ROW EXECUTE FUNCTION sync_search_index();
+CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON project_members FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index_ri BEFORE UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 -- The search document of a work contains its author names, so a change to the
@@ -3226,6 +3560,7 @@ CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_outputs FOR EACH R
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON users FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('RESEARCHER');
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_groups FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('GROUP');
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('OPPORTUNITY');
+CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_projects FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('PROJECT');
 
 -- Deleting the profile of a retained user also has to clean up the index.
 -- The delete trigger on users only fires when the account itself goes away;
@@ -3250,6 +3585,8 @@ BEGIN
     RAISE EXCEPTION 'Search index GROUP points at a missing group' USING ERRCODE='23503'; END IF;
   IF NEW.entity_type='OPPORTUNITY' AND NOT EXISTS (SELECT 1 FROM research_opportunities WHERE id=NEW.entity_id) THEN
     RAISE EXCEPTION 'Search index OPPORTUNITY points at a missing opportunity' USING ERRCODE='23503'; END IF;
+  IF NEW.entity_type='PROJECT' AND NOT EXISTS (SELECT 1 FROM research_projects WHERE id=NEW.entity_id) THEN
+    RAISE EXCEPTION 'Search index PROJECT points at a missing project' USING ERRCODE='23503'; END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER guard_search_index BEFORE INSERT OR UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION guard_search_index_entity();
@@ -3294,7 +3631,11 @@ BEGIN
      AND NOT EXISTS (
      SELECT 1 FROM research_opportunities op
       WHERE s.entity_type='OPPORTUNITY' AND op.id=s.entity_id
-        AND op.status='OPEN' AND op.archived_at IS NULL);
+        AND op.status='OPEN' AND op.archived_at IS NULL)
+     AND NOT EXISTS (
+     SELECT 1 FROM research_projects p
+      WHERE s.entity_type='PROJECT' AND p.id=s.entity_id
+        AND p.archived_at IS NULL AND p.status<>'CANCELLED');
 
   -- Recompute every indexable row. The helper deletes the row for an entity
   -- that must not be indexed, so a draft that was indexed by mistake leaves
@@ -3310,6 +3651,9 @@ BEGIN
   END LOOP;
   FOR r IN SELECT id FROM research_opportunities WHERE status='OPEN' AND archived_at IS NULL LOOP
     PERFORM sync_opportunity_search_index(r.id);
+  END LOOP;
+  FOR r IN SELECT id FROM research_projects WHERE archived_at IS NULL AND status<>'CANCELLED' LOOP
+    PERFORM sync_project_search_index(r.id);
   END LOOP;
 END $$;
 

@@ -57,10 +57,24 @@ try {
     import.meta.url,
   );
   const upgrade = '20261115120000_group_hub_soft_delete';
-  for (const entry of (await readdir(migrations, { withFileTypes: true }))
+  const entries = (await readdir(migrations, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
-    .sort((a, b) => a.name.localeCompare(b.name))) {
+    .sort((a, b) => a.name.localeCompare(b.name));
+  // The chain runs in two phases. The first brings the schema up to the
+  // soft-delete upgrade; the second applies that upgrade and everything that
+  // follows it, including the migration that moves the leadership into the
+  // membership tables and drops the lead columns.
+  for (const entry of entries) {
     if (entry.name >= upgrade) continue;
+    await db.query(
+      await readFile(
+        new URL(`${entry.name}/migration.sql`, migrations),
+        'utf8',
+      ),
+    );
+  }
+  for (const entry of entries) {
+    if (entry.name < upgrade) continue;
     await db.query(
       await readFile(
         new URL(`${entry.name}/migration.sql`, migrations),
@@ -74,21 +88,28 @@ try {
       [ids[person], `${person}@example.test`, person],
     );
   }
+  // The fixtures are written after the whole chain, because a group and a
+  // project no longer carry a lead column: the leadership is a membership
+  // row, and only a membership row.
   await db.query(
-    `INSERT INTO research_groups (id,code,name,lead_id) VALUES ($1,'RES159','Scratch group',$2)`,
-    [ids.group, ids.lead],
+    `INSERT INTO research_groups (id,code,name) VALUES ($1,'RES159','Scratch group')`,
+    [ids.group],
   );
   await db.query(
-    `INSERT INTO group_members (group_id,user_id,role) VALUES ($1,$2,'GROUP_LEADER')`,
-    [ids.group, ids.delegated],
+    `INSERT INTO group_members (group_id,user_id,role) VALUES ($1,$2,'GROUP_LEADER'),($1,$3,'GROUP_LEADER')`,
+    [ids.group, ids.lead, ids.delegated],
   );
   await db.query(
     `INSERT INTO group_directions (id,group_id,title) VALUES ($1,$2,'Retained direction')`,
     [ids.direction, ids.group],
   );
   await db.query(
-    `INSERT INTO research_projects (id,title,project_type,group_id,direction_id,lead_id) VALUES ($1,'Scratch project','COLLABORATIVE_RESEARCH',$2,$3,$4)`,
-    [ids.project, ids.group, ids.direction, ids.projectLead],
+    `INSERT INTO research_projects (id,title,project_type,group_id,direction_id) VALUES ($1,'Scratch project','COLLABORATIVE_RESEARCH',$2,$3)`,
+    [ids.project, ids.group, ids.direction],
+  );
+  await db.query(
+    `INSERT INTO project_members (project_id,user_id,role,membership_role) VALUES ($1,$2,'CO_PI','PROJECT_LEADER')`,
+    [ids.project, ids.projectLead],
   );
   for (const [key, project] of [
     ['groupOpportunity', null],
@@ -99,27 +120,6 @@ try {
       [ids[key], ids.group, project, ids.creator],
     );
   }
-  await db.query(
-    await readFile(new URL(`${upgrade}/migration.sql`, migrations), 'utf8'),
-  );
-  await db.query(
-    await readFile(
-      new URL(
-        '20261118120000_group_leader_management/migration.sql',
-        migrations,
-      ),
-      'utf8',
-    ),
-  );
-  await db.query(
-    await readFile(
-      new URL(
-        '20261123120000_group_management_authority/migration.sql',
-        migrations,
-      ),
-      'utf8',
-    ),
-  );
   const groupAuthority = async (actor) =>
     (
       await db.query(
@@ -135,7 +135,7 @@ try {
       ])
     ).rows[0].allowed;
   await check(
-    'upgrade retains existing membership and direction rows',
+    'the upgrade retains the membership and direction rows',
     async () => {
       assert.equal(
         (
@@ -143,7 +143,7 @@ try {
             'SELECT count(*)::int AS count FROM group_members WHERE archived_at IS NULL',
           )
         ).rows[0].count,
-        1,
+        2,
       );
       assert.equal(
         (
@@ -201,7 +201,7 @@ try {
       assert.equal(
         (await db.query('SELECT count(*)::int AS count FROM group_members'))
           .rows[0].count,
-        1,
+        2,
       );
       await db.query(
         'UPDATE group_members SET archived_at=NULL WHERE group_id=$1 AND user_id=$2',
@@ -211,15 +211,21 @@ try {
     },
   );
   await check(
-    'an archived membership leaves the designated lead in charge',
+    'an archived leader membership leaves the other leader in charge',
     async () => {
       await db.query(
-        `INSERT INTO group_members (group_id,user_id,role,archived_at)
-       VALUES ($1,$2,'GROUP_LEADER',clock_timestamp())`,
+        'UPDATE group_members SET archived_at=clock_timestamp() WHERE group_id=$1 AND user_id=$2',
+        [ids.group, ids.lead],
+      );
+      assert.equal(await groupAuthority(ids.lead), false);
+      assert.equal(await groupAuthority(ids.delegated), true);
+      assert.equal(await policy(ids.lead, ids.groupOpportunity), false);
+      assert.equal(await policy(ids.delegated, ids.groupOpportunity), true);
+      await db.query(
+        'UPDATE group_members SET archived_at=NULL WHERE group_id=$1 AND user_id=$2',
         [ids.group, ids.lead],
       );
       assert.equal(await groupAuthority(ids.lead), true);
-      assert.equal(await policy(ids.lead, ids.groupOpportunity), true);
     },
   );
   await check(

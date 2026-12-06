@@ -49,7 +49,9 @@ export class GroupDirectionsService {
     if (!group) throw new NotFoundException('Group not found');
     const active = group.is_active && group.archived_at === null;
     if (action === 'read') {
-      if (active || group.lead_id === actorId.toLowerCase()) return;
+      if (active) return;
+      // Leadership lives in the membership table, so a leader of an
+      // archived group is a member row whose role says GROUP_LEADER.
       const member = await tx.group_members.findUnique({
         where: { group_id_user_id: { group_id: groupId, user_id: actorId } },
       });

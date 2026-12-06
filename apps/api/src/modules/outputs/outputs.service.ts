@@ -26,6 +26,7 @@ import {
 import { ProvenanceService } from '../provenance/provenance.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
+import { resolveProjectReach } from '../projects/project-reach.js';
 import {
   completeArticleByline,
   readArticleByline,
@@ -257,13 +258,17 @@ export class OutputsService {
     // The project carries its parent group. Reading it here keeps the
     // scope honest: a project post is readable by the whole group, so the
     // scope names that group and the group leads manage the post too.
-    const [project] = await tx.$queryRaw<
-      { lead_id: string; group_id: string | null }[]
-    >`
-      SELECT lead_id, group_id
+    //
+    // A cancelled project is refused here as well as an archived one: the
+    // project is over, so it is not somewhere to post. The two rules are
+    // one rule — the project has to be running — and they refuse the post
+    // with the same scope code.
+    const [project] = await tx.$queryRaw<{ group_id: string | null }[]>`
+      SELECT group_id
       FROM research_projects
       WHERE id = ${scope.scopeProjectId}::uuid
         AND archived_at IS NULL
+        AND status <> 'CANCELLED'::project_status
     `;
     if (!project) {
       throw new CodedHttpException(
@@ -272,23 +277,22 @@ export class OutputsService {
       );
     }
 
-    const [member] = await tx.$queryRaw<{ allowed: boolean }[]>`
-      SELECT is_researcher(${callerId}::uuid) AND (
-        EXISTS (
-          SELECT 1 FROM research_projects p
-          WHERE p.id = ${scope.scopeProjectId}::uuid AND p.lead_id = ${callerId}::uuid
-        )
-        OR EXISTS (
-          SELECT 1 FROM project_members pm
-          WHERE pm.project_id = ${scope.scopeProjectId}::uuid AND pm.user_id = ${callerId}::uuid
-        )
-        OR (
-          ${project.group_id}::uuid IS NOT NULL
-          AND is_group_member(${callerId}::uuid, ${project.group_id}::uuid)
-        )
-      ) AS allowed
+    // The reach rule is the project module's own helper, so the project
+    // page and the works posted into it cannot disagree about who sees
+    // it: the project lead, a project member, and a member of the group
+    // that owns it.
+    const reach = await resolveProjectReach(tx, scope.scopeProjectId, callerId);
+    if (!reach.canReach) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputScopeInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const [researcher] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT is_researcher(${callerId}::uuid) AS allowed
     `;
-    if (!member?.allowed) {
+    if (!researcher?.allowed) {
       throw new CodedHttpException(
         domainErrorCodes.outputs.outputScopeInvalid,
         HttpStatus.BAD_REQUEST,
@@ -936,10 +940,16 @@ export class OutputsService {
         AND (
           g.is_active
           AND g.archived_at IS NULL
-          OR g.lead_id = ${callerId}::uuid
           OR EXISTS (
             SELECT 1 FROM group_members m
             WHERE m.group_id = g.id AND m.user_id = ${callerId}::uuid
+              AND m.archived_at IS NULL
+          )
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id AND m.user_id = ${callerId}::uuid
+              AND m.role = 'GROUP_LEADER'::group_member_role
+              AND m.archived_at IS NULL
           )
         )
     `);

@@ -36,6 +36,16 @@ export class ResearchGroupResponseDto {
   leadId: string;
 
   @ApiProperty({
+    description:
+      'Every user who leads the group. Leadership lives in the membership ' +
+      'table, so a group may have more than one leader.',
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
+    example: ['1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11'],
+  })
+  leadIds: string[];
+
+  @ApiProperty({
     description: 'Detailed description or research scope of the group.',
     example:
       'Focuses on applied deep learning, natural language processing, and intelligent educational tools.',

@@ -7,7 +7,7 @@
  */
 
 /**
- * Formatted author names, researcher full name, group leader name, or publishing group name.
+ * Formatted author names, researcher full name, group leader name, publishing group name, or project lead name.
  * @nullable
  */
 export type SearchResultItemDtoAuthorsText = { [key: string]: unknown } | null;

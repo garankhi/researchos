@@ -123,13 +123,29 @@ try {
       requests = [],
       writes = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    /*
+     * The scenarios differ in who the caller is, not in how many tiers of
+     * leadership there are. Leadership is a single tier: a leader of the
+     * group is a membership row whose role says GROUP_LEADER, and a group
+     * may have several of them.
+     *
+     * - `lead`   the caller is the primary leader, the group's own leadId.
+     * - `leader` the caller is a second leader, one of the several the
+     *            group may have.
+     * - `member` the caller is an ordinary member.
+     * - `admin`  the caller is an admin of the platform, not of the group.
+     * - `outsider` the caller is not a member of the group at all.
+     */
     let group = {
       id: groupId,
       code: 'RG',
       name: 'Research Group Hub',
       leadId,
+      // Every leader of the group, the primary one first.
+      leadIds: role === 'leader' ? [leadId, memberId] : [leadId],
+      // The caller's own membership role is the authority signal.
       callerMembershipRole:
-        role === 'leader'
+        role === 'lead' || role === 'leader'
           ? 'GROUP_LEADER'
           : role === 'member'
             ? 'MEMBER'
@@ -186,11 +202,18 @@ try {
       ? []
       : [
           link(outputId, oldRevision, 'ACCEPTED'),
+          // Only a leader of the group may see the pending queue.
           ...(['lead', 'leader'].includes(role)
             ? [link(pendingId, newRevision, 'PENDING')]
             : []),
         ];
     let fail = failMembers;
+    /*
+     * The roster. Leadership lives in the membership table, so a leader
+     * of the group is a row whose role says GROUP_LEADER. The primary
+     * leader is always there; the second leader is there only in the
+     * `leader` scenario, which is the one with several leaders.
+     */
     const members = [
       {
         groupId,

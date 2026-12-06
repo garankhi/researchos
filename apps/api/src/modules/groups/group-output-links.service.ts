@@ -93,9 +93,10 @@ export class GroupOutputLinksService {
           EXISTS (SELECT 1 FROM research_groups g WHERE g.id = ${groupId}::uuid)
             AS group_exists,
           EXISTS (SELECT 1 FROM research_groups g WHERE g.id = ${groupId}::uuid
-            AND (g.lead_id = ${callerId}::uuid OR EXISTS (
+            AND EXISTS (
               SELECT 1 FROM group_members m WHERE m.group_id = g.id
-                AND m.user_id = ${callerId}::uuid AND m.archived_at IS NULL))) AS is_member,
+                AND m.user_id = ${callerId}::uuid AND m.archived_at IS NULL)
+          ) AS is_member,
           can_manage_group(${callerId}::uuid, ${groupId}::uuid) AS can_manage_group,
           EXISTS (SELECT 1 FROM research_groups g WHERE g.id = ${groupId}::uuid
             AND g.is_active AND g.archived_at IS NULL) AS is_active

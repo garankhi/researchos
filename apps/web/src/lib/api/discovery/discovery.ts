@@ -49,7 +49,7 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * Returns one permission-filtered total per search tab (`research`, `people`, `group`, `opportunity`) for the given term, using the same matching expression as `GET /search`. The totals are the source for the tab badges, so a tab nobody has opened yet still has a count.
+ * Returns one permission-filtered total per search tab (`research`, `people`, `group`, `opportunity`, `project`) for the given term, using the same matching expression as `GET /search`. The totals are the source for the tab badges, so a tab nobody has opened yet still has a count.
  * @summary Count the matching results of one search term per tab
  */
 export const discoveryControllerCounts = (
@@ -216,8 +216,8 @@ export function useDiscoveryControllerCounts<
 }
 
 /**
- * Queries the requested tab slice (`research`, `people`, `group`, or `opportunity`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`). The research tab also matches the indexed full text of Article PDFs the caller may open on the current revision, ranks title over abstract over PDF-only matches, and reports the matching pages in `fullTextMatch`; the text itself is never returned.
- * @summary Search across research outputs, people, groups, and opportunities by tab
+ * Queries the requested tab slice (`research`, `people`, `group`, `opportunity`, or `project`) of `search_index` through `visible_search_index(actor)` using PostgreSQL full-text search (`websearch_to_tsquery`) and title trigram matching (`ILIKE`), ranked strictly by text relevance (`ts_rank`). The research tab also matches the indexed full text of Article PDFs the caller may open on the current revision, ranks title over abstract over PDF-only matches, and reports the matching pages in `fullTextMatch`; the text itself is never returned.
+ * @summary Search across research outputs, people, groups, opportunities, and projects by tab
  */
 export const discoveryControllerSearch = (
   params: DiscoveryControllerSearchParams,
@@ -347,7 +347,7 @@ export function useDiscoveryControllerSearch<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * @summary Search across research outputs, people, groups, and opportunities by tab
+ * @summary Search across research outputs, people, groups, opportunities, and projects by tab
  */
 
 export function useDiscoveryControllerSearch<
