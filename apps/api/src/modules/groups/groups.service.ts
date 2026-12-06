@@ -1,9 +1,5 @@
 import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
-import {
-  GroupMemberRole,
-  Prisma,
-  PrismaService,
-} from '@researchos/database';
+import { GroupMemberRole, Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import {
   buildPaginationMeta,
@@ -817,7 +813,8 @@ export class GroupsService {
     });
     const isPublic = group.is_active && group.archived_at === null;
     const isLeader =
-      membership?.role === GroupMemberRole.GROUP_LEADER && !membership.archived_at;
+      membership?.role === GroupMemberRole.GROUP_LEADER &&
+      !membership.archived_at;
     if (!isPublic && !isLeader) {
       if (!membership || membership.archived_at) {
         throw new CodedHttpException(

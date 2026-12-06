@@ -263,9 +263,7 @@ export class OutputsService {
     // project is over, so it is not somewhere to post. The two rules are
     // one rule — the project has to be running — and they refuse the post
     // with the same scope code.
-    const [project] = await tx.$queryRaw<
-      { group_id: string | null }[]
-    >`
+    const [project] = await tx.$queryRaw<{ group_id: string | null }[]>`
       SELECT group_id
       FROM research_projects
       WHERE id = ${scope.scopeProjectId}::uuid

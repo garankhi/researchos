@@ -128,12 +128,14 @@ function setupProjects() {
       findMany: vi.fn().mockResolvedValue([]),
       findUnique: vi.fn().mockResolvedValue(null),
       // The leader check asks for a `PROJECT_LEADER` row of the caller.
-      findFirst: vi.fn().mockImplementation(({ where }: { where: any }) =>
-        where?.membership_role === ProjectMemberRole.PROJECT_LEADER &&
-        where?.user_id === leadId
-          ? Promise.resolve({ user_id: leadId })
-          : Promise.resolve(null),
-      ),
+      findFirst: vi
+        .fn()
+        .mockImplementation(({ where }: { where: any }) =>
+          where?.membership_role === ProjectMemberRole.PROJECT_LEADER &&
+          where?.user_id === leadId
+            ? Promise.resolve({ user_id: leadId })
+            : Promise.resolve(null),
+        ),
       count: vi.fn().mockResolvedValue(0),
       create: vi.fn(),
       update: vi.fn(),
@@ -168,12 +170,14 @@ function setupMilestones() {
       findUnique: vi.fn().mockResolvedValue(projectRow()),
     },
     project_members: {
-      findFirst: vi.fn().mockImplementation(({ where }: { where: any }) =>
-        where?.membership_role === ProjectMemberRole.PROJECT_LEADER &&
-        where?.user_id === leadId
-          ? Promise.resolve({ user_id: leadId })
-          : Promise.resolve(null),
-      ),
+      findFirst: vi
+        .fn()
+        .mockImplementation(({ where }: { where: any }) =>
+          where?.membership_role === ProjectMemberRole.PROJECT_LEADER &&
+          where?.user_id === leadId
+            ? Promise.resolve({ user_id: leadId })
+            : Promise.resolve(null),
+        ),
     },
     project_milestones: {
       findMany: vi.fn().mockResolvedValue([milestoneRow()]),
@@ -470,7 +474,10 @@ describe('the project membership', () => {
   it('refuses a member who is not the lead', async () => {
     const { service, tx } = setupProjects();
     tx.project_members.findUnique.mockResolvedValue(
-      leaderRow({ user_id: memberId, membership_role: ProjectMemberRole.MEMBER }),
+      leaderRow({
+        user_id: memberId,
+        membership_role: ProjectMemberRole.MEMBER,
+      }),
     );
 
     await expect(
@@ -531,7 +538,10 @@ describe('the project membership', () => {
       service.updateMember(
         projectId,
         leadId,
-        { role: ExpectedRoleType.CO_PI, membershipRole: ProjectMemberRole.MEMBER },
+        {
+          role: ExpectedRoleType.CO_PI,
+          membershipRole: ProjectMemberRole.MEMBER,
+        },
         leadId,
       ),
     ).rejects.toMatchObject({

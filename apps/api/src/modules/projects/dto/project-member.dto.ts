@@ -36,7 +36,9 @@ export class AddProjectMemberDto {
     example: ProjectMemberRole.MEMBER,
   })
   @IsOptional()
-  @IsEnum(ProjectMemberRole, { message: 'project_member_membership_role_invalid' })
+  @IsEnum(ProjectMemberRole, {
+    message: 'project_member_membership_role_invalid',
+  })
   membershipRole?: ProjectMemberRole;
 }
 
@@ -60,7 +62,9 @@ export class UpdateProjectMemberDto {
     example: ProjectMemberRole.MEMBER,
   })
   @IsOptional()
-  @IsEnum(ProjectMemberRole, { message: 'project_member_membership_role_invalid' })
+  @IsEnum(ProjectMemberRole, {
+    message: 'project_member_membership_role_invalid',
+  })
   membershipRole?: ProjectMemberRole;
 }
 

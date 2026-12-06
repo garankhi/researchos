@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ProjectMemberRole, ProjectStatus, ProjectType } from '@researchos/database';
+import {
+  ProjectMemberRole,
+  ProjectStatus,
+  ProjectType,
+} from '@researchos/database';
 
 /**
  * A research project the caller may post into.
