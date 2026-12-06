@@ -16733,7 +16733,7 @@
         "properties": {
           "entityType": {
             "type": "string",
-            "description": "Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`).",
+            "description": "Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`, or `RESEARCH_RECORD`).",
             "enum": [
               "OUTPUT",
               "RESEARCHER",

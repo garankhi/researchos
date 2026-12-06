@@ -23,7 +23,6 @@ function projectRow(overrides: Record<string, unknown> = {}) {
     project_type: 'COLLABORATIVE_RESEARCH',
     group_id: null,
     direction_id: null,
-    lead_id: leadId,
     funding_source: null,
     budget_amount: null,
     start_date: null,

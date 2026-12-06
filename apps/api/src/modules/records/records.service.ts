@@ -1,5 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma, PrismaService } from '@researchos/database';
+import {
+  GroupMemberRole,
+  Prisma,
+  PrismaService,
+  ProjectMemberRole,
+} from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { buildPaginationMeta } from '../../common/dto/pagination.dto.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
@@ -740,7 +745,15 @@ export class RecordsService {
         research_groups: {
           is: {
             OR: [
-              { lead_id: callerId },
+              {
+                group_members: {
+                  some: {
+                    user_id: callerId,
+                    role: GroupMemberRole.GROUP_LEADER,
+                    archived_at: null,
+                  },
+                },
+              },
               {
                 group_members: {
                   some: { user_id: callerId, archived_at: null },
@@ -754,7 +767,14 @@ export class RecordsService {
         research_projects: {
           is: {
             OR: [
-              { lead_id: callerId },
+              {
+                project_members: {
+                  some: {
+                    user_id: callerId,
+                    membership_role: ProjectMemberRole.PROJECT_LEADER,
+                  },
+                },
+              },
               { project_members: { some: { user_id: callerId } } },
               {
                 research_groups: {
@@ -841,7 +861,11 @@ export class RecordsService {
       return false;
     }
 
-    if (project.lead_id === callerId) {
+    if (
+      project.project_members.some(
+        (member) => member.membership_role === ProjectMemberRole.PROJECT_LEADER,
+      )
+    ) {
       return true;
     }
     if (project.project_members.length > 0) {

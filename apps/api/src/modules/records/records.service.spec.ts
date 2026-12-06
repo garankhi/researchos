@@ -362,7 +362,6 @@ describe('RecordsService', () => {
       prismaMock.$queryRaw.mockResolvedValue([{ allowed: false }]);
       prismaMock.research_projects.findUnique.mockResolvedValue({
         id: projectId,
-        lead_id: otherId,
         project_members: [{ user_id: otherId }],
         research_groups: null,
       });

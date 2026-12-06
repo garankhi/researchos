@@ -3671,15 +3671,6 @@ BEGIN
     access_group_id=EXCLUDED.access_group_id, title=EXCLUDED.title, body=EXCLUDED.body,
     authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
 END $$;
-          etitle, ebody, eauthors,
-          to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(ebody,'')||' '||coalesce(eauthors,'')))
-  ON CONFLICT (entity_type,entity_id) DO UPDATE SET
-    revision_id=EXCLUDED.revision_id, owner_id=EXCLUDED.owner_id,
-    scope_type=EXCLUDED.scope_type, scope_group_id=EXCLUDED.scope_group_id,
-    scope_project_id=EXCLUDED.scope_project_id, audience=EXCLUDED.audience,
-    access_group_id=EXCLUDED.access_group_id, title=EXCLUDED.title, body=EXCLUDED.body,
-    authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
-END $$;
 
 CREATE FUNCTION sync_search_index() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
