@@ -122,6 +122,7 @@
   },
   "recordBasics": {
     "header": "Hồ sơ nghiên cứu của bạn",
+    "addFile": "Bạn muốn thêm tài liệu?",
     "select": "Chọn tài liệu",
     "remove": "Bỏ tệp",
     "retry": "Thử lại",

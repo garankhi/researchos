@@ -122,6 +122,7 @@
   },
   "recordBasics": {
     "header": "Your research record",
+    "addFile": "Would you like to add a document?",
     "select": "Select a document",
     "remove": "Remove file",
     "retry": "Retry",

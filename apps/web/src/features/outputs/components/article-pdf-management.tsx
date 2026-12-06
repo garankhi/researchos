@@ -17,7 +17,7 @@ import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { apiErrorCode } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import type { CreateArticleDtoFileVisibility } from '@/lib/api/models/createArticleDtoFileVisibility';
-import { ArticleIllustration } from './article-illustration';
+import { CreationIllustration } from '@/components/ui/creation-illustration';
 import { ArticlePdfFileCard } from './article-pdf-file-card';
 
 type PdfVisibility = CreateArticleDtoFileVisibility;
@@ -189,7 +189,7 @@ export function ArticlePdfManagement({
                 onClick={() => onPickFile(visibility)}
               >
                 <Box as="span" display="inline-flex" position="relative">
-                  <ArticleIllustration kind="pdf-file" />
+                  <CreationIllustration kind="file" />
                   <Box
                     as="span"
                     position="absolute"

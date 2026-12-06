@@ -1,19 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, Stack } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
+import {
+  CreationBody,
+  CreationHeader,
+  CreationPage,
+} from '@/components/ui/creation';
+import { CreationIllustration } from '@/components/ui/creation-illustration';
 import { useCreateRecord } from '../hooks/use-create-record';
 import { useRecordUpload } from '../hooks/use-record-upload';
 import type { RecordContainerSelection } from './record-container-picker';
+import { RecordCreationBasics } from './record-creation-basics';
 import { RecordCreationDetails } from './record-creation-details';
 import {
   toRecordPayload,
   type RecordDetailsValues,
 } from './record-details-fields';
-import { RecordFileField } from './record-file-field';
 import { RecordCreationSuccess } from './record-creation-success';
 
 type Success = {
@@ -40,6 +45,7 @@ export function RecordCreationFlow() {
   const [result, setResult] = useState<Success>();
   const [submitError, setSubmitError] = useState<string>();
   const activeScreen = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const upload = useRecordUpload();
   const { create, isPending } = useCreateRecord();
 
@@ -106,16 +112,14 @@ export function RecordCreationFlow() {
       ) : (
         <>
           <div hidden={step !== 'file'}>
-            <Box minH="100dvh" bg="home.background" color="fg">
-              <Box bg="bg.panel" borderBottomWidth="1px" px="4">
-                <Box maxW="3xl" mx="auto" py="4">
-                  <Heading as="h1" size="xl">
-                    {t('header')}
-                  </Heading>
-                </Box>
-              </Box>
-              <Box px={{ base: '3', md: '6' }} py={{ base: '4', md: '8' }}>
-                <RecordFileStep
+            <CreationPage>
+              <CreationHeader
+                title={t('header')}
+                illustration={<CreationIllustration kind="header" />}
+                headingRef={heading}
+              />
+              <CreationBody>
+                <RecordCreationBasics
                   upload={upload}
                   onContinue={() => setStep('details')}
                   onSkip={() => {
@@ -123,8 +127,8 @@ export function RecordCreationFlow() {
                     setStep('details');
                   }}
                 />
-              </Box>
-            </Box>
+              </CreationBody>
+            </CreationPage>
           </div>
           <div hidden={step !== 'details'}>
             <RecordCreationDetails
@@ -139,48 +143,5 @@ export function RecordCreationFlow() {
         </>
       )}
     </main>
-  );
-}
-
-/**
- * The first step: attach an evidence document, or skip.
- */
-function RecordFileStep({
-  upload,
-  onContinue,
-  onSkip,
-}: {
-  upload: ReturnType<typeof useRecordUpload>;
-  onContinue: () => void;
-  onSkip: () => void;
-}) {
-  const t = useTranslations('recordBasics');
-  return (
-    <Stack gap="4">
-      <Box bg="bg.panel" maxW="3xl" mx="auto">
-        <RecordFileField
-          upload={upload}
-          onUpload={(file) => void upload.upload(file)}
-          onRemove={upload.remove}
-        />
-        <Flex
-          borderTopWidth="1px"
-          p="4"
-          direction={{ base: 'column', sm: 'row' }}
-          align={{ base: 'stretch', sm: 'center' }}
-          justify="space-between"
-          gap="3"
-        >
-          <Button type="button" variant="ghost" onClick={onSkip}>
-            {t('skip')}
-          </Button>
-          {upload.phase === 'ready' && upload.uploadId ? (
-            <Button type="button" onClick={onContinue}>
-              {t('next')}
-            </Button>
-          ) : null}
-        </Flex>
-      </Box>
-    </Stack>
   );
 }

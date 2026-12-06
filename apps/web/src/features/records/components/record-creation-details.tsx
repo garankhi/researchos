@@ -1,18 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  HStack,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Stack, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { FormProvider, useForm, useFormContext } from 'react-hook-form';
+import {
+  CreationBody,
+  CreationHeader,
+  CreationPage,
+  CreationPanel,
+  CreationPanelFields,
+  CreationPanelFooter,
+} from '@/components/ui/creation';
+import { CreationIllustration } from '@/components/ui/creation-illustration';
 import {
   FormCheckbox,
   FormSubmitButton,
@@ -56,16 +57,14 @@ export function RecordCreationDetails({
   });
 
   return (
-    <Box minH="100dvh" bg="home.background" color="fg">
-      <Box bg="bg.panel" borderBottomWidth="1px" px="4">
-        <HStack maxW="3xl" mx="auto" py="4" gap="3">
-          <Text fontSize="xl" fontWeight="semibold">
-            {t('header')}
-          </Text>
-        </HStack>
-      </Box>
-      <Box px={{ base: '3', md: '6' }} py={{ base: '4', md: '8' }}>
-        <Box bg="bg.panel" maxW="3xl" mx="auto">
+    <CreationPage>
+      <CreationHeader
+        title={t('header')}
+        illustration={<CreationIllustration kind="header" />}
+        heading={false}
+      />
+      <CreationBody>
+        <CreationPanel>
           <FormProvider {...form}>
             <form
               noValidate
@@ -73,7 +72,7 @@ export function RecordCreationDetails({
                 onSubmit(values, container);
               })}
             >
-              <Stack layerStyle="formFields" gap="6" p={{ base: '5', md: '8' }}>
+              <CreationPanelFields>
                 <Stack gap="1">
                   <Heading as="h1" size="xl">
                     {t('title')}
@@ -196,14 +195,8 @@ export function RecordCreationDetails({
                     {submitError}
                   </Text>
                 )}
-              </Stack>
-              <Flex
-                borderTopWidth="1px"
-                p="4"
-                justify="space-between"
-                gap="2"
-                wrap="wrap"
-              >
+              </CreationPanelFields>
+              <CreationPanelFooter>
                 <Button
                   type="button"
                   variant="ghost"
@@ -218,12 +211,12 @@ export function RecordCreationDetails({
                     label={t('add')}
                   />
                 </Flex>
-              </Flex>
+              </CreationPanelFooter>
             </form>
           </FormProvider>
-        </Box>
-      </Box>
-    </Box>
+        </CreationPanel>
+      </CreationBody>
+    </CreationPage>
   );
 }
 

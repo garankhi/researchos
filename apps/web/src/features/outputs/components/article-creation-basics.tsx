@@ -1,16 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import {
-  Box,
-  Button,
-  Flex,
-  Grid,
-  Heading,
-  HStack,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
@@ -19,6 +10,17 @@ import {
   FormTextarea,
   FormTextField,
 } from '@/components/ui/form';
+import {
+  CreationAside,
+  CreationBody,
+  CreationFormGrid,
+  CreationHeader,
+  CreationPage,
+  CreationPanel,
+  CreationPanelFields,
+  CreationPanelFooter,
+} from '@/components/ui/creation';
+import { CreationIllustration } from '@/components/ui/creation-illustration';
 import type { ArticlePdfUploadStatusDtoMetadata } from '@/lib/api/models/articlePdfUploadStatusDtoMetadata';
 import type { CreateArticleDtoFileVisibility } from '@/lib/api/models/createArticleDtoFileVisibility';
 import type { OnPlatformOutputType } from '@/utils/on-platform-output-type';
@@ -32,7 +34,6 @@ import {
   emptyBasics,
   type ArticleBasics,
 } from './article-basics';
-import { ArticleIllustration } from './article-illustration';
 import { ArticlePdfSummary, ArticlePdfUpload } from './article-pdf-field';
 import { ArticlePublicationDate } from './article-publication-date';
 import { OutputTypeBadge } from './output-badges';
@@ -134,16 +135,14 @@ export function ArticleCreationBasics({
     void pdf.upload(file, visibility);
   }
   return (
-    <Box minH="100dvh" bg="home.background" color="fg">
-      <Box bg="bg.panel" borderBottomWidth="1px" px="4">
-        <HStack maxW={step === 'file' ? '3xl' : '6xl'} mx="auto" py="4" gap="3">
-          <ArticleIllustration kind="header" />
-          <Heading as="h1" ref={heading} tabIndex={-1} size="xl">
-            {step === 'file' ? t('addResearch') : types(outputType)}
-          </Heading>
-        </HStack>
-      </Box>
-      <Box p={{ base: '3', md: '6' }}>
+    <CreationPage>
+      <CreationHeader
+        title={step === 'file' ? t('addResearch') : types(outputType)}
+        illustration={<CreationIllustration kind="header" />}
+        width={step === 'file' ? '3xl' : '6xl'}
+        headingRef={heading}
+      />
+      <CreationBody>
         {step === 'file' ? (
           <ArticlePdfUpload
             pdf={pdf}
@@ -156,18 +155,9 @@ export function ArticleCreationBasics({
             onContinue={() => show('basics')}
           />
         ) : (
-          <Grid
-            maxW="6xl"
-            mx="auto"
-            alignItems="start"
-            gap="5"
-            templateColumns={{
-              base: 'minmax(0,1fr)',
-              lg: 'minmax(0,3fr) minmax(0,1fr)',
-            }}
-          >
+          <CreationFormGrid>
             <FormProvider {...form}>
-              <Box bg="bg.panel">
+              <CreationPanel>
                 <form
                   noValidate
                   onChange={(event) => {
@@ -201,11 +191,7 @@ export function ArticleCreationBasics({
                     });
                   })}
                 >
-                  <Stack
-                    layerStyle="formFields"
-                    gap="6"
-                    p={{ base: '5', md: '8' }}
-                  >
+                  <CreationPanelFields>
                     <Stack gap="5" pb="6" borderBottomWidth="1px">
                       <Flex
                         as="dl"
@@ -254,13 +240,8 @@ export function ArticleCreationBasics({
                       placeholder="10.1234/example"
                       variant="subtle"
                     />
-                  </Stack>
-                  <Flex
-                    p="4"
-                    borderTopWidth="1px"
-                    gap="3"
-                    justify="space-between"
-                  >
+                  </CreationPanelFields>
+                  <CreationPanelFooter>
                     <Button
                       type="button"
                       variant="ghost"
@@ -273,26 +254,17 @@ export function ArticleCreationBasics({
                       disabled={Boolean(pdf.file && !pdf.uploadId)}
                       label={t('next')}
                     />
-                  </Flex>
+                  </CreationPanelFooter>
                 </form>
-              </Box>
+              </CreationPanel>
             </FormProvider>
-            <Stack
-              as="aside"
-              hideBelow="lg"
-              bg="bg.panel"
-              align="center"
-              textAlign="center"
-              py="8"
-              px="5"
-              gap="4"
-            >
-              <ArticleIllustration kind="discovery" />
+            <CreationAside>
+              <CreationIllustration kind="discovery" />
               <Text>{t('discovery')}</Text>
-            </Stack>
-          </Grid>
+            </CreationAside>
+          </CreationFormGrid>
         )}
-      </Box>
-    </Box>
+      </CreationBody>
+    </CreationPage>
   );
 }

@@ -1,16 +1,15 @@
 'use client';
 
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  HStack,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, HStack, Stack, Text } from '@chakra-ui/react';
 import { CircleCheck, CircleMinus } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import {
+  CreationBody,
+  CreationHeader,
+  CreationPage,
+  CreationPanel,
+} from '@/components/ui/creation';
+import { CreationIllustration } from '@/components/ui/creation-illustration';
 import LocalizedLink from '@/components/ui/link';
 
 type RecordCreationSuccessProps = {
@@ -31,22 +30,21 @@ export function RecordCreationSuccess({
   const DetailsIcon = hasAttachment ? CircleCheck : CircleMinus;
 
   return (
-    <Box bg="home.background" minH="100dvh" color="fg">
-      <Box bg="bg.panel" borderBottomWidth="1px" px="4">
-        <HStack maxW="3xl" mx="auto" py="4" gap="3">
-          <Text fontSize="xl" fontWeight="semibold">
-            {t('header')}
-          </Text>
-        </HStack>
-      </Box>
-      <Box px={{ base: '3', md: '6' }} py={{ base: '4', md: '8' }}>
-        <Box maxW="3xl" mx="auto" bg="bg.panel">
+    <CreationPage>
+      <CreationHeader
+        title={t('header')}
+        illustration={<CreationIllustration kind="header" />}
+        heading={false}
+      />
+      <CreationBody>
+        <CreationPanel>
           <Stack
             align="center"
             textAlign="center"
             gap="4"
             p={{ base: '5', md: '10' }}
           >
+            <CreationIllustration kind="published" />
             <Heading as="h1" size={{ base: 'xl', md: '2xl' }}>
               {t('title')}
             </Heading>
@@ -104,8 +102,8 @@ export function RecordCreationSuccess({
             </Button>
             <Button onClick={onAddMore}>{t('addMore')}</Button>
           </Flex>
-        </Box>
-      </Box>
-    </Box>
+        </CreationPanel>
+      </CreationBody>
+    </CreationPage>
   );
 }
