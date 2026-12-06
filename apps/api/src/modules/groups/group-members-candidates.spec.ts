@@ -64,9 +64,7 @@ describe('Group member candidates', () => {
 
   it('leaves out the active members but keeps the archived ones', async () => {
     const { service, tx, discovery } = setup();
-    tx.group_members.findMany.mockResolvedValue([
-      { user_id: memberId },
-    ]);
+    tx.group_members.findMany.mockResolvedValue([{ user_id: memberId }]);
 
     await service.findCandidates(
       groupId,

@@ -105,9 +105,7 @@ describe('Project member candidates', () => {
   it('leaves out every member of the project', async () => {
     const { service, tx, discovery } = setup();
     makeLead(tx);
-    tx.project_members.findMany.mockResolvedValue([
-      { user_id: memberId },
-    ]);
+    tx.project_members.findMany.mockResolvedValue([{ user_id: memberId }]);
 
     await service.findMemberCandidates(
       projectId,

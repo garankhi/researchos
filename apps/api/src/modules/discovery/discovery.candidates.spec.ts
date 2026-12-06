@@ -65,9 +65,7 @@ describe('DiscoveryService.findUserCandidates', () => {
     prisma.tx.$queryRaw
       .mockResolvedValueOnce([{ total: 1n }])
       .mockResolvedValueOnce([candidateRow()]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     await service.findUserCandidates(actorId, {
       q: 'nguyen',
@@ -98,9 +96,7 @@ describe('DiscoveryService.findUserCandidates', () => {
     prisma.tx.$queryRaw
       .mockResolvedValueOnce([{ total: 1n }])
       .mockResolvedValueOnce([candidateRow()]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     await service.findUserCandidates(actorId, {
       q: 'nguyen',
@@ -121,9 +117,7 @@ describe('DiscoveryService.findUserCandidates', () => {
     prisma.tx.$queryRaw
       .mockResolvedValueOnce([{ total: 1n }])
       .mockResolvedValueOnce([candidateRow()]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     await service.findUserCandidates(
       actorId,
@@ -142,9 +136,7 @@ describe('DiscoveryService.findUserCandidates', () => {
 
   it('refuses a term shorter than two characters without running a query', async () => {
     const prisma = createPrismaMock();
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     await expect(
       service.findUserCandidates(actorId, { q: ' a ', page: 1, limit: 20 }),
@@ -155,9 +147,7 @@ describe('DiscoveryService.findUserCandidates', () => {
   it('returns an empty page when the offset is past the total', async () => {
     const prisma = createPrismaMock();
     prisma.tx.$queryRaw.mockResolvedValueOnce([{ total: 2n }]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     const result = await service.findUserCandidates(actorId, {
       q: 'nguyen',
@@ -186,9 +176,7 @@ describe('DiscoveryService.findUserCandidates', () => {
       .mockResolvedValueOnce([
         candidateRow({ avatar_storage_key: 'avatars/nguyen.png' }),
       ]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     const result = await service.findUserCandidates(actorId, {
       q: 'nguyen',
@@ -209,9 +197,7 @@ describe('DiscoveryService.findUserCandidates', () => {
     prisma.tx.$queryRaw
       .mockResolvedValueOnce([{ total: 1n }])
       .mockResolvedValueOnce([candidateRow({ authors_text: null })]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     const result = await service.findUserCandidates(actorId, {
       q: 'nguyen',
@@ -227,9 +213,7 @@ describe('DiscoveryService.findUserCandidates', () => {
     prisma.tx.$queryRaw
       .mockResolvedValueOnce([{ total: 1n }])
       .mockResolvedValueOnce([candidateRow()]);
-    const service = new DiscoveryService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new DiscoveryService(prisma as unknown as PrismaService);
 
     await service.findUserCandidates(actorId, {
       q: 'nguyen',
