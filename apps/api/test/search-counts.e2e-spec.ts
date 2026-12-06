@@ -134,9 +134,13 @@ describe('Search API', () => {
 
     // The group slice.
     await database.query(
-      `INSERT INTO research_groups(id, code, name, lead_id, description)
-       VALUES ($1, $2, 'Quantum Materials Lab', $3, 'Quantum materials and photonics.')`,
-      [groupId, `COUNTS-${ownerId.slice(0, 8)}`, ownerId],
+      `INSERT INTO research_groups(id, code, name, description)
+       VALUES ($1, $2, 'Quantum Materials Lab', 'Quantum materials and photonics.')`,
+      [groupId, `COUNTS-${ownerId.slice(0, 8)}`],
+    );
+    await database.query(
+      "INSERT INTO group_members(group_id, user_id, role) VALUES ($1, $2, 'GROUP_LEADER')",
+      [groupId, ownerId],
     );
     await database.query(
       'INSERT INTO group_members(group_id, user_id) VALUES ($1, $2)',

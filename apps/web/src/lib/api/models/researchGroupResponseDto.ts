@@ -18,6 +18,8 @@ export interface ResearchGroupResponseDto {
   name: string;
   /** Unique identifier of the group leader (UUID). */
   leadId: string;
+  /** Every user who leads the group. Leadership lives in the membership table, so a group may have more than one leader. */
+  leadIds: string[];
   /**
    * Detailed description or research scope of the group.
    * @nullable

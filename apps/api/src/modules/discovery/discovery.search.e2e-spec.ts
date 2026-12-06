@@ -101,9 +101,16 @@ describe('DiscoveryService against PostgreSQL', () => {
     );
 
     await database.query(
-      `INSERT INTO research_groups(id, code, name, lead_id, description)
-       VALUES ($1, $2, 'Quantum Lab', $3, 'Quantum materials and photonics.')`,
-      [groupId, `DISC-${leaderId.slice(0, 8)}`, leaderId],
+      `INSERT INTO research_groups(id, code, name, description)
+       VALUES ($1, $2, 'Quantum Lab', 'Quantum materials and photonics.')`,
+      [groupId, `DISC-${leaderId.slice(0, 8)}`],
+    );
+    // Leadership lives in the membership table, so the leader is a row
+    // whose role says GROUP_LEADER.
+    await database.query(
+      `INSERT INTO group_members(group_id, user_id, role)
+       VALUES ($1, $2, 'GROUP_LEADER')`,
+      [groupId, leaderId],
     );
     await database.query(
       'INSERT INTO group_members(group_id, user_id) VALUES ($1, $2)',

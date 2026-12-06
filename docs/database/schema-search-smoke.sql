@@ -377,8 +377,11 @@ BEGIN
  VALUES(u,'FACULTY','opp-search@test.invalid','Opportunity Tester','FPTU'),
       (lead,'FACULTY','opp-lead@test.invalid','Opportunity Lead','FPTU'),
       (outsider,'FACULTY','opp-outsider@test.invalid','Opportunity Outsider','FPTU');
- INSERT INTO research_groups(id,code,name,lead_id,description)
- VALUES(gen_random_uuid(),'OPP-SEARCH-GRP','Opportunity Search Group',lead,'Opportunity search group.');
+ INSERT INTO research_groups(id,code,name,description)
+ VALUES(gen_random_uuid(),'OPP-SEARCH-GRP','Opportunity Search Group','Opportunity search group.');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
+ INSERT INTO group_members(group_id,user_id,role)
+ VALUES((SELECT id FROM research_groups WHERE code='OPP-SEARCH-GRP'),lead,'GROUP_LEADER');
 
  -- A group-scoped opportunity, published by the group's lead.
  INSERT INTO research_opportunities(id,group_id,opportunity_kind,target_audience,creator_id,title,description)
@@ -427,9 +430,10 @@ BEGIN
  -- One row per entity type, all matching the term.
  INSERT INTO researcher_profiles(user_id,bio,profile_confirmed_at)
  VALUES(owner,'A researcher working on quantum materials',clock_timestamp());
- INSERT INTO research_groups(id,code,name,lead_id,description)
- VALUES(gen_random_uuid(),'COUNTS-SEARCH-GRP','Quantum Materials Lab',owner,'Quantum materials and photonics.');
+ INSERT INTO research_groups(id,code,name,description)
+ VALUES(gen_random_uuid(),'COUNTS-SEARCH-GRP','Quantum Materials Lab','Quantum materials and photonics.');
  SELECT id INTO g FROM research_groups WHERE code='COUNTS-SEARCH-GRP';
+ INSERT INTO group_members(group_id,user_id,role) VALUES(g,owner,'GROUP_LEADER');
 
  INSERT INTO research_opportunities(id,group_id,opportunity_kind,target_audience,creator_id,title,description)
  VALUES(gen_random_uuid(),g,'RESEARCH_COLLABORATION','ANY_RESEARCHER',owner,'Quantum Fellowship','A fellowship on quantum materials.');

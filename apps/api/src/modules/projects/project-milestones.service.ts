@@ -4,6 +4,7 @@ import {
   MilestoneStatus,
   Prisma,
   PrismaService,
+  ProjectMemberRole,
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import {
@@ -367,7 +368,7 @@ export class ProjectMilestonesService {
   ): Promise<void> {
     const project = await tx.research_projects.findUnique({
       where: { id: projectId },
-      select: { id: true, lead_id: true, archived_at: true },
+      select: { id: true, archived_at: true },
     });
 
     if (!project) {
@@ -377,7 +378,18 @@ export class ProjectMilestonesService {
       );
     }
 
-    if (project.lead_id !== callerId) {
+    // Leadership lives in the membership table, so the check reads a
+    // `PROJECT_LEADER` row for the caller rather than a column.
+    const leader = await tx.project_members.findFirst({
+      where: {
+        project_id: projectId,
+        user_id: callerId,
+        membership_role: ProjectMemberRole.PROJECT_LEADER,
+      },
+      select: { user_id: true },
+    });
+
+    if (!leader) {
       throw new CodedHttpException(
         domainErrorCodes.projects.projectMilestoneNotManageable,
         HttpStatus.FORBIDDEN,

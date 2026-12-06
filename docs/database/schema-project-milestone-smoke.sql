@@ -42,30 +42,47 @@ BEGIN
  (outsider,'FACULTY','smoke-project-outsider@test.invalid','Outsider','FPTU'),
  (owner,'FACULTY','smoke-project-owner@test.invalid','Milestone Owner','FPTU');
 
- INSERT INTO research_groups(id,code,name,lead_id) VALUES
- (grp,'smoke-project-group','Smoke project group',lead);
+ INSERT INTO research_groups(id,code,name) VALUES
+ (grp,'smoke-project-group','Smoke project group');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
+ INSERT INTO group_members(group_id,user_id,role) VALUES
+ (grp,lead,'GROUP_LEADER');
 
  INSERT INTO group_directions(id,group_id,title) VALUES
  (direction,grp,'Smoke project direction');
 
  -- A project inside the group, with a direction of that group.
- INSERT INTO research_projects(id,code,title,project_type,group_id,direction_id,lead_id,status) VALUES
- (proj,'smoke-project','Smoke project','COLLABORATIVE_RESEARCH',grp,direction,lead,'IN_PROGRESS');
+ INSERT INTO research_projects(id,code,title,project_type,group_id,direction_id,status) VALUES
+ (proj,'smoke-project','Smoke project','COLLABORATIVE_RESEARCH',grp,direction,'IN_PROGRESS');
 
- -- The membership surface: the role is the expected role type, and the
- -- composite key is (project_id, user_id).
+ -- The membership surface: the role is the expected role type, the
+ -- membership_role is the authority tier, and the composite key is
+ -- (project_id, user_id). A project leader is a row that carries both.
+ INSERT INTO project_members(project_id,user_id,role,membership_role) VALUES
+ (proj,lead,'CO_PI','PROJECT_LEADER');
+
  INSERT INTO project_members(project_id,user_id,role) VALUES
  (proj,member,'CO_PI');
 
  PERFORM pg_temp.assert_true(
    (SELECT role='CO_PI' FROM project_members WHERE project_id=proj AND user_id=member),
    'a member holds the expected role type');
+ PERFORM pg_temp.assert_true(
+   (SELECT membership_role='MEMBER' FROM project_members WHERE project_id=proj AND user_id=member),
+   'a member without an authority holds the plain membership role');
+ PERFORM pg_temp.assert_true(
+   (SELECT membership_role='PROJECT_LEADER' AND role='CO_PI'
+      FROM project_members WHERE project_id=proj AND user_id=lead),
+   'a project leader carries both a contribution role and the authority');
  PERFORM pg_temp.expect_error(format(
    'INSERT INTO project_members(project_id,user_id,role) VALUES(%L,%L,%L)',proj,member,'CO_AUTHOR'),'23505');
  -- The role is a closed set: a role that is not an expected role type is
  -- refused by the enum itself.
  PERFORM pg_temp.expect_error(format(
    'INSERT INTO project_members(project_id,user_id,role) VALUES(%L,%L,%L)',proj,outsider,'LEAD'),'22P02');
+ -- The membership_role is a closed set too: it is not the contribution role.
+ PERFORM pg_temp.expect_error(format(
+   'INSERT INTO project_members(project_id,user_id,role,membership_role) VALUES(%L,%L,%L,%L)',proj,outsider,'CO_PI','LEAD'),'22P02');
  -- Every expected role type is accepted.
  INSERT INTO project_members(project_id,user_id,role) VALUES
  (proj,outsider,'ADVISOR_CONSULTANT');
@@ -75,19 +92,25 @@ BEGIN
 
  -- A direction is meaningless without its group.
  PERFORM pg_temp.expect_error(format(
-   'INSERT INTO research_projects(id,code,title,project_type,direction_id,lead_id) VALUES(%L,%L,%L,%L,%L,%L)',
-   gen_random_uuid(),'smoke-project-orphan','Orphan project','COLLABORATIVE_RESEARCH',direction,lead),'23514');
+   'INSERT INTO research_projects(id,code,title,project_type,direction_id) VALUES(%L,%L,%L,%L,%L)',
+   gen_random_uuid(),'smoke-project-orphan','Orphan project','COLLABORATIVE_RESEARCH',direction),'23514');
  -- And the direction has to belong to the group of the project.
  PERFORM pg_temp.expect_error(format(
-   'INSERT INTO research_projects(id,code,title,project_type,group_id,direction_id,lead_id) VALUES(%L,%L,%L,%L,%L,%L,%L)',
-   gen_random_uuid(),'smoke-project-foreign','Foreign project','COLLABORATIVE_RESEARCH',grp,gen_random_uuid(),lead),'23503');
+   'INSERT INTO research_projects(id,code,title,project_type,group_id,direction_id) VALUES(%L,%L,%L,%L,%L,%L)',
+   gen_random_uuid(),'smoke-project-foreign','Foreign project','COLLABORATIVE_RESEARCH',grp,gen_random_uuid()),'23503');
 
- -- The hub read model filters three ways: by lead, by group and by member.
+ -- The hub read model filters three ways: by leader, by group and by member.
  -- Each filter carries an index whose leading column is the filtered one.
+ -- The leader filter reads the membership table, so its index is a partial
+ -- index over the leader rows.
  PERFORM pg_temp.assert_true(
-   EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_research_projects_lead'
-     AND indexdef LIKE '%(lead_id, archived_at)%'),
-   'the lead filter carries an index on the lead column');
+   EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_project_members_leader'
+     AND indexdef LIKE '%(project_id)%' AND indexdef LIKE '%PROJECT_LEADER%'),
+   'the leader filter carries a partial index over the leader rows');
+ PERFORM pg_temp.assert_true(
+   EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_group_members_leader'
+     AND indexdef LIKE '%(group_id)%' AND indexdef LIKE '%GROUP_LEADER%'),
+   'the group leader filter carries a partial index over the leader rows');
  PERFORM pg_temp.assert_true(
    EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_research_projects_group'
      AND indexdef LIKE '%(group_id, archived_at)%'),
@@ -119,11 +142,19 @@ BEGIN
    'a project event carries the project and nothing else');
 
  -- A write that changes nothing that matters is not an event.
+ -- The event follows the membership of the project, so a no-op write on a
+ -- membership row is what has to stay quiet.
  SELECT count(*) INTO events FROM research_updates WHERE project_id=proj AND event_type='PROJECT_UPDATED';
- UPDATE research_projects SET title=title WHERE id=proj;
+ UPDATE project_members SET role=role WHERE project_id=proj AND user_id=member;
  PERFORM pg_temp.assert_true(
    (SELECT count(*) FROM research_updates WHERE project_id=proj AND event_type='PROJECT_UPDATED')=events,
    'a write that changes nothing meaningful is not an event');
+ -- A change of the authority of a member changes the project, so it is an
+ -- event.
+ UPDATE project_members SET membership_role='PROJECT_LEADER' WHERE project_id=proj AND user_id=member;
+ PERFORM pg_temp.assert_true(
+   (SELECT count(*) FROM research_updates WHERE project_id=proj AND event_type='PROJECT_UPDATED')>events,
+   'a change of the authority of a member is an event');
 
  RAISE NOTICE 'PASS project members surface, project hub read model indexes, archive rule and project activity event';
 

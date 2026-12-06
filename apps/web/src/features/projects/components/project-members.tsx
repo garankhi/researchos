@@ -14,9 +14,15 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
+import { domainErrorCodes } from '@researchos/error-codes';
 import { EntityLink } from '@/features/discovery';
 import { resolveApiUrl } from '@/lib/api-url';
-import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
+import {
+  apiErrorCode,
+  apiFieldErrorCodes,
+  apiStatusCode,
+} from '@/lib/api-error';
+import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { FormModal } from '@/components/ui/form-modal';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
@@ -25,8 +31,10 @@ import { FormSelect, FormTextField } from '@/components/ui/form';
 import { useProjectMemberMutations } from '../hooks/use-project-hub';
 import {
   PROJECT_MEMBER_ROLES,
+  PROJECT_MEMBERSHIP_ROLES,
   type ProjectMember,
   type ProjectMemberRole,
+  type ProjectMembershipRole,
 } from '../types';
 import { ProjectSection } from './project-controls';
 
@@ -36,10 +44,12 @@ import { ProjectSection } from './project-controls';
  * The lead may add somebody, change the role somebody plays and remove
  * somebody. The capability comes from the payload, so a member sees the
  * roster and nothing else.
+ *
+ * Leadership is a membership property, not a column on the project, so
+ * the badge reads `membershipRole` rather than the project's `leadId`.
  */
 export function ProjectMembers({
   projectId,
-  leadId,
   canManage,
   members,
   isLoading,
@@ -48,7 +58,6 @@ export function ProjectMembers({
   onRetry,
 }: {
   projectId: string;
-  leadId: string;
   canManage: boolean;
   members: ProjectMember[];
   isLoading: boolean;
@@ -58,6 +67,7 @@ export function ProjectMembers({
 }) {
   const t = useTranslations('projects');
   const errors = useTranslations('errors');
+  const { showSnackbar } = useSnackbar();
   const { add, update, remove } = useProjectMemberMutations(projectId);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ProjectMember | null>(null);
@@ -67,6 +77,41 @@ export function ProjectMembers({
     value: role,
     label: t(`roles.${role}`),
   }));
+
+  const membershipRoleOptions = PROJECT_MEMBERSHIP_ROLES.map((role) => ({
+    value: role,
+    label: t(`roles.${role}`),
+  }));
+
+  /*
+   * The number of people who lead the project. The last leader cannot be
+   * removed or demoted, so the roster knows who may still be touched.
+   */
+  const leaderCount = members.filter(
+    (member) => member.membershipRole === 'PROJECT_LEADER',
+  ).length;
+
+  /*
+   * The backend refuses to remove or demote the last leader of a
+   * project with `project_lead_removal_denied` (HTTP 409). The refusal
+   * is a message the lead has to read, so it goes to the snackbar
+   * rather than staying in the dialog they just closed.
+   */
+  const reportLeadRemovalDenied = (failure: unknown) => {
+    const code = apiErrorCode(failure);
+
+    if (
+      apiStatusCode(failure) !== 409 ||
+      code !== domainErrorCodes.projects.projectLeadRemovalDenied
+    ) {
+      return;
+    }
+
+    showSnackbar({
+      severity: 'error',
+      message: resolveErrorCode(errors, code, errors('unknown'), 'domain'),
+    });
+  };
 
   /*
    * The role is validated against the known roles rather than by an
@@ -80,6 +125,14 @@ export function ProjectMembers({
       .refine((value) => roleOptions.some((option) => option.value === value), {
         message: 'validation_failed',
       }),
+    membershipRole: z
+      .string()
+      .trim()
+      .refine(
+        (value) =>
+          membershipRoleOptions.some((option) => option.value === value),
+        { message: 'validation_failed' },
+      ),
   });
 
   const addSchema = z.object({
@@ -157,10 +210,15 @@ export function ProjectMembers({
                     </Text>
                   ) : null}
                   <Flex gap="2" align="center" flexWrap="wrap">
+                    {/*
+                     * The contribution role says what the person does in
+                     * the project; the authority badge says what they may
+                     * do. They are different concepts and both are shown.
+                     */}
                     <Badge variant="subtle" colorPalette="blue">
                       {t(`roles.${member.role}`)}
                     </Badge>
-                    {member.userId === leadId ? (
+                    {member.membershipRole === 'PROJECT_LEADER' ? (
                       <Badge variant="subtle" colorPalette="purple">
                         {t('leadBadge')}
                       </Badge>
@@ -181,7 +239,15 @@ export function ProjectMembers({
                       size="sm"
                       variant="outline"
                       colorPalette="red"
-                      disabled={member.userId === leadId}
+                      /*
+                       * The last leader of a project may not be removed:
+                       * the backend refuses it. With more than one
+                       * leader, one of them may go.
+                       */
+                      disabled={
+                        member.membershipRole === 'PROJECT_LEADER' &&
+                        leaderCount <= 1
+                      }
                       onClick={() => setRemoving(member)}
                     >
                       {t('removeMember')}
@@ -207,6 +273,12 @@ export function ProjectMembers({
           await add.mutateAsync({
             userId: values.userId,
             role: values.role as ProjectMemberRole,
+            /*
+             * A member added to a project is an ordinary member until
+             * somebody is promoted. The creator is the project's lead by
+             * the fact of creating it.
+             */
+            membershipRole: 'MEMBER',
           });
           setAdding(false);
         }}
@@ -248,20 +320,39 @@ export function ProjectMembers({
         submitLabel={t('save')}
         cancelLabel={t('cancel')}
         resolver={zodResolver(roleSchema)}
-        defaultValues={{ role: (reRole?.role ?? 'CO_PI') as string }}
+        defaultValues={{
+          role: (reRole?.role ?? 'CO_PI') as string,
+          membershipRole: (reRole?.membershipRole ?? 'MEMBER') as string,
+        }}
         onSubmit={async (values) => {
           if (!reRole) return;
           await update.mutateAsync({
             userId: reRole.userId,
             role: values.role as ProjectMemberRole,
+            membershipRole: values.membershipRole as ProjectMembershipRole,
           });
           setReRole(null);
+        }}
+        onSubmitError={(failure) => {
+          reportLeadRemovalDenied(failure);
         }}
         isSubmitting={update.isPending}
       >
         <Stack gap="4">
           <FormSelect name="role" label={t('role')}>
             {roleOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </FormSelect>
+          {/*
+           * The authority, not the contribution role. The last leader of
+           * a project may not be demoted, and the backend refuses that
+           * with `project_lead_removal_denied`.
+           */}
+          <FormSelect name="membershipRole" label={t('authorityRole')}>
+            {membershipRoleOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -286,9 +377,21 @@ export function ProjectMembers({
         onClose={() => setRemoving(null)}
         title={t('removeMember')}
         body={
-          <Text textStyle="sm" color="fg.muted">
-            {t('removeMemberNotice', { name: removing?.fullName ?? '' })}
-          </Text>
+          <Stack gap="3">
+            <Text textStyle="sm" color="fg.muted">
+              {t('removeMemberNotice', { name: removing?.fullName ?? '' })}
+            </Text>
+            {remove.isError ? (
+              <ErrorState
+                title={t('saveError')}
+                message={resolveErrorCode(
+                  errors,
+                  apiErrorCode(remove.error),
+                  errors('unknown'),
+                )}
+              />
+            ) : null}
+          </Stack>
         }
         confirmLabel={t('removeMember')}
         cancelLabel={t('cancel')}
@@ -297,20 +400,19 @@ export function ProjectMembers({
         isConfirming={remove.isPending}
         onConfirm={async () => {
           if (!removing) return;
-          await remove.mutateAsync({ userId: removing.userId });
-          setRemoving(null);
+          try {
+            await remove.mutateAsync({ userId: removing.userId });
+            setRemoving(null);
+          } catch (failure) {
+            /*
+             * The last leader of a project cannot be removed. The
+             * refusal is shown in the snackbar so the lead reads it
+             * even after the dialog closes.
+             */
+            reportLeadRemovalDenied(failure);
+          }
         }}
       />
-      {remove.isError ? (
-        <ErrorState
-          title={t('saveError')}
-          message={resolveErrorCode(
-            errors,
-            apiErrorCode(remove.error),
-            errors('unknown'),
-          )}
-        />
-      ) : null}
     </ProjectSection>
   );
 }

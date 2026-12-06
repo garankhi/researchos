@@ -48,6 +48,7 @@ export {
   opportunity_status as OpportunityStatus,
   project_status as ProjectStatus,
   project_type as ProjectType,
+  project_member_role as ProjectMemberRole,
   expected_role_type as ExpectedRoleType,
   milestone_status as MilestoneStatus,
   milestone_stage as MilestoneStage,

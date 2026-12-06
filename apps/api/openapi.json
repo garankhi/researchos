@@ -15495,6 +15495,17 @@
             "description": "Unique identifier of the group leader (UUID).",
             "example": "1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11"
           },
+          "leadIds": {
+            "type": "array",
+            "description": "Every user who leads the group. Leadership lives in the membership table, so a group may have more than one leader.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": [
+              "1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11"
+            ]
+          },
           "description": {
             "type": "string",
             "description": "Detailed description or research scope of the group.",
@@ -15528,6 +15539,7 @@
           "code",
           "name",
           "leadId",
+          "leadIds",
           "description",
           "isActive",
           "archivedAt",
@@ -15590,6 +15602,17 @@
             "description": "Unique identifier of the group leader (UUID).",
             "example": "1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11"
           },
+          "leadIds": {
+            "type": "array",
+            "description": "Every user who leads the group. Leadership lives in the membership table, so a group may have more than one leader.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": [
+              "1f0d2f2e-6f0a-4a2f-9f6b-2d1c9a3b7e11"
+            ]
+          },
           "description": {
             "type": "string",
             "description": "Detailed description or research scope of the group.",
@@ -15639,6 +15662,7 @@
           "code",
           "name",
           "leadId",
+          "leadIds",
           "description",
           "isActive",
           "archivedAt",
@@ -19123,6 +19147,17 @@
             "description": "The full name of the user who leads the project.",
             "example": "Nguyen Van A"
           },
+          "leadIds": {
+            "type": "array",
+            "description": "Every user who leads the project. Leadership lives in the membership table, so a project may have more than one leader.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": [
+              "22222222-2222-4222-8222-222222222222"
+            ]
+          },
           "status": {
             "type": "string",
             "description": "Lifecycle status of the project.",
@@ -19196,6 +19231,7 @@
           "groupName",
           "leadId",
           "leadName",
+          "leadIds",
           "status",
           "directionId",
           "fundingSource",
@@ -19447,6 +19483,15 @@
             ],
             "example": "CO_PI"
           },
+          "membershipRole": {
+            "type": "string",
+            "description": "The authority the person holds in the project. A project leader may curate the roster; an ordinary member may not.",
+            "enum": [
+              "PROJECT_LEADER",
+              "MEMBER"
+            ],
+            "example": "PROJECT_LEADER"
+          },
           "joinedAt": {
             "type": "string",
             "description": "Timestamp when the person joined the project.",
@@ -19477,6 +19522,7 @@
           "projectId",
           "userId",
           "role",
+          "membershipRole",
           "joinedAt",
           "fullName",
           "email",
@@ -19505,6 +19551,16 @@
               "ADVISOR_CONSULTANT"
             ],
             "example": "CO_PI"
+          },
+          "membershipRole": {
+            "type": "string",
+            "description": "The authority the person holds in the project. A project leader may curate the roster; an ordinary member may not. Defaults to `MEMBER`.",
+            "enum": [
+              "PROJECT_LEADER",
+              "MEMBER"
+            ],
+            "default": "MEMBER",
+            "example": "MEMBER"
           }
         },
         "required": [
@@ -19528,6 +19584,15 @@
               "ADVISOR_CONSULTANT"
             ],
             "example": "METHODOLOGY_LEAD"
+          },
+          "membershipRole": {
+            "type": "string",
+            "description": "The authority the person holds in the project. A project leader may curate the roster; an ordinary member may not.",
+            "enum": [
+              "PROJECT_LEADER",
+              "MEMBER"
+            ],
+            "example": "MEMBER"
           }
         },
         "required": [

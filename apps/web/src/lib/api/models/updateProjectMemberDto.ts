@@ -5,9 +5,12 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { UpdateProjectMemberDtoMembershipRole } from './updateProjectMemberDtoMembershipRole';
 import type { UpdateProjectMemberDtoRole } from './updateProjectMemberDtoRole';
 
 export interface UpdateProjectMemberDto {
   /** The role the person plays in the project. */
   role: UpdateProjectMemberDtoRole;
+  /** The authority the person holds in the project. A project leader may curate the roster; an ordinary member may not. */
+  membershipRole?: UpdateProjectMemberDtoMembershipRole;
 }

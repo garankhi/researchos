@@ -37,9 +37,12 @@ BEGIN
  INSERT INTO researcher_profiles(user_id,profile_confirmed_at,bio)
  VALUES(u,clock_timestamp(),'Rebuild researcher bio.');
 
- -- A group needs an active researcher as its lead.
- INSERT INTO research_groups(id,code,name,lead_id,description)
- VALUES(gen_random_uuid(),'REBUILD-GRP','Rebuild Group',u,'Rebuild group description.');
+ -- A group needs an active researcher as its leader.
+ INSERT INTO research_groups(id,code,name,description)
+ VALUES(gen_random_uuid(),'REBUILD-GRP','Rebuild Group','Rebuild group description.');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
+ INSERT INTO group_members(group_id,user_id,role)
+ VALUES((SELECT id FROM research_groups WHERE code='REBUILD-GRP'),u,'GROUP_LEADER');
 
  -- An open opportunity. It is created as DRAFT and then published, because
  -- the trigger normalize_opportunity rejects an opportunity that is created
@@ -178,8 +181,9 @@ BEGIN
  INSERT INTO researcher_profiles(user_id,profile_confirmed_at,bio)
  VALUES(u,clock_timestamp(),'Rebuild researcher bio.');
 
- INSERT INTO research_groups(id,code,name,lead_id,description)
- VALUES(g,prefix||'-GRP','Rebuild Group',u,'Rebuild group description.');
+ INSERT INTO research_groups(id,code,name,description)
+ VALUES(g,prefix||'-GRP','Rebuild Group','Rebuild group description.');
+ INSERT INTO group_members(group_id,user_id,role) VALUES(g,u,'GROUP_LEADER');
 
  INSERT INTO research_opportunities(id,opportunity_kind,target_audience,creator_id,title,description)
  VALUES(op,'RESEARCH_COLLABORATION','ANY_RESEARCHER',u,'Rebuild Opportunity','Rebuild opportunity description.');

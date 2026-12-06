@@ -13,7 +13,7 @@ import type { ResearchProjectResponseDto } from '@/lib/api/models';
  *
  * On someone else's profile the list is therefore narrowed to the projects
  * that researcher leads: those are the projects the payload attributes to
- * them by `leadId`, and they are the ones the reader can see. On one's own
+ * them by `leadIds`, and they are the ones the reader can see. On one's own
  * profile the whole list is shown — the projects led plus the ones joined.
  */
 export function useProfileProjects({
@@ -62,10 +62,13 @@ export function useProfileProjects({
    * Another researcher's profile shows the projects they lead. The
    * membership list cannot be read for them, so a project they merely
    * belong to is left out rather than guessed at.
+   *
+   * Leadership lives in the membership table, so the project states every
+   * leader it has — the reader is one of them or not.
    */
   const allProjects = isOwner
     ? ownProjects
-    : ownProjects.filter((project) => project.leadId === userId);
+    : ownProjects.filter((project) => project.leadIds.includes(userId ?? ''));
 
   const isLoading =
     (ledQuery.isPending && ledQuery.fetchStatus !== 'idle') ||

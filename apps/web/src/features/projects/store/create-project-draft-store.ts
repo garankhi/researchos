@@ -84,6 +84,10 @@ export interface CreateProjectInfoValues {
  *
  * The membership carries the role the creator chose, so the roster the
  * creator sees on the last step is the roster the project ends up with.
+ *
+ * The authority is not part of the draft: the creator becomes the
+ * project's lead by creating it, so every added member is an ordinary
+ * member.
  */
 export interface CreateProjectMemberDraft {
   /** The id of the researcher to add. */

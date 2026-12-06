@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ProjectStatus, ProjectType } from '@researchos/database';
+import { ProjectMemberRole, ProjectStatus, ProjectType } from '@researchos/database';
 
 /**
  * A research project the caller may post into.
@@ -87,6 +87,16 @@ export class ResearchProjectResponseDto {
     example: 'Nguyen Van A',
   })
   leadName: string;
+
+  @ApiProperty({
+    description:
+      'Every user who leads the project. Leadership lives in the ' +
+      'membership table, so a project may have more than one leader.',
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
+    example: ['22222222-2222-4222-8222-222222222222'],
+  })
+  leadIds: string[];
 
   @ApiProperty({
     description: 'Lifecycle status of the project.',

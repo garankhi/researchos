@@ -329,15 +329,15 @@ Owner chuyển P1 sang ARCHIVED và ghi `archived_at`. Bài ẩn khỏi Discover
 
 | Bảng | Dùng để làm gì? |
 |---|---|
-| `research_groups` | Thông tin group, `lead_id` xác định Leader |
+| `research_groups` | Thông tin group; Leader là một hàng `group_members` có `role='GROUP_LEADER'` |
 | `group_members` | Các thành viên và vai trò như MEMBER, GROUP_LEADER |
 | `group_directions` | Hướng nghiên cứu có tiêu đề/mô tả riêng, có thể tham chiếu Topic |
 
 Ví dụ G1 có hướng “Xây dựng công cụ hỗ trợ giảng dạy tại FPTU”. Đây là kế hoạch/hướng hoạt động của group, có thể gắn một Topic AI trong taxonomy; không phải cứ tạo direction là tạo Topic mới.
 
-Group một người chỉ cần hàng `research_groups` với Leader hợp lệ. Truy vấn thành viên phải tính cả `lead_id`; không yêu cầu Leader có thêm hàng role LEAD trong `group_members`.
+Group một người chỉ cần một Leader hợp lệ, và Leader chính là một hàng `group_members` với `role='GROUP_LEADER'`. Vì vậy roster thành viên đã bao gồm Leader. Không có cột riêng nào chỉ định Leader được chọn, và không còn phân biệt "Leader được chỉ định" với "Leader được ủy quyền". Một group được phép có nhiều Leader, tất cả có cùng quyền. Backend không cho xoá hay hạ cấp Leader cuối cùng của một group đang hoạt động.
 
-Mọi researcher active được tạo group và trở thành Leader, gồm Bình sau khi đã được cấp RESEARCHER và nhân viên có grant tương ứng. Chỉ có ADMIN mà chưa có RESEARCHER thì chưa được tạo group. Backend xác định người tạo từ session và đặt `lead_id` của họ; SQL kiểm tra leader đủ điều kiện.
+Mọi researcher active được tạo group và trở thành Leader, gồm Bình sau khi đã được cấp RESEARCHER và nhân viên có grant tương ứng. Chỉ có ADMIN mà chưa có RESEARCHER thì chưa được tạo group. Backend xác định người tạo từ session và ghi họ thành hàng `group_members` với `role='GROUP_LEADER'`; SQL kiểm tra leader đủ điều kiện.
 
 ### Thành viên đề nghị đưa bài vào group
 
@@ -521,8 +521,8 @@ Các bảng này được giữ trong thiết kế nhưng không bắt buộc ph
 
 | Bảng | Cách hiểu và vị trí trong flow |
 |---|---|
-| `research_projects` | Tạo một đề tài/project, có Lead, trạng thái, kinh phí, thời gian; group/direction có thể tùy chọn |
-| `project_members` | Thêm người tham gia project với role tương ứng; độc lập với thành viên group |
+| `research_projects` | Tạo một đề tài/project, có trạng thái, kinh phí, thời gian; group/direction có thể tùy chọn. Leader nằm trong `project_members` |
+| `project_members` | Thêm người tham gia project với role tương ứng; độc lập với thành viên group. Cột `role` là vai trò **đóng góp** (`expected_role_type`: CO_PI, METHODOLOGY_LEAD, DOMAIN_EXPERT, DATA_ENGINEER, STUDENT_RESEARCHER, CO_AUTHOR, ADVISOR_CONSULTANT), cột `membership_role` là vai trò **quyền** (`project_member_role`: PROJECT_LEADER, MEMBER) |
 | `project_milestones` | Chia project thành các mốc và theo dõi hạn/trạng thái |
 | `research_records` | Ghi vấn đề, câu hỏi, phương pháp, bằng chứng và phát hiện trong quá trình nghiên cứu; có thể gắn project/milestone/Topic |
 | `record_lineage` | Ghi record nào kế thừa phương pháp/dữ liệu hoặc kết quả từ record trước |
@@ -532,6 +532,8 @@ Các bảng này được giữ trong thiết kế nhưng không bắt buộc ph
 | `knowledge_graph_edges` | Lưu quan hệ giữa record, output, project, ví dụ CITES hoặc USES_METHOD |
 
 Ví dụ sau khi trao đổi qua opportunity, cô An và Bình đồng ý cùng làm một project. Người có quyền tạo project và thêm Bình vào `project_members`. Một application INVITED_TO_DISCUSS không tự làm các bước này.
+
+Leader của project là một hàng `project_members` có `membership_role='PROJECT_LEADER'`; hàng đó vẫn phải có `role` (vai trò đóng góp) như mọi thành viên khác. Một project được phép có nhiều Leader và không Leader nào quyền cao hơn Leader nào khác; các kiểm tra quyền đọc `project_members.membership_role='PROJECT_LEADER'`. `research_projects` không còn cột chỉ định Leader riêng, và Leader xuất hiện trong danh sách thành viên.
 
 Trong quá trình làm project, nhóm ghi nhận thí nghiệm ở `research_records`. Khi viết một bài để chia sẻ, dùng flow `research_outputs`/`output_revisions`. Research record là ghi chép nghiên cứu; output là công trình để chia sẻ. Schema hiện không có bảng liên kết trực tiếp project–output; không giả định tạo bài sẽ tự gắn vào project.
 
@@ -563,11 +565,11 @@ Mở lại tài khoản không mở lại các session cũ. Cô An phải đăng
 
 `basis=HOLDER_CONSENT` lưu trường hợp người phụ trách active đồng ý; `INSTITUTIONAL_AUTHORIZATION` lưu xác nhận có thẩm quyền. `authorization_reference` dẫn tới căn cứ đã kiểm tra, không phải bằng chứng tự động chỉ vì có chuỗi được nhập vào.
 
-Bàn giao group làm tương tự với `group_id`, đổi `research_groups.lead_id`. Việc đó không tự thêm người cũ vào membership hoặc chuyển quyền Lead của project. Quyền project vẫn độc lập.
+Bàn giao group làm tương tự với `group_id`: người nhận được nâng lên `GROUP_LEADER` trong `group_members` và các Leader cũ bị hạ xuống `MEMBER`. Việc đó không tự thêm người cũ vào membership và không chuyển quyền Leader của project. Quyền project vẫn độc lập.
 
 ### Vì sao cần bảng resource_handovers?
 
-`owner_id` và `lead_id` chỉ trả lời **ai đang phụ trách**. `resource_handovers` trả lời **đã chuyển từ ai sang ai, ai thực hiện, khi nào và vì sao**. Bảng có FK tới tài nguyên và user, chỉ ghi thêm, không sửa/xóa lịch sử.
+`owner_id` và role Leader trong `group_members` chỉ trả lời **ai đang phụ trách**. `resource_handovers` trả lời **đã chuyển từ ai sang ai, ai thực hiện, khi nào và vì sao**. Bảng có FK tới tài nguyên và user, chỉ ghi thêm, không sửa/xóa lịch sử.
 
 Nếu hai admin cùng bàn giao P1 từ An sang hai người khác nhau, chỉ một request thành công. Request sau thấy owner đã đổi và bị từ chối; cần tải lại thông tin và xác minh lại, không ghi đè âm thầm. Nếu căn cứ rỗng hoặc điều kiện không hợp lệ, cả đổi người lẫn lịch sử đều rollback.
 

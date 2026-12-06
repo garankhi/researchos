@@ -7,12 +7,13 @@ import vi from '@/messages/vi.json';
 import { GroupMembers } from './group-members';
 
 const groupId = '10000000-0000-4000-8000-000000000001';
-const leadId = '10000000-0000-4000-8000-000000000002';
+const leaderId = '10000000-0000-4000-8000-000000000002';
+const memberId = '10000000-0000-4000-8000-000000000003';
 const query = {
   data: [
     {
       groupId,
-      userId: leadId,
+      userId: leaderId,
       role: 'GROUP_LEADER' as const,
       joinedAt: '2026-11-15T00:00:00Z',
       fullName: 'Sample Researcher',
@@ -23,6 +24,20 @@ const query = {
       userType: 'FACULTY',
       avatarUrl: null,
       bio: 'Research in human-centered computing.',
+    },
+    {
+      groupId,
+      userId: memberId,
+      role: 'MEMBER' as const,
+      joinedAt: '2026-11-16T00:00:00Z',
+      fullName: 'Second Researcher',
+      email: 'second@example.test',
+      departmentUnit: 'Computing',
+      academicRank: 'NONE' as const,
+      academicDegree: 'NONE' as const,
+      userType: 'STUDENT',
+      avatarUrl: null,
+      bio: null,
     },
   ],
   isPending: false,
@@ -43,7 +58,7 @@ const meta = {
       </QueryProvider>
     ),
   ],
-  args: { groupId, leadId, active: true, canManage: false, query },
+  args: { groupId, active: true, canManage: false, query },
 } satisfies Meta<typeof GroupMembers>;
 
 export default meta;
@@ -60,14 +75,19 @@ type Story = StoryObj<typeof meta>;
 const memberDisplayName = 'Sample Researcher';
 
 export const ManagementActions: Story = {
-  args: { canManage: true, leadId: 'another-lead' },
+  args: { canManage: true },
   play: async ({ canvas, userEvent, globals }) => {
     const t = (globals.locale === 'en' ? en : vi).groups;
     const body = within(document.body);
     await expect(
       canvas.queryByRole('button', { name: t.changeRole }),
     ).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole('button', { name: t.actions }));
+    // The second row is an ordinary member, so its remove action is
+    // available — the leader's own remove is blocked while they are the
+    // only leader of the group.
+    await userEvent.click(
+      canvas.getAllByRole('button', { name: t.actions })[1],
+    );
     await userEvent.click(
       await body.findByRole('menuitem', { name: t.changeRole }),
     );
@@ -81,7 +101,9 @@ export const ManagementActions: Story = {
     await userEvent.click(
       within(editor).getByRole('button', { name: t.cancel }),
     );
-    await userEvent.click(canvas.getByRole('button', { name: t.actions }));
+    await userEvent.click(
+      canvas.getAllByRole('button', { name: t.actions })[1],
+    );
     const items = await body.findAllByRole('menuitem');
     await expect(items.at(-1)).toHaveTextContent(t.removeMember);
     await userEvent.click(body.getByRole('menuitem', { name: t.removeMember }));
@@ -94,6 +116,62 @@ export const ManagementActions: Story = {
     await expect(
       canvas.getByRole('link', { name: memberDisplayName }),
     ).toBeVisible();
+  },
+};
+
+/**
+ * Several leaders.
+ *
+ * Leadership is a membership role, so a group may have more than one
+ * leader. Each of them carries the leader badge, and any one of them may
+ * be removed because another leader is left.
+ */
+export const SeveralLeaders: Story = {
+  args: {
+    canManage: true,
+    query: {
+      ...query,
+      data: [
+        { ...query.data[0], userId: leaderId, role: 'GROUP_LEADER' as const },
+        {
+          ...query.data[0],
+          userId: memberId,
+          role: 'GROUP_LEADER' as const,
+          fullName: 'Second Researcher',
+          email: 'second@example.test',
+        },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = (globals.locale === 'en' ? en : vi).groups;
+    const body = within(document.body);
+    await expect(canvas.getAllByText(t.leaderBadge)).toHaveLength(2);
+    await userEvent.click(
+      canvas.getAllByRole('button', { name: t.actions })[0],
+    );
+    const items = await body.findAllByRole('menuitem');
+    // Another leader is left behind, so the remove action stays available.
+    await expect(items.at(-1)).not.toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+/**
+ * The last leader of an active group.
+ *
+ * The group has to keep somebody who may manage it, so the remove
+ * action of the only leader is unavailable.
+ */
+export const LastLeader: Story = {
+  args: { canManage: true },
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = (globals.locale === 'en' ? en : vi).groups;
+    const body = within(document.body);
+    await userEvent.click(
+      canvas.getAllByRole('button', { name: t.actions })[0],
+    );
+    const items = await body.findAllByRole('menuitem');
+    await expect(items.at(-1)).toHaveAttribute('aria-disabled', 'true');
   },
 };
 
@@ -117,7 +195,9 @@ export const ArchivedRoster: Story = {
     await expect(
       canvas.getByRole('button', { name: t.archived }),
     ).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(canvas.getByRole('button', { name: t.actions }));
+    await userEvent.click(
+      canvas.getAllByRole('button', { name: t.actions })[0],
+    );
     await expect(
       body.queryByRole('menuitem', { name: t.changeRole }),
     ).not.toBeInTheDocument();

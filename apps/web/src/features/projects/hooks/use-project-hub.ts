@@ -242,14 +242,24 @@ export async function invalidateProject(
 export function useProjectMemberMutations(projectId: string) {
   const add = useProjectMutation(
     projectId,
-    (values: { userId: string; role: ProjectMember['role'] }) =>
-      projectMembersControllerAdd(projectId, values),
+    (values: {
+      userId: string;
+      role: ProjectMember['role'];
+      membershipRole?: ProjectMember['membershipRole'];
+    }) => projectMembersControllerAdd(projectId, values),
   );
   const update = useProjectMutation(
     projectId,
-    (values: { userId: string; role: ProjectMember['role'] }) =>
+    (values: {
+      userId: string;
+      role: ProjectMember['role'];
+      membershipRole?: ProjectMember['membershipRole'];
+    }) =>
       projectMembersControllerUpdate(projectId, values.userId, {
         role: values.role,
+        ...(values.membershipRole !== undefined
+          ? { membershipRole: values.membershipRole }
+          : {}),
       }),
   );
   const remove = useProjectMutation(projectId, (values: { userId: string }) =>

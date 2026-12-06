@@ -1093,7 +1093,7 @@
         "group_access_denied": "Bạn không có quyền truy cập hoặc quản lý nhóm nghiên cứu này.",
         "group_member_not_found": "Không tìm thấy thành viên trong nhóm nghiên cứu.",
         "group_member_already_exists": "Người dùng này đã là thành viên của nhóm nghiên cứu.",
-        "group_lead_removal_denied": "Không thể xóa trưởng nhóm đang hoạt động khỏi nhóm.",
+        "group_lead_removal_denied": "Không thể xóa trưởng nhóm cuối cùng của nhóm đang hoạt động khỏi nhóm.",
         "group_output_link_not_found": "Công trình này chưa được liên kết với nhóm nghiên cứu.",
         "group_output_link_already_exists": "Công trình này đã được liên kết với nhóm nghiên cứu.",
         "group_output_link_conflict": "Liên kết nội dung của nhóm không ở trạng thái cho phép thực hiện thao tác này.",
@@ -1134,6 +1134,7 @@
         "project_code_already_exists": "Đã có một dự án nghiên cứu với mã này.",
         "project_group_invalid": "Không tìm thấy nhóm nghiên cứu của dự án này.",
         "project_lead_only": "Chỉ trưởng nhóm của dự án nghiên cứu này mới có thể thực hiện.",
+        "project_lead_removal_denied": "Trưởng cuối cùng của dự án nghiên cứu này không thể bị gỡ bỏ hoặc hạ quyền. Hãy bổ nhiệm một trưởng khác trước.",
         "project_archived": "Dự án nghiên cứu này đã lưu trữ, nên không còn là nơi đăng bài nữa.",
         "project_member_not_found": "Người này không phải là thành viên của dự án nghiên cứu.",
         "project_member_already_exists": "Người này đã là thành viên của dự án nghiên cứu.",
@@ -1818,6 +1819,7 @@
     "statsOutputs": "Kết quả",
     "userId": "ID nhà nghiên cứu",
     "role": "Vai trò trong dự án",
+    "authorityRole": "Quyền hạn trong dự án",
     "addMember": "Thêm thành viên",
     "changeRole": "Đổi vai trò",
     "removeMember": "Xóa thành viên",
@@ -1888,7 +1890,9 @@
       "DATA_ENGINEER": "Kỹ sư dữ liệu",
       "STUDENT_RESEARCHER": "Nghiên cứu sinh",
       "CO_AUTHOR": "Đồng tác giả",
-      "ADVISOR_CONSULTANT": "Cố vấn / tư vấn"
+      "ADVISOR_CONSULTANT": "Cố vấn / tư vấn",
+      "MEMBER": "Thành viên",
+      "PROJECT_LEADER": "Trưởng dự án"
     },
     "dragCard": "Kéo thẻ",
     "create": {

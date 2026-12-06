@@ -371,7 +371,12 @@ const PROFILES = [
  * The demo groups.
  *
  * The lead has to be an active researcher, because the trigger
- * `guard_group_leader_eligibility` rejects a group whose lead is not one.
+ * `guard_group_leader_eligibility` rejects a membership row whose role is
+ * GROUP_LEADER when the user is not one.
+ *
+ * A lead is a group member whose role is GROUP_LEADER — nothing more. Some
+ * of the groups also list a delegated leader in `members`; that person has
+ * exactly the same authority as the lead.
  */
 const GROUPS = [
   {
@@ -1844,6 +1849,11 @@ async function seedProfiles(prisma, idsByEmail) {
  * because the trigger `guard_group_leader_eligibility` rejects anything
  * else. The members are written after the group, because the membership
  * needs the group to exist.
+ *
+ * The lead is written as a membership row with the role GROUP_LEADER. It is
+ * written after the members, so it cannot demote a delegated leader that the
+ * member list already made a GROUP_LEADER: the two are the same kind of
+ * leader, and the upsert is idempotent.
  */
 async function seedGroups(prisma, idsByEmail) {
   const idsByCode = new Map();
@@ -1860,14 +1870,12 @@ async function seedGroups(prisma, idsByEmail) {
       create: {
         code: group.code,
         name: group.name,
-        lead_id: leadId,
         description: group.description,
         is_active: true,
         archived_at: null,
       },
       update: {
         name: group.name,
-        lead_id: leadId,
         description: group.description,
         is_active: true,
         archived_at: null,
@@ -1893,6 +1901,19 @@ async function seedGroups(prisma, idsByEmail) {
         update: { role: member.role },
       });
     }
+
+    // The lead is a member like anybody else, only with the leader role. The
+    // upsert revives an archived membership, so a lead that was removed
+    // comes back as the leader of the group.
+    await prisma.group_members.upsert({
+      where: { group_id_user_id: { group_id: row.id, user_id: leadId } },
+      create: {
+        group_id: row.id,
+        user_id: leadId,
+        role: 'GROUP_LEADER',
+      },
+      update: { role: 'GROUP_LEADER', archived_at: null },
+    });
   }
 
   return idsByCode;

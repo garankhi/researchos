@@ -87,7 +87,7 @@ Giữ STAFF vì đây là loại tài khoản nhân viên, không phải role. S
 
 | Thao tác | Người được phép / quy tắc đã chốt |
 |---|---|
-| Tạo group | Mọi researcher active, gồm sinh viên/nhân viên đã được cấp quyền. Backend đặt chính actor làm `lead_id`; SQL kiểm tra leader là researcher active. Không yêu cầu thành viên tối thiểu |
+| Tạo group | Mọi researcher active, gồm sinh viên/nhân viên đã được cấp quyền. Backend ghi chính actor thành hàng `group_members` với `role='GROUP_LEADER'`; SQL kiểm tra leader là researcher active. Không yêu cầu thành viên tối thiểu |
 | Cấp tài khoản | ADMIN dựa trên thông tin đã xác minh; user không tự chọn FACULTY/ADMIN |
 | Sửa email, user_type, đơn vị | ADMIN kiểm tra căn cứ và ghi người/lý do ở log quản trị của backend. Đổi sang FACULTY tự phát sinh baseline researcher nên không dùng thay thao tác grant |
 | Cấp/thu hồi RESEARCHER và ADMIN | ADMIN có thể cấp cho người khác, giữ lịch sử MANUAL; không tự cấp role; SYSTEM chỉ command server tin cậy |
@@ -115,8 +115,8 @@ Bảng mới `resource_handovers` lưu một lần chuyển **owner của công 
 - INSERT vào bảng là thao tác bàn giao nguyên tử: `BEFORE INSERT` chỉ chuẩn hóa căn cứ/lý do và ghi thời gian DB. Row-level `AFTER INSERT` khóa hàng công trình/group bằng `FOR NO KEY UPDATE`, đối chiếu người cũ, kiểm tra actor khai báo là ADMIN active và người nhận researcher active, rồi cập nhật người phụ trách. Khóa này tuần tự hóa việc đổi người mà không xung đột với khóa `KEY SHARE` do FK của lịch sử lấy trên tài nguyên. Lỗi ở bất kỳ bước nào rollback cả việc đổi người và lịch sử.
 - `ON CONFLICT(id) DO NOTHING` bỏ qua dòng lịch sử thì không chạy phần đổi owner/Leader. Đây chỉ là no-op an toàn ở DB, không phải xác nhận yêu cầu mới đã thành công: nếu API hỗ trợ retry theo ID, phải đối chiếu payload với log cũ và trả conflict khi cùng ID nhưng khác nội dung. Không dùng `DO UPDATE` để ghi đè lịch sử.
 - UPDATE/DELETE lịch sử bị từ chối. Hai request có cùng người cũ: chỉ request đầu có thể thành công; request sau nhận lỗi người phụ trách đã đổi. Không tự retry bằng cách âm thầm thay người cũ.
-- Chỉ đổi người phụ trách. Giữ nguyên revision, visibility, các link group, tác giả và claim. Group không tự thêm người cũ vào membership hoặc thêm recipient vào project. Người mới quản lý theo vai trò vừa nhận; admin thực hiện không nhận quyền tài nguyên/private.
-- Backend bắt buộc đi qua thao tác này khi thay một owner/Leader đã có; không UPDATE trực tiếp `owner_id`/`lead_id` rồi ghi log rời rạc. SQL caller có quyền ghi trực tiếp vẫn có thể bypass luồng này: runtime DB roles/endpoint authorization chưa được triển khai. Không có trigger tự tạo log cho mọi UPDATE thủ công, cũng không phải audit tổng quát cho mọi thay đổi tài khoản.
+- Chỉ đổi người phụ trách. Giữ nguyên revision, visibility, các link group, tác giả và claim. Với group, người nhận được nâng lên `GROUP_LEADER` và các Leader cũ bị hạ xuống `MEMBER`; bàn giao không thêm người cũ vào membership và không thêm recipient vào project. Người mới quản lý theo vai trò vừa nhận; admin thực hiện không nhận quyền tài nguyên/private.
+- Backend bắt buộc đi qua thao tác này khi thay một owner/Leader đã có; không UPDATE trực tiếp `owner_id` hay role Leader trong `group_members` rồi ghi log rời rạc. SQL caller có quyền ghi trực tiếp vẫn có thể bypass luồng này: runtime DB roles/endpoint authorization chưa được triển khai. Không có trigger tự tạo log cho mọi UPDATE thủ công, cũng không phải audit tổng quát cho mọi thay đổi tài khoản.
 
 ```sql
 -- Các tham số do backend xác thực/kiểm tra; không nhận actor hay căn cứ tùy ý.
@@ -124,7 +124,8 @@ INSERT INTO resource_handovers(output_id, previous_user_id, new_user_id,
   performed_by, basis, authorization_reference, reason)
 VALUES (:output_id, :expected_owner, :recipient_id, :admin_id,
   'HOLDER_CONSENT', :verified_consent_reference, :reason);
--- Bàn giao group: dùng group_id thay output_id, người cũ là lead_id hiện tại.
+-- Bàn giao group: dùng group_id thay output_id, người cũ là một Leader hiện tại.
+-- Bàn giao nâng người mới lên GROUP_LEADER và hạ các Leader cũ xuống MEMBER.
 ```
 
 ### Không làm mất admin active cuối cùng
@@ -162,7 +163,7 @@ flowchart LR
 - ADMIN phục vụ quản lý tài khoản/cấp và thu hồi role theo policy backend, không tự có RESEARCHER. Một người có thể có cả hai. ADMIN không tự là owner/Leader và không được bỏ qua visibility PRIVATE.
 - Guest chỉ tìm kiếm/xem nội dung được phép; không follow, bật digest, tạo topic, đăng bài/cơ hội hoặc apply. Membership/profile không cấp researcher. Leader cũng không mặc nhiên có quyền cấp researcher cho người khác.
 - MVP dùng **một owner quản lý mỗi công trình**, ở `research_outputs.owner_id`. `created_by` ghi nguồn tạo; `output_authors`/`publication_claims` ghi tác giả. Ba ý nghĩa này độc lập. Đồng tác giả không tự có quyền chỉnh sửa. Nếu sau này cần nhiều người cùng biên tập mới bổ sung ACL, hiện chưa thêm bảng này.
-- Group chỉ cần Leader trong `research_groups.lead_id`, không cần hàng nào trong `group_members` và không đặt số thành viên tối thiểu. Không thêm giá trị LEAD vào role của membership.
+- Leader của group là một hàng `group_members` với `role='GROUP_LEADER'`; không còn cột riêng nào chỉ định Leader được chọn. Một group được phép có nhiều Leader, mọi Leader đều có cùng quyền. Leader xuất hiện trên roster thành viên. Backend không cho xoá hạ cấp Leader cuối cùng của một group đang hoạt động.
 - `group_directions` là hướng hoạt động có tiêu đề/mô tả riêng của nhóm, có thể gắn Topic; không đồng nhất direction với taxonomy.
 - Không có Area Owner, hàng chờ duyệt taxonomy, hoặc duyệt bài toàn trường.
 - Các module project/circle/research record/graph được giữ cho phase sau; không thêm chat, message hoặc vector storage.
@@ -195,6 +196,7 @@ flowchart LR
 | Chưa tách đối tượng | `target_audience` | FACULTY / STUDENT / ANY_RESEARCHER; chỉ lọc/matching |
 | Opportunity `expected_role` enum | `varchar(255)` nullable | Tự nhập, chuẩn hóa khoảng trắng; không cấp quyền |
 | `project_members.role` | Giữ `expected_role_type` | Không thay role của project thành text tự do |
+| Cột Lead trên `research_groups` và `research_projects` | Bỏ hẳn; Leadership nằm trong bảng membership (`group_members.role='GROUP_LEADER'`, `project_members.membership_role='PROJECT_LEADER'`) | Một hàng duy nhất cho cả quyền và vai trò; group cho phép nhiều Leader cùng quyền; project có thêm `membership_role` tách khỏi `role` (vai trò đóng góp). Bảo đảm "luôn có Leader" do ứng dụng thực thi: Leader cuối cùng không bị xoá hay hạ cấp |
 | `expiration_date` | `application_deadline timestamptz` | Mốc nhận đơn chính xác, khác hạn phản hồi |
 | Unique application cả lịch sử | Partial unique khi `status <> 'WITHDRAWN'` | Rút rồi nộp lại tạo hàng mới; đã phản hồi vẫn chặn nộp lại |
 | `email_digest_queue` | `digest_deliveries` | Ledger theo user/kỳ tuần, có retry/lease/kết quả |
@@ -404,7 +406,7 @@ RETURNING issuer,redirect_uri,pkce_verifier_ciphertext,encryption_key_id,nonce_h
 
 - Tạo DRAFT, kể cả cá nhân không có group/project. DB không cho insert trực tiếp OPEN; publish bằng update sau kiểm tra dữ liệu, hạn nhận còn tương lai và chưa archive.
 - **Opportunity là tin tuyển dụng công khai.** Mọi researcher đọc được mọi opportunity không phải DRAFT và chưa archive, kể cả opportunity của nhóm khác: nhóm đăng tin để *mời người ngoài vào nhóm*, nên phạm vi của bản ghi mô tả ai đăng chứ không thu hẹp ai được xem. Vì vậy dòng search index của `OPPORTUNITY` luôn là `FPTU_COMMUNITY` với `access_group_id IS NULL` (`sync_opportunity_search_index`), khớp với API.
-- Cá nhân: creator quản lý. Có group: phải có quyền quản lý group. Có project: phải là lead project active; có cả hai thì kiểm tra cả hai và project phải thuộc đúng group. `creator_id` không vượt qua scope. MVP chưa có ủy quyền quản lý bổ sung.
+- Cá nhân: creator quản lý. Có group: phải có quyền quản lý group. Có project: phải là Leader của project active, tức là có hàng `project_members` với `membership_role='PROJECT_LEADER'`; có cả hai thì kiểm tra cả hai và project phải thuộc đúng group. `creator_id` không vượt qua scope. MVP chưa có ủy quyền quản lý bổ sung.
 - `opportunity_kind`: RESEARCH_COLLABORATION / PROJECT_FORMATION / DATA_METHOD_EXCHANGE / FUNDING_CALL. `target_audience` là bộ lọc/matching; không cấp quyền researcher và không chặn theo user_type thay cho quyền thật.
 - `expected_role` tự nhập tối đa 255 ký tự, nullable; chuẩn hóa whitespace, chuỗi rỗng thành NULL. `required_expertise_tags` riêng biệt. Role project giữ enum cũ.
 - Insert application khóa hàng opportunity `FOR SHARE`, kiểm tra OPEN, cutoff, archive và researcher. Khóa này phối hợp với thao tác đóng để không insert dựa vào trạng thái OPEN đã cũ.
@@ -474,8 +476,8 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Publications | `output_revision_files` | File thuộc revision nào, composite FK cùng công trình |
 | Publications | `group_output_links` | Đề nghị và pin revision đã chấp nhận của từng group |
 | Publications | `achievement_posts` | Tin/thành tựu; không thay cơ chế phát hành bài |
-| Groups | `research_groups` | Profile group và nguồn duy nhất xác định Leader |
-| Groups | `group_members` | Thành viên ngoài vai trò leader; không cấp researcher |
+| Groups | `research_groups` | Profile group; thông tin chung của group, không cột Leader riêng |
+| Groups | `group_members` | Thành viên group và vai trò trong group; `role='GROUP_LEADER'` là Leader; không cấp researcher |
 | Groups | `group_directions` | Hướng nghiên cứu riêng của group, có thể gắn Topic |
 | Opportunities | `research_opportunities` | Cơ hội cá nhân/group/project, cutoff và SLA |
 | Opportunities | `opportunity_applications` | Mỗi lần apply/rút/phản hồi, giữ lịch sử |
@@ -486,8 +488,8 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Follow/digest | `research_updates` | Sự kiện chia sẻ có ý nghĩa cho matching |
 | Follow/digest | `digest_deliveries` | Một lượt gửi mỗi user/kỳ và trạng thái retry |
 | Follow/digest | `digest_items` | Nội dung được chọn, event đại diện, nhiều lý do khớp |
-| Phase sau | `research_projects` | Project, lead và group/direction tùy chọn |
-| Phase sau | `project_members` | Thành viên project độc lập group membership |
+| Phase sau | `research_projects` | Project, trạng thái và group/direction tùy chọn; Leader nằm trong `project_members` |
+| Phase sau | `project_members` | Thành viên project độc lập group membership; `role` là vai trò đóng góp, `membership_role` là quyền |
 | Phase sau | `project_milestones` | Mốc công việc của project |
 | Phase sau | `mentoring_records` | Hướng dẫn sinh viên/đề tài |
 | Phase sau | `interest_circles` | Nhóm quan tâm sơ khởi, có thể nâng thành group |
@@ -504,7 +506,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Unique email/credential; session đúng user/phương thức/identity; INSERT khóa user và chặn inactive; hạn hợp lệ; đổi hash revoke session | Cấp tài khoản/mật khẩu tạm, hash/verify, bắt buộc đổi mật khẩu, reset có thẩm quyền; READ COMMITTED và thứ tự khóa user → credentials → session; OIDC tương lai, cookie/CSRF và TTL |
 | Tính researcher/admin độc lập; CHECK nguồn/actor, partial unique grant | Policy ADMIN cấp/revoke role, SYSTEM chỉ server; bootstrap có kiểm soát; không bypass quyền owner/leader/private |
 | Helper khóa/kiểm tra admin cuối cùng; log bàn giao có FK, bất biến, đổi người nguyên tử | Gọi helper trong transaction cho mọi thao tác liên quan; xác thực admin, chứng cứ bàn giao, recipient; không UPDATE holder trực tiếp; log các thao tác quản trị khác |
-| DOI được chuẩn hóa trước unique; group leader mới là researcher active; inactive revoke session | Đặt owner/leader từ actor lúc tạo, cảnh báo bài không DOI, xử lý xung đột không lộ PRIVATE; khóa user khi login/inactive đồng thời |
+| DOI được chuẩn hóa trước unique; group leader mới là researcher active; inactive revoke session | Đặt owner từ actor và ghi hàng Leader trong bảng membership lúc tạo, cảnh báo bài không DOI, xử lý xung đột không lộ PRIVATE; khóa user khi login/inactive đồng thời |
 | Chống trùng LOCAL, khóa source identity, FK giữ node referenced | Canonical source ID, upsert đúng nguồn/cha, Unicode NFC, không overwrite/delete LOCAL |
 | Khóa revision đã phát hành và topic/file associations | Chỉ owner được sửa draft, snapshot tác giả đúng, giao dịch release+pointer, storage bất biến |
 | Pin release hợp lệ/cùng bài; actor quyết định khai báo là leader đủ quyền | Xác thực người thật ra quyết định; điều kiện chống quyết định stale; log ứng dụng nếu cần mọi lần review |

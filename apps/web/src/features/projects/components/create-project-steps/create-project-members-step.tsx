@@ -72,18 +72,23 @@ export function CreateProjectMembersStep({
     formState: { isDirty },
   } = useForm<CreateProjectMemberInput>({
     resolver: zodResolver(createProjectMemberSchema),
-    defaultValues: { userId: '', role: 'CO_PI' },
+    defaultValues: { userId: '', role: 'CO_PI', membershipRole: 'MEMBER' },
   });
 
   const submit = handleSubmit((values) => {
     setSubmitError(null);
+    /*
+     * The creator becomes the project's lead by creating it, so the
+     * members they add are ordinary members. The authority is not chosen
+     * here — it is changed later, on the project's roster.
+     */
     onAdd({ userId: values.userId, role: values.role });
     /*
      * The form is emptied so the next member starts from a blank id.
      * The role is reset with it: a co-PI is the ordinary case, and
      * keeping the last choice would make a second one an accident.
      */
-    reset({ userId: '', role: 'CO_PI' });
+    reset({ userId: '', role: 'CO_PI', membershipRole: 'MEMBER' });
   });
 
   return (

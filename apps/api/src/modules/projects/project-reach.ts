@@ -1,4 +1,4 @@
-import { Prisma } from '@researchos/database';
+import { Prisma, ProjectMemberRole } from '@researchos/database';
 
 /**
  * The part of the Prisma client the reach helper needs.
@@ -43,7 +43,8 @@ export interface ProjectReach {
  *
  * The three ways are:
  *
- * - the caller **leads** the project;
+ * - the caller **leads** the project — a `project_members` row whose
+ *   `membership_role` is `PROJECT_LEADER`;
  * - the caller is a **`project_members` row** on it;
  * - the caller is a **member of the group** that owns it, because a
  *   project post belongs to the whole group and the group leads manage it
@@ -68,7 +69,12 @@ export async function resolveProjectReach(
   >`
     SELECT
       TRUE AS project_exists,
-      (p.lead_id = ${callerId}::uuid) AS is_lead,
+      EXISTS (
+        SELECT 1 FROM project_members pm
+        WHERE pm.project_id = p.id
+          AND pm.user_id = ${callerId}::uuid
+          AND pm.membership_role = 'PROJECT_LEADER'::project_member_role
+      ) AS is_lead,
       EXISTS (
         SELECT 1 FROM project_members pm
         WHERE pm.project_id = p.id AND pm.user_id = ${callerId}::uuid
@@ -101,32 +107,36 @@ export async function resolveProjectReach(
  * a list query can narrow to the projects the caller may see without
  * reading the rows one by one.
  *
- * The group clause mirrors the database's `is_group_member`: the owning
- * group has to be active, and the caller reaches it as its lead or as an
- * active member. It is spelled out rather than delegated because Prisma
- * cannot call a database function in a filter, and a different rule here
- * would mean a project the caller may open is missing from their list.
+ * The group clause mirrors the database's `is_group_member` exactly: the
+ * owning group has to be active, and the caller reaches it through an
+ * active membership row. A group leader is a membership row too, so the
+ * one clause covers both. It is spelled out rather than delegated because
+ * Prisma cannot call a database function in a filter, and a different
+ * rule here would mean a project the caller may open is missing from
+ * their list.
  */
 export function reachableProjectsWhere(
   callerId: string,
 ): Prisma.research_projectsWhereInput {
   return {
     OR: [
-      { lead_id: callerId },
+      {
+        project_members: {
+          some: {
+            user_id: callerId,
+            membership_role: ProjectMemberRole.PROJECT_LEADER,
+          },
+        },
+      },
       { project_members: { some: { user_id: callerId } } },
       {
         research_groups: {
           is: {
             is_active: true,
             archived_at: null,
-            OR: [
-              { lead_id: callerId },
-              {
-                group_members: {
-                  some: { user_id: callerId, archived_at: null },
-                },
-              },
-            ],
+            group_members: {
+              some: { user_id: callerId, archived_at: null },
+            },
           },
         },
       },

@@ -41,7 +41,24 @@ export function GroupSidebar({
   const openOpportunities = opportunities.filter(
     (opportunity) => opportunity.status === 'OPEN',
   );
-  const lead = members.find((member) => member.userId === group.leadId);
+  /*
+   * Leadership lives in the membership table: a leader of the group is a
+   * member row whose role says GROUP_LEADER. A group may have several of
+   * them, so the card shows every leader rather than one designated lead.
+   */
+  const leaders = members
+    .filter((member) => member.role === 'GROUP_LEADER')
+    .sort((left, right) => {
+      // The primary lead (the group's own `leadId`) is listed first.
+      const leadIds = group.leadIds ?? [];
+      const rank = (userId: string) => {
+        const index = leadIds.indexOf(userId);
+
+        return index === -1 ? leadIds.length : index;
+      };
+
+      return rank(left.userId) - rank(right.userId);
+    });
 
   return (
     <Stack as="aside" gap="4" minW="0">
@@ -88,38 +105,75 @@ export function GroupSidebar({
       </Box>
 
       {/* 2. Group lead */}
-      {lead ? (
+      {leaders.length > 0 ? (
         <Box bg="bg.panel" boxShadow="xs" p="5">
           <Heading as="h2" size="sm" fontWeight="bold" mb="3.5">
             {t('leadTitle')}
           </Heading>
 
-          <Flex align="center" gap="3" minW="0">
-            <Flex
-              boxSize="9"
-              bg="bg.muted"
-              align="center"
-              justify="center"
-              flexShrink={0}
-            >
-              <Icon as={Users} boxSize="4" color="fg.muted" aria-hidden />
-            </Flex>
-            <Box minW="0" flex="1">
-              <EntityLink
-                entityType="RESEARCHER"
-                entityId={lead.userId}
-                href={`/profile/${lead.userId}`}
+          {leaders.length === 1 ? (
+            <Flex align="center" gap="3" minW="0">
+              <Flex
+                boxSize="9"
+                bg="bg.muted"
+                align="center"
+                justify="center"
+                flexShrink={0}
               >
-                {lead.fullName}
-              </EntityLink>
-              <Text textStyle="xs" color="fg.muted" truncate>
-                {lead.email}
-              </Text>
-            </Box>
-            <Badge variant="subtle" colorPalette="blue" flexShrink={0}>
-              {t('leaderBadge')}
-            </Badge>
-          </Flex>
+                <Icon as={Users} boxSize="4" color="fg.muted" aria-hidden />
+              </Flex>
+              <Box minW="0" flex="1">
+                <EntityLink
+                  entityType="RESEARCHER"
+                  entityId={leaders[0].userId}
+                  href={`/profile/${leaders[0].userId}`}
+                >
+                  {leaders[0].fullName}
+                </EntityLink>
+                <Text textStyle="xs" color="fg.muted" truncate>
+                  {leaders[0].email}
+                </Text>
+              </Box>
+              <Badge variant="subtle" colorPalette="blue" flexShrink={0}>
+                {t('leaderBadge')}
+              </Badge>
+            </Flex>
+          ) : (
+            /*
+             * Several leaders: the card lists them, one row each, in the
+             * same shape as the single-lead row above.
+             */
+            <Stack gap="3">
+              {leaders.map((leader) => (
+                <Flex key={leader.userId} align="center" gap="3" minW="0">
+                  <Flex
+                    boxSize="9"
+                    bg="bg.muted"
+                    align="center"
+                    justify="center"
+                    flexShrink={0}
+                  >
+                    <Icon as={Users} boxSize="4" color="fg.muted" aria-hidden />
+                  </Flex>
+                  <Box minW="0" flex="1">
+                    <EntityLink
+                      entityType="RESEARCHER"
+                      entityId={leader.userId}
+                      href={`/profile/${leader.userId}`}
+                    >
+                      {leader.fullName}
+                    </EntityLink>
+                    <Text textStyle="xs" color="fg.muted" truncate>
+                      {leader.email}
+                    </Text>
+                  </Box>
+                  <Badge variant="subtle" colorPalette="blue" flexShrink={0}>
+                    {t('leaderBadge')}
+                  </Badge>
+                </Flex>
+              ))}
+            </Stack>
+          )}
         </Box>
       ) : null}
 

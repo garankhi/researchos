@@ -142,12 +142,19 @@ export class OpportunitiesService {
     }
     if (dto.projectId) {
       const [project] = await tx.$queryRaw<
-        { groupId: string | null; leadId: string }[]
+        { groupId: string | null; isLeader: boolean }[]
       >`
-        SELECT group_id AS "groupId", lead_id AS "leadId" FROM research_projects
-        WHERE id = ${dto.projectId}::uuid AND archived_at IS NULL
+        SELECT p.group_id AS "groupId",
+          EXISTS (
+            SELECT 1 FROM project_members pm
+            WHERE pm.project_id = p.id
+              AND pm.user_id = ${actorId}::uuid
+              AND pm.membership_role = 'PROJECT_LEADER'::project_member_role
+          ) AS "isLeader"
+        FROM research_projects p
+        WHERE p.id = ${dto.projectId}::uuid AND p.archived_at IS NULL
       `;
-      if (!project || (!dto.groupId && project.leadId !== actorId))
+      if (!project || (!dto.groupId && !project.isLeader))
         throw new CodedHttpException(
           domainErrorCodes.opportunities.accessDenied,
           HttpStatus.FORBIDDEN,

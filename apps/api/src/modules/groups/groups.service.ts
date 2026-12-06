@@ -1,5 +1,9 @@
 import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma, PrismaService } from '@researchos/database';
+import {
+  GroupMemberRole,
+  Prisma,
+  PrismaService,
+} from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import {
   buildPaginationMeta,
@@ -29,6 +33,39 @@ import type { UpdateResearchGroupDto } from './dto/update-research-group.dto.js'
 import { hasGroupManagementAuthority } from './group-management.js';
 
 type ResearchGroupRow = Prisma.research_groupsGetPayload<Record<string, never>>;
+
+/**
+ * The leader rows of a group, ordered the way the response reads them.
+ *
+ * The primary leader is the leader row with the oldest `joined_at`, and
+ * a tie is broken by `user_id` ascending — so the answer does not depend
+ * on the order the rows happen to arrive in.
+ */
+const groupLeadInclude = {
+  where: { role: GroupMemberRole.GROUP_LEADER, archived_at: null },
+  orderBy: [{ joined_at: 'asc' as const }, { user_id: 'asc' as const }],
+  select: { user_id: true },
+};
+
+/**
+ * The group row with its leaders.
+ *
+ * Leadership lives in the membership table, so a group read has to carry
+ * its leader rows with it — otherwise the response would cost a second
+ * request per group.
+ */
+type GroupWithLeaders = Prisma.research_groupsGetPayload<{
+  include: { group_members: typeof groupLeadInclude };
+}>;
+
+/**
+ * A group row read through raw SQL, with its leader ids aggregated.
+ *
+ * The raw queries cannot join the membership table without changing the
+ * shape of the result, so the leader ids are aggregated into an array
+ * instead — the same answer, in one column.
+ */
+type GroupRowWithLeadIds = ResearchGroupRow & { lead_ids: string[] | null };
 
 /**
  * How many interest-matching groups the catalogue puts ahead of the rest.
@@ -96,10 +133,13 @@ export class GroupsService {
   /**
    * Creates a new research group.
    *
-   * - Defaults `lead_id` to `callerId` when `dto.leadId` is omitted.
+   * - Defaults the leader to `callerId` when `dto.leadId` is omitted.
    * - Requires an existing active researcher as the designated lead
    *   (`400 group_leader_ineligible`).
    * - Enforces unique `code` (`409 group_code_already_exists`).
+   *
+   * Leadership lives in the membership table, so the group and its first
+   * leader row are written together.
    */
   async create(
     dto: CreateResearchGroupDto,
@@ -129,12 +169,19 @@ export class GroupsService {
         data: {
           code: trimmedCode,
           name: trimmedName,
-          lead_id: targetLeadId,
           description:
             typeof dto.description === 'string'
               ? dto.description.trim() || null
               : null,
+          // The leader is a membership row, written with the group.
+          group_members: {
+            create: {
+              user_id: targetLeadId,
+              role: GroupMemberRole.GROUP_LEADER,
+            },
+          },
         },
+        include: { group_members: groupLeadInclude },
       });
 
       return this.mapToResponse(created);
@@ -147,8 +194,9 @@ export class GroupsService {
   /**
    * Lists research groups visible to the caller:
    * - Active, non-archived groups (`is_active = true AND archived_at IS NULL`) are public.
-   * - Groups led by the caller (`lead_id = callerId`) or where the caller is a member
-   *   (`group_members.user_id = callerId`) are also included regardless of archive state.
+   * - Groups the caller leads (a `GROUP_LEADER` membership row) or where the
+   *   caller is a member (`group_members.user_id = callerId`) are also
+   *   included regardless of archive state.
    */
   async findAll(
     query: ListResearchGroupsQueryDto,
@@ -169,7 +217,15 @@ export class GroupsService {
       {
         OR: [
           { is_active: true, archived_at: null },
-          { lead_id: callerId },
+          {
+            group_members: {
+              some: {
+                user_id: callerId,
+                role: GroupMemberRole.GROUP_LEADER,
+                archived_at: null,
+              },
+            },
+          },
           { group_members: { some: { user_id: callerId, archived_at: null } } },
         ],
       },
@@ -186,7 +242,15 @@ export class GroupsService {
     }
 
     if (query.leadId) {
-      andConditions.push({ lead_id: query.leadId });
+      andConditions.push({
+        group_members: {
+          some: {
+            user_id: query.leadId,
+            role: GroupMemberRole.GROUP_LEADER,
+            archived_at: null,
+          },
+        },
+      });
     }
 
     if (query.memberId) {
@@ -212,6 +276,7 @@ export class GroupsService {
         skip,
         take: limit,
         orderBy,
+        include: { group_members: groupLeadInclude },
       }),
     ]);
 
@@ -275,7 +340,15 @@ export class GroupsService {
     return {
       OR: [
         { is_active: true, archived_at: null },
-        { lead_id: callerId },
+        {
+          group_members: {
+            some: {
+              user_id: callerId,
+              role: GroupMemberRole.GROUP_LEADER,
+              archived_at: null,
+            },
+          },
+        },
         { group_members: { some: { user_id: callerId, archived_at: null } } },
       ],
     };
@@ -294,7 +367,15 @@ export class GroupsService {
   ): Promise<PaginatedDiscoverableResearchGroupsResponseDto> {
     const where: Prisma.research_groupsWhereInput = {
       OR: [
-        { lead_id: callerId },
+        {
+          group_members: {
+            some: {
+              user_id: callerId,
+              role: GroupMemberRole.GROUP_LEADER,
+              archived_at: null,
+            },
+          },
+        },
         { group_members: { some: { user_id: callerId, archived_at: null } } },
       ],
     };
@@ -306,6 +387,7 @@ export class GroupsService {
         skip: (page - 1) * limit,
         take: limit,
         orderBy: [{ updated_at: 'desc' }, { id: 'asc' }],
+        include: { group_members: groupLeadInclude },
       }),
     ]);
 
@@ -429,7 +511,7 @@ export class GroupsService {
         }
 
         const rows = await tx.$queryRaw<
-          (ResearchGroupRow & {
+          (GroupRowWithLeadIds & {
             matched_interest_count: number;
             is_caller_member: boolean;
           })[]
@@ -448,7 +530,14 @@ export class GroupsService {
               WHERE m.group_id = g.id
                 AND m.user_id = ${callerId}::uuid
                 AND m.archived_at IS NULL
-            ) AS is_caller_member
+            ) AS is_caller_member,
+            (
+              SELECT array_agg(m.user_id ORDER BY m.joined_at ASC, m.user_id ASC)
+              FROM group_members m
+              WHERE m.group_id = g.id
+                AND m.role = 'GROUP_LEADER'::group_member_role
+                AND m.archived_at IS NULL
+            ) AS lead_ids
           FROM visible_search_index(${callerId}::uuid) v,
                websearch_to_tsquery('simple', ${term}) q,
                research_groups g
@@ -486,16 +575,19 @@ export class GroupsService {
    * the group record does not carry.
    */
   private mapToDiscoverable(
-    group: ResearchGroupRow,
+    group: ResearchGroupRow | GroupWithLeaders | GroupRowWithLeadIds,
     matchedInterestCount: number,
     matchesInterests: boolean,
     isCallerMember?: boolean,
   ): DiscoverableResearchGroupResponseDto {
+    const leadIds = this.groupLeadIds(group);
+
     return {
       id: group.id,
       code: group.code,
       name: group.name,
-      leadId: group.lead_id,
+      leadId: leadIds[0] ?? '',
+      leadIds,
       description: group.description ?? null,
       isActive: group.is_active,
       archivedAt: group.archived_at?.toISOString() ?? null,
@@ -505,6 +597,26 @@ export class GroupsService {
       matchesInterests,
       ...(isCallerMember === undefined ? {} : { isCallerMember }),
     };
+  }
+
+  /**
+   * The leader ids of a group, in the order the response reads them.
+   *
+   * The primary leader is the first of them: the leader row with the
+   * oldest `joined_at`, tie-broken by `user_id` ascending.
+   */
+  private groupLeadIds(
+    group: ResearchGroupRow | GroupWithLeaders | GroupRowWithLeadIds,
+  ): string[] {
+    if ('group_members' in group && group.group_members) {
+      return group.group_members.map((member) => member.user_id);
+    }
+
+    if ('lead_ids' in group) {
+      return group.lead_ids ?? [];
+    }
+
+    return [];
   }
 
   /**
@@ -542,7 +654,7 @@ export class GroupsService {
     take: number,
   ): Promise<
     {
-      row: ResearchGroupRow;
+      row: GroupRowWithLeadIds;
       matchedInterestCount: number;
       isCallerMember: boolean;
     }[]
@@ -552,7 +664,7 @@ export class GroupsService {
     }
 
     const rows = await this.prisma.$queryRaw<
-      (ResearchGroupRow & {
+      (GroupRowWithLeadIds & {
         matched_interest_count: number;
         is_caller_member: boolean;
       })[]
@@ -565,7 +677,14 @@ export class GroupsService {
           WHERE m.group_id = g.id
             AND m.user_id = ${callerId}::uuid
             AND m.archived_at IS NULL
-        ) AS is_caller_member
+        ) AS is_caller_member,
+        (
+          SELECT array_agg(m.user_id ORDER BY m.joined_at ASC, m.user_id ASC)
+          FROM group_members m
+          WHERE m.group_id = g.id
+            AND m.role = 'GROUP_LEADER'::group_member_role
+            AND m.archived_at IS NULL
+        ) AS lead_ids
       FROM research_groups g
       JOIN group_directions d
         ON d.group_id = g.id
@@ -575,7 +694,13 @@ export class GroupsService {
         (
             g.is_active = true AND g.archived_at IS NULL
           )
-          OR g.lead_id = ${callerId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id
+              AND m.user_id = ${callerId}::uuid
+              AND m.role = 'GROUP_LEADER'::group_member_role
+              AND m.archived_at IS NULL
+          )
           OR EXISTS (
             SELECT 1 FROM group_members m
             WHERE m.group_id = g.id
@@ -606,13 +731,13 @@ export class GroupsService {
     callerId: string,
     excludeIds: string[],
     take: number,
-  ): Promise<{ row: ResearchGroupRow; isCallerMember: boolean }[]> {
+  ): Promise<{ row: GroupRowWithLeadIds; isCallerMember: boolean }[]> {
     if (take <= 0) {
       return [];
     }
 
     const rows = await this.prisma.$queryRaw<
-      (ResearchGroupRow & { is_caller_member: boolean })[]
+      (GroupRowWithLeadIds & { is_caller_member: boolean })[]
     >(Prisma.sql`
       SELECT
         g.*,
@@ -621,13 +746,26 @@ export class GroupsService {
           WHERE m.group_id = g.id
             AND m.user_id = ${callerId}::uuid
             AND m.archived_at IS NULL
-        ) AS is_caller_member
+        ) AS is_caller_member,
+        (
+          SELECT array_agg(m.user_id ORDER BY m.joined_at ASC, m.user_id ASC)
+          FROM group_members m
+          WHERE m.group_id = g.id
+            AND m.role = 'GROUP_LEADER'::group_member_role
+            AND m.archived_at IS NULL
+        ) AS lead_ids
       FROM research_groups g
       WHERE (
         (
             g.is_active = true AND g.archived_at IS NULL
           )
-          OR g.lead_id = ${callerId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id
+              AND m.user_id = ${callerId}::uuid
+              AND m.role = 'GROUP_LEADER'::group_member_role
+              AND m.archived_at IS NULL
+          )
           OR EXISTS (
             SELECT 1 FROM group_members m
             WHERE m.group_id = g.id
@@ -659,6 +797,7 @@ export class GroupsService {
   ): Promise<ResearchGroupResponseDto> {
     const group = await this.prisma.research_groups.findUnique({
       where: { id: groupId },
+      include: { group_members: groupLeadInclude },
     });
 
     if (!group) {
@@ -677,7 +816,9 @@ export class GroupsService {
       },
     });
     const isPublic = group.is_active && group.archived_at === null;
-    if (!isPublic && group.lead_id !== callerId) {
+    const isLeader =
+      membership?.role === GroupMemberRole.GROUP_LEADER && !membership.archived_at;
+    if (!isPublic && !isLeader) {
       if (!membership || membership.archived_at) {
         throw new CodedHttpException(
           domainErrorCodes.groups.accessDenied,
@@ -719,7 +860,7 @@ export class GroupsService {
     }
 
     const isPublic = group.is_active && group.archived_at === null;
-    if (!isPublic && group.lead_id !== callerId) {
+    if (!isPublic) {
       const membership = await this.prisma.group_members.findUnique({
         where: {
           group_id_user_id: {
@@ -729,7 +870,11 @@ export class GroupsService {
         },
       });
 
-      if (!membership || membership.archived_at) {
+      const isLeader =
+        membership?.role === GroupMemberRole.GROUP_LEADER &&
+        !membership.archived_at;
+
+      if (!isLeader && (!membership || membership.archived_at)) {
         throw new CodedHttpException(
           domainErrorCodes.groups.accessDenied,
           HttpStatus.FORBIDDEN,
@@ -811,7 +956,23 @@ export class GroupsService {
 
     if (dto.leadId !== undefined) {
       await this.assertValidGroupLeader(dto.leadId, 'update');
-      data.users = { connect: { id: dto.leadId } };
+      // The leader is a membership row, so the reassignment promotes the
+      // person to GROUP_LEADER. The row is revived when it was archived,
+      // and created when it does not exist yet.
+      await tx.group_members.upsert({
+        where: {
+          group_id_user_id: { group_id: groupId, user_id: dto.leadId },
+        },
+        create: {
+          group_id: groupId,
+          user_id: dto.leadId,
+          role: GroupMemberRole.GROUP_LEADER,
+        },
+        update: {
+          role: GroupMemberRole.GROUP_LEADER,
+          archived_at: null,
+        },
+      });
     }
 
     if (dto.description !== undefined) {
@@ -832,6 +993,7 @@ export class GroupsService {
       const updated = await tx.research_groups.update({
         where: { id: groupId },
         data,
+        include: { group_members: groupLeadInclude },
       });
 
       return this.mapToResponse(updated);
@@ -896,12 +1058,17 @@ export class GroupsService {
     }
   }
 
-  private mapToResponse(group: ResearchGroupRow): ResearchGroupResponseDto {
+  private mapToResponse(
+    group: ResearchGroupRow | GroupWithLeaders,
+  ): ResearchGroupResponseDto {
+    const leadIds = this.groupLeadIds(group);
+
     return {
       id: group.id,
       code: group.code,
       name: group.name,
-      leadId: group.lead_id,
+      leadId: leadIds[0] ?? '',
+      leadIds,
       description: group.description ?? null,
       isActive: group.is_active,
       archivedAt: group.archived_at?.toISOString() ?? null,

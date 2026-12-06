@@ -122,6 +122,7 @@ export const domainErrorCodes = {
     projectCodeAlreadyExists: 'project_code_already_exists',
     projectGroupInvalid: 'project_group_invalid',
     projectLeadOnly: 'project_lead_only',
+    projectLeadRemovalDenied: 'project_lead_removal_denied',
     projectArchived: 'project_archived',
     projectMemberNotFound: 'project_member_not_found',
     projectMemberAlreadyExists: 'project_member_already_exists',

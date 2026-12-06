@@ -14,7 +14,6 @@ describe('GroupsService.discover', () => {
     id,
     code,
     name: `Group ${code}`,
-    lead_id: '99999999-9999-4999-8999-999999999999',
     description: null,
     is_active: true,
     archived_at: null,

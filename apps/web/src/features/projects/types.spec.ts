@@ -11,6 +11,7 @@ const project: Project = {
   directionId: null,
   leadId: 'lead',
   leadName: 'Nguyen Van A',
+  leadIds: ['lead'],
   groupName: null,
   status: 'IN_PROGRESS',
   fundingSource: null,

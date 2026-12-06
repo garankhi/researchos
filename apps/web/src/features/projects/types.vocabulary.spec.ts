@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PROJECT_HEALTHS,
   PROJECT_MEMBER_ROLES,
+  PROJECT_MEMBERSHIP_ROLES,
   PROJECT_STAGES,
   PROJECT_STATUSES,
   PROJECT_TYPES,
@@ -53,6 +54,10 @@ const LOCALES = ['en', 'vi'] as const;
  *
  * The names differ from the constants' names because the catalog is
  * grouped by what it describes, not by which feature reads it.
+ *
+ * The member roles and the membership roles share one catalog namespace:
+ * a member row shows both — what the person *does* in the project and
+ * what they may *do* — and both are rendered under `projects.roles`.
  */
 const CATALOGS = [
   { label: 'project types', values: PROJECT_TYPES, key: 'types' },
@@ -61,7 +66,7 @@ const CATALOGS = [
   { label: 'milestone healths', values: PROJECT_HEALTHS, key: 'health' },
   {
     label: 'member roles',
-    values: PROJECT_MEMBER_ROLES,
+    values: [...PROJECT_MEMBER_ROLES, ...PROJECT_MEMBERSHIP_ROLES],
     key: 'roles',
   },
 ] as const;

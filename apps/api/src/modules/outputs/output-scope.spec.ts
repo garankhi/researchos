@@ -123,7 +123,7 @@ describe('Output scope resolution', () => {
     prismaMock: ReturnType<typeof createPrismaMock>,
     answers: {
       isResearcher?: boolean;
-      project?: { lead_id: string; group_id: string | null } | null;
+      project?: { group_id: string | null } | null;
       member?: boolean;
       audience?: OutputAudience;
     },
@@ -299,7 +299,7 @@ describe('Output scope resolution', () => {
     it('names the project and its parent group', async () => {
       const prismaMock = createPrismaMock();
       answerScopeQueries(prismaMock, {
-        project: { lead_id: authorId, group_id: groupId },
+        project: { group_id: groupId },
         member: true,
         audience: OutputAudience.CONTAINER,
       });
@@ -329,7 +329,7 @@ describe('Output scope resolution', () => {
     it('takes the parent group default audience', async () => {
       const prismaMock = createPrismaMock();
       answerScopeQueries(prismaMock, {
-        project: { lead_id: authorId, group_id: groupId },
+        project: { group_id: groupId },
         member: true,
         audience: OutputAudience.FPTU_COMMUNITY,
       });
@@ -358,7 +358,7 @@ describe('Output scope resolution', () => {
     it('names the project and no group', async () => {
       const prismaMock = createPrismaMock();
       answerScopeQueries(prismaMock, {
-        project: { lead_id: authorId, group_id: null },
+        project: { group_id: null },
         member: true,
         audience: OutputAudience.CONTAINER,
       });
@@ -414,7 +414,7 @@ describe('Output scope resolution', () => {
     it('refuses a project the caller may not post into', async () => {
       const prismaMock = createPrismaMock();
       answerScopeQueries(prismaMock, {
-        project: { lead_id: authorId, group_id: null },
+        project: { group_id: null },
         member: false,
       });
 

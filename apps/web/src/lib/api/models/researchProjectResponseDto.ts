@@ -41,6 +41,8 @@ export interface ResearchProjectResponseDto {
   leadId: string;
   /** The full name of the user who leads the project. */
   leadName: string;
+  /** Every user who leads the project. Leadership lives in the membership table, so a project may have more than one leader. */
+  leadIds: string[];
   /** Lifecycle status of the project. */
   status: ResearchProjectResponseDtoStatus;
   /** Whether the caller leads the project. A project lead manages the audience of the works posted into the project. */

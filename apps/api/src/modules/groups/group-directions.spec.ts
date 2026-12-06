@@ -29,7 +29,6 @@ const base = `/research-groups/${groupId}/directions`;
 const cookie = 'researchos_session=valid';
 const group = {
   id: groupId,
-  lead_id: actorId,
   is_active: true,
   archived_at: null,
 };
@@ -157,7 +156,6 @@ describe('Group directions HTTP contract', () => {
   it('allows delegated group leaders to publish, edit and archive directions', async () => {
     tx.research_groups.findUnique.mockResolvedValue({
       ...group,
-      lead_id: otherId,
     });
     tx.group_members.findUnique.mockResolvedValue({
       role: GroupMemberRole.GROUP_LEADER,
@@ -182,7 +180,6 @@ describe('Group directions HTTP contract', () => {
     tx.$queryRaw.mockResolvedValue([{ allowed: false }]);
     tx.research_groups.findUnique.mockResolvedValue({
       ...group,
-      lead_id: otherId,
     });
     for (const member of [
       null,
@@ -247,7 +244,6 @@ describe('Group directions HTTP contract', () => {
   it('restricts archived group reads to members and refuses mutations', async () => {
     tx.research_groups.findUnique.mockResolvedValue({
       ...group,
-      lead_id: otherId,
       archived_at: new Date(),
     });
     await request().get(base).set('Cookie', cookie).expect(403);

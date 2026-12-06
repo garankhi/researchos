@@ -274,7 +274,6 @@ export function GroupShell({
             <Tabs.Content value="members" pt="0">
               <GroupMembers
                 groupId={groupId}
-                leadId={group.leadId}
                 active={active}
                 canManage={permissions.manageMembers}
                 query={hub.members}

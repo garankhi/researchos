@@ -1093,7 +1093,7 @@
         "group_access_denied": "You do not have permission to access or manage this research group.",
         "group_member_not_found": "The group member was not found.",
         "group_member_already_exists": "This user is already a member of the research group.",
-        "group_lead_removal_denied": "The active group lead cannot be removed from the group.",
+        "group_lead_removal_denied": "The last leader of an active group cannot be removed from the group.",
         "group_output_link_not_found": "This research output is not linked to the group.",
         "group_output_link_already_exists": "This research output is already linked to the group.",
         "group_output_link_conflict": "The group content link is not in a state that allows this action.",
@@ -1134,6 +1134,7 @@
         "project_code_already_exists": "A research project with this code already exists.",
         "project_group_invalid": "The research group of this project could not be found.",
         "project_lead_only": "Only the lead of this research project can do this.",
+        "project_lead_removal_denied": "The last lead of this research project cannot be removed or demoted. Promote another lead first.",
         "project_archived": "This research project is archived, so it is no longer a place to post.",
         "project_member_not_found": "This person is not a member of the research project.",
         "project_member_already_exists": "This person is already a member of the research project.",
@@ -1818,6 +1819,7 @@
     "statsOutputs": "Outputs",
     "userId": "Researcher ID",
     "role": "Role in the project",
+    "authorityRole": "Authority in the project",
     "addMember": "Add member",
     "changeRole": "Change role",
     "removeMember": "Remove member",
@@ -1888,7 +1890,9 @@
       "DATA_ENGINEER": "Data engineer",
       "STUDENT_RESEARCHER": "Student researcher",
       "CO_AUTHOR": "Co-author",
-      "ADVISOR_CONSULTANT": "Adviser / consultant"
+      "ADVISOR_CONSULTANT": "Adviser / consultant",
+      "MEMBER": "Member",
+      "PROJECT_LEADER": "Project lead"
     },
     "dragCard": "Drag the card",
     "create": {

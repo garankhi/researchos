@@ -398,7 +398,15 @@ export class DiscoveryService {
     return Prisma.sql`(
       SELECT
         CASE
-          WHEN v.entity_type = 'GROUP' THEN g.lead_id
+          WHEN v.entity_type = 'GROUP' THEN (
+            SELECT gm.user_id
+            FROM group_members gm
+            WHERE gm.group_id = g.id
+              AND gm.role = 'GROUP_LEADER'::group_member_role
+              AND gm.archived_at IS NULL
+            ORDER BY gm.joined_at ASC, gm.user_id ASC
+            LIMIT 1
+          )
           WHEN v.entity_type = 'OPPORTUNITY' THEN og.id
           WHEN v.entity_type = 'PROJECT' THEN pg.id
           ELSE NULL

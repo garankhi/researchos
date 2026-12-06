@@ -5,6 +5,7 @@ import {
   MilestoneStage,
   MilestoneStatus,
   PrismaService,
+  ProjectMemberRole,
   ProjectStatus,
   ProjectType,
 } from '@researchos/database';
@@ -24,6 +25,9 @@ const directionId = '77777777-7777-4777-8777-777777777777';
 
 /**
  * A project row as the service reads it.
+ *
+ * Leadership lives in the membership table, so the project row carries no
+ * leader — the leader rows come with it.
  */
 function projectRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -34,7 +38,6 @@ function projectRow(overrides: Record<string, unknown> = {}) {
     project_type: ProjectType.COLLABORATIVE_RESEARCH,
     group_id: groupId,
     direction_id: null,
-    lead_id: leadId,
     funding_source: null,
     budget_amount: null,
     start_date: null,
@@ -42,6 +45,25 @@ function projectRow(overrides: Record<string, unknown> = {}) {
     status: ProjectStatus.IN_PROGRESS,
     archived_at: null,
     created_at: new Date('2026-01-01T00:00:00Z'),
+    project_members: [leaderRow()],
+    ...overrides,
+  };
+}
+
+/**
+ * The leader membership row of a project.
+ *
+ * The primary leader is the leader row with the oldest `joined_at`, so
+ * the row is read with the oldest join first.
+ */
+function leaderRow(overrides: Record<string, unknown> = {}) {
+  return {
+    project_id: projectId,
+    user_id: leadId,
+    role: ExpectedRoleType.CO_PI,
+    membership_role: ProjectMemberRole.PROJECT_LEADER,
+    joined_at: new Date('2026-01-01T00:00:00Z'),
+    users: { full_name: 'Nguyễn Văn A' },
     ...overrides,
   };
 }
@@ -105,6 +127,14 @@ function setupProjects() {
     project_members: {
       findMany: vi.fn().mockResolvedValue([]),
       findUnique: vi.fn().mockResolvedValue(null),
+      // The leader check asks for a `PROJECT_LEADER` row of the caller.
+      findFirst: vi.fn().mockImplementation(({ where }: { where: any }) =>
+        where?.membership_role === ProjectMemberRole.PROJECT_LEADER &&
+        where?.user_id === leadId
+          ? Promise.resolve({ user_id: leadId })
+          : Promise.resolve(null),
+      ),
+      count: vi.fn().mockResolvedValue(0),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -137,6 +167,14 @@ function setupMilestones() {
     research_projects: {
       findUnique: vi.fn().mockResolvedValue(projectRow()),
     },
+    project_members: {
+      findFirst: vi.fn().mockImplementation(({ where }: { where: any }) =>
+        where?.membership_role === ProjectMemberRole.PROJECT_LEADER &&
+        where?.user_id === leadId
+          ? Promise.resolve({ user_id: leadId })
+          : Promise.resolve(null),
+      ),
+    },
     project_milestones: {
       findMany: vi.fn().mockResolvedValue([milestoneRow()]),
       findFirst: vi.fn().mockResolvedValue(milestoneRow()),
@@ -153,6 +191,7 @@ function setupMilestones() {
       run(tx),
     ),
     research_projects: tx.research_projects,
+    project_members: tx.project_members,
     project_milestones: tx.project_milestones,
   };
 
@@ -164,11 +203,9 @@ function setupMilestones() {
 }
 
 describe('the project creation', () => {
-  it('makes the caller the lead of the project it creates', async () => {
+  it('makes the caller the leader of the project it creates', async () => {
     const { service, tx } = setupProjects();
-    tx.research_projects.create.mockResolvedValue(
-      projectRow({ lead_id: leadId }),
-    );
+    tx.research_projects.create.mockResolvedValue(projectRow());
 
     await service.create(
       {
@@ -180,9 +217,20 @@ describe('the project creation', () => {
       leadId,
     );
 
+    // Leadership lives in the membership table, so the creator is written
+    // as the project's first leader in the same statement.
     expect(tx.research_projects.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ lead_id: leadId, group_id: groupId }),
+        data: expect.objectContaining({
+          group_id: groupId,
+          project_members: {
+            create: {
+              user_id: leadId,
+              role: ExpectedRoleType.CO_PI,
+              membership_role: ProjectMemberRole.PROJECT_LEADER,
+            },
+          },
+        }),
       }),
     );
   });
@@ -358,6 +406,7 @@ describe('the project membership', () => {
       project_id: projectId,
       user_id: memberId,
       role: ExpectedRoleType.CO_PI,
+      membership_role: ProjectMemberRole.MEMBER,
       joined_at: new Date('2026-05-01T00:00:00Z'),
       users: {
         full_name: 'Nguyễn Văn A',
@@ -377,13 +426,52 @@ describe('the project membership', () => {
       projectId,
       userId: memberId,
       role: ExpectedRoleType.CO_PI,
+      membershipRole: ProjectMemberRole.MEMBER,
       fullName: 'Nguyễn Văn A',
       avatarUrl: null,
     });
   });
 
+  it('adds a member with the authority the payload asks for', async () => {
+    const { service, tx } = setupProjects();
+    tx.project_members.create.mockResolvedValue({
+      project_id: projectId,
+      user_id: memberId,
+      role: ExpectedRoleType.CO_PI,
+      membership_role: ProjectMemberRole.PROJECT_LEADER,
+      joined_at: new Date('2026-05-01T00:00:00Z'),
+      users: {
+        full_name: 'Nguyễn Văn A',
+        email: 'nguyenvana@fpt.edu.vn',
+        department_unit: 'Software Engineering',
+        researcher_profiles: null,
+      },
+    });
+
+    await service.addMember(
+      projectId,
+      {
+        userId: memberId,
+        role: ExpectedRoleType.CO_PI,
+        membershipRole: ProjectMemberRole.PROJECT_LEADER,
+      },
+      leadId,
+    );
+
+    expect(tx.project_members.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          membership_role: ProjectMemberRole.PROJECT_LEADER,
+        }),
+      }),
+    );
+  });
+
   it('refuses a member who is not the lead', async () => {
     const { service, tx } = setupProjects();
+    tx.project_members.findUnique.mockResolvedValue(
+      leaderRow({ user_id: memberId, membership_role: ProjectMemberRole.MEMBER }),
+    );
 
     await expect(
       service.addMember(
@@ -404,6 +492,7 @@ describe('the project membership', () => {
       project_id: projectId,
       user_id: memberId,
       role: ExpectedRoleType.CO_PI,
+      membership_role: ProjectMemberRole.MEMBER,
       joined_at: new Date(),
     });
 
@@ -417,6 +506,51 @@ describe('the project membership', () => {
       status: HttpStatus.CONFLICT,
       code: domainErrorCodes.projects.projectMemberAlreadyExists,
     });
+  });
+
+  it('refuses to remove the last leader of a project', async () => {
+    const { service, tx } = setupProjects();
+    tx.project_members.findUnique.mockResolvedValue(leaderRow());
+    tx.project_members.count.mockResolvedValue(0);
+
+    await expect(
+      service.removeMember(projectId, leadId, leadId),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: domainErrorCodes.projects.projectLeadRemovalDenied,
+    });
+    expect(tx.project_members.delete).not.toHaveBeenCalled();
+  });
+
+  it('refuses to demote the last leader of a project', async () => {
+    const { service, tx } = setupProjects();
+    tx.project_members.findUnique.mockResolvedValue(leaderRow());
+    tx.project_members.count.mockResolvedValue(0);
+
+    await expect(
+      service.updateMember(
+        projectId,
+        leadId,
+        { role: ExpectedRoleType.CO_PI, membershipRole: ProjectMemberRole.MEMBER },
+        leadId,
+      ),
+    ).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: domainErrorCodes.projects.projectLeadRemovalDenied,
+    });
+    expect(tx.project_members.update).not.toHaveBeenCalled();
+  });
+
+  it('removes a leader when another leader is left', async () => {
+    const { service, tx } = setupProjects();
+    tx.project_members.findUnique.mockResolvedValue(leaderRow());
+    tx.project_members.count.mockResolvedValue(1);
+    tx.project_members.delete.mockResolvedValue(leaderRow());
+
+    await expect(
+      service.removeMember(projectId, leadId, leadId),
+    ).resolves.toMatchObject({ userId: leadId });
+    expect(tx.project_members.delete).toHaveBeenCalled();
   });
 
   it('reads the roster of a project the caller reaches', async () => {

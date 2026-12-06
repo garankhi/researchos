@@ -307,7 +307,6 @@ export function ProjectShell({
             <Tabs.Content value="members" pt="0">
               <ProjectMembers
                 projectId={projectId}
-                leadId={project.leadId}
                 canManage={permissions.canManageMembers}
                 members={members}
                 isLoading={hub.members.isPending}

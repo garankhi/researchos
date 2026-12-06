@@ -1,5 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma, PrismaService, ProjectStatus } from '@researchos/database';
+import {
+  ExpectedRoleType,
+  Prisma,
+  PrismaService,
+  ProjectMemberRole,
+  ProjectStatus,
+} from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { buildPaginationMeta } from '../../common/dto/pagination.dto.js';
 import {
@@ -55,21 +61,36 @@ type ProjectWithCounts = Prisma.research_projectsGetPayload<{
 }>;
 
 /**
- * The project row with the counts and the display names.
+ * The leader rows a project read carries.
  *
- * The lead's name and the group's name are read with the project, so a
- * list of projects renders without a request per card.
+ * Leadership lives in the membership table, so a project read has to
+ * carry its leader rows with it — otherwise the response would cost a
+ * second request per project.
+ */
+const projectLeadInclude = {
+  where: { membership_role: ProjectMemberRole.PROJECT_LEADER },
+  orderBy: [{ joined_at: 'asc' as const }, { user_id: 'asc' as const }],
+  include: { users: { select: { full_name: true } } },
+};
+
+/**
+ * The project row with the counts, the group's name and its leaders.
+ *
+ * The group's name is read with the project, so a list of projects
+ * renders without a request per card. The leaders are read with it too:
+ * leadership lives in the membership table, so the response cannot be
+ * built without them.
  */
 type ProjectWithDisplay = Prisma.research_projectsGetPayload<{
   include: {
     _count: { select: { project_members: true } };
-    users: { select: { full_name: true } };
     research_groups: { select: { name: true } };
+    project_members: typeof projectLeadInclude;
   };
 }>;
 
 /**
- * The display fields of a project member.
+ * A project membership row with the name of its holder.
  *
  * The join to the account row is what makes the roster renderable: the
  * membership table holds the relation and the role, and the name of the
@@ -140,7 +161,11 @@ export class ProjectsService {
     }
 
     if (query.relation === 'LEAD') {
-      andConditions.push({ lead_id: callerId });
+      andConditions.push({
+        project_members: {
+          some: { user_id: callerId, membership_role: 'PROJECT_LEADER' },
+        },
+      });
     } else if (query.relation === 'MEMBER') {
       andConditions.push({
         project_members: { some: { user_id: callerId } },
@@ -163,7 +188,14 @@ export class ProjectsService {
         // An archived project is not somewhere to post. The exception is
         // the lead, who may still see the project they run.
         {
-          OR: [{ archived_at: null }, { lead_id: callerId }],
+          OR: [
+            { archived_at: null },
+            {
+              project_members: {
+                some: { user_id: callerId, membership_role: 'PROJECT_LEADER' },
+              },
+            },
+          ],
         },
         // A cancelled project is not somewhere to post either: the work it
         // held is over, so offering it as a container would let a poster
@@ -184,8 +216,8 @@ export class ProjectsService {
         orderBy: [{ archived_at: 'asc' }, { created_at: 'desc' }],
         include: {
           _count: { select: { project_members: true } },
-          users: { select: { full_name: true } },
           research_groups: { select: { name: true } },
+          project_members: projectLeadInclude,
         },
       }),
     ]);
@@ -212,8 +244,8 @@ export class ProjectsService {
       where: { id: projectId },
       include: {
         _count: { select: { project_members: true } },
-        users: { select: { full_name: true } },
         research_groups: { select: { name: true } },
+        project_members: projectLeadInclude,
       },
     });
 
@@ -301,7 +333,6 @@ export class ProjectsService {
           project_type: dto.projectType,
           group_id: groupId,
           direction_id: dto.directionId ?? null,
-          lead_id: callerId,
           funding_source: dto.fundingSource ?? null,
           budget_amount:
             dto.budgetAmount === undefined || dto.budgetAmount === null
@@ -310,11 +341,21 @@ export class ProjectsService {
           start_date: dto.startDate ? new Date(dto.startDate) : null,
           end_date: dto.endDate ? new Date(dto.endDate) : null,
           status: dto.status ?? ProjectStatus.PROPOSAL_DRAFT,
+          // Leadership lives in the membership table, so the creator is
+          // written as the project's first leader in the same statement.
+          // The contribution role is the closest neutral one.
+          project_members: {
+            create: {
+              user_id: callerId,
+              role: ExpectedRoleType.CO_PI,
+              membership_role: ProjectMemberRole.PROJECT_LEADER,
+            },
+          },
         },
         include: {
           _count: { select: { project_members: true } },
-          users: { select: { full_name: true } },
           research_groups: { select: { name: true } },
+          project_members: projectLeadInclude,
         },
       });
 
@@ -339,7 +380,7 @@ export class ProjectsService {
     return this.prisma.$transaction(async (tx) => {
       const project = await this.requireProject(tx, projectId);
 
-      this.requireLead(project, callerId);
+      await this.requireLead(tx, projectId, callerId);
 
       const data: Prisma.research_projectsUncheckedUpdateInput = {};
 
@@ -447,8 +488,8 @@ export class ProjectsService {
           data,
           include: {
             _count: { select: { project_members: true } },
-            users: { select: { full_name: true } },
             research_groups: { select: { name: true } },
+            project_members: projectLeadInclude,
           },
         });
 
@@ -475,15 +516,15 @@ export class ProjectsService {
     return this.prisma.$transaction(async (tx) => {
       const project = await this.requireProject(tx, projectId);
 
-      this.requireLead(project, callerId);
+      await this.requireLead(tx, projectId, callerId);
 
       const updated = await tx.research_projects.update({
         where: { id: projectId },
         data: { archived_at: project.archived_at ?? new Date() },
         include: {
           _count: { select: { project_members: true } },
-          users: { select: { full_name: true } },
           research_groups: { select: { name: true } },
+          project_members: projectLeadInclude,
         },
       });
 
@@ -524,9 +565,9 @@ export class ProjectsService {
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
     return this.prisma.$transaction(async (tx) => {
-      const project = await this.requireProject(tx, projectId);
+      await this.requireProject(tx, projectId);
 
-      this.requireLead(project, callerId);
+      await this.requireLead(tx, projectId, callerId);
 
       const user = await tx.users.findUnique({
         where: { id: dto.userId },
@@ -558,6 +599,7 @@ export class ProjectsService {
           project_id: projectId,
           user_id: dto.userId,
           role: dto.role,
+          membership_role: dto.membershipRole ?? ProjectMemberRole.MEMBER,
         },
         include: { users: { include: { researcher_profiles: true } } },
       });
@@ -576,9 +618,9 @@ export class ProjectsService {
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
     return this.prisma.$transaction(async (tx) => {
-      const project = await this.requireProject(tx, projectId);
+      await this.requireProject(tx, projectId);
 
-      this.requireLead(project, callerId);
+      await this.requireLead(tx, projectId, callerId);
 
       const existing = await tx.project_members.findUnique({
         where: {
@@ -593,11 +635,26 @@ export class ProjectsService {
         );
       }
 
+      // Demoting the last leader would leave the project without anyone
+      // who may curate it, so it is refused.
+      if (
+        dto.membershipRole !== undefined &&
+        dto.membershipRole !== ProjectMemberRole.PROJECT_LEADER &&
+        existing.membership_role === ProjectMemberRole.PROJECT_LEADER
+      ) {
+        await this.requireAnotherLeader(tx, projectId, userId);
+      }
+
       const row = await tx.project_members.update({
         where: {
           project_id_user_id: { project_id: projectId, user_id: userId },
         },
-        data: { role: dto.role },
+        data: {
+          role: dto.role,
+          ...(dto.membershipRole !== undefined
+            ? { membership_role: dto.membershipRole }
+            : {}),
+        },
         include: { users: { include: { researcher_profiles: true } } },
       });
 
@@ -618,9 +675,9 @@ export class ProjectsService {
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
     return this.prisma.$transaction(async (tx) => {
-      const project = await this.requireProject(tx, projectId);
+      await this.requireProject(tx, projectId);
 
-      this.requireLead(project, callerId);
+      await this.requireLead(tx, projectId, callerId);
 
       const existing = await tx.project_members.findUnique({
         where: {
@@ -634,6 +691,12 @@ export class ProjectsService {
           domainErrorCodes.projects.projectMemberNotFound,
           HttpStatus.NOT_FOUND,
         );
+      }
+
+      // Removing the last leader would leave the project without anyone
+      // who may curate it, so it is refused.
+      if (existing.membership_role === ProjectMemberRole.PROJECT_LEADER) {
+        await this.requireAnotherLeader(tx, projectId, userId);
       }
 
       const removed = await tx.project_members.delete({
@@ -738,16 +801,59 @@ export class ProjectsService {
   }
 
   /**
-   * The project row, or a 403 for a caller who does not lead it.
+   * The caller, or a 403 for a caller who does not lead the project.
    *
    * The lead-only rule is the curation rule: the person who runs the
-   * project decides who is in it and what it holds.
+   * project decides who is in it and what it holds. Leadership lives in
+   * the membership table, so the check reads a `PROJECT_LEADER` row for
+   * the caller rather than a column on the project.
    */
-  private requireLead(project: ProjectRow, callerId: string): void {
-    if (project.lead_id !== callerId) {
+  private async requireLead(
+    tx: ProjectClient,
+    projectId: string,
+    callerId: string,
+  ): Promise<void> {
+    const leader = await tx.project_members.findFirst({
+      where: {
+        project_id: projectId,
+        user_id: callerId,
+        membership_role: ProjectMemberRole.PROJECT_LEADER,
+      },
+      select: { user_id: true },
+    });
+
+    if (!leader) {
       throw new CodedHttpException(
         domainErrorCodes.projects.projectLeadOnly,
         HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  /**
+   * Refuses a write that would leave the project without a leader.
+   *
+   * A project always has somebody who may curate it, so the last leader
+   * cannot be removed or demoted. A project with other leaders is left
+   * alone — the rule is about the last one, not about every leader.
+   */
+  private async requireAnotherLeader(
+    tx: ProjectClient,
+    projectId: string,
+    excludedUserId: string,
+  ): Promise<void> {
+    const others = await tx.project_members.count({
+      where: {
+        project_id: projectId,
+        user_id: { not: excludedUserId },
+        membership_role: ProjectMemberRole.PROJECT_LEADER,
+      },
+    });
+
+    if (others === 0) {
+      throw new CodedHttpException(
+        domainErrorCodes.projects.projectLeadRemovalDenied,
+        HttpStatus.CONFLICT,
       );
     }
   }
@@ -790,12 +896,21 @@ export class ProjectsService {
   ): ResearchProjectResponseDto {
     const budget = 'budget_amount' in project ? project.budget_amount : null;
     const count = '_count' in project ? project._count.project_members : 0;
-    const leadName =
-      'users' in project ? (project.users ? project.users.full_name : '') : '';
     const groupName =
       'research_groups' in project
         ? (project.research_groups?.name ?? null)
         : null;
+
+    // Leadership lives in the membership table, so the leaders come with
+    // the project. The primary leader is the first of them, because the
+    // rows are read oldest first.
+    const leaders = 'project_members' in project ? project.project_members : [];
+    const leadIds = leaders.map((leader) => leader.user_id);
+    const primary = leaders[0];
+
+    // PostgreSQL returns a UUID in lower case, while the caller may send
+    // the same UUID in upper case, so the comparison is made in one case.
+    const caller = callerId.toLowerCase();
 
     return {
       id: project.id,
@@ -805,10 +920,11 @@ export class ProjectsService {
       projectType: project.project_type,
       groupId: project.group_id,
       groupName,
-      leadId: project.lead_id,
-      leadName,
+      leadId: primary?.user_id ?? '',
+      leadName: primary?.users?.full_name ?? '',
+      leadIds,
       status: project.status,
-      isCallerLead: project.lead_id === callerId,
+      isCallerLead: leadIds.some((id) => id.toLowerCase() === caller),
       directionId: project.direction_id,
       fundingSource: project.funding_source,
       budgetAmount: budget === null ? null : Number(budget.toString()),
@@ -833,6 +949,7 @@ export class ProjectsService {
       projectId: row.project_id,
       userId: row.user_id,
       role: row.role,
+      membershipRole: row.membership_role,
       joinedAt: row.joined_at.toISOString(),
       fullName: row.users?.full_name ?? '',
       email: row.users?.email ?? '',

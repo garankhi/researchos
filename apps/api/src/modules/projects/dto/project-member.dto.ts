@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ExpectedRoleType } from '@researchos/database';
-import { IsEnum, IsUUID } from 'class-validator';
+import { ExpectedRoleType, ProjectMemberRole } from '@researchos/database';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 
 /**
  * The role a person plays in a project.
@@ -25,6 +25,19 @@ export class AddProjectMemberDto {
   })
   @IsEnum(ExpectedRoleType, { message: 'project_member_role_invalid' })
   role: ExpectedRoleType;
+
+  @ApiPropertyOptional({
+    description:
+      'The authority the person holds in the project. A project leader ' +
+      'may curate the roster; an ordinary member may not. Defaults to ' +
+      '`MEMBER`.',
+    enum: ProjectMemberRole,
+    default: ProjectMemberRole.MEMBER,
+    example: ProjectMemberRole.MEMBER,
+  })
+  @IsOptional()
+  @IsEnum(ProjectMemberRole, { message: 'project_member_membership_role_invalid' })
+  membershipRole?: ProjectMemberRole;
 }
 
 /**
@@ -38,6 +51,17 @@ export class UpdateProjectMemberDto {
   })
   @IsEnum(ExpectedRoleType, { message: 'project_member_role_invalid' })
   role: ExpectedRoleType;
+
+  @ApiPropertyOptional({
+    description:
+      'The authority the person holds in the project. A project leader ' +
+      'may curate the roster; an ordinary member may not.',
+    enum: ProjectMemberRole,
+    example: ProjectMemberRole.MEMBER,
+  })
+  @IsOptional()
+  @IsEnum(ProjectMemberRole, { message: 'project_member_membership_role_invalid' })
+  membershipRole?: ProjectMemberRole;
 }
 
 /**
@@ -66,6 +90,15 @@ export class ProjectMemberResponseDto {
     example: ExpectedRoleType.CO_PI,
   })
   role: ExpectedRoleType;
+
+  @ApiProperty({
+    description:
+      'The authority the person holds in the project. A project leader ' +
+      'may curate the roster; an ordinary member may not.',
+    enum: ProjectMemberRole,
+    example: ProjectMemberRole.PROJECT_LEADER,
+  })
+  membershipRole: ProjectMemberRole;
 
   @ApiProperty({
     description: 'Timestamp when the person joined the project.',

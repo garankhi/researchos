@@ -175,7 +175,11 @@ it('publishes committed research updates, retries, and deduplicates replay', asy
       [actor],
     );
     await producer.query(
-      "INSERT INTO research_groups(id, code, name, lead_id) VALUES ($1, 'fixture', 'Fixture group', $2)",
+      "INSERT INTO research_groups(id, code, name) VALUES ($1, 'fixture', 'Fixture group')",
+      [group],
+    );
+    await producer.query(
+      "INSERT INTO group_members(group_id, user_id, role) VALUES ($1, $2, 'GROUP_LEADER')",
       [group, actor],
     );
     await producer.query(

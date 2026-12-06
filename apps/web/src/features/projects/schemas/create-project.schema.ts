@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { PROJECT_MEMBER_ROLES, PROJECT_TYPES } from '../types';
+import {
+  PROJECT_MEMBER_ROLES,
+  PROJECT_MEMBERSHIP_ROLES,
+  PROJECT_TYPES,
+} from '../types';
 
 /**
  * The shape of a UUID.
@@ -136,12 +140,21 @@ export type CreateProjectInfoOutput = z.output<typeof createProjectInfoSchema>;
  * The researcher is identified by their id, and the id has to be a
  * UUID — the API rejects anything else, and the creator would rather
  * learn it here than from a failed request.
+ *
+ * The authority is not chosen here. The creator becomes the project's
+ * lead by creating it, so the members they add are ordinary members.
  */
 export const createProjectMemberSchema = z.object({
   userId: z.string().trim().min(1, 'id_uuid').uuid('project_member_id_invalid'),
   role: z.enum(PROJECT_MEMBER_ROLES, {
     error: 'project_member_role_invalid',
   }),
+  membershipRole: z
+    .enum(PROJECT_MEMBERSHIP_ROLES, {
+      error: 'project_member_role_invalid',
+    })
+    .optional()
+    .default('MEMBER'),
 });
 
 export type CreateProjectMemberInput = z.input<

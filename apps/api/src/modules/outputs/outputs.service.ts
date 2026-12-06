@@ -264,9 +264,9 @@ export class OutputsService {
     // one rule — the project has to be running — and they refuse the post
     // with the same scope code.
     const [project] = await tx.$queryRaw<
-      { lead_id: string; group_id: string | null }[]
+      { group_id: string | null }[]
     >`
-      SELECT lead_id, group_id
+      SELECT group_id
       FROM research_projects
       WHERE id = ${scope.scopeProjectId}::uuid
         AND archived_at IS NULL
@@ -942,10 +942,16 @@ export class OutputsService {
         AND (
           g.is_active
           AND g.archived_at IS NULL
-          OR g.lead_id = ${callerId}::uuid
           OR EXISTS (
             SELECT 1 FROM group_members m
             WHERE m.group_id = g.id AND m.user_id = ${callerId}::uuid
+              AND m.archived_at IS NULL
+          )
+          OR EXISTS (
+            SELECT 1 FROM group_members m
+            WHERE m.group_id = g.id AND m.user_id = ${callerId}::uuid
+              AND m.role = 'GROUP_LEADER'::group_member_role
+              AND m.archived_at IS NULL
           )
         )
     `);

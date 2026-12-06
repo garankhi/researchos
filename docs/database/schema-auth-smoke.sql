@@ -106,7 +106,9 @@ BEGIN
  RAISE NOTICE 'PASS G-I: credentials, LOCAL/OIDC identity shape/FKs, expiration/inactive/logout and password-change revocation';
 
  -- ADMIN remains ordinary for resource access, even with RESEARCHER as well.
- INSERT INTO research_groups(id,code,name,lead_id) VALUES(grp,'auth-test-group','Private test group',faculty);
+ INSERT INTO research_groups(id,code,name) VALUES(grp,'auth-test-group','Private test group');
+ -- The leader of a group is a membership row whose role says GROUP_LEADER.
+ INSERT INTO group_members(group_id,user_id,role) VALUES(grp,faculty,'GROUP_LEADER');
  INSERT INTO research_outputs(id,owner_id,created_by,audience) VALUES(work,faculty,faculty,'PRIVATE');
  INSERT INTO output_revisions(id,output_id,revision_no,title,created_by) VALUES(rev,work,1,'Private work',faculty);
  INSERT INTO output_files(id,output_id,uploaded_by,storage_key,file_name,mime_type,size_bytes,sha256)

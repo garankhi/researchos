@@ -6,6 +6,7 @@ const group: Group = {
   name: 'Research group',
   code: 'RG',
   leadId: 'lead',
+  leadIds: ['lead'],
   description: null,
   isActive: true,
   archivedAt: null,
@@ -38,10 +39,13 @@ describe('group hub management visibility', () => {
     }
   });
 
-  it('allows the designated lead to manage every section', () => {
+  it('gives a leader whose membership row says GROUP_LEADER every section', () => {
     expect(
       Object.values(
-        groupPermissions(group, { id: 'lead', roles: ['RESEARCHER'] }),
+        groupPermissions(
+          { ...group, callerMembershipRole: 'GROUP_LEADER' },
+          { id: 'lead', roles: ['RESEARCHER'] },
+        ),
       ).every(Boolean),
     ).toBe(true);
   });
@@ -84,7 +88,12 @@ describe('group hub management visibility', () => {
   it('keeps restoration available but hides active-only workflows after archive', () => {
     expect(
       groupPermissions(
-        { ...group, isActive: false, archivedAt: '2026-11-15T01:00:00Z' },
+        {
+          ...group,
+          callerMembershipRole: 'GROUP_LEADER',
+          isActive: false,
+          archivedAt: '2026-11-15T01:00:00Z',
+        },
         { id: 'lead', roles: ['RESEARCHER'] },
       ),
     ).toEqual({

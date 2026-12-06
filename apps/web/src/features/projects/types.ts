@@ -10,6 +10,7 @@ import type {
  * from the API's.
  */
 import {
+  ProjectMemberResponseDtoMembershipRole,
   ProjectMemberResponseDtoRole,
   ProjectMilestoneResponseDtoStage,
   ProjectMilestoneResponseDtoStatus,
@@ -54,6 +55,7 @@ export type ProjectMilestone = Omit<ProjectMilestoneResponseDto, 'ownerId'> & {
 export type ProjectType = ResearchProjectResponseDtoProjectType;
 export type ProjectStatus = ResearchProjectResponseDtoStatus;
 export type ProjectMemberRole = ProjectMemberResponseDtoRole;
+export type ProjectMembershipRole = ProjectMemberResponseDtoMembershipRole;
 export type ProjectStage = ProjectMilestoneResponseDtoStage;
 export type ProjectHealth = ProjectMilestoneResponseDtoStatus;
 
@@ -110,6 +112,17 @@ export const PROJECT_STATUSES = Object.values(ResearchProjectResponseDtoStatus);
 
 /** The roles a person may play in a project. */
 export const PROJECT_MEMBER_ROLES = Object.values(ProjectMemberResponseDtoRole);
+
+/**
+ * The authorities a person may hold in a project.
+ *
+ * Leadership lives in the membership table, so a project may have more
+ * than one leader — unlike the contribution role above, which says what
+ * the person *does* in the project.
+ */
+export const PROJECT_MEMBERSHIP_ROLES = Object.values(
+  ProjectMemberResponseDtoMembershipRole,
+);
 
 /** Maps the generated project payload onto the feature's own shape. */
 export function toProject(dto: ResearchProjectResponseDto): Project {

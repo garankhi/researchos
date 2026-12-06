@@ -348,6 +348,11 @@ export function CreateProjectFlow() {
         await projectMembersControllerAdd(projectId, {
           userId: member.userId,
           role: member.role,
+          /*
+           * The creator is the project's lead by the fact of creating it,
+           * so the members they added are ordinary members.
+           */
+          membershipRole: 'MEMBER',
         });
       } catch (error) {
         failures.push(

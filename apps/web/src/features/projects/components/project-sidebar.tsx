@@ -36,7 +36,14 @@ export function ProjectSidebar({
   archived: boolean;
 }) {
   const t = useTranslations('projects');
-  const lead = members.find((member) => member.userId === project.leadId);
+  /*
+   * Leadership lives in the membership table, so a project may have more
+   * than one leader. The card lists every one of them.
+   */
+  const leads = members.filter(
+    (member) => member.membershipRole === 'PROJECT_LEADER',
+  );
+  const lead = leads[0];
 
   return (
     <Stack as="aside" gap="4" minW="0">
@@ -110,7 +117,11 @@ export function ProjectSidebar({
           <DetailRow
             icon={UserCog}
             label={t('lead')}
-            value={lead?.fullName ?? t('notSet')}
+            value={
+              leads.length > 0
+                ? leads.map((member) => member.fullName).join(', ')
+                : t('notSet')
+            }
           />
           {project.budgetAmount !== null ? (
             <DetailRow
@@ -122,39 +133,82 @@ export function ProjectSidebar({
         </Stack>
       </Box>
 
-      {/* 3. The lead, with a link to their profile */}
+      {/* 3. The leads, with a link to their profiles */}
       {lead ? (
         <Box bg="bg.panel" boxShadow="xs" p="5">
           <Heading as="h2" size="sm" fontWeight="bold" mb="3.5">
             {t('leadTitle')}
           </Heading>
 
-          <Flex align="center" gap="3" minW="0">
-            <Flex
-              boxSize="9"
-              bg="bg.muted"
-              align="center"
-              justify="center"
-              flexShrink={0}
-            >
-              <Icon as={UserCog} boxSize="4" color="fg.muted" aria-hidden />
-            </Flex>
-            <Box minW="0" flex="1">
-              <EntityLink
-                entityType="RESEARCHER"
-                entityId={lead.userId}
-                href={`/profile/${lead.userId}`}
+          {leads.length === 1 ? (
+            <Flex align="center" gap="3" minW="0">
+              <Flex
+                boxSize="9"
+                bg="bg.muted"
+                align="center"
+                justify="center"
+                flexShrink={0}
               >
-                {lead.fullName}
-              </EntityLink>
-              <Text textStyle="xs" color="fg.muted" truncate>
-                {lead.email}
-              </Text>
-            </Box>
-            <Badge variant="subtle" colorPalette="blue" flexShrink={0}>
-              {t('leadBadge')}
-            </Badge>
-          </Flex>
+                <Icon as={UserCog} boxSize="4" color="fg.muted" aria-hidden />
+              </Flex>
+              <Box minW="0" flex="1">
+                <EntityLink
+                  entityType="RESEARCHER"
+                  entityId={lead.userId}
+                  href={`/profile/${lead.userId}`}
+                >
+                  {lead.fullName}
+                </EntityLink>
+                <Text textStyle="xs" color="fg.muted" truncate>
+                  {lead.email}
+                </Text>
+              </Box>
+              <Badge variant="subtle" colorPalette="blue" flexShrink={0}>
+                {t('leadBadge')}
+              </Badge>
+            </Flex>
+          ) : (
+            /*
+             * A project may have more than one leader, so the card
+             * becomes a list of them. The markup is the same as the
+             * single-lead card, stacked.
+             */
+            <Stack gap="3">
+              {leads.map((member) => (
+                <Flex key={member.userId} align="center" gap="3" minW="0">
+                  <Flex
+                    boxSize="9"
+                    bg="bg.muted"
+                    align="center"
+                    justify="center"
+                    flexShrink={0}
+                  >
+                    <Icon
+                      as={UserCog}
+                      boxSize="4"
+                      color="fg.muted"
+                      aria-hidden
+                    />
+                  </Flex>
+                  <Box minW="0" flex="1">
+                    <EntityLink
+                      entityType="RESEARCHER"
+                      entityId={member.userId}
+                      href={`/profile/${member.userId}`}
+                    >
+                      {member.fullName}
+                    </EntityLink>
+                    <Text textStyle="xs" color="fg.muted" truncate>
+                      {member.email}
+                    </Text>
+                  </Box>
+                  <Badge variant="subtle" colorPalette="blue" flexShrink={0}>
+                    {t('leadBadge')}
+                  </Badge>
+                </Flex>
+              ))}
+            </Stack>
+          )}
         </Box>
       ) : null}
     </Stack>

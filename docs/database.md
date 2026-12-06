@@ -495,9 +495,10 @@ Ba ràng buộc ở tầng database:
 - Dữ liệu nghiên cứu có xu hướng append-only: cân nhắc `createdAt` và
   `archivedAt` thay vì xoá cứng.
 - Cột lọc của read model nào cũng cần index, và index đó bắt đầu bằng chính
-  cột lọc đó. Read model của project hub lọc theo ba đường: `lead_id`,
-  `group_id`, và thành viên (`project_members (user_id, project_id)` đã có
-  sẵn).
+  cột lọc đó. Read model của project hub lọc theo ba đường: hàng
+  `project_members` có `membership_role='PROJECT_LEADER'`, hàng
+  `project_members` bất kỳ (`project_members (user_id, project_id)` đã có
+  sẵn), và thành viên của group sở hữu project.
 - Thứ tự bên trong một cột là **best effort**: `position` của milestone
   không unique, và reader tie-break bằng `id`. Một unique index trên
   `(project_id, stage, position)` sẽ khiến một lần sắp xếp lại phải đấu với
@@ -563,11 +564,11 @@ Bảng `search_index` là nguồn dữ liệu cho màn hình Search. Mô hình:
   Nếu không có trigger này, tên mới thêm vào sẽ không tra được và tên đã xoá
   vẫn còn khớp cho tới lần update bài sau đó.
 
-#### 5.7.1 Bốn loại entity trong một index
+#### 5.7.1 Các loại entity trong một index
 
-`search_index` phục vụ **4 tab** của màn hình Search, nên `entity_type` có 4
-giá trị. Kiểu dữ liệu là enum `search_entity_type`
-(`OUTPUT` / `RESEARCHER` / `GROUP` / `OPPORTUNITY`); check
+`search_index` phục vụ các tab của màn hình Search, nên `entity_type` có
+nhiều giá trị. Kiểu dữ liệu là enum `search_entity_type`
+(`OUTPUT` / `RESEARCHER` / `GROUP` / `PROJECT` / `OPPORTUNITY`); check
 `ck_search_index_entity_type` giữ thêm một ràng buộc tường minh và trả lỗi
 `23514` khi có giá trị lạ.
 
@@ -578,8 +579,18 @@ nhưng thiếu `OPPORTUNITY`), vì tập giá trị của hai bảng khác nhau.
 | --- | --- | --- | --- | --- |
 | `OUTPUT` | `research_outputs` + `output_revisions` | `sharing_status = 'SHARED'`, revision = `current_release_id` | theo `research_outputs.visibility` | `research_outputs.owner_id` |
 | `RESEARCHER` | `users` + `researcher_profiles` | tài khoản active **và** `profile_confirmed_at` đã set | `FPTU_COMMUNITY` | chính người dùng |
-| `GROUP` | `research_groups` | `is_active` và chưa `archived_at` | `FPTU_COMMUNITY` | `lead_id` |
+| `GROUP` | `research_groups` | `is_active` và chưa `archived_at` | `FPTU_COMMUNITY` | Leader chính của group, lấy từ `group_members` (`role='GROUP_LEADER'`, `joined_at` cũ nhất) |
+| `PROJECT` | `research_projects` | chưa `archived_at` và `status <> 'CANCELLED'` | `FPTU_COMMUNITY` | Leader chính của project, lấy từ `project_members` (`membership_role='PROJECT_LEADER'`, `joined_at` cũ nhất) |
 | `OPPORTUNITY` | `research_opportunities` | `status = 'OPEN'` và chưa `archived_at` | `FPTU_COMMUNITY` (luôn) | `creator_id` |
+
+`owner_id` của dòng `GROUP` không còn đọc từ một cột chỉ định Leader: Leadership của
+group nằm trong `group_members`, nên dòng index lấy Leader chính — hàng
+`role='GROUP_LEADER'` có `joined_at` cũ nhất. Dòng `PROJECT` (enum
+`search_entity_type` đã có `PROJECT`) theo cùng quy tắc: owner là Leader
+chính của project, lấy từ `project_members` có
+`membership_role='PROJECT_LEADER'` và `joined_at` cũ nhất. Một group/project
+có nhiều Leader thì tất cả đều được tính là tác giả của dòng index; dòng
+index chỉ gắn một owner là Leader chính.
 
 Ba điểm phải giữ:
 
@@ -691,8 +702,8 @@ bảng `search_index` ban đầu chỉ chứa OUTPUT — và FK cứng
 kiểm tra toàn vẹn (xem §5.7.1). Ba entity không có cột `visibility` nên quyền
 được suy ra từ trạng thái.
 
-> `search_index` phủ 4 loại trên. Project, seminar, research record và topic
-> chưa vào Search trong MVP.
+> `search_index` phủ 5 loại trên. Seminar, research record và topic chưa vào
+> Search trong MVP.
 
 #### 5.7.3 Dựng lại index: `rebuild_search_index()` (RES-94)
 
@@ -711,7 +722,7 @@ Hàm làm hai việc, theo thứ tự:
    trên bản ghi nguồn hợp lệ (output đã archive, tài khoản bị vô hiệu hoá,
    group đã archive, opportunity đã đóng) là dòng thừa, bất kể ai đã ghi
    nó.
-2. **Dựng lại mọi dòng hợp lệ** từ bảng nguồn, cho cả 4 loại entity.
+2. **Dựng lại mọi dòng hợp lệ** từ bảng nguồn, cho cả 5 loại entity.
 
 Mỗi lần gọi là **upsert** theo khoá `(entity_type, entity_id)`, nên gọi hai
 lần cho kết quả giống nhau — hàm idempotent, có thể chạy lại an toàn.

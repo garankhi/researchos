@@ -393,6 +393,7 @@ model group_members {
   @@id([group_id, user_id])
   @@index([user_id, group_id])
   @@index([user_id, group_id], map: "group_members_active_user_idx", where: raw("(archived_at IS NULL)"))
+  @@index([group_id], map: "idx_group_members_leader", where: raw("(role = 'GROUP_LEADER')"))
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -699,15 +700,17 @@ model output_topics {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model project_members {
-  project_id        String             @db.Uuid
-  user_id           String             @db.Uuid
+  project_id        String              @db.Uuid
+  user_id           String              @db.Uuid
   role              expected_role_type
-  joined_at         DateTime           @default(now()) @db.Timestamptz(6)
-  research_projects research_projects  @relation(fields: [project_id], references: [id], onUpdate: NoAction)
-  users             users              @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+  membership_role   project_member_role @default(MEMBER)
+  joined_at         DateTime            @default(now()) @db.Timestamptz(6)
+  research_projects research_projects   @relation(fields: [project_id], references: [id], onUpdate: NoAction)
+  users             users               @relation(fields: [user_id], references: [id], onUpdate: NoAction)
 
   @@id([project_id, user_id])
   @@index([user_id, project_id])
+  @@index([project_id], map: "idx_project_members_leader", where: raw("(membership_role = 'PROJECT_LEADER')"))
 }
 
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
@@ -791,7 +794,6 @@ model research_groups {
   id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code                     String                     @unique @db.VarChar(50)
   name                     String                     @db.VarChar(255)
-  lead_id                  String                     @db.Uuid
   description              String?
   is_active                Boolean                    @default(true)
   archived_at              DateTime?                  @db.Timestamptz(6)
@@ -805,7 +807,6 @@ model research_groups {
   interest_circles         interest_circles[]
   output_files             output_files[]
   pending_research_updates pending_research_updates[]
-  users                    users                      @relation(fields: [lead_id], references: [id], onUpdate: NoAction)
   research_opportunities   research_opportunities[]
   research_outputs         research_outputs[]
   research_projects        research_projects[]
@@ -931,7 +932,6 @@ model research_projects {
   project_type           project_type
   group_id               String?                  @db.Uuid
   direction_id           String?                  @db.Uuid
-  lead_id                String                   @db.Uuid
   funding_source         String?                  @db.VarChar(255)
   budget_amount          Decimal?                 @db.Decimal(15, 2)
   start_date             DateTime?                @db.Date
@@ -946,7 +946,6 @@ model research_projects {
   research_opportunities research_opportunities[]
   group_directions       group_directions?        @relation(fields: [direction_id, group_id], references: [id, group_id], onDelete: Restrict, onUpdate: NoAction)
   research_groups        research_groups?         @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  users                  users                    @relation(fields: [lead_id], references: [id], onUpdate: NoAction)
   research_records       research_records[]
   research_updates       research_updates[]
   research_outputs_scope research_outputs[]       @relation("research_outputs_scope_project_id")
@@ -954,7 +953,6 @@ model research_projects {
   @@index([created_at], map: "idx_research_projects_active", where: raw("(archived_at IS NULL)"))
   @@index([direction_id], map: "idx_research_projects_direction")
   @@index([group_id, archived_at], map: "idx_research_projects_group")
-  @@index([lead_id, archived_at], map: "idx_research_projects_lead")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1403,12 +1401,10 @@ model users {
   project_members                                                       project_members[]
   project_milestones                                                    project_milestones[]
   publication_claims                                                    publication_claims[]
-  research_groups                                                       research_groups[]
   research_interests                                                    research_interests[]
   research_opportunities                                                research_opportunities[]
   research_outputs_research_outputs_created_byTousers                   research_outputs[]               @relation("research_outputs_created_byTousers")
   research_outputs_research_outputs_owner_idTousers                     research_outputs[]               @relation("research_outputs_owner_idTousers")
-  research_projects                                                     research_projects[]
   research_records                                                      research_records[]
   research_seminars                                                     research_seminars[]
   research_topics                                                       research_topics[]
@@ -1649,6 +1645,11 @@ enum expected_role_type {
 enum group_member_role {
   MEMBER
   GROUP_LEADER
+}
+
+enum project_member_role {
+  PROJECT_LEADER
+  MEMBER
 }
 
 enum group_output_status {

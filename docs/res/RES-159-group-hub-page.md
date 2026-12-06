@@ -8,6 +8,14 @@ Implemented: 2026-11-15
 
 Updated for [PR #43 review](https://github.com/garankhi/researchos/pull/43#issuecomment-6943230107): 2026-11-18.
 
+> **Superseded.** This document records the group hub as it was built, when
+> management authority came either from the `research_groups.lead_id` column
+> ("designated lead") or from an unarchived `GROUP_LEADER` membership. That
+> column has since been dropped: leadership now lives only in `group_members`,
+> where a leader is a membership row with `role = 'GROUP_LEADER'`, and the
+> leader appears on the roster. The body below is kept unchanged as a
+> historical record.
+
 ## Confirmed requirements
 
 - The localized `/[locale]/groups/[groupId]` route requires login. Students must
