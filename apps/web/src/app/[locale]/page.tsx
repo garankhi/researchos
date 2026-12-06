@@ -7,7 +7,7 @@ export default async function Home() {
   const t = await getTranslations('home');
 
   return (
-    <Box as="main" bg="bg.subtle" flex="1">
+    <Box as="main" bg="home.background" flex="1">
       <Container
         maxW="64rem"
         px={{ base: '3', md: '4' }}

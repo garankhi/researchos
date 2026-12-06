@@ -168,16 +168,15 @@ const openAlexCard: SkeletonResult = {
   ],
 };
 
-const projectCard: SkeletonResult = {
-  name: 'profile-project-card',
+const projectRow: SkeletonResult = {
+  name: 'profile-project-row',
   viewportWidth: 768,
   width: 640,
-  height: 96,
+  height: 60,
   bones: [
-    [0, 0, 62, 18, 0],
-    [0, 28, 100, 12, 0],
-    [0, 48, 74, 12, 0],
-    [0, 72, 38, 14, 0],
+    [0, 0, 40, 40, 0],
+    [52, 4, 52, 16, 0],
+    [52, 28, 30, 12, 0],
   ],
 };
 
@@ -378,12 +377,30 @@ export function ProfileTabSkeleton({
     );
   }
 
+  if (tab === 'projects') {
+    return (
+      <Stack gap="4" py="1">
+        <DelayedSkeleton layout={groupHeading} />
+        {[1, 2, 3].map((row) => (
+          <Box
+            key={row}
+            py="3"
+            borderBottomWidth={row < 3 ? '1px' : '0'}
+            borderColor="border"
+          >
+            <DelayedSkeleton layout={projectRow} announce={false} />
+          </Box>
+        ))}
+      </Stack>
+    );
+  }
+
   const cardLayout = {
     applications: applicationCard,
     outputs: outputCard,
     interests: interestCard,
     openalex: openAlexCard,
-    projects: projectCard,
+    projects: projectRow,
   }[tab];
   const sideLayout = {
     applications: applicationAction,

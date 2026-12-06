@@ -306,6 +306,14 @@
         "PROJECT_FORMATION": "Project formation",
         "DATA_METHOD_EXCHANGE": "Data and method exchange",
         "FUNDING_CALL": "Funding call"
+      },
+      "projectTypes": {
+        "UNIVERSITY_GRANT": "University grant",
+        "MINISTRY_GRANT": "Ministry grant",
+        "STATE_GRANT": "State grant",
+        "INDUSTRY_LAB": "Industry lab",
+        "INTERNATIONAL_JOINT": "International joint research",
+        "COLLABORATIVE_RESEARCH": "Collaborative research"
       }
     }
   },
@@ -625,8 +633,14 @@
     },
     "projectsTab": {
       "title": "Research Projects",
+      "ledTitle": "Projects Led",
+      "memberTitle": "Member Of",
       "emptyTitle": "No research projects",
-      "emptyMessage": "This researcher does not lead or belong to any research projects yet."
+      "emptyMessage": "This researcher does not lead or belong to any research projects yet.",
+      "leaderBadge": "Lead",
+      "memberBadge": "Member",
+      "emptyLedMessage": "No projects led yet.",
+      "emptyMemberMessage": "Not a member of any project yet."
     },
     "outputsTab": {
       "title": "Research Outputs",

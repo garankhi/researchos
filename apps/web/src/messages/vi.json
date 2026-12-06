@@ -306,6 +306,14 @@
         "PROJECT_FORMATION": "Hình thành nhóm dự án",
         "DATA_METHOD_EXCHANGE": "Trao đổi dữ liệu và phương pháp",
         "FUNDING_CALL": "Kêu gọi tài trợ"
+      },
+      "projectTypes": {
+        "UNIVERSITY_GRANT": "Đề tài tài trợ của trường đại học",
+        "MINISTRY_GRANT": "Đề tài tài trợ của bộ ngành",
+        "STATE_GRANT": "Đề tài tài trợ của nhà nước",
+        "INDUSTRY_LAB": "Phòng thí nghiệm doanh nghiệp",
+        "INTERNATIONAL_JOINT": "Nghiên cứu hợp tác quốc tế",
+        "COLLABORATIVE_RESEARCH": "Nghiên cứu hợp tác"
       }
     }
   },
@@ -625,8 +633,14 @@
     },
     "projectsTab": {
       "title": "Dự án nghiên cứu",
+      "ledTitle": "Dự án phụ trách",
+      "memberTitle": "Thành viên",
       "emptyTitle": "Chưa có dự án nghiên cứu",
-      "emptyMessage": "Nhà nghiên cứu này chưa phụ trách hoặc tham gia dự án nghiên cứu nào."
+      "emptyMessage": "Nhà nghiên cứu này chưa phụ trách hoặc tham gia dự án nghiên cứu nào.",
+      "leaderBadge": "Trưởng dự án",
+      "memberBadge": "Thành viên",
+      "emptyLedMessage": "Chưa phụ trách dự án nào.",
+      "emptyMemberMessage": "Chưa tham gia dự án nào."
     },
     "outputsTab": {
       "title": "Công bố khoa học",

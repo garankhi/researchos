@@ -10,7 +10,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { FolderKanban, Users } from 'lucide-react';
+import { FolderKanban, Layers, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EmptyState } from '@/components/ui/feedback';
@@ -18,22 +18,10 @@ import { useRouter } from '@/i18n/navigation';
 import { EntityLink } from '@/features/discovery';
 import { useGroups } from '@/features/groups';
 import { useOpportunities } from '@/features/opportunities';
-import { ProjectCard } from '@/features/projects';
 import { useProjectsControllerFindAll } from '@/lib/api';
 import { HomeSidebarSkeleton } from './home-sidebar-skeletons';
 
 const listLimit = 5;
-
-/**
- * Reads a uuid the API sends as an open object.
- *
- * The generated model types the group's id as `{ [key: string]: unknown }`,
- * because the OpenAPI document describes it as an object with a uuid
- * format. The API sends a string, so it is narrowed back here.
- */
-function readId(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
-}
 
 /**
  * One panel of the home page's right column.
@@ -217,16 +205,26 @@ export function HomeSidebar() {
         ) : (
           <Stack gap="3">
             {projectItems.map((project) => (
-              <ProjectCard
-                key={project.id}
-                id={project.id}
-                title={project.title}
-                description={project.description}
-                leadId={project.leadId}
-                leadName={project.leadName}
-                groupId={readId(project.groupId)}
-                groupName={project.groupName}
-              />
+              <Flex key={project.id} align="flex-start" gap="2" minW="0">
+                <Icon
+                  as={Layers}
+                  boxSize="4"
+                  color="fg.muted"
+                  mt="0.5"
+                  flexShrink={0}
+                  aria-hidden
+                />
+                <Box minW="0">
+                  <Link asChild textStyle="sm" layerStyle="researchTextLink">
+                    <NextLink href={`/projects/${project.id}`}>
+                      {project.title}
+                    </NextLink>
+                  </Link>
+                  <Text textStyle="xs" color="fg.muted">
+                    {t(`projectTypes.${project.projectType}`)}
+                  </Text>
+                </Box>
+              </Flex>
             ))}
           </Stack>
         )}

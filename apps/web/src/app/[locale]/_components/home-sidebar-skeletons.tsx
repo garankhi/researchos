@@ -27,14 +27,17 @@ const sidebarList: SkeletonResult = {
 /**
  * The whole right column while it loads.
  *
- * Two panels are reserved, so the column's space is already taken when
- * the lists arrive.
+ * Three panels are reserved, one per list, so the column's space is already
+ * taken when the lists arrive.
  */
 export function HomeSidebarSkeleton() {
   return (
     <Stack gap="4">
       <Box bg="bg.panel" boxShadow="xs">
         <DelayedSkeleton layout={sidebarList} />
+      </Box>
+      <Box bg="bg.panel" boxShadow="xs">
+        <DelayedSkeleton layout={sidebarList} announce={false} />
       </Box>
       <Box bg="bg.panel" boxShadow="xs">
         <DelayedSkeleton layout={sidebarList} announce={false} />
