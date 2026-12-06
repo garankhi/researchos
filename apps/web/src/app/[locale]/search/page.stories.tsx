@@ -74,7 +74,13 @@ export const ExpiredSession: StoryObj<typeof meta> = {
             data:
               url === '/me'
                 ? me
-                : { people: 1, research: 0, group: 0, opportunity: 0 },
+                : {
+                    people: 1,
+                    research: 0,
+                    group: 0,
+                    opportunity: 0,
+                    project: 0,
+                  },
             status: 200,
             statusText: 'OK',
             headers: {},

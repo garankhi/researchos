@@ -52,7 +52,7 @@ export const Desktop: Story = {
     expect(
       options.getAllByRole('button').map((option) => option.textContent),
     ).toEqual(
-      ['Opportunities', 'People', 'Outputs', 'Groups'].map(
+      ['Opportunities', 'People', 'Outputs', 'Groups', 'Projects'].map(
         (category) => `quantum in ${category}`,
       ),
     );

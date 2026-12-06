@@ -613,6 +613,7 @@ describe('DiscoveryService against PostgreSQL', () => {
       people: 0,
       group: 0,
       opportunity: 0,
+      project: 0,
     });
   });
 

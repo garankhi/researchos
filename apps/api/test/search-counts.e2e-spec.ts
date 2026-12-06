@@ -488,6 +488,7 @@ describe('Search API', () => {
       people: 1,
       group: 1,
       opportunity: 1,
+      project: 0,
     });
     expect(before.pages[1].items).toMatchObject([
       { entityId: output, fullTextMatch: { fileId: publicFile, pages: [2] } },
@@ -628,6 +629,7 @@ describe('Search API', () => {
         people: 0,
         group: 0,
         opportunity: 0,
+        project: 0,
       });
       expect(results.text).not.toContain(marker);
       expect(counts.text).not.toContain(marker);

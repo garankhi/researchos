@@ -25,6 +25,7 @@ function seededClient() {
       research: 1,
       group: 0,
       opportunity: 0,
+      project: 0,
     },
   );
 
@@ -129,7 +130,7 @@ export default meta;
 export const Results: StoryObj<typeof meta> = {
   globals: { locale: 'en' },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getAllByRole('tab')).toHaveLength(4);
+    await expect(canvas.getAllByRole('tab')).toHaveLength(5);
     const homeTab = canvas.getByRole('tab', { name: /People/ });
     await expect(within(homeTab).getByText('21')).toBeVisible();
     const result = canvas.getByRole('heading', {
@@ -225,7 +226,13 @@ export const RecoverRemovedPage: StoryObj<typeof meta> = {
       if (config.url === '/search/counts') {
         config.adapter = async () => ({
           config,
-          data: { people: total, research: 0, group: 0, opportunity: 0 },
+          data: {
+            people: total,
+            research: 0,
+            group: 0,
+            opportunity: 0,
+            project: 0,
+          },
           status: 200,
           statusText: 'OK',
           headers: {},
