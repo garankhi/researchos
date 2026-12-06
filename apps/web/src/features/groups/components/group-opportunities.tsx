@@ -156,140 +156,158 @@ export function GroupOpportunities({
 }) {
   const t = useTranslations('groups');
   const locale = useLocale();
+
+  /*
+   * One opportunity row.
+   *
+   * The archived opportunities are read in the archive dialog, and their
+   * row offers the restore rather than the edit.
+   */
+  const renderRow = (
+    opportunity: Opportunity,
+    index: number,
+    total: number,
+    archived: boolean,
+  ) => (
+    <Box
+      key={opportunity.id}
+      position="relative"
+      borderBottomWidth={index < total - 1 ? '1px' : '0'}
+      borderColor="border"
+      pb={index < total - 1 ? '4' : '0'}
+    >
+      <Stack gap="3">
+        <Heading as="h3" size="md" pe={canManage ? '8' : '0'}>
+          <Link asChild color="fg">
+            <NextLink href={`/opportunities/${opportunity.id}`}>
+              {opportunity.title}
+            </NextLink>
+          </Link>
+        </Heading>
+        <Flex gap="2" align="center" flexWrap="wrap">
+          <Badge
+            variant="subtle"
+            colorPalette={
+              opportunity.status === 'OPEN'
+                ? 'green'
+                : opportunity.status === 'FILLED'
+                  ? 'blue'
+                  : 'gray'
+            }
+          >
+            {t(`statuses.${opportunity.status}`)}
+          </Badge>
+          <Text textStyle="sm" color="fg.muted">
+            {t(`kinds.${opportunity.opportunityKind}`)} ·{' '}
+            {t(`audiences.${opportunity.targetAudience}`)}
+          </Text>
+        </Flex>
+        {opportunity.description ? (
+          <Text textStyle="sm" color="fg.muted" lineClamp={3}>
+            {opportunity.description}
+          </Text>
+        ) : null}
+        {opportunity.expectedRole ? (
+          <Text textStyle="sm" color="fg.muted">
+            {t('expectedRole')}: {opportunity.expectedRole}
+          </Text>
+        ) : null}
+        {opportunity.applicationDeadline ? (
+          <Text textStyle="sm" color="fg.muted">
+            {t('deadline', {
+              date: new Date(opportunity.applicationDeadline).toLocaleString(
+                locale,
+              ),
+            })}
+          </Text>
+        ) : null}
+        {archived && canManage && opportunity.canManage ? (
+          <HubMenu positioned>
+            <HubAction
+              groupId={groupId}
+              label={t('restoreOpportunity')}
+              confirm
+              action={() =>
+                opportunitiesControllerUpdate(opportunity.id, {
+                  archivedAt: null,
+                })
+              }
+            />
+          </HubMenu>
+        ) : canManage &&
+          opportunity.canManage === true &&
+          !opportunity.archivedAt ? (
+          <HubMenu positioned>
+            <OpportunityEditor groupId={groupId} opportunity={opportunity} />
+            {opportunity.status === 'DRAFT' ? (
+              <HubAction
+                groupId={groupId}
+                label={t('openOpportunity')}
+                action={() => opportunitiesControllerOpen(opportunity.id)}
+              />
+            ) : null}
+            {opportunity.status === 'OPEN' ? (
+              <HubAction
+                groupId={groupId}
+                label={t('fillOpportunity')}
+                confirm
+                action={() => opportunitiesControllerFill(opportunity.id)}
+              />
+            ) : null}
+            {opportunity.status === 'FILLED' ? (
+              <HubAction
+                groupId={groupId}
+                label={t('closeOpportunity')}
+                confirm
+                action={() => opportunitiesControllerClose(opportunity.id)}
+              />
+            ) : null}
+            <HubAction
+              groupId={groupId}
+              label={t('archiveOpportunity')}
+              confirm
+              danger
+              action={() =>
+                opportunitiesControllerUpdate(opportunity.id, {
+                  archivedAt: new Date().toISOString(),
+                })
+              }
+            />
+          </HubMenu>
+        ) : null}
+      </Stack>
+    </Box>
+  );
+
   return (
     <HubSection
       title={t('opportunities')}
-      archive={archive}
-      action={
-        canManage && !archive?.showing ? (
-          <OpportunityEditor groupId={groupId} />
-        ) : null
+      action={canManage ? <OpportunityEditor groupId={groupId} /> : null}
+      archive={
+        archive
+          ? {
+              showing: archive.showing,
+              toggle: archive.toggle,
+              close: archive.close,
+              title: t('archivedOpportunities'),
+              content: (
+                <HubList query={archive.query} archived>
+                  {(items) =>
+                    items.map((opportunity, index) =>
+                      renderRow(opportunity, index, items.length, true),
+                    )
+                  }
+                </HubList>
+              ),
+            }
+          : undefined
       }
     >
-      <HubList
-        query={archive?.showing ? archive.query : query}
-        archived={archive?.showing}
-      >
+      <HubList query={query}>
         {(items) =>
-          items.map((opportunity, index) => (
-            <Box
-              key={opportunity.id}
-              position="relative"
-              borderBottomWidth={index < items.length - 1 ? '1px' : '0'}
-              borderColor="border"
-              pb={index < items.length - 1 ? '4' : '0'}
-            >
-              <Stack gap="3">
-                <Heading as="h3" size="md" pe={canManage ? '8' : '0'}>
-                  <Link asChild color="fg">
-                    <NextLink href={`/opportunities/${opportunity.id}`}>
-                      {opportunity.title}
-                    </NextLink>
-                  </Link>
-                </Heading>
-                <Flex gap="2" align="center" flexWrap="wrap">
-                  <Badge
-                    variant="subtle"
-                    colorPalette={
-                      opportunity.status === 'OPEN'
-                        ? 'green'
-                        : opportunity.status === 'FILLED'
-                          ? 'blue'
-                          : 'gray'
-                    }
-                  >
-                    {t(`statuses.${opportunity.status}`)}
-                  </Badge>
-                  <Text textStyle="sm" color="fg.muted">
-                    {t(`kinds.${opportunity.opportunityKind}`)} ·{' '}
-                    {t(`audiences.${opportunity.targetAudience}`)}
-                  </Text>
-                </Flex>
-                {opportunity.description ? (
-                  <Text textStyle="sm" color="fg.muted" lineClamp={3}>
-                    {opportunity.description}
-                  </Text>
-                ) : null}
-                {opportunity.expectedRole ? (
-                  <Text textStyle="sm" color="fg.muted">
-                    {t('expectedRole')}: {opportunity.expectedRole}
-                  </Text>
-                ) : null}
-                {opportunity.applicationDeadline ? (
-                  <Text textStyle="sm" color="fg.muted">
-                    {t('deadline', {
-                      date: new Date(
-                        opportunity.applicationDeadline,
-                      ).toLocaleString(locale),
-                    })}
-                  </Text>
-                ) : null}
-                {archive?.showing && canManage && opportunity.canManage ? (
-                  <HubMenu positioned>
-                    <HubAction
-                      groupId={groupId}
-                      label={t('restoreOpportunity')}
-                      confirm
-                      action={() =>
-                        opportunitiesControllerUpdate(opportunity.id, {
-                          archivedAt: null,
-                        })
-                      }
-                    />
-                  </HubMenu>
-                ) : canManage &&
-                  opportunity.canManage === true &&
-                  !opportunity.archivedAt ? (
-                  <HubMenu positioned>
-                    <OpportunityEditor
-                      groupId={groupId}
-                      opportunity={opportunity}
-                    />
-                    {opportunity.status === 'DRAFT' ? (
-                      <HubAction
-                        groupId={groupId}
-                        label={t('openOpportunity')}
-                        action={() =>
-                          opportunitiesControllerOpen(opportunity.id)
-                        }
-                      />
-                    ) : null}
-                    {opportunity.status === 'OPEN' ? (
-                      <HubAction
-                        groupId={groupId}
-                        label={t('fillOpportunity')}
-                        confirm
-                        action={() =>
-                          opportunitiesControllerFill(opportunity.id)
-                        }
-                      />
-                    ) : null}
-                    {opportunity.status === 'FILLED' ? (
-                      <HubAction
-                        groupId={groupId}
-                        label={t('closeOpportunity')}
-                        confirm
-                        action={() =>
-                          opportunitiesControllerClose(opportunity.id)
-                        }
-                      />
-                    ) : null}
-                    <HubAction
-                      groupId={groupId}
-                      label={t('archiveOpportunity')}
-                      confirm
-                      danger
-                      action={() =>
-                        opportunitiesControllerUpdate(opportunity.id, {
-                          archivedAt: new Date().toISOString(),
-                        })
-                      }
-                    />
-                  </HubMenu>
-                ) : null}
-              </Stack>
-            </Box>
-          ))
+          items.map((opportunity, index) =>
+            renderRow(opportunity, index, items.length, false),
+          )
         }
       </HubList>
     </HubSection>

@@ -36,7 +36,7 @@ import {
   type ProjectMemberRole,
   type ProjectMembershipRole,
 } from '../types';
-import { ProjectSection } from './project-controls';
+import { ProjectRowMenu, ProjectSection } from './project-controls';
 
 /**
  * The project's roster.
@@ -227,32 +227,30 @@ export function ProjectMembers({
                 </Stack>
 
                 {canManage ? (
-                  <Flex gap="2" flexShrink={0}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setReRole(member)}
-                    >
-                      {t('changeRole')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      colorPalette="red"
-                      /*
-                       * The last leader of a project may not be removed:
-                       * the backend refuses it. With more than one
-                       * leader, one of them may go.
-                       */
-                      disabled={
-                        member.membershipRole === 'PROJECT_LEADER' &&
-                        leaderCount <= 1
-                      }
-                      onClick={() => setRemoving(member)}
-                    >
-                      {t('removeMember')}
-                    </Button>
-                  </Flex>
+                  <Box flexShrink={0}>
+                    <ProjectRowMenu
+                      label={t('memberActions')}
+                      items={[
+                        {
+                          label: t('changeRole'),
+                          onSelect: () => setReRole(member),
+                        },
+                        {
+                          label: t('removeMember'),
+                          danger: true,
+                          /*
+                           * The last leader of a project may not be
+                           * removed: the backend refuses it. With more
+                           * than one leader, one of them may go.
+                           */
+                          disabled:
+                            member.membershipRole === 'PROJECT_LEADER' &&
+                            leaderCount <= 1,
+                          onSelect: () => setRemoving(member),
+                        },
+                      ]}
+                    />
+                  </Box>
                 ) : null}
               </Flex>
             </Box>

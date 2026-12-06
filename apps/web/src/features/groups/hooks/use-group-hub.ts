@@ -53,8 +53,13 @@ export type HubCollection<T> = {
 };
 
 export type HubArchive<T> = {
+  /** Whether the archive dialog is open. */
   showing: boolean;
+  /** Opens or closes the archive dialog. */
   toggle: () => void;
+  /** Closes the archive dialog. */
+  close: () => void;
+  /** The archived list, read inside the archive dialog. */
   query: HubCollection<T>;
 };
 
@@ -120,6 +125,7 @@ export function useGroupArchiveViews(
     return {
       showing: open[tab],
       toggle: () => setOpen((state) => ({ ...state, [tab]: !state[tab] })),
+      close: () => setOpen((state) => ({ ...state, [tab]: false })),
       query,
     };
   }

@@ -206,6 +206,67 @@ export function ProjectActionMenu({
 }
 
 /**
+ * One item of a row's action menu.
+ */
+export type ProjectRowMenuItem = {
+  /** The item's label. */
+  label: string;
+  /** Runs when the item is chosen. */
+  onSelect: () => void;
+  /** Whether the item is dimmed and cannot be chosen. */
+  disabled?: boolean;
+  /** Whether the item is a destructive one, and reads as one. */
+  danger?: boolean;
+};
+
+/**
+ * The action menu of one row.
+ *
+ * A row that carries two actions used to carry two buttons beside it,
+ * which pushed the row's own content around and left the reader
+ * choosing between them before they knew what the row was. The menu
+ * keeps the actions together and leaves the row for the record it
+ * describes.
+ */
+export function ProjectRowMenu({
+  label,
+  items,
+}: {
+  /** The menu trigger's accessible name. */
+  label: string;
+  /** The actions the menu offers. */
+  items: ProjectRowMenuItem[];
+}) {
+  return (
+    <Menu.Root positioning={{ placement: 'bottom-end' }}>
+      <Menu.Trigger asChild>
+        <IconButton size="sm" variant="ghost" aria-label={label}>
+          <Ellipsis />
+        </IconButton>
+      </Menu.Trigger>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content shadow="overlayPanel" borderRadius="0">
+            {items.map((item) => (
+              <Menu.Item
+                key={item.label}
+                value={item.label}
+                disabled={item.disabled}
+                color={item.danger ? 'fg.error' : undefined}
+                layerStyle="interactiveRow"
+                onSelect={item.onSelect}
+              >
+                {item.label}
+              </Menu.Item>
+            ))}
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
+  );
+}
+
+/**
  * A panel inside the project's main column.
  *
  * Mirrors the group's `HubSection`: a heading row with the actions on the

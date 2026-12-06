@@ -66,7 +66,6 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The roster shows the bare name.
- *
  * The name, the rank and the degree are stored apart, and the display
  * name is composed at display time — but the roster does not use it.
  * The roster is a list of people and it reads by its names; the
@@ -187,16 +186,27 @@ export const ReadonlyRoster: Story = {
 export const ArchivedRoster: Story = {
   args: {
     canManage: true,
-    archive: { showing: true, toggle: fn(), query },
+    archive: { showing: true, toggle: fn(), close: fn(), query },
   },
-  play: async ({ canvas, userEvent, globals }) => {
+  play: async ({ userEvent, globals }) => {
     const t = (globals.locale === 'en' ? en : vi).groups;
     const body = within(document.body);
+    /*
+     * The archive opens a dialog rather than replacing the roster, so
+     * the roster stays on the page and the archived rows are read
+     * beside it.
+     */
+    const dialog = await body.findByRole('dialog');
+    await waitFor(() => expect(dialog).toBeVisible());
     await expect(
-      canvas.getByRole('button', { name: t.archived }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      within(dialog).getByRole('heading', { name: t.archivedMembers }),
+    ).toBeVisible();
+    /*
+     * The archived rows live in the dialog, and they offer the restore
+     * rather than the edit.
+     */
     await userEvent.click(
-      canvas.getAllByRole('button', { name: t.actions })[0],
+      (await within(dialog).findAllByRole('button', { name: t.actions }))[0],
     );
     await expect(
       body.queryByRole('menuitem', { name: t.changeRole }),

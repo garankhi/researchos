@@ -66,12 +66,110 @@ export function GroupMembers({
     });
   };
 
+  /*
+   * The roster the reader sees: the live members.
+   *
+   * The archived members live in the archive dialog instead of taking
+   * this list's place, so the reader always sees who is in the group now.
+   */
+  const renderRows = (members: Member[], archived: boolean) => {
+    /*
+     * The people who lead the group. Leadership is a membership role, so
+     * the roster counts the leader rows it has in hand. The last leader of
+     * an active group cannot be removed, so the roster knows who may still
+     * be touched.
+     */
+    const leaderCount = members.filter(
+      (member) => member.role === 'GROUP_LEADER',
+    ).length;
+
+    return members.map((member, index) => (
+      <GroupMemberRow
+        key={member.userId}
+        member={member}
+        isLast={index === members.length - 1}
+      >
+        <GroupMemberCard member={member} canManage={canManage}>
+          {member.role === 'GROUP_LEADER' ? (
+            <Badge alignSelf="start" variant="subtle" colorPalette="blue">
+              {t('leaderBadge')}
+            </Badge>
+          ) : (
+            <Badge alignSelf="start" variant="subtle" colorPalette="gray">
+              {t(`roles.${member.role}`)}
+            </Badge>
+          )}
+          {archived && canManage ? (
+            <HubMenu positioned>
+              <HubAction
+                groupId={groupId}
+                label={t('restoreMember')}
+                confirm
+                confirmationMessage={t('restoreMemberNotice')}
+                action={() =>
+                  groupMembersControllerRestore(groupId, member.userId)
+                }
+              />
+            </HubMenu>
+          ) : canManage ? (
+            <HubMenu positioned>
+              <HubEditor
+                groupId={groupId}
+                label={t('changeRole')}
+                title={t('changeRole')}
+                fields={[
+                  {
+                    name: 'role',
+                    label: t('role'),
+                    initial: member.role,
+                    options: roles,
+                  },
+                ]}
+                submit={(values) =>
+                  groupMembersControllerUpdate(groupId, member.userId, {
+                    role: values.role as Member['role'],
+                  })
+                }
+              />
+              <HubAction
+                groupId={groupId}
+                label={t('removeMember')}
+                confirm
+                danger
+                /*
+                 * The last leader of an active group may not be
+                 * removed. With several leaders, one of them can
+                 * still be archived.
+                 */
+                disabled={
+                  active && member.role === 'GROUP_LEADER' && leaderCount <= 1
+                }
+                action={() =>
+                  groupMembersControllerRemove(groupId, member.userId).catch(
+                    (failure: unknown) => {
+                      /*
+                       * The last leader of an active group cannot be
+                       * removed. The refusal is a message the reader has
+                       * to see, so it goes to the snackbar as well as to
+                       * the dialog they just confirmed.
+                       */
+                      reportLeadRemovalDenied(failure);
+                    },
+                  )
+                }
+              />
+            </HubMenu>
+          ) : null}
+        </GroupMemberCard>
+      </GroupMemberRow>
+    ));
+  };
+
   return (
     <HubSection
       title={t('members')}
-      archive={archive}
       action={
-        canManage && !archive?.showing ? (
+        canManage ? (
           <HubEditor
             groupId={groupId}
             label={t('addMember')}
@@ -109,107 +207,23 @@ export function GroupMembers({
           />
         ) : null
       }
+      archive={
+        archive
+          ? {
+              showing: archive.showing,
+              toggle: archive.toggle,
+              close: archive.close,
+              title: t('archivedMembers'),
+              content: (
+                <HubList query={archive.query} archived>
+                  {(members) => renderRows(members, true)}
+                </HubList>
+              ),
+            }
+          : undefined
+      }
     >
-      <HubList
-        query={archive?.showing ? archive.query : query}
-        archived={archive?.showing}
-      >
-        {(members) => {
-          /*
-           * The people who lead the group. Leadership is a membership
-           * role, so the roster counts the leader rows it has in hand.
-           * The last leader of an active group cannot be removed, so the
-           * roster knows who may still be touched.
-           */
-          const leaderCount = members.filter(
-            (member) => member.role === 'GROUP_LEADER',
-          ).length;
-
-          return members.map((member, index) => (
-            <GroupMemberRow
-              key={member.userId}
-              member={member}
-              isLast={index === members.length - 1}
-            >
-              <GroupMemberCard member={member} canManage={canManage}>
-                {member.role === 'GROUP_LEADER' ? (
-                  <Badge alignSelf="start" variant="subtle" colorPalette="blue">
-                    {t('leaderBadge')}
-                  </Badge>
-                ) : (
-                  <Badge alignSelf="start" variant="subtle" colorPalette="gray">
-                    {t(`roles.${member.role}`)}
-                  </Badge>
-                )}
-                {archive?.showing && canManage ? (
-                  <HubMenu positioned>
-                    <HubAction
-                      groupId={groupId}
-                      label={t('restoreMember')}
-                      confirm
-                      confirmationMessage={t('restoreMemberNotice')}
-                      action={() =>
-                        groupMembersControllerRestore(groupId, member.userId)
-                      }
-                    />
-                  </HubMenu>
-                ) : canManage ? (
-                  <HubMenu positioned>
-                    <HubEditor
-                      groupId={groupId}
-                      label={t('changeRole')}
-                      title={t('changeRole')}
-                      fields={[
-                        {
-                          name: 'role',
-                          label: t('role'),
-                          initial: member.role,
-                          options: roles,
-                        },
-                      ]}
-                      submit={(values) =>
-                        groupMembersControllerUpdate(groupId, member.userId, {
-                          role: values.role as Member['role'],
-                        })
-                      }
-                    />
-                    <HubAction
-                      groupId={groupId}
-                      label={t('removeMember')}
-                      confirm
-                      danger
-                      /*
-                       * The last leader of an active group may not be
-                       * removed. With several leaders, one of them can
-                       * still be archived.
-                       */
-                      disabled={
-                        active &&
-                        member.role === 'GROUP_LEADER' &&
-                        leaderCount <= 1
-                      }
-                      action={() =>
-                        groupMembersControllerRemove(
-                          groupId,
-                          member.userId,
-                        ).catch((failure: unknown) => {
-                          /*
-                           * The last leader of an active group cannot be
-                           * removed. The refusal is a message the reader has
-                           * to see, so it goes to the snackbar as well as to
-                           * the dialog they just confirmed.
-                           */
-                          reportLeadRemovalDenied(failure);
-                        })
-                      }
-                    />
-                  </HubMenu>
-                ) : null}
-              </GroupMemberCard>
-            </GroupMemberRow>
-          ));
-        }}
-      </HubList>
+      <HubList query={query}>{(members) => renderRows(members, false)}</HubList>
     </HubSection>
   );
 }

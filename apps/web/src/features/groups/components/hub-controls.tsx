@@ -10,6 +10,8 @@ import { z } from 'zod';
 import {
   Box,
   Button,
+  CloseButton,
+  Dialog,
   Flex,
   Heading,
   IconButton,
@@ -508,6 +510,70 @@ export function HubList<T>({
   );
 }
 
+/**
+ * The dialog that lists what a section archived.
+ *
+ * The archive used to replace the section's own list with the archived
+ * one, inline: pressing **Archived** turned the members tab into the
+ * archived members and left the reader to work out where they were.
+ * The archive is a second reading of the section rather than a
+ * replacement of it, so it gets a dialog of its own and the section
+ * keeps showing what it is for.
+ */
+export function HubArchiveDialog({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  /** Whether the dialog is open. */
+  open: boolean;
+  /** Called when the dialog asks to close. */
+  onClose: () => void;
+  /** The dialog's title. */
+  title: ReactNode;
+  /** The archived list. */
+  children: ReactNode;
+}) {
+  const t = useTranslations('common');
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(details) => {
+        if (!details.open) onClose();
+      }}
+      placement="center"
+      size="lg"
+      scrollBehavior="inside"
+      lazyMount
+      unmountOnExit
+    >
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content
+            borderRadius="0"
+            shadow="overlayPanel"
+            mx="4"
+            maxW="lg"
+            w="full"
+          >
+            <Dialog.Header>
+              <Dialog.Title>{title}</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body>
+              <Stack gap="4">{children}</Stack>
+            </Dialog.Body>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" aria-label={t('close')} />
+            </Dialog.CloseTrigger>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}
+
 export function HubSection({
   title,
   action,
@@ -517,7 +583,25 @@ export function HubSection({
   title: string;
   /** Rendered on the right of the section heading. */
   action?: ReactNode;
-  archive?: { showing: boolean; toggle: () => void };
+  /**
+   * The archive of this section.
+   *
+   * The archive opens a dialog rather than replacing the section's list,
+   * so the section keeps showing the live list while the archive is read
+   * beside it.
+   */
+  archive?: {
+    /** Whether the dialog is open. */
+    showing: boolean;
+    /** Opens or closes the dialog. */
+    toggle: () => void;
+    /** Closes the dialog. */
+    close: () => void;
+    /** The dialog's title. */
+    title: string;
+    /** The archived list, rendered inside the dialog. */
+    content: ReactNode;
+  };
   children: ReactNode;
 }) {
   const t = useTranslations('groups');
@@ -540,8 +624,8 @@ export function HubSection({
           {archive ? (
             <Button
               size="sm"
-              variant={archive.showing ? 'solid' : 'outline'}
-              aria-pressed={archive.showing}
+              variant="outline"
+              aria-haspopup="dialog"
               onClick={archive.toggle}
             >
               {t('archived')}
@@ -553,6 +637,15 @@ export function HubSection({
       <Box p={{ base: '4', md: '6' }}>
         <Stack gap="4">{children}</Stack>
       </Box>
+      {archive ? (
+        <HubArchiveDialog
+          open={archive.showing}
+          onClose={archive.close}
+          title={archive.title}
+        >
+          {archive.content}
+        </HubArchiveDialog>
+      ) : null}
     </Box>
   );
 }
