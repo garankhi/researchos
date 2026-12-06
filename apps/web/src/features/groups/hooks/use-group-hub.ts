@@ -17,9 +17,11 @@ import {
   groupOutputLinksControllerList,
   opportunitiesControllerFindAll,
   applicationsControllerForGroup,
+  projectsControllerFindAll,
   getDiscoveryControllerSearchQueryKey,
   getDiscoveryControllerCountsQueryKey,
 } from '@/lib/api';
+import { toProject } from '@/features/projects';
 import { groupPermissions, type GroupTab } from '../types';
 
 export function useHubCollection<T>(
@@ -147,6 +149,34 @@ export function useGroupHub(groupId: string) {
     enabled: Boolean(groupId && user),
   });
   const enabled = Boolean(group.data && user);
+  /*
+   * The group's projects.
+   *
+   * They are read from the projects endpoint rather than from the group's
+   * own hub, so the list follows the projects endpoint's own visibility
+   * rules. The read is paginated like the others, so the section can
+   * offer a *Load more* the way the members and directions sections do.
+   */
+  const projects = useHubCollection(
+    [...key, 'projects'],
+    enabled,
+    async (page, signal) => {
+      const response = await projectsControllerFindAll(
+        { groupId, page, limit: 20 },
+        undefined,
+        signal,
+      );
+      /*
+       * The payload is mapped onto the feature's own shape as it
+       * arrives, so the ids are ids rather than the open objects the
+       * generated models type them as.
+       */
+      return {
+        items: response.items.map(toProject),
+        meta: response.meta,
+      };
+    },
+  );
   const members = useHubCollection(
     [...key, 'members'],
     enabled,
@@ -229,6 +259,7 @@ export function useGroupHub(groupId: string) {
     pendingOutputs,
     opportunities,
     applications,
+    projects,
     permissions,
   };
 }

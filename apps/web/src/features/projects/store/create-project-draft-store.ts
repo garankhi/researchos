@@ -120,7 +120,6 @@ export interface CreateProjectDraftState {
   /** The step the creator was on. */
   step: CreateProjectStep;
 }
-
 /**
  * The actions the draft offers.
  */
@@ -144,6 +143,34 @@ const emptyDraft: CreateProjectDraftState = {
 };
 
 /**
+ * The information a draft starts with when a group is already chosen.
+ *
+ * The creator may arrive at the creation screen from a group, and then
+ * the group is settled before the first keystroke — so the draft
+ * records it, and the form opens with the group already selected.
+ *
+ * Everything else is empty. The title and the kind are still the
+ * creator's to choose, so the draft does not pretend to be filled in.
+ */
+function seededDraft(groupId: string): CreateProjectDraftState {
+  return {
+    ...emptyDraft,
+    info: {
+      title: '',
+      code: '',
+      projectType: '',
+      groupId,
+      directionId: '',
+      fundingSource: '',
+      description: '',
+      budgetAmount: '',
+      startDate: '',
+      endDate: '',
+    },
+  };
+}
+
+/**
  * The project creation draft store.
  *
  * The store is created per researcher rather than as a module-level
@@ -157,8 +184,14 @@ const emptyDraft: CreateProjectDraftState = {
  * @param userId The researcher the draft belongs to. The instance is
  * the namespace, so the id is not read here; it stays in the signature
  * because the call site creates the store per researcher.
+ * @param groupId The group the project belongs to, when the creator
+ * came from a group. The group is settled before the creator types
+ * anything, so the draft starts with it chosen.
  */
-export function createCreateProjectDraftStore(userId: string | undefined) {
+export function createCreateProjectDraftStore(
+  userId: string | undefined,
+  groupId?: string,
+) {
   // The instance is the namespace; the id only says which researcher
   // this one belongs to. Referenced so the parameter is not reported as
   // unused.
@@ -166,7 +199,7 @@ export function createCreateProjectDraftStore(userId: string | undefined) {
 
   return create<CreateProjectDraftState & CreateProjectDraftActions>()(
     (set) => ({
-      ...emptyDraft,
+      ...(groupId ? seededDraft(groupId) : emptyDraft),
 
       setInfo: (values) => set({ info: values }),
 

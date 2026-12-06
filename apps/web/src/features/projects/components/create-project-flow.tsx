@@ -72,7 +72,7 @@ import { CreateProjectMembersStep } from './create-project-steps/create-project-
  * — so the step buttons stay visible, and the mandatory rule is the
  * only thing that stops the flow.
  */
-export function CreateProjectFlow() {
+export function CreateProjectFlow({ groupId }: { groupId?: string }) {
   const t = useTranslations('projects.create');
   const tCommon = useTranslations('common');
   const tErrors = useTranslations('errors');
@@ -89,10 +89,14 @@ export function CreateProjectFlow() {
   /*
    * The draft is namespaced per researcher, so two accounts in the same
    * browser keep two drafts and neither sees the other's.
+   *
+   * A creator who came from a group starts with that group chosen: the
+   * group is settled before they type anything, so asking them to pick
+   * it again would be asking a question they already answered.
    */
   const draft = useMemo(
-    () => createCreateProjectDraftStore(user?.id),
-    [user?.id],
+    () => createCreateProjectDraftStore(user?.id, groupId),
+    [user?.id, groupId],
   );
 
   /*
@@ -229,10 +233,15 @@ export function CreateProjectFlow() {
    * only armed once there is an answer worth keeping: a filled
    * information form or a member on the roster. A creator who has
    * answered nothing is never interrupted.
+   *
+   * A group the creator arrived with does not count as an answer: the
+   * group was settled before they typed anything, so there is nothing
+   * of theirs to lose. The draft's information is therefore only
+   * counted when the creator has actually filled the form in.
    */
   const hasUnsavedWork =
-    draft((state) => state.info !== null || state.members.length > 0) ||
-    Boolean(infoValues && infoValues.title.trim());
+    Boolean(infoValues && infoValues.title.trim()) ||
+    draft((state) => state.members.length > 0);
 
   /*
    * The guard is off once the project has been written. The draft is

@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AccessFeedback } from '@/components/ui/access-feedback';
 import {
   RequireAuth,
@@ -9,6 +10,26 @@ import {
 } from '@/features/identity';
 import { CreateProjectFlow } from '@/features/projects';
 import Loading from '../../loading';
+
+/**
+ * Reads the group the creator came from.
+ *
+ * The creation screen may be reached from a group, and then the group
+ * is settled before the creator types anything — so the group travels
+ * in the URL and the screen opens with it already chosen.
+ *
+ * A value that is not a uuid is ignored: a hand-edited URL must not put
+ * a malformed id into the create payload.
+ */
+function readGroupId(value: string | null): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(
+    trimmed,
+  )
+    ? trimmed
+    : undefined;
+}
 
 /**
  * The project creation screen.
@@ -23,12 +44,16 @@ import Loading from '../../loading';
  */
 function CreateProjectScreen() {
   const user = useCurrentUser();
+  const groupId = readGroupId(useSearchParams().get('groupId'));
 
   return (
     <RequireAuth returnTo="/projects/new">
       <RequireOnboarding>
         {user?.roles.includes('RESEARCHER') ? (
-          <CreateProjectFlow key={user.id} />
+          <CreateProjectFlow
+            key={`${user.id}:${groupId ?? ''}`}
+            groupId={groupId}
+          />
         ) : (
           <AccessFeedback status={403} />
         )}

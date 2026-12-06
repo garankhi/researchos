@@ -18,6 +18,7 @@ import { useCurrentUser } from '@/features/identity';
 import {
   useGroupDirectionsControllerList,
   useGroupsControllerFindAll,
+  useGroupsControllerFindOne,
 } from '@/lib/api';
 import { apiErrorCode } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
@@ -183,6 +184,35 @@ export function CreateProjectInfoStep({
     const ledIds = new Set(led.map((group) => group.id));
     return [...led, ...member.filter((group) => !ledIds.has(group.id))];
   }, [ledGroupsQuery.data, memberGroupsQuery.data]);
+
+  /*
+   * The group the project belongs to.
+   *
+   * The creator may have come here from a group, and then the group is
+   * already chosen. The list of groups the caller belongs to is read
+   * from their memberships, so it holds the group in practice — but a
+   * select that does not offer its own value shows an empty field and
+   * the creator cannot tell that the group is chosen. So the chosen
+   * group is read directly when the list does not carry it.
+   */
+  const chosenGroupId = draftValues?.groupId ?? '';
+
+  const chosenGroupQuery = useGroupsControllerFindOne(chosenGroupId, {
+    query: {
+      enabled: Boolean(
+        chosenGroupId && !groups.some((group) => group.id === chosenGroupId),
+      ),
+      staleTime: 60 * 1000,
+    },
+  });
+
+  const groupOptions = useMemo(() => {
+    if (!chosenGroupId) return groups;
+    if (groups.some((group) => group.id === chosenGroupId)) return groups;
+    const chosen = chosenGroupQuery.data;
+    if (!chosen) return groups;
+    return [...groups, chosen];
+  }, [groups, chosenGroupId, chosenGroupQuery.data]);
 
   /*
    * The chosen group, watched rather than read from the form.
@@ -413,7 +443,7 @@ export function CreateProjectInfoStep({
              */}
             <FormSelect name="groupId" label={t('group')} control={control}>
               <option value="">{t('standaloneGroup')}</option>
-              {groups.map((group) => (
+              {groupOptions.map((group) => (
                 <option key={group.id} value={group.id}>
                   {group.name}
                 </option>

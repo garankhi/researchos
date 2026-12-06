@@ -28,6 +28,7 @@ export {
   PROJECT_STATUSES,
   PROJECT_TYPES,
   projectPermissions,
+  toProject,
 } from './types';
 export type {
   Project,
