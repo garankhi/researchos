@@ -15,7 +15,7 @@ import {
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { domainErrorCodes } from '@researchos/error-codes';
-import { EntityLink } from '@/features/discovery';
+import { EntityLink, PeopleComboboxField } from '@/features/discovery';
 import { resolveApiUrl } from '@/lib/api-url';
 import {
   apiErrorCode,
@@ -27,7 +27,7 @@ import { resolveErrorCode } from '@/utils/error-messages';
 import { FormModal } from '@/components/ui/form-modal';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
-import { FormSelect, FormTextField } from '@/components/ui/form';
+import { FormSelect } from '@/components/ui/form';
 import { useProjectMemberMutations } from '../hooks/use-project-hub';
 import {
   PROJECT_MEMBER_ROLES,
@@ -291,7 +291,17 @@ export function ProjectMembers({
         isSubmitting={add.isPending}
       >
         <Stack gap="4">
-          <FormTextField name="userId" label={t('userId')} required />
+          <PeopleComboboxField
+            name="userId"
+            container="project"
+            containerId={projectId}
+            label={t('researcher')}
+            placeholder={t('searchResearcher')}
+            searchFailedLabel={t('researcherSearchFailed')}
+            noResultsLabel={t('noResearcherFound')}
+            loadingLabel={t('searchingResearchers')}
+            searchHintLabel={t('researcherSearchHint')}
+          />
           <FormSelect name="role" label={t('role')}>
             {roleOptions.map((option) => (
               <option key={option.value} value={option.value}>

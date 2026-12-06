@@ -19,6 +19,11 @@ import { readDatabaseFailure } from '../../common/errors/database-errors.js';
 import { AcademicDegreeEnum } from '../profiles/dto/academic-degree.enum.js';
 import { AcademicRankEnum } from '../profiles/dto/academic-rank.enum.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
+import { DiscoveryService } from '../discovery/discovery.service.js';
+import type {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
 import { hasGroupManagementAuthority } from './group-management.js';
 import type {
   AddGroupMemberDto,
@@ -54,7 +59,10 @@ interface MemberDisplay {
 
 @Injectable()
 export class GroupMembersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly discovery: DiscoveryService,
+  ) {}
 
   async findAll(
     groupId: string,
@@ -95,6 +103,44 @@ export class GroupMembersService {
         meta: buildPaginationMeta({ page, limit }, items.length, total),
       };
     });
+  }
+
+  /**
+   * Lists the people who could be added to this group.
+   *
+   * Only a caller with group management authority may look: the picker
+   * feeds a write, and the write is theirs to make.
+   *
+   * The people are read from the search index, so the picker offers the
+   * same researchers the discovery search finds by name.
+   *
+   * The people who are already active members are left out. A person
+   * whose membership was archived is *not* left out: adding them again
+   * restores the membership, so they are still a valid candidate.
+   */
+  async findCandidates(
+    groupId: string,
+    query: UserCandidateQueryDto,
+    callerId: string,
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    const memberIds = await this.prisma.$transaction(async (tx) => {
+      if (!(await hasGroupManagementAuthority(tx, groupId, callerId)))
+        throw new CodedHttpException(
+          domainErrorCodes.groups.accessDenied,
+          HttpStatus.FORBIDDEN,
+        );
+
+      // Only an active membership blocks the candidate. An archived one
+      // is restored by the add, so such a person may be offered again.
+      const members = await tx.group_members.findMany({
+        where: { group_id: groupId, archived_at: null },
+        select: { user_id: true },
+      });
+
+      return members.map((member) => member.user_id);
+    });
+
+    return this.discovery.findUserCandidates(callerId, query, memberIds);
   }
 
   async add(

@@ -13,7 +13,8 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import { FormSelect, FormTextField } from '@/components/ui/form';
+import { FormSelect } from '@/components/ui/form';
+import { PeopleComboboxField } from '@/features/discovery';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import {
   createProjectMemberSchema,
@@ -75,6 +76,14 @@ export function CreateProjectMembersStep({
     defaultValues: { userId: '', role: 'CO_PI', membershipRole: 'MEMBER' },
   });
 
+  /*
+   * The name of the researcher the creator picked.
+   *
+   * The picker writes the id into the form; the name travels beside it,
+   * so the roster the creator reads is written in names.
+   */
+  const [fullName, setFullName] = useState('');
+
   const submit = handleSubmit((values) => {
     setSubmitError(null);
     /*
@@ -82,13 +91,14 @@ export function CreateProjectMembersStep({
      * members they add are ordinary members. The authority is not chosen
      * here — it is changed later, on the project's roster.
      */
-    onAdd({ userId: values.userId, role: values.role });
+    onAdd({ userId: values.userId, role: values.role, fullName });
     /*
      * The form is emptied so the next member starts from a blank id.
      * The role is reset with it: a co-PI is the ordinary case, and
      * keeping the last choice would make a second one an accident.
      */
     reset({ userId: '', role: 'CO_PI', membershipRole: 'MEMBER' });
+    setFullName('');
   });
 
   return (
@@ -119,7 +129,7 @@ export function CreateProjectMembersStep({
               >
                 <Stack gap="1" minW="0">
                   <Text fontWeight="semibold" overflowWrap="anywhere">
-                    {member.userId}
+                    {member.fullName || member.userId}
                   </Text>
                   <Badge variant="subtle" colorPalette="gray" alignSelf="start">
                     {tProjects(`roles.${member.role}`)}
@@ -153,11 +163,17 @@ export function CreateProjectMembersStep({
 
         <form onSubmit={submit} noValidate>
           <Stack gap="4">
-            <FormTextField
+            <PeopleComboboxField
               name="userId"
-              label={t('membersStep.userId')}
+              source="directory"
               control={control}
-              required
+              label={t('membersStep.researcher')}
+              placeholder={t('membersStep.searchResearcher')}
+              searchFailedLabel={t('membersStep.researcherSearchFailed')}
+              noResultsLabel={t('membersStep.noResearcherFound')}
+              loadingLabel={t('membersStep.searchingResearchers')}
+              searchHintLabel={t('membersStep.researcherSearchHint')}
+              onPicked={(name) => setFullName(name)}
             />
 
             <FormSelect

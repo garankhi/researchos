@@ -1,6 +1,12 @@
 export { SearchBar } from './components/search-bar';
 export { SearchPage } from './components/search-page';
 export { EntityLink } from './components/entity-link';
+export { PeopleCombobox } from './components/people-combobox';
+export type { PeopleComboboxProps } from './components/people-combobox';
+export { PeopleComboboxField } from './components/people-combobox-field';
 export { entityHref } from './entity-href';
 export { isPreviewable } from './entity-types';
+export { usePeopleCandidates } from './hooks/use-people-candidates';
+export { usePeopleDirectory } from './hooks/use-people-directory';
 export type { EntityType, PreviewableEntityType } from './entity-types';
+export type { PeopleCandidate } from './hooks/use-people-candidates';

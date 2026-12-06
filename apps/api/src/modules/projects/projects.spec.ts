@@ -11,6 +11,7 @@ import {
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
+import { DiscoveryService } from '../discovery/discovery.service.js';
 import { ProjectMilestonesService } from './project-milestones.service.js';
 import { isStageChangeAllowed } from './project-milestone-stage.js';
 import { ProjectsService } from './projects.service.js';
@@ -156,7 +157,10 @@ function setupProjects() {
     users: tx.users,
   };
 
-  const service = new ProjectsService(prisma as unknown as PrismaService);
+  const service = new ProjectsService(
+    prisma as unknown as PrismaService,
+    {} as unknown as DiscoveryService,
+  );
 
   return { service, tx, prisma };
 }

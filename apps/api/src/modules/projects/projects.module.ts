@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DiscoveryModule } from '../discovery/discovery.module.js';
 import { ProjectMembersController } from './project-members.controller.js';
 import { ProjectMilestonesController } from './project-milestones.controller.js';
 import { ProjectMilestonesService } from './project-milestones.service.js';
@@ -13,6 +14,7 @@ import { ProjectsService } from './projects.service.js';
  * and a split would let the three drift apart.
  */
 @Module({
+  imports: [DiscoveryModule],
   controllers: [
     ProjectsController,
     ProjectMembersController,

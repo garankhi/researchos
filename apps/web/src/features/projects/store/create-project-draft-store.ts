@@ -92,6 +92,14 @@ export interface CreateProjectInfoValues {
 export interface CreateProjectMemberDraft {
   /** The id of the researcher to add. */
   userId: string;
+  /**
+   * The name of the researcher.
+   *
+   * The roster the creator reads is written in names, not in ids, so the
+   * name the picker showed travels with the id. It is empty for a member
+   * whose name the creator never picked.
+   */
+  fullName?: string;
   /** The role the researcher takes in the project. */
   role: ProjectMemberRole;
 }

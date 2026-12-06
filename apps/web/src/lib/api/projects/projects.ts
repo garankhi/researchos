@@ -28,8 +28,10 @@ import type {
   CreateResearchProjectDto,
   MoveProjectMilestoneDto,
   PaginatedResearchProjectsResponseDtoEnvelope,
+  PaginatedUserCandidatesResponseDtoEnvelope,
   ProjectMemberResponseDtoEnvelope,
   ProjectMembersControllerFindAllEnvelope,
+  ProjectMembersControllerFindCandidatesParams,
   ProjectMilestoneResponseDtoEnvelope,
   ProjectMilestonesControllerFindAllEnvelope,
   ProjectsControllerFindAllParams,
@@ -965,6 +967,202 @@ export const useProjectMembersControllerAdd = <
     queryClient,
   );
 };
+/**
+ * Returns a page of people that may be added to the project: the researchers who are not members of it yet. The people are read from the search index, so the picker offers the same people the discovery search finds by name. Only the project lead may read this list.
+ * @summary List the people who can be added to a research project
+ */
+export const projectMembersControllerFindCandidates = (
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<PaginatedUserCandidatesResponseDtoEnvelope>(
+    {
+      url: `/research-projects/${projectId}/members/candidates`,
+      method: 'GET',
+      params,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProjectMembersControllerFindCandidatesQueryKey = (
+  projectId: string,
+  params?: ProjectMembersControllerFindCandidatesParams,
+) => {
+  return [
+    `/research-projects/${projectId}/members/candidates`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getProjectMembersControllerFindCandidatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getProjectMembersControllerFindCandidatesQueryKey(projectId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+  > = ({ signal }) =>
+    projectMembersControllerFindCandidates(
+      projectId,
+      params,
+      requestOptions,
+      signal,
+    );
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ProjectMembersControllerFindCandidatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+>;
+export type ProjectMembersControllerFindCandidatesQueryError =
+  ApiErrorResponseDto;
+
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the people who can be added to a research project
+ */
+
+export function useProjectMembersControllerFindCandidates<
+  TData = Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+  TError = ApiErrorResponseDto,
+>(
+  projectId: string,
+  params: ProjectMembersControllerFindCandidatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof projectMembersControllerFindCandidates>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getProjectMembersControllerFindCandidatesQueryOptions(
+    projectId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * Changes the role a person plays in the project. Only the project lead may change it.
  * @summary Change the role of a project member

@@ -9,6 +9,7 @@ import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
+import { DiscoveryService } from '../discovery/discovery.service.js';
 import {
   AddGroupMemberDto,
   UpdateGroupMemberDto,
@@ -87,7 +88,10 @@ function setup() {
       run(tx),
     ),
   };
-  const service = new GroupMembersService(prisma as unknown as PrismaService);
+  const service = new GroupMembersService(
+    prisma as unknown as PrismaService,
+    {} as unknown as DiscoveryService,
+  );
   return { service, tx, group };
 }
 

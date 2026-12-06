@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -23,6 +24,10 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUserId } from '../../common/decorators/current-user-id.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
 import {
   AddProjectMemberDto,
   ProjectMemberResponseDto,
@@ -74,6 +79,31 @@ export class ProjectMembersController {
     @CurrentUserId() callerId: string,
   ): Promise<ProjectMemberResponseDto[]> {
     return this.projectsService.findMembers(projectId, callerId);
+  }
+
+  @Get('candidates')
+  @ApiOperation({
+    summary: 'List the people who can be added to a research project',
+    description:
+      'Returns a page of people that may be added to the project: the researchers who are not members of it yet. The people are read from the search index, so the picker offers the same people the discovery search finds by name. Only the project lead may read this list.',
+  })
+  @ApiOkResponse({
+    description: 'Paginated list of candidate people.',
+    type: PaginatedUserCandidatesResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Only the project lead may list the candidate people.',
+  })
+  async findCandidates(
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Query() query: UserCandidateQueryDto,
+    @CurrentUserId() callerId: string,
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    return this.projectsService.findMemberCandidates(
+      projectId,
+      query,
+      callerId,
+    );
   }
 
   @ApiOperation({

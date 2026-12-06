@@ -79,9 +79,19 @@ export function GroupMembers({
             fields={[
               {
                 name: 'userId',
-                label: t('userId'),
-                type: 'uuid',
+                label: t('researcher'),
+                type: 'people',
                 required: true,
+                people: {
+                  source: 'container',
+                  container: 'group',
+                  containerId: groupId,
+                  placeholder: t('searchResearcher'),
+                  searchFailedLabel: t('researcherSearchFailed'),
+                  noResultsLabel: t('noResearcherFound'),
+                  loadingLabel: t('searchingResearchers'),
+                  searchHintLabel: t('researcherSearchHint'),
+                },
               },
               {
                 name: 'role',

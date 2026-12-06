@@ -29,6 +29,10 @@ import { CurrentUserId } from '../../common/decorators/current-user-id.decorator
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { ArchiveListQueryDto } from '../../common/dto/archive-list.query.dto.js';
 import {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
+import {
   AddGroupMemberDto,
   GroupMemberPageDto,
   GroupMemberResponseDto,
@@ -74,6 +78,27 @@ export class GroupMembersController {
     @CurrentUserId() callerId: string,
   ): Promise<GroupMemberPageDto> {
     return this.members.findAll(groupId, query, callerId);
+  }
+
+  @Get('candidates')
+  @ApiOperation({
+    summary: 'List the people who can be added to a research group',
+    description:
+      'Returns a page of people that may be added to the group: the researchers who are not active members of it yet. The people are read from the search index, so the picker offers the same people the discovery search finds by name. A person whose membership was archived is still offered, because adding them restores the membership. Only a caller who may manage the group may read this list.',
+  })
+  @ApiOkResponse({
+    description: 'Paginated list of candidate people.',
+    type: PaginatedUserCandidatesResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'The caller lacks group management permission.',
+  })
+  findCandidates(
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Query() query: UserCandidateQueryDto,
+    @CurrentUserId() callerId: string,
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    return this.members.findCandidates(groupId, query, callerId);
   }
 
   @Post()

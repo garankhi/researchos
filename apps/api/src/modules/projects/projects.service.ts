@@ -14,6 +14,11 @@ import {
 } from '../../common/errors/database-errors.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
+import { DiscoveryService } from '../discovery/discovery.service.js';
+import type {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
 import type { CreateResearchProjectDto } from './dto/create-research-project.dto.js';
 import type { ListResearchProjectsQueryDto } from './dto/list-research-projects.query.dto.js';
 import type { PaginatedResearchProjectsResponseDto } from './dto/paginated-research-projects-response.dto.js';
@@ -122,7 +127,10 @@ type MemberRow = Prisma.project_membersGetPayload<{
  */
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly discovery: DiscoveryService,
+  ) {}
 
   /**
    * Lists the projects the caller may post a work into.
@@ -551,6 +559,41 @@ export class ProjectsService {
     });
 
     return rows.map((row) => this.mapMember(row));
+  }
+
+  /**
+   * Lists the people who could be added to this project.
+   *
+   * Only the project lead may look: the picker feeds a write, and the
+   * write is the lead's to make.
+   *
+   * The people are read from the search index, so the picker offers the
+   * same researchers the discovery search finds by name.
+   *
+   * Every member of the project is left out — the membership table has no
+   * archive column, so every row of it is an active membership.
+   */
+  async findMemberCandidates(
+    projectId: string,
+    query: UserCandidateQueryDto,
+    callerId: string,
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    const memberIds = await this.prisma.$transaction(async (tx) => {
+      await this.requireProject(tx, projectId);
+
+      await this.requireLead(tx, projectId, callerId);
+
+      // Every row of `project_members` is an active membership — the
+      // table has no archive column — so every one of them is left out.
+      const members = await tx.project_members.findMany({
+        where: { project_id: projectId },
+        select: { user_id: true },
+      });
+
+      return members.map((member) => member.user_id);
+    });
+
+    return this.discovery.findUserCandidates(callerId, query, memberIds);
   }
 
   /**

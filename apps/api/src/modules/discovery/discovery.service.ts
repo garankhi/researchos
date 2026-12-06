@@ -37,6 +37,10 @@ import {
   PaginatedSearchResultsResponseDto,
   SearchResultItemDto,
 } from './dto/search-result-response.dto.js';
+import type {
+  PaginatedUserCandidatesResponseDto,
+  UserCandidateQueryDto,
+} from '../identity/user-candidate.dto.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
 
 export {
@@ -91,6 +95,17 @@ interface RawSearchCountRow {
   group_count: bigint | number | null;
   opportunity: bigint | number | null;
   project: bigint | number | null;
+}
+
+/**
+ * One row of the candidate query: a researcher of the index.
+ */
+interface RawCandidateRow {
+  entity_id: string;
+  title: string;
+  authors_text: string | null;
+  avatar_storage_key: string | null;
+  rank: number | string;
 }
 
 /**
@@ -195,6 +210,108 @@ export class DiscoveryService {
           project: toCount(row?.project),
         };
         // One snapshot for the phrase lookup and the count, as in search().
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  /**
+   * Queries the `RESEARCHER` slice of `search_index` for the member
+   * pickers of the groups and the projects.
+   *
+   * The candidates are the same people the discovery `people` tab finds
+   * by name: the index carries the confirmed researchers, and a picker
+   * built on it agrees with the rest of the platform about who a
+   * researcher is.
+   *
+   * The caller and the people already on the roster are left out. The
+   * caller is left out because they cannot add themselves, and the
+   * members are left out because they are already there.
+   *
+   * The name of a candidate is the *bare* name: the index stores the
+   * honorific-prefixed name in `title` and the plain `users.full_name`
+   * in `authors_text`, and a roster shows plain names.
+   */
+  async findUserCandidates(
+    actorId: string,
+    query: UserCandidateQueryDto,
+    excludeIds: string[] = [],
+  ): Promise<PaginatedUserCandidatesResponseDto> {
+    const term = searchTerm(query.q);
+    const from = visibleSearchFrom(actorId, term);
+
+    /**
+     * The people who must not be offered: the caller themself, plus the
+     * members the caller passed in. A member who is passed in twice is
+     * excluded once.
+     */
+    const excluded = [...new Set([actorId, ...excludeIds])];
+    const where = visibleSearchWhere(actorId, term, undefined, excluded);
+    const slice = Prisma.sql`
+      AND v.entity_type = ${SearchEntityType.RESEARCHER}::search_entity_type
+    `;
+
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(
+      MAX_PAGE_SIZE,
+      Math.max(1, query.limit ?? DEFAULT_PAGE_SIZE),
+    );
+    const offset = (page - 1) * limit;
+
+    // Use one snapshot for both the total and the page while the index changes.
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL statement_timeout = '${SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
+        );
+
+        const countRows = await tx.$queryRaw<{ total: bigint }[]>(Prisma.sql`
+          SELECT COUNT(*)::bigint AS total
+          ${from}
+          ${where}
+          ${slice}
+        `);
+
+        const total = toCount(countRows[0]?.total);
+        const pagination = { page, limit };
+
+        if (offset >= total) {
+          return {
+            items: [],
+            meta: buildPaginationMeta(pagination, 0, total),
+          };
+        }
+
+        const rows = await tx.$queryRaw<RawCandidateRow[]>(Prisma.sql`
+          SELECT
+            v.entity_id,
+            v.title,
+            v.authors_text,
+            rp.avatar_storage_key,
+            ts_rank(v.doc, q)::float8 AS rank
+          ${from}
+          LEFT JOIN researcher_profiles rp
+            ON v.entity_type = 'RESEARCHER'::search_entity_type
+            AND rp.user_id = v.entity_id
+          ${where}
+          ${slice}
+          ORDER BY rank DESC, v.updated_at DESC, v.entity_id ASC
+          LIMIT ${limit}
+          OFFSET ${offset}
+        `);
+
+        const items = rows.map((row) => ({
+          id: row.entity_id,
+          // The index holds the honorific-prefixed name in `title` and the
+          // bare name in `authors_text`; a roster shows the bare name.
+          fullName: row.authors_text?.trim() || row.title,
+          avatarUrl: avatarUrlFor(row.entity_id, row.avatar_storage_key),
+        }));
+
+        return {
+          items,
+          meta: buildPaginationMeta(pagination, items.length, total),
+        };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
