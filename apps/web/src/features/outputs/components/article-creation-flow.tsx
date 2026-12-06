@@ -45,6 +45,7 @@ export const OUTPUT_TYPE_PARAM = 'type';
 export function ArticleCreationFlow({ userId }: { userId: string }) {
   const t = useTranslations('articleDetails');
   const tErrors = useTranslations('errors');
+  const types = useTranslations('outputs.types');
   const searchParams = useSearchParams();
   const outputType = normalizeOnPlatformOutputType(
     searchParams.get(OUTPUT_TYPE_PARAM),
@@ -158,7 +159,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
         resolveErrorCode(
           tErrors,
           fieldError ?? apiErrorCode(error),
-          t('submitFailed'),
+          t('submitFailedFor', { type: types(outputType) }),
         ),
       );
     }
@@ -169,6 +170,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
       {step === 'success' && result ? (
         <ArticleCreationSuccess
           {...result}
+          outputType={outputType}
           onAddMore={() => {
             setDraft(undefined);
             setAbstract(undefined);
@@ -202,6 +204,8 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
           {draft && (
             <div hidden={step !== 'details'}>
               <ArticleCreationDetails
+                outputType={outputType}
+                userId={userId}
                 suggestedAbstract={abstract}
                 suggestions={topicSuggestions.items}
                 suggestionsLoading={topicSuggestions.loading}

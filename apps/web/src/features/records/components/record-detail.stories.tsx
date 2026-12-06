@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
-import { Box, Stack } from '@chakra-ui/react';
+import { Box, Stack, Tabs } from '@chakra-ui/react';
 import type { RecordDetail } from '../types';
 import { RecordHeader } from './record-header';
-import { RecordSidebar } from './record-sidebar';
+import { RecordMetadata } from './record-metadata';
+import { RecordFiles } from './record-files';
 import { RecordKnowledge } from './record-knowledge';
 
 const meta = {
@@ -58,9 +59,8 @@ const record: RecordDetail = {
 };
 
 /**
- * The three panels of the detail screen, side by side, so a story can
- * show the whole shape of the screen without the network the shell
- * needs.
+ * The panels of the finding tab, so a story can show the whole shape of
+ * the screen without the network the shell needs.
  */
 function Detail({ value }: { value: RecordDetail }) {
   return (
@@ -77,10 +77,32 @@ function Detail({ value }: { value: RecordDetail }) {
       <Box px="6" py="6">
         <Stack gap="4" maxW="64rem">
           <RecordKnowledge record={value} />
-          <RecordSidebar record={value} />
+          <RecordFiles record={value} />
+          <RecordMetadata record={value} />
         </Stack>
       </Box>
     </Box>
+  );
+}
+
+/**
+ * The tab bar of the detail screen.
+ */
+function TabsBar() {
+  return (
+    <Tabs.Root defaultValue="finding" variant="line" colorPalette="blue">
+      <Tabs.List gap="7" borderBottomWidth="0">
+        <Tabs.Trigger value="finding" height="12" px="0">
+          The finding
+        </Tabs.Trigger>
+        <Tabs.Trigger value="works" height="12" px="0">
+          Works made from this record
+        </Tabs.Trigger>
+        <Tabs.Trigger value="lineage" height="12" px="0">
+          Lineage
+        </Tabs.Trigger>
+      </Tabs.List>
+    </Tabs.Root>
   );
 }
 
@@ -100,7 +122,7 @@ export const ADraft: Story = {
   ),
   play: async ({ canvas }) => {
     // The status appears twice — as a badge in the header and as a row
-    // in the sidebar — so the query asks for both.
+    // in the metadata panel — so the query asks for both.
     await expect(canvas.getAllByText('Draft')).toHaveLength(2);
     await expect(canvas.getAllByText('Private')).toHaveLength(2);
     await expect(
@@ -116,6 +138,21 @@ export const AConfirmedRecord: Story = {
     await expect(canvas.getByText(/Attention degrades beyond/)).toBeVisible();
     await expect(canvas.getByText(/needle-haystack-results.csv/)).toBeVisible();
     await expect(canvas.getByText('AI disclosure')).toBeVisible();
+  },
+};
+
+export const ATabs: Story = {
+  render: () => (
+    <Box bg="bg.panel" px="6" py="4" color="fg">
+      <TabsBar />
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('tab', { name: 'The finding' })).toBeVisible();
+    await expect(
+      canvas.getByRole('tab', { name: 'Works made from this record' }),
+    ).toBeVisible();
+    await expect(canvas.getByRole('tab', { name: 'Lineage' })).toBeVisible();
   },
 };
 

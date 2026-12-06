@@ -50,5 +50,12 @@ export function normalizeArticleMetadata(dto: CreateArticleDto) {
     // The source record is part of the submission: a replay with a
     // different record is a different submission, not the same one.
     sourceRecordId: dto.sourceRecordId?.toLowerCase() ?? null,
+    // The linked article is part of the submission too: a dataset that
+    // names one article is not the same submission as the same dataset
+    // that names another one.
+    linkedArticleId: dto.linkedArticleId?.toLowerCase() ?? null,
+    // The repository URL is part of the submission: the same work with a
+    // different repository is a different submission.
+    repositoryUrl: dto.repositoryUrl ? dto.repositoryUrl : null,
   };
 }

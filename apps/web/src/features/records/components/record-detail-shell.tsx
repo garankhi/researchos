@@ -1,19 +1,27 @@
 'use client';
 
-import { Box, Button, Container, Grid, Stack } from '@chakra-ui/react';
+import { Box, Button, Container, Stack, Tabs } from '@chakra-ui/react';
 import { LockKeyhole, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { ErrorState, RouteFeedback } from '@/components/ui/feedback';
 import { useRecord } from '../hooks/use-record';
 import { RecordHeader } from './record-header';
-import { RecordSidebar } from './record-sidebar';
 import { RecordLifecycleActions } from './record-lifecycle-actions';
 import { RecordKnowledge } from './record-knowledge';
+import { RecordFiles } from './record-files';
+import { RecordMetadata } from './record-metadata';
 import { RecordWorks } from './record-works';
 import { RecordLineage } from './record-lineage';
 import { RecordDetailSkeleton } from './record-skeletons';
 
+/**
+ * The detail screen of a finding.
+ *
+ * The screen is read in three passes: what the finding says, what was
+ * made from it, and what it stands on. Each pass is a tab, so a reader
+ * opens only the one they came for.
+ */
 export function RecordDetailShell({ recordId }: { recordId?: string }) {
   const t = useTranslations('records.detail');
   const common = useTranslations('common');
@@ -78,15 +86,36 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
   }
 
   return (
-    <Box as="main" flex="1" bg="home.background">
+    <Tabs.Root
+      as="main"
+      flex="1"
+      bg="home.background"
+      defaultValue="finding"
+      variant="line"
+      colorPalette="blue"
+    >
       <Box bg="bg.panel" borderBottomWidth="1px" borderColor="border">
         <Container
           maxW="64rem"
           px={{ base: '4', md: '6' }}
           pt={{ base: '5', md: '8' }}
-          pb={{ base: '5', md: '7' }}
+          pb="0"
         >
-          <RecordHeader record={record} />
+          <Stack gap="5" minW="0">
+            <RecordHeader record={record} />
+
+            <Tabs.List gap={{ base: '5', md: '7' }} borderBottomWidth="0" flexWrap="wrap">
+              <Tabs.Trigger value="finding" height="12" px="0">
+                {t('tabFinding')}
+              </Tabs.Trigger>
+              <Tabs.Trigger value="works" height="12" px="0">
+                {t('tabWorks')}
+              </Tabs.Trigger>
+              <Tabs.Trigger value="lineage" height="12" px="0">
+                {t('tabLineage')}
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Stack>
         </Container>
       </Box>
 
@@ -95,26 +124,27 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
         px={{ base: '4', md: '6' }}
         py={{ base: '4', lg: '6' }}
       >
-        <Grid
-          templateColumns={{
-            base: 'minmax(0, 1fr)',
-            lg: 'minmax(0, 1.95fr) minmax(0, 1fr)',
-          }}
-          alignItems="start"
-          gap="4"
-        >
+        <Tabs.Content value="finding" pt="0">
           <Stack gap="4" minW="0">
             <RecordKnowledge record={record} />
-            <RecordWorks recordId={record.id} />
-            <RecordLineage recordId={record.id} />
-          </Stack>
-
-          <Stack gap="4" minW="0">
-            <RecordSidebar record={record} />
+            <RecordFiles record={record} />
+            <RecordMetadata record={record} />
             <RecordLifecycleActions record={record} />
           </Stack>
-        </Grid>
+        </Tabs.Content>
+
+        <Tabs.Content value="works" pt="0">
+          <Stack gap="4" minW="0">
+            <RecordWorks recordId={record.id} />
+          </Stack>
+        </Tabs.Content>
+
+        <Tabs.Content value="lineage" pt="0">
+          <Stack gap="4" minW="0">
+            <RecordLineage recordId={record.id} />
+          </Stack>
+        </Tabs.Content>
       </Container>
-    </Box>
+    </Tabs.Root>
   );
 }

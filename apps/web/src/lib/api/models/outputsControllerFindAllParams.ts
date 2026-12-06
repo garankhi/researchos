@@ -5,6 +5,7 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { OutputsControllerFindAllOutputType } from './outputsControllerFindAllOutputType';
 
 export type OutputsControllerFindAllParams = {
   /**
@@ -34,4 +35,8 @@ export type OutputsControllerFindAllParams = {
    * Filter outputs a specific researcher is an author of (UUID), including co-authored works they do not own.
    */
   authorId?: string;
+  /**
+   * Filter outputs whose current revision carries this kind of work — Paper (article), Dataset, Software, Report or Patent.
+   */
+  outputType?: OutputsControllerFindAllOutputType;
 };

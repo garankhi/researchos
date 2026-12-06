@@ -1,4 +1,4 @@
-import { Box, Container, Grid, Stack } from '@chakra-ui/react';
+import { Box, Container, Stack } from '@chakra-ui/react';
 import type { SkeletonResult } from 'boneyard-js';
 import { DelayedSkeleton } from '@/components/ui/delayed-skeleton';
 
@@ -14,6 +14,18 @@ const headerLayout: SkeletonResult = {
     [0, 62, 44, 14, 0],
     [0, 88, 18, 20, 0],
     [20, 88, 18, 20, 0],
+  ],
+};
+
+const tabsLayout: SkeletonResult = {
+  name: 'record-detail-tabs',
+  viewportWidth: 768,
+  width: 420,
+  height: 24,
+  bones: [
+    [0, 4, 28, 14, 0],
+    [36, 4, 60, 14, 0],
+    [104, 4, 24, 14, 0],
   ],
 };
 
@@ -33,20 +45,15 @@ const knowledgeLayout: SkeletonResult = {
   ],
 };
 
-const sidebarLayout: SkeletonResult = {
-  name: 'record-detail-sidebar',
+const filesLayout: SkeletonResult = {
+  name: 'record-detail-files',
   viewportWidth: 768,
-  width: 300,
-  height: 200,
+  width: 640,
+  height: 96,
   bones: [
-    [0, 0, 46, 16, 0],
-    [0, 26, 30, 12, 0],
-    [0, 42, 68, 14, 0],
-    [0, 66, 26, 12, 0],
-    [0, 82, 74, 14, 0],
-    [0, 108, 30, 12, 0],
-    [0, 124, 60, 14, 0],
-    [0, 150, 84, 14, 0],
+    [0, 0, 34, 18, 0],
+    [0, 30, 46, 14, 0],
+    [0, 54, 38, 14, 0],
   ],
 };
 
@@ -59,9 +66,12 @@ export function RecordDetailSkeleton() {
           maxW="64rem"
           px={{ base: '4', md: '6' }}
           pt={{ base: '5', md: '8' }}
-          pb={{ base: '5', md: '7' }}
+          pb="0"
         >
-          <DelayedSkeleton layout={headerLayout} />
+          <Stack gap="5" minW="0">
+            <DelayedSkeleton layout={headerLayout} />
+            <DelayedSkeleton layout={tabsLayout} announce={false} />
+          </Stack>
         </Container>
       </Box>
 
@@ -70,24 +80,15 @@ export function RecordDetailSkeleton() {
         px={{ base: '4', md: '6' }}
         py={{ base: '4', lg: '6' }}
       >
-        <Grid
-          templateColumns={{
-            base: 'minmax(0, 1fr)',
-            lg: 'minmax(0, 1.95fr) minmax(0, 1fr)',
-          }}
-          alignItems="start"
-          gap="4"
-        >
-          <Stack gap="4" minW="0">
-            <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
-              <DelayedSkeleton layout={knowledgeLayout} announce={false} />
-            </Box>
-          </Stack>
-
-          <Box hideBelow="lg" bg="bg.panel" boxShadow="xs" p="5">
-            <DelayedSkeleton layout={sidebarLayout} announce={false} />
+        <Stack gap="4" minW="0">
+          <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
+            <DelayedSkeleton layout={knowledgeLayout} announce={false} />
           </Box>
-        </Grid>
+
+          <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
+            <DelayedSkeleton layout={filesLayout} announce={false} />
+          </Box>
+        </Stack>
       </Container>
     </Box>
   );

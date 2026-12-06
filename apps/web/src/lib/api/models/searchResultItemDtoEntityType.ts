@@ -7,7 +7,7 @@
  */
 
 /**
- * Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`).
+ * Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`, or `RESEARCH_RECORD`).
  */
 export type SearchResultItemDtoEntityType =
   (typeof SearchResultItemDtoEntityType)[keyof typeof SearchResultItemDtoEntityType];
@@ -18,6 +18,5 @@ export const SearchResultItemDtoEntityType = {
   GROUP: 'GROUP',
   OPPORTUNITY: 'OPPORTUNITY',
   PROJECT: 'PROJECT',
-
   RESEARCH_RECORD: 'RESEARCH_RECORD',
 } as const;

@@ -35,6 +35,20 @@ export const MANUAL_OUTPUT_TYPES = {
   PATENT: OutputType.PATENT,
 } as const;
 
+/**
+ * The kinds of work that may name the article they belong to.
+ *
+ * A Dataset, a Software or a Report can accompany an article — the code
+ * and the data of a paper, the technical report that goes with it. An
+ * Article is the article itself, and a Patent stands on its own, so
+ * neither of them names one.
+ */
+export const LINKED_ARTICLE_OUTPUT_TYPES: readonly string[] = [
+  MANUAL_OUTPUT_TYPES.DATASET,
+  MANUAL_OUTPUT_TYPES.SOFTWARE,
+  MANUAL_OUTPUT_TYPES.REPORT,
+];
+
 export type ManualOutputType =
   (typeof MANUAL_OUTPUT_TYPES)[keyof typeof MANUAL_OUTPUT_TYPES];
 

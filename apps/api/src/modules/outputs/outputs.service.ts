@@ -62,7 +62,11 @@ import {
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
 import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
 import { diffRevisions } from './output-revision-history.js';
-import { isManualOutputType } from './output-type-vocabulary.js';
+import {
+  isManualOutputType,
+  LINKED_ARTICLE_OUTPUT_TYPES,
+} from './output-type-vocabulary.js';
+import { LINKED_ARTICLE_LINK_TYPE } from './output-link-vocabulary.js';
 import type { OutputScopeDto } from './dto/output-scope.dto.js';
 import { OutputTopicResponseDto } from './dto/output-topic-response.dto.js';
 import { PublishOutputDto } from './dto/publish-output.dto.js';
@@ -357,6 +361,21 @@ export class OutputsService {
         message: { outputType: ['output_type_invalid'] },
       });
     }
+    // A linked article names the article a work belongs to. Only the
+    // works that can accompany an article may name one: a Dataset, a
+    // Software or a Report. An Article is the article itself, and a
+    // Patent stands on its own, so naming one there is a mistake and is
+    // refused rather than ignored — a silent drop would leave the caller
+    // believing the link was made.
+    if (
+      article.linkedArticleId &&
+      !LINKED_ARTICLE_OUTPUT_TYPES.includes(article.outputType)
+    ) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
     const pdf =
       dto.uploadId && dto.fileVisibility
         ? {
@@ -466,6 +485,10 @@ export class OutputsService {
               issue: article.issue,
               pages: article.pages,
               peer_reviewed: article.peerReviewed,
+              // The repository URL of the work — where the software or the
+              // dataset itself lives. It is the revision's publisher link,
+              // the column the OpenAlex import path writes to as well.
+              external_url: article.repositoryUrl,
               authors_snapshot: byline,
               created_by: callerId,
             },
@@ -488,6 +511,24 @@ export class OutputsService {
                 topic_id: topicId,
                 added_by: callerId,
               })),
+            });
+          }
+
+          if (article.linkedArticleId) {
+            await this.assertLinkedArticleUsable(
+              tx,
+              callerId,
+              article.linkedArticleId,
+            );
+            // The source is the new work — the dataset, the software, the
+            // report — and the target is the article it belongs to.
+            await tx.output_links.create({
+              data: {
+                source_output_id: output.id,
+                target_output_id: article.linkedArticleId,
+                link_type: LINKED_ARTICLE_LINK_TYPE,
+                created_by: callerId,
+              },
             });
           }
 
@@ -587,6 +628,65 @@ export class OutputsService {
   }
 
   /**
+   * Refuses a linked article the caller may not name.
+   *
+   * A linked article is an article **of the current user**: the work
+   * being created is the artifact behind it, so the person who created
+   * the article is the person who knows the relation holds. Three things
+   * are checked, in order:
+   *
+   * - the work exists — otherwise the link would point at nothing;
+   * - it is an ARTICLE — a dataset does not belong to a dataset;
+   * - the caller owns it — the relation is the caller's own claim.
+   *
+   * The kind of the work is read from the CURRENT revision, the same one
+   * `loadOutputPage` shows: the released revision when there is one, and
+   * otherwise the owner's own draft. A released work that was later
+   * retyped keeps the kind of the release the reader sees.
+   */
+  private async assertLinkedArticleUsable(
+    tx: Prisma.TransactionClient,
+    callerId: string,
+    linkedArticleId: string,
+  ): Promise<void> {
+    const article = await tx.research_outputs.findUnique({
+      where: { id: linkedArticleId },
+      select: { id: true, owner_id: true },
+    });
+    if (!article) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const [revision] = await tx.$queryRaw<{ output_type: string }[]>(
+      Prisma.sql`
+        SELECT r.output_type
+        FROM output_revisions r
+        WHERE r.output_id = ${article.id}
+          AND r.id = COALESCE(
+            (SELECT o.current_release_id FROM research_outputs o WHERE o.id = ${article.id}),
+            (SELECT r2.id FROM output_revisions r2 WHERE r2.output_id = ${article.id} AND r2.released_at IS NULL LIMIT 1)
+          )
+      `,
+    );
+    if (revision?.output_type !== OutputType.ARTICLE) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (article.owner_id !== callerId) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleAccessDenied,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  /**
    * Lists visible research outputs for the caller.
    *
    * Enforces that:
@@ -642,6 +742,26 @@ export class OutputsService {
         Prisma.sql`EXISTS (
           SELECT 1 FROM output_authors oa
           WHERE oa.output_id = o.id AND oa.user_id = ${query.authorId}::uuid
+        )`,
+      );
+    }
+
+    if (query.outputType) {
+      // The kind of a work lives on its revision, and the work has one
+      // current revision: the released one when the work has been
+      // released, and otherwise the owner's own draft. This is the same
+      // revision `loadOutputPage` shows, so the filter and the list can
+      // never disagree about what kind a work is.
+      conditions.push(
+        Prisma.sql`EXISTS (
+          SELECT 1 FROM output_revisions r
+          WHERE r.output_id = o.id
+            AND r.output_type = ${query.outputType}
+            AND r.id = COALESCE(
+              o.current_release_id,
+              (SELECT r2.id FROM output_revisions r2
+               WHERE r2.output_id = o.id AND r2.released_at IS NULL LIMIT 1)
+            )
         )`,
       );
     }

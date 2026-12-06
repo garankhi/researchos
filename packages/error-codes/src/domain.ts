@@ -173,6 +173,9 @@ export const domainErrorCodes = {
     outputLinkInvalid: 'output_link_invalid',
     outputLinkAccessDenied: 'output_link_access_denied',
     outputSourceRecordInvalid: 'output_source_record_invalid',
+    outputLinkedArticleNotFound: 'output_linked_article_not_found',
+    outputLinkedArticleInvalid: 'output_linked_article_invalid',
+    outputLinkedArticleAccessDenied: 'output_linked_article_access_denied',
   },
   storage: {
     fileNotFound: 'output_file_not_found',

@@ -6,7 +6,6 @@ import {
   Container,
   Flex,
   Grid,
-  Heading,
   Stack,
   Tabs,
 } from '@chakra-ui/react';
@@ -21,10 +20,9 @@ import { useOutputFileAccess } from '../hooks/use-output-file-access';
 import { useOutputFiles } from '../hooks/use-output-files';
 import { useUpdateArticleAbstract } from '../hooks/use-update-article-abstract';
 import { OutputAbstract } from './output-abstract';
-import { ArticlePdfSection } from './article-pdf-section';
+import { OutputFullTextSection } from './output-full-text-section';
 import {
   OutputDownloadPrimaryButton,
-  OutputFiles,
   OutputShareButton,
 } from './output-actions';
 import { OutputDetailActionsMenu } from './output-detail-actions-menu';
@@ -237,40 +235,20 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                   />
                 </Box>
 
-                {canManageArticle && revision && files ? (
-                  <ArticlePdfSection
-                    key={output.id}
+                <Box bg="bg.panel" boxShadow="xs">
+                  <OutputFullTextSection
                     outputId={output.id}
-                    revisionId={revision.id}
+                    revisionId={revision?.id ?? ''}
                     files={files}
+                    canManageArticle={canManageArticle}
+                    isFilesLoading={filesQuery.isLoading}
+                    isFilesFailed={filesQuery.isFailed}
+                    onRetryFiles={() => void filesQuery.refetch()}
+                    requestableFiles={output.requestableFiles}
+                    onRequestFileAccess={requestFileAccess}
+                    onDownloadError={() => void refreshFileAccess()}
                   />
-                ) : (
-                  <Box bg="bg.panel" boxShadow="xs">
-                    <Box
-                      px={{ base: '4', md: '6' }}
-                      py="4"
-                      borderBottomWidth="1px"
-                      borderColor="border"
-                    >
-                      <Heading as="h2" size="md" fontWeight="bold">
-                        {t('detail.filesTitle')}
-                      </Heading>
-                    </Box>
-                    <Box p={{ base: '4', md: '6' }}>
-                      <OutputFiles
-                        files={files}
-                        access={{
-                          requestableFiles: output.requestableFiles,
-                          onRequest: requestFileAccess,
-                        }}
-                        onDownloadError={() => void refreshFileAccess()}
-                        isLoading={filesQuery.isLoading}
-                        isFailed={filesQuery.isFailed}
-                        onRetry={() => void filesQuery.refetch()}
-                      />
-                    </Box>
-                  </Box>
-                )}
+                </Box>
               </Stack>
             </Tabs.Content>
 

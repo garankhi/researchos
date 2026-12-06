@@ -115,3 +115,44 @@ export function OutputDetailSkeleton() {
 export function OutputHistorySkeleton() {
   return <DelayedSkeleton layout={historyLayout} announce={false} />;
 }
+
+const linkedWorksLayout: SkeletonResult = {
+  name: 'output-linked-works',
+  viewportWidth: 768,
+  width: 640,
+  height: 176,
+  bones: [
+    [0, 0, 22, 14, 0],
+    [26, 0, 18, 14, 0],
+    [0, 26, 88, 20, 0],
+    [0, 60, 54, 14, 0],
+    [0, 88, 96, 14, 0],
+    [0, 110, 74, 14, 0],
+    [0, 142, 30, 14, 0],
+  ],
+};
+
+/**
+ * The skeleton shown while the linked works of a work are loading.
+ *
+ * It mirrors the card the tab draws: a badge row, a title, a byline, an
+ * abstract and the action row.
+ */
+export function OutputLinkedWorksSkeleton() {
+  return <DelayedSkeleton layout={linkedWorksLayout} announce={false} />;
+}
+
+const linkedWorkCardLayout: SkeletonResult = {
+  ...linkedWorksLayout,
+  name: 'output-linked-work-card',
+};
+
+/**
+ * The skeleton shown while one linked work is still on its way.
+ *
+ * The link row only names the work, so the card has to wait for the
+ * work itself; this reserves the space the card will take.
+ */
+export function OutputLinkedWorkCardSkeleton() {
+  return <DelayedSkeleton layout={linkedWorkCardLayout} announce={false} />;
+}

@@ -11,6 +11,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
   MaxLength,
   ValidateIf,
@@ -233,6 +234,35 @@ export class CreateArticleDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsUUID(undefined, { message: 'id_uuid' })
   sourceRecordId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The article this work is linked to — the artifact behind, or ' +
+      'accompanying, it. Accepted for a Dataset, a Software or a ' +
+      'Report; refused for an Article and for a Patent. The caller must ' +
+      'own the named article.',
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'id_uuid' })
+  linkedArticleId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uri',
+    maxLength: 2000,
+    nullable: true,
+    description:
+      'Where the work itself lives — the repository of a Software, for ' +
+      'example. Stored as the revision’s publisher link.',
+  })
+  @Transform(trimText)
+  @IsOptional()
+  @IsUrl({}, { message: 'external_url_invalid' })
+  @MaxLength(2000, { message: 'external_url_too_long' })
+  repositoryUrl?: string | null;
 
   @ApiPropertyOptional({
     enum: [...articlePdfVisibilities],

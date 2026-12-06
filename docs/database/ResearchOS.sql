@@ -272,13 +272,21 @@ CREATE TYPE "output_import_state" AS ENUM (
 --- The vocabulary is deliberately small and directional: the source is the
 --- later or the containing work, the target is the earlier or the
 --- contained one, so a reader can walk the chain in one direction.
+---
+--- LINKED_ARTICLE is the one relation the creation flow needs: the source
+--- work (a dataset, a software, a report) is the artifact behind, or
+--- accompanies, the target article. The direction is the one the author
+--- asserts, and it has NO inverse - the article does not claim the
+--- dataset, it simply names it. A work names exactly one linked article,
+--- which uq_output_link_one_linked_article enforces.
 CREATE TYPE "output_link_type" AS ENUM (
   'PREPRINT_OF',
   'PUBLISHED_VERSION_OF',
   'SUPPLEMENTS',
   'SUPPLEMENTED_BY',
   'DERIVED_FROM',
-  'CONCURRENT_WITH'
+  'CONCURRENT_WITH',
+  'LINKED_ARTICLE'
 );
 
 CREATE TYPE "article_pdf_metadata_status" AS ENUM (
@@ -1674,7 +1682,7 @@ COMMENT ON COLUMN "output_links"."source_output_id" IS 'The later or containing 
 
 COMMENT ON COLUMN "output_links"."target_output_id" IS 'The earlier or contained work: the preprint of a published paper, the dataset a paper ships, the work another one was derived from.';
 
-COMMENT ON COLUMN "output_links"."link_type" IS 'The relation between the two works. PREPRINT_OF and PUBLISHED_VERSION_OF are the two ends of one version chain; SUPPLEMENTS and SUPPLEMENTED_BY are its two ends as well; DERIVED_FROM points at the work a work was derived from; CONCURRENT_WITH says the two appeared at the same time and neither is derived from the other.';
+COMMENT ON COLUMN "output_links"."link_type" IS 'The relation between the two works. PREPRINT_OF and PUBLISHED_VERSION_OF are the two ends of one version chain; SUPPLEMENTS and SUPPLEMENTED_BY are its two ends as well; DERIVED_FROM points at the work a work was derived from; CONCURRENT_WITH says the two appeared at the same time and neither is derived from the other; LINKED_ARTICLE says the source work is the artifact behind, or accompanies, the target article. LINKED_ARTICLE has no inverse - the article does not claim the work, it simply names it - and a work names exactly one linked article, which uq_output_link_one_linked_article enforces.';
 
 COMMENT ON COLUMN "output_links"."created_by" IS 'Who asserted the relation. Data, not proof of identity: the author of a link may be gone while the link stays.';
 
@@ -2030,6 +2038,12 @@ CREATE INDEX idx_outbox_ready ON outbox(available_at) WHERE dispatched_at IS NUL
 CREATE UNIQUE INDEX uq_unrevoked_user_role ON user_role_assignments(user_id, role) WHERE revoked_at IS NULL;
 CREATE UNIQUE INDEX uq_local_topic_name ON research_topics(subfield_id, lower(name)) WHERE source = 'LOCAL';
 CREATE UNIQUE INDEX uq_output_editable_draft ON output_revisions(output_id) WHERE released_at IS NULL;
+-- At most one linked article per source work. The index is partial, so the
+-- other link types are unaffected: there the same source may point at many
+-- targets. LINKED_ARTICLE is the one relation the creation flow needs - the
+-- source work (a dataset, a software, a report) is the artifact behind, or
+-- accompanies, the target article.
+CREATE UNIQUE INDEX uq_output_link_one_linked_article ON output_links(source_output_id) WHERE link_type = 'LINKED_ARTICLE';
 CREATE INDEX idx_article_creation_uploads_cleanup ON article_creation_uploads(expires_at, id)
  WHERE consumed_at IS NULL AND storage_deleted_at IS NULL;
 CREATE INDEX idx_record_creation_uploads_cleanup ON record_creation_uploads(expires_at, id)

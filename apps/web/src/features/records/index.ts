@@ -22,7 +22,8 @@ export {
   RecordStatusBadge,
   RecordVisibilityBadge,
 } from './components/record-header';
-export { RecordSidebar } from './components/record-sidebar';
+export { RecordMetadata } from './components/record-metadata';
+export { RecordFiles } from './components/record-files';
 export { RecordLifecycleActions } from './components/record-lifecycle-actions';
 export { RecordKnowledge } from './components/record-knowledge';
 export { RecordWorks } from './components/record-works';

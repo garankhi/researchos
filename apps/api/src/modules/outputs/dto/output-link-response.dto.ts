@@ -1,5 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { OutputLinkType } from '../output-link-vocabulary.js';
+import {
+  OUTPUT_LINK_RESPONSE_TYPES,
+  type OutputLinkResponseType,
+} from '../output-link-vocabulary.js';
 
 /**
  * One link of a work, read from that work's point of view.
@@ -26,9 +29,9 @@ export class OutputLinkResponseDto {
   @ApiProperty({
     description:
       'The relation between the two works, seen from the work in the path.',
-    enum: Object.values(OutputLinkType),
+    enum: OUTPUT_LINK_RESPONSE_TYPES,
   })
-  linkType: OutputLinkType;
+  linkType: OutputLinkResponseType;
 
   @ApiProperty({
     description:

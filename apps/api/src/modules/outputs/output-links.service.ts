@@ -6,7 +6,7 @@ import type { CreateOutputLinkDto } from './dto/output-link.dto.js';
 import type { OutputLinkResponseDto } from './dto/output-link-response.dto.js';
 import {
   inverseOutputLinkType,
-  type OutputLinkType,
+  type OutputLinkResponseType,
 } from './output-link-vocabulary.js';
 
 /**
@@ -94,7 +94,7 @@ export class OutputLinksService {
       .map((row) => {
         const isSource = row.source_output_id === outputId;
         const otherId = isSource ? row.target_output_id : row.source_output_id;
-        const linkType = row.link_type as OutputLinkType;
+        const linkType = row.link_type as OutputLinkResponseType;
 
         return {
           id: row.id,
@@ -339,7 +339,7 @@ export class OutputLinksService {
   ): OutputLinkResponseDto {
     const isSource = row.source_output_id === pathOutputId;
     const otherId = isSource ? row.target_output_id : row.source_output_id;
-    const linkType = row.link_type as OutputLinkType;
+    const linkType = row.link_type as OutputLinkResponseType;
 
     return {
       id: row.id,

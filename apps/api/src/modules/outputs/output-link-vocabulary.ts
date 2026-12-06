@@ -33,6 +33,38 @@ export type OutputLinkType =
 export const OUTPUT_LINK_TYPES = Object.values(OutputLinkType);
 
 /**
+ * The link type the creation flow uses to name the article a work belongs
+ * to.
+ *
+ * It is deliberately NOT part of `OutputLinkType`: the relation is
+ * asserted by the creation of the work, not by a person linking two
+ * works by hand. A hand-made link may point at a work of somebody else,
+ * whereas the linked article must be an article the caller owns — a
+ * rule the generic link endpoint does not enforce.
+ *
+ * The relation has no inverse: the article does not claim the dataset,
+ * it simply names it.
+ */
+export const LINKED_ARTICLE_LINK_TYPE = 'LINKED_ARTICLE' as const;
+
+/**
+ * Every link type a link of a work may carry.
+ *
+ * The hand-made vocabulary plus the one the creation flow writes. The
+ * creation endpoint of a link does NOT offer `LINKED_ARTICLE`: that
+ * relation is asserted by creating the work, and it carries rules the
+ * hand-made endpoint does not enforce.
+ */
+export const OUTPUT_LINK_RESPONSE_TYPES: readonly string[] = [
+  ...Object.values(OutputLinkType),
+  LINKED_ARTICLE_LINK_TYPE,
+];
+
+/** The link type read off a link of a work. */
+export type OutputLinkResponseType =
+  OutputLinkType | typeof LINKED_ARTICLE_LINK_TYPE;
+
+/**
  * The inverse of a link type, when there is one.
  *
  * `PREPRINT_OF` and `PUBLISHED_VERSION_OF` are the two ends of one
@@ -58,7 +90,7 @@ const INVERSE_LINK_TYPES: Record<string, OutputLinkType | undefined> = {
  * Returns the same type when the relation has no inverse.
  */
 export function inverseOutputLinkType(
-  linkType: OutputLinkType,
-): OutputLinkType {
+  linkType: OutputLinkResponseType,
+): OutputLinkResponseType {
   return INVERSE_LINK_TYPES[linkType] ?? linkType;
 }

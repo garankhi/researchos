@@ -120,7 +120,6 @@ export * from './createProjectMilestoneDto';
 export * from './createProjectMilestoneDtoOwnerId';
 export * from './createProjectMilestoneDtoStage';
 export * from './createProjectMilestoneDtoStatus';
-
 export * from './createRecordDto';
 export * from './createRecordDtoFileVisibility';
 export * from './createRecordLineageDto';
@@ -349,6 +348,7 @@ export * from './outputRevisionResponseDtoPublisher';
 export * from './outputRevisionResponseDtoReleasedAt';
 export * from './outputRevisionResponseDtoVenue';
 export * from './outputsControllerCreateArticleHeaders';
+export * from './outputsControllerFindAllOutputType';
 export * from './outputsControllerFindAllParams';
 export * from './outputsControllerFindFilesEnvelope';
 export * from './outputsControllerFindHomeFeedParams';
@@ -562,7 +562,6 @@ export * from './updateProjectMemberDtoRole';
 export * from './updateProjectMilestoneDto';
 export * from './updateProjectMilestoneDtoOwnerId';
 export * from './updateProjectMilestoneDtoStatus';
-
 export * from './updateRecordDto';
 export * from './updateRecordDtoVisibility';
 export * from './updateResearchGroupDto';

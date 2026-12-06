@@ -8664,6 +8664,23 @@
               "example": "33333333-3333-4333-8333-333333333333",
               "type": "string"
             }
+          },
+          {
+            "name": "outputType",
+            "required": false,
+            "in": "query",
+            "description": "Filter outputs whose current revision carries this kind of work — Paper (article), Dataset, Software, Report or Patent.",
+            "schema": {
+              "example": "ARTICLE",
+              "type": "string",
+              "enum": [
+                "ARTICLE",
+                "DATASET",
+                "SOFTWARE",
+                "REPORT",
+                "PATENT"
+              ]
+            }
           }
         ],
         "responses": {
@@ -19827,6 +19844,19 @@
             "nullable": true,
             "description": "The research record this Article was written from — the validated finding the paper reports. The caller must be able to read it. Omit it for a work that has no finding behind it."
           },
+          "linkedArticleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The article this work is linked to — the artifact behind, or accompanying, it. Accepted for a Dataset, a Software or a Report; refused for an Article and for a Patent. The caller must own the named article."
+          },
+          "repositoryUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000,
+            "nullable": true,
+            "description": "Where the work itself lives — the repository of a Software, for example. Stored as the revision’s publisher link."
+          },
           "fileVisibility": {
             "type": "string",
             "enum": [
@@ -21059,7 +21089,8 @@
               "SUPPLEMENTS",
               "SUPPLEMENTED_BY",
               "DERIVED_FROM",
-              "CONCURRENT_WITH"
+              "CONCURRENT_WITH",
+              "LINKED_ARTICLE"
             ]
           },
           "direction": {

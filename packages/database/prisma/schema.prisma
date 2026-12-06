@@ -638,6 +638,9 @@ model output_links {
   users                                                            users?           @relation("output_links_created_byTousers", fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([source_output_id, target_output_id, link_type], map: "uq_output_link")
+  /// At most one linked article per source work: the row is the only
+  /// assertion of the kind, so a work cannot name two articles.
+  @@unique([source_output_id], map: "uq_output_link_one_linked_article", where: raw("(link_type = 'LINKED_ARTICLE')"))
   @@index([source_output_id, link_type])
   @@index([target_output_id, link_type])
 }
@@ -1814,6 +1817,14 @@ enum output_link_type {
   SUPPLEMENTED_BY
   DERIVED_FROM
   CONCURRENT_WITH
+  /// The work is the artifact behind, or accompanies, this article.
+  ///
+  /// The source is the dataset, software or report; the target is the
+  /// article it belongs to. It has NO inverse: the article does not claim
+  /// the dataset, it simply names it. At most one linked article exists
+  /// per source work, which a partial unique index enforces
+  /// (`uq_output_link_one_linked_article`).
+  LINKED_ARTICLE
 }
 
 enum output_sharing_status {

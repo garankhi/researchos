@@ -79,6 +79,17 @@ export interface CreateArticleDto {
    * @nullable
    */
   sourceRecordId?: string | null;
+  /**
+   * The article this work is linked to — the artifact behind, or accompanying, it. Accepted for a Dataset, a Software or a Report; refused for an Article and for a Patent. The caller must own the named article.
+   * @nullable
+   */
+  linkedArticleId?: string | null;
+  /**
+   * Where the work itself lives — the repository of a Software, for example. Stored as the revision’s publisher link.
+   * @maxLength 2000
+   * @nullable
+   */
+  repositoryUrl?: string | null;
   /** Visibility of the attached PDF. Requires uploadId. */
   fileVisibility?: CreateArticleDtoFileVisibility;
 }
