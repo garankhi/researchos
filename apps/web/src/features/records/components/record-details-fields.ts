@@ -88,13 +88,15 @@ export function toRecordPayload(values: RecordDetailsValues) {
     }),
     ...(written(values.finding) && { finding: values.finding.trim() }),
     evidenceOfAiUse: values.evidenceOfAiUse,
-    ...(written(values.aiTaskDescription) && {
+    // The disclosure fields only exist while the tick is given, so what
+    // was typed before it was unchecked is not part of the disclosure.
+    ...(values.evidenceOfAiUse && written(values.aiTaskDescription) && {
       aiTaskDescription: values.aiTaskDescription.trim(),
     }),
-    ...(written(values.aiContributionSummary) && {
+    ...(values.evidenceOfAiUse && written(values.aiContributionSummary) && {
       aiContributionSummary: values.aiContributionSummary.trim(),
     }),
-    ...(written(values.humanDecisionPoints) && {
+    ...(values.evidenceOfAiUse && written(values.humanDecisionPoints) && {
       humanDecisionPoints: values.humanDecisionPoints.trim(),
     }),
   };

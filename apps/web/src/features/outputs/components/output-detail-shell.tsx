@@ -28,7 +28,7 @@ import {
 import { OutputDetailActionsMenu } from './output-detail-actions-menu';
 import { OutputHeader } from './output-header';
 import { OutputHistory } from './output-history';
-import { OutputReferences } from './output-references';
+import { OutputLinkedWorks } from './output-linked-works';
 import { OutputSidebar } from './output-sidebar';
 import { OutputDetailSkeleton } from './output-skeletons';
 
@@ -167,8 +167,8 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                 <Tabs.Trigger value="overview" height="12" px="0">
                   {t('detail.tabsOverview')}
                 </Tabs.Trigger>
-                <Tabs.Trigger value="references" height="12" px="0">
-                  {t('detail.tabsReferences')}
+                <Tabs.Trigger value="linked-works" height="12" px="0">
+                  {t('detail.tabsLinkedWorks')}
                 </Tabs.Trigger>
                 <Tabs.Trigger value="history" height="12" px="0">
                   {t('detail.tabsHistory')}
@@ -252,10 +252,8 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
               </Stack>
             </Tabs.Content>
 
-            <Tabs.Content value="references" pt="0">
-              <Box bg="bg.panel" boxShadow="xs">
-                <OutputReferences />
-              </Box>
+            <Tabs.Content value="linked-works" pt="0">
+              <OutputLinkedWorks outputId={output.id} />
             </Tabs.Content>
 
             <Tabs.Content value="history" pt="0">

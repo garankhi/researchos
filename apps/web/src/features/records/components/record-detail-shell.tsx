@@ -1,13 +1,13 @@
 'use client';
 
-import { Box, Button, Container, Stack, Tabs } from '@chakra-ui/react';
+import { Box, Button, Container, Flex, Stack, Tabs } from '@chakra-ui/react';
 import { LockKeyhole, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { ErrorState, RouteFeedback } from '@/components/ui/feedback';
 import { useRecord } from '../hooks/use-record';
 import { RecordHeader } from './record-header';
-import { RecordLifecycleActions } from './record-lifecycle-actions';
+import { RecordDetailActionsMenu } from './record-detail-actions-menu';
 import { RecordKnowledge } from './record-knowledge';
 import { RecordFiles } from './record-files';
 import { RecordMetadata } from './record-metadata';
@@ -104,17 +104,39 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
           <Stack gap="5" minW="0">
             <RecordHeader record={record} />
 
-            <Tabs.List gap={{ base: '5', md: '7' }} borderBottomWidth="0" flexWrap="wrap">
-              <Tabs.Trigger value="finding" height="12" px="0">
-                {t('tabFinding')}
-              </Tabs.Trigger>
-              <Tabs.Trigger value="works" height="12" px="0">
-                {t('tabWorks')}
-              </Tabs.Trigger>
-              <Tabs.Trigger value="lineage" height="12" px="0">
-                {t('tabLineage')}
-              </Tabs.Trigger>
-            </Tabs.List>
+            <Flex
+              direction={{ base: 'column', sm: 'row' }}
+              gap="3"
+              align={{ base: 'stretch', sm: 'center' }}
+              justify="space-between"
+            >
+              <Tabs.List
+                gap={{ base: '5', md: '7' }}
+                borderBottomWidth="0"
+                flexWrap="wrap"
+              >
+                <Tabs.Trigger value="finding" height="12" px="0">
+                  {t('tabFinding')}
+                </Tabs.Trigger>
+                <Tabs.Trigger value="works" height="12" px="0">
+                  {t('tabWorks')}
+                </Tabs.Trigger>
+                <Tabs.Trigger value="lineage" height="12" px="0">
+                  {t('tabLineage')}
+                </Tabs.Trigger>
+              </Tabs.List>
+
+              <Flex
+                gap="2"
+                flexShrink={0}
+                align="center"
+                justify="flex-end"
+                wrap="wrap"
+                pb={{ base: '3', sm: '0' }}
+              >
+                <RecordDetailActionsMenu record={record} />
+              </Flex>
+            </Flex>
           </Stack>
         </Container>
       </Box>
@@ -129,7 +151,6 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
             <RecordKnowledge record={record} />
             <RecordFiles record={record} />
             <RecordMetadata record={record} />
-            <RecordLifecycleActions record={record} />
           </Stack>
         </Tabs.Content>
 

@@ -96,7 +96,7 @@ function TabsBar() {
           The finding
         </Tabs.Trigger>
         <Tabs.Trigger value="works" height="12" px="0">
-          Works made from this record
+          Works
         </Tabs.Trigger>
         <Tabs.Trigger value="lineage" height="12" px="0">
           Lineage
@@ -149,9 +149,7 @@ export const ATabs: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('tab', { name: 'The finding' })).toBeVisible();
-    await expect(
-      canvas.getByRole('tab', { name: 'Works made from this record' }),
-    ).toBeVisible();
+    await expect(canvas.getByRole('tab', { name: 'Works' })).toBeVisible();
     await expect(canvas.getByRole('tab', { name: 'Lineage' })).toBeVisible();
   },
 };

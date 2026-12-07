@@ -51,6 +51,80 @@ export const TheKnowledge: Story = {
   },
 };
 
+/**
+ * The question list grows when the button is pressed.
+ *
+ * The list is read from the form state, and the button writes to it, so
+ * the two have to agree: the question that was added has to show up.
+ */
+export const AddingAQuestion: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: /Add a question/ }),
+    );
+    await expect(
+      await canvas.findByRole('textbox', { name: /Question 1/ }),
+    ).toBeVisible();
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: /Add a question/ }),
+    );
+    await expect(
+      await canvas.findByRole('textbox', { name: /Question 2/ }),
+    ).toBeVisible();
+
+    // The last question can be taken back.
+    await userEvent.click(
+      canvas.getByRole('button', { name: /Remove the last question/ }),
+    );
+    await expect(
+      await canvas.findByRole('textbox', { name: /Question 1/ }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole('textbox', { name: /Question 2/ }),
+    ).toBeNull();
+  },
+};
+
+/**
+ * The AI disclosure fields only show once the tick is given.
+ *
+ * A record written without AI should not be asked three questions about
+ * the AI's part, so the fields stay hidden until the disclosure is
+ * actually claimed.
+ */
+export const TheAiDisclosure: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      canvas.queryByRole('textbox', { name: /What the AI was asked to do/ }),
+    ).toBeNull();
+
+    await userEvent.click(
+      canvas.getByRole('checkbox', { name: /AI was used/ }),
+    );
+
+    await expect(
+      await canvas.findByRole('textbox', {
+        name: /What the AI was asked to do/,
+      }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('textbox', { name: /What the AI contributed/ }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('textbox', { name: /Human decision points/ }),
+    ).toBeVisible();
+
+    // Unchecking the tick takes the fields away again.
+    await userEvent.click(
+      canvas.getByRole('checkbox', { name: /AI was used/ }),
+    );
+    await expect(
+      canvas.queryByRole('textbox', { name: /What the AI was asked to do/ }),
+    ).toBeNull();
+  },
+};
+
 export const TheContainer: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/Where the record belongs/)).toBeVisible();

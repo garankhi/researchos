@@ -129,6 +129,46 @@ export function CreationPanelFields({
   );
 }
 
+export function CreationSection({
+  title,
+  description,
+  divided = true,
+  children,
+}: {
+  title: ReactNode;
+  /** A line that says what the section is for. */
+  description?: ReactNode;
+  /** Whether a hairline separates this section from the one above. */
+  divided?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Stack
+      gap="4"
+      borderTopWidth={divided ? '1px' : undefined}
+      pt={divided ? '6' : undefined}
+    >
+      <Stack gap="1">
+        <Heading
+          as="h2"
+          size="md"
+          fontFamily="heading"
+          fontWeight="bold"
+          letterSpacing="-0.01em"
+        >
+          {title}
+        </Heading>
+        {description ? (
+          <Text textStyle="sm" color="fg.muted">
+            {description}
+          </Text>
+        ) : null}
+      </Stack>
+      <Stack gap="5">{children}</Stack>
+    </Stack>
+  );
+}
+
 /**
  * The action row at the foot of a panel.
  *

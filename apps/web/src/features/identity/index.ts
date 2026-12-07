@@ -24,6 +24,7 @@ export { useLogout } from './hooks/use-logout';
 export { useMe } from './hooks/use-me';
 export { useSession } from './hooks/use-session';
 export { useCurrentUser } from './hooks/use-session';
+export { useSessionStore } from './store/session-store';
 export { loginFormSchema } from './schemas/login-form.schema';
 export type { LoginFormValues } from './schemas/login-form.schema';
 export { initialsOf } from './utils/initials';

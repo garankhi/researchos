@@ -100,4 +100,17 @@ describe('toRecordPayload', () => {
     expect(payload.evidenceOfAiUse).toBe(true);
     expect(payload.aiTaskDescription).toBe('Summarised the logs');
   });
+
+  it('drops the AI disclosure fields when the tick is not given', () => {
+    const payload = toRecordPayload({
+      ...emptyRecordDetails,
+      title: 'A finding',
+      aiTaskDescription: 'Summarised the logs',
+      aiContributionSummary: 'The summary',
+      humanDecisionPoints: 'I chose the method',
+    });
+    expect(payload).not.toHaveProperty('aiTaskDescription');
+    expect(payload).not.toHaveProperty('aiContributionSummary');
+    expect(payload).not.toHaveProperty('humanDecisionPoints');
+  });
 });

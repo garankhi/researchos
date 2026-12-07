@@ -17,7 +17,14 @@ import { OutputLinkedWorkCardSkeleton } from './output-skeletons';
  * link row only carries a title and a DOI, so the work is read from the
  * detail endpoint.
  */
-export function OutputLinkedWorkCard({ work }: { work: LinkedWork }) {
+export function OutputLinkedWorkCard({
+  work,
+  showBottomBorder = true,
+}: {
+  work: LinkedWork;
+  /** Whether the card draws the rule that separates it from the next one. */
+  showBottomBorder?: boolean;
+}) {
   const t = useTranslations('outputs');
   const query = useOutputsControllerFindOne(work.outputId, {
     query: { refetchOnMount: 'always' },
@@ -65,6 +72,7 @@ export function OutputLinkedWorkCard({ work }: { work: LinkedWork }) {
         group: output.group,
       })}
       flush
+      showBottomBorder={showBottomBorder}
     />
   );
 }

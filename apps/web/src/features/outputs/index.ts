@@ -15,7 +15,7 @@ export { OutputDetailShell } from './components/output-detail-shell';
 export { OutputHeader } from './components/output-header';
 export { OutputAbstract } from './components/output-abstract';
 export { OutputHistory } from './components/output-history';
-export { OutputReferences } from './components/output-references';
+export { OutputLinkedWorks } from './components/output-linked-works';
 export {
   OutputCard,
   toOutputCardData,
