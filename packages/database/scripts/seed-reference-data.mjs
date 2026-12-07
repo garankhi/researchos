@@ -259,6 +259,38 @@ async function writeSearchBatch(prisma, batch, idsByRor) {
 }
 
 /**
+ * Deactivates the institutions that the run did not write.
+ *
+ * The rows are kept, because a work history may point at one of them and
+ * the history must not lose its institution. They are only taken out of
+ * the dropdown.
+ *
+ * The rows are found by their sync timestamp rather than by the absence
+ * from a list: the list of a hundred and forty-eight thousand identifiers
+ * is more parameters than PostgreSQL accepts in one statement, and the
+ * timestamp says the same thing more cheaply. A row the run did not write
+ * is one the reference data does not cover.
+ *
+ * The offline seed and the online seed therefore agree on what is
+ * active: the offline one leaves Vietnam active and the online one leaves
+ * the whole registry active, and each deactivates the rest.
+ */
+export async function deactivateMissing(prisma, syncedAt) {
+  const result = await prisma.institutions.updateMany({
+    where: {
+      is_active: true,
+      OR: [
+        { last_synced_at: null },
+        { last_synced_at: { lt: syncedAt } },
+      ],
+    },
+    data: { is_active: false },
+  });
+
+  return result.count;
+}
+
+/**
  * Writes the departments into the database.
  *
  * A department is upserted on its internal code, so a renamed department

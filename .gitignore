@@ -41,12 +41,6 @@ packages/database/src/generated/
 # database and is rewritten on every run.
 packages/database/prisma.drift.generated.ts
 
-# The snapshot of the whole ROR registry. It is about fifty megabytes, so
-# it is not committed. The committed snapshot is the one of Vietnam; the
-# whole registry is written on request with:
-#   pnpm db:institutions:export -- --country all
-packages/database/scripts/data/ror-institutions.json
-
 # Local configuration.
 .env
 .env.*

@@ -468,7 +468,7 @@ export function readInstitutionSnapshot(path) {
     fail(
       `The institutions snapshot is missing: ${path}\n` +
         'Regenerate it with:\n' +
-        '  pnpm db:institutions:export -- --country VN\n',
+        '  pnpm db:institutions:export\n',
     );
   }
 
@@ -486,7 +486,7 @@ export function readInstitutionSnapshot(path) {
         `but this seed reads the version ${SNAPSHOT_VERSION}.\n` +
         `  ${path}\n` +
         'Regenerate it with:\n' +
-        '  pnpm db:institutions:export -- --country VN\n',
+        '  pnpm db:institutions:export\n',
     );
   }
 

@@ -8,7 +8,6 @@
 //
 // This is the seed a new machine, a CI run and the e2e suite use. The
 // online seed is the one that brings the whole registry in.
-import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -17,45 +16,29 @@ import { resolveDatabaseUrl, redactDatabaseUrl } from './database-url.mjs';
 import { readInstitutionSnapshot } from './ror.mjs';
 import { DEPARTMENTS, POSITIONS } from './reference-lists.mjs';
 import {
+  deactivateMissing,
   seedDepartments,
   seedInstitutions,
   seedPositions,
 } from './seed-reference-data.mjs';
-import { fail, log } from './openalex.mjs';
+import { log } from './openalex.mjs';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * The snapshots the offline seed reads, in the order it prefers them.
+ * The snapshot the offline seed reads.
  *
- * The whole registry is the better snapshot, so it comes first. It is not
- * committed — it is about fifty megabytes — so the committed Vietnam one
- * is the fallback, and the seed falls back to it silently rather than
- * failing: a developer who has never run the export still gets a working
- * dropdown.
+ * The snapshot of Vietnam, and only that one. The whole registry is
+ * fifty megabytes and belongs to the online seed, which is the one that
+ * will feed the cron job; a development machine and a CI run do not need
+ * it, and reading it on every setup would cost a minute each time.
  */
-const SNAPSHOT_PATHS = [
-  resolve(packageRoot, 'scripts', 'data', 'ror-institutions.json'),
-  resolve(packageRoot, 'scripts', 'data', 'ror-institutions-vn.json'),
-];
-
-/**
- * Reads the first snapshot that exists.
- */
-function readSnapshot() {
-  for (const path of SNAPSHOT_PATHS) {
-    if (existsSync(path)) {
-      return { path, snapshot: readInstitutionSnapshot(path) };
-    }
-  }
-
-  fail(
-    `No institutions snapshot was found. Expected one of:\n` +
-      SNAPSHOT_PATHS.map((path) => `  ${path}`).join('\n') +
-      '\n\nRegenerate it with:\n' +
-      '  pnpm db:institutions:export -- --country VN\n',
-  );
-}
+const SNAPSHOT_PATH = resolve(
+  packageRoot,
+  'scripts',
+  'data',
+  'ror-institutions-vn.json',
+);
 
 async function main() {
   const databaseUrl = resolveDatabaseUrl();
@@ -64,9 +47,9 @@ async function main() {
   log(`  database ${redactDatabaseUrl(databaseUrl)}`);
   log('');
 
-  const { path: snapshotPath, snapshot } = readSnapshot();
+  const snapshot = readInstitutionSnapshot(SNAPSHOT_PATH);
 
-  log(`  snapshot ${snapshotPath}`);
+  log(`  snapshot ${SNAPSHOT_PATH}`);
   log(`  release  ${snapshot.release?.version ?? 'unknown'}`);
   log('');
 
@@ -78,7 +61,7 @@ async function main() {
 
     log(`  writing ${records.length} institution(s) ...`);
 
-    const { idsByRor } = await seedInstitutions(prisma, records);
+    const { idsByRor, syncedAt } = await seedInstitutions(prisma, records);
 
     log(`  writing ${DEPARTMENTS.length} department(s) ...`);
 
@@ -88,8 +71,15 @@ async function main() {
 
     await seedPositions(prisma, POSITIONS);
 
+    const deactivated = await deactivateMissing(prisma, syncedAt);
+
+    if (deactivated > 0) {
+      log(`  deactivated ${deactivated} institution(s) outside Vietnam`);
+    }
+
     const counts = {
       institutions: await prisma.institutions.count(),
+      active: await prisma.institutions.count({ where: { is_active: true } }),
       aliases: await prisma.institution_aliases.count(),
       departments: await prisma.departments.count(),
       positions: await prisma.positions.count(),
@@ -98,6 +88,7 @@ async function main() {
     log('');
     log('Reference seed complete.');
     log(`  institutions ${counts.institutions}`);
+    log(`  active       ${counts.active}`);
     log(`  aliases      ${counts.aliases}`);
     log(`  departments  ${counts.departments}`);
     log(`  positions    ${counts.positions}`);

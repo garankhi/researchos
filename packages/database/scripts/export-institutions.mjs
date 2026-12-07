@@ -1,24 +1,18 @@
-// Writes the ROR institutions to a snapshot file, so that the setup of a
-// new machine does not depend on the registry.
+// Writes the ROR institutions of Vietnam to a snapshot file, so that the
+// setup of a new machine does not depend on the registry.
 //
 // Run with: pnpm db:institutions:export
-// Run with: pnpm db:institutions:export -- --country VN
 //
-// The snapshot of the whole registry is about fifty megabytes, which is
-// too much to keep in the repository and too much to read on every setup.
-// The snapshot that is committed is the one of Vietnam: it is small, it
-// covers what the developers of the platform need, and the whole registry
-// is one command away for anyone who needs it.
+// The snapshot is committed to the repository. It is refreshed by hand when
+// the registry should be brought up to date, not by the seed. The seed
+// only reads it.
 //
-// So there are two snapshots:
-//
-//   scripts/data/ror-institutions.json          the whole registry, written
-//                                               on request, not committed
-//   scripts/data/ror-institutions-vn.json       Vietnam, committed
-//
-// The offline seed reads the Vietnam one by default. It reads the whole
-// registry when it is present, so a machine that has it gets the full
-// dropdown without any extra command.
+// The snapshot holds Vietnam only. A researcher may have worked anywhere,
+// and the dropdown that eventually offers every institution worldwide is
+// fed by the online seed, which reads the whole registry from the Zenodo
+// dump. The offline seed is the one a development machine and a CI run
+// use, and Vietnam is what they need: it is small, it is committed, and it
+// keeps the setup quick.
 //
 // The file is written in a stable order, so that refreshing it produces a
 // small diff instead of rewriting the whole file.
@@ -31,49 +25,31 @@ import {
   SNAPSHOT_VERSION,
   writeInstitutionSnapshot,
 } from './ror.mjs';
-import { fail, log } from './openalex.mjs';
+import { log } from './openalex.mjs';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * The directory the snapshots live in.
+ * The snapshot file. It lives next to the scripts that read it, because it
+ * belongs to the seed rather than to the schema.
  */
-const DATA_DIR = resolve(packageRoot, 'scripts', 'data');
+const SNAPSHOT_PATH = resolve(
+  packageRoot,
+  'scripts',
+  'data',
+  'ror-institutions-vn.json',
+);
 
 /**
- * The country the committed snapshot holds.
+ * The country the snapshot holds.
  *
- * Vietnam is the country the platform is built around, and the one a
- * developer needs offline.
+ * Vietnam is the country the platform is built around.
  */
-const COMMITTED_COUNTRY = 'VN';
-
-/**
- * The country to export, read from the command line.
- *
- * The word `all` exports the whole registry.
- */
-function readCountry(argv) {
-  const index = argv.indexOf('--country');
-
-  if (index === -1) {
-    return COMMITTED_COUNTRY;
-  }
-
-  const value = argv[index + 1];
-
-  if (!value) {
-    fail('The --country flag needs a value.');
-  }
-
-  return value.toLowerCase() === 'all' ? null : value.toUpperCase();
-}
+const COUNTRY = 'VN';
 
 async function main() {
-  const country = readCountry(process.argv.slice(2));
-
-  log('Exporting the ROR institutions ...');
-  log(`  country ${country ?? 'all'}`);
+  log('Exporting the ROR institutions of Vietnam ...');
+  log(`  country ${COUNTRY}`);
   log('');
 
   const { records, release } = await fetchRorRecords();
@@ -87,7 +63,7 @@ async function main() {
 
     const normalized = normalizeInstitution(record);
 
-    if (country && normalized.country_code !== country) {
+    if (normalized.country_code !== COUNTRY) {
       continue;
     }
 
@@ -97,9 +73,9 @@ async function main() {
   institutions.sort((a, b) => a.ror.localeCompare(b.ror));
 
   log('');
-  log(`  institutions       ${institutions.length}`);
-  log(`  with a Vietnamese name ${institutions.filter((i) => i.name_vi).length}`);
-  log(`  with aliases          ${institutions.filter((i) => i.aliases.length > 0).length}`);
+  log(`  institutions            ${institutions.length}`);
+  log(`  with a Vietnamese name  ${institutions.filter((i) => i.name_vi).length}`);
+  log(`  with aliases            ${institutions.filter((i) => i.aliases.length > 0).length}`);
 
   const snapshot = {
     version: SNAPSHOT_VERSION,
@@ -109,30 +85,20 @@ async function main() {
       version: release.version,
       published: release.published,
     },
-    country: country ?? null,
+    country: COUNTRY,
     counts: {
       institutions: institutions.length,
     },
     institutions,
   };
 
-  // The file the seed reads: the whole registry by default, and the
-  // country snapshot when a country is asked for.
-  const path = country
-    ? resolve(DATA_DIR, `ror-institutions-${country.toLowerCase()}.json`)
-    : resolve(DATA_DIR, 'ror-institutions.json');
-
-  writeInstitutionSnapshot(path, snapshot);
+  writeInstitutionSnapshot(SNAPSHOT_PATH, snapshot);
 
   log('');
   log('Export complete.');
-  log(`  ${path}`);
+  log(`  ${SNAPSHOT_PATH}`);
   log('');
-
-  if (country) {
-    log('The file is the committed snapshot. Refresh it with:');
-    log(`  pnpm db:institutions:export -- --country ${country}`);
-  }
+  log('Commit the refreshed file together with the code that changed it.');
 }
 
 try {

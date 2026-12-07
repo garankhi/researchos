@@ -7,8 +7,15 @@
 // its aliases and its flat search text. The departments and the positions
 // are written as well, from the curated lists.
 //
-// This is the seed a deployment runs to have the full registry. The offline
-// seed is the one a development machine uses.
+// ## Not part of the setup
+//
+// This seed is not part of `pnpm db:setup` and not part of `pnpm
+// db:reset`. Those use the offline seed, which reads the committed
+// snapshot of Vietnam and needs no network.
+//
+// This one is the seed the cron job will run. It refreshes the registry
+// in the deployment database, so that the dropdown of a work history
+// offers the institutions of the world and not only the ones of Vietnam.
 //
 // ## Why the dump and not the API
 //
@@ -33,6 +40,7 @@ import { resolveDatabaseUrl, redactDatabaseUrl } from './database-url.mjs';
 import { fetchRorRecords, normalizeInstitution, recordIsActive } from './ror.mjs';
 import { DEPARTMENTS, POSITIONS } from './reference-lists.mjs';
 import {
+  deactivateMissing,
   seedDepartments,
   seedInstitutions,
   seedPositions,
@@ -77,61 +85,30 @@ async function main() {
 
     await seedPositions(prisma, POSITIONS);
 
-    await deactivateMissing(prisma, syncedAt);
+    const deactivated = await deactivateMissing(prisma, syncedAt);
+
+    if (deactivated > 0) {
+      log(`  deactivated ${deactivated} institution(s) the registry no longer lists`);
+    }
 
     const counts = {
       institutions: await prisma.institutions.count(),
+      active: await prisma.institutions.count({ where: { is_active: true } }),
       aliases: await prisma.institution_aliases.count(),
       departments: await prisma.departments.count(),
       positions: await prisma.positions.count(),
-      inactive: await prisma.institutions.count({ where: { is_active: false } }),
     };
 
     log('');
     log('Online reference seed complete.');
     log(`  release       ${release.version ?? release.id}`);
     log(`  institutions  ${counts.institutions}`);
+    log(`  active        ${counts.active}`);
     log(`  aliases       ${counts.aliases}`);
     log(`  departments   ${counts.departments}`);
     log(`  positions     ${counts.positions}`);
-    log(`  deactivated   ${counts.inactive}`);
   } finally {
     await prisma.$disconnect();
-  }
-}
-
-/**
- * Deactivates the institutions the registry no longer lists.
- *
- * The rows are kept, because a work history may point at one of them and
- * the history must not lose its institution. They are only taken out of
- * the dropdown.
- *
- * The rows are found by their sync timestamp rather than by the absence
- * from a list: the list of a hundred and forty-eight thousand identifiers
- * is more parameters than PostgreSQL accepts in one statement, and the
- * timestamp says the same thing more cheaply. A row the run did not
- * write is one the registry no longer lists.
- *
- * The institutions of the offline seed are not in the registry read, so
- * they would be deactivated by a run of the online seed. That is correct:
- * the online seed mirrors the whole registry, and an institution that the
- * registry does not list is not one the platform should offer.
- */
-async function deactivateMissing(prisma, syncedAt) {
-  const result = await prisma.institutions.updateMany({
-    where: {
-      is_active: true,
-      OR: [
-        { last_synced_at: null },
-        { last_synced_at: { lt: syncedAt } },
-      ],
-    },
-    data: { is_active: false },
-  });
-
-  if (result.count > 0) {
-    log(`  deactivated ${result.count} institution(s) the registry no longer lists`);
   }
 }
 
