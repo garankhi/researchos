@@ -117,11 +117,7 @@ export function CreationPanel({
  * The layer style gives the labels their weight and the inputs their
  * edge, so the fields read as a form rather than as a list of inputs.
  */
-export function CreationPanelFields({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function CreationPanelFields({ children }: { children: ReactNode }) {
   return (
     <Stack layerStyle="formFields" gap="6" p={{ base: '5', md: '8' }}>
       {children}

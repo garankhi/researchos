@@ -1,12 +1,17 @@
 'use client';
 
-import { Box, Button, Flex, Heading, HStack, Stack, Text } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Flex,
+  Heading,
+  HStack,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import {
-  CreationPanel,
-  CreationPanelFooter,
-} from '@/components/ui/creation';
+import { CreationPanel, CreationPanelFooter } from '@/components/ui/creation';
 import type { RecordUpload } from '../hooks/use-record-upload';
 import { RecordFileField } from './record-file-field';
 

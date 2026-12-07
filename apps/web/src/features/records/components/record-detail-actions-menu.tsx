@@ -60,8 +60,7 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
 
   // A group audience only exists when the record belongs to a group.
   const audiences = VISIBILITY_ORDER.filter(
-    (visibility) =>
-      visibility !== 'RESEARCH_GROUP' || Boolean(record.groupId),
+    (visibility) => visibility !== 'RESEARCH_GROUP' || Boolean(record.groupId),
   );
 
   async function run(
@@ -253,10 +252,7 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
         description={t('archiveDialogDesc')}
         body={
           inlineError ? (
-            <ErrorState
-              title={t('archiveFailed')}
-              message={inlineError}
-            />
+            <ErrorState title={t('archiveFailed')} message={inlineError} />
           ) : null
         }
         confirmLabel={tLifecycle('archive')}

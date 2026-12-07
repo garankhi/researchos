@@ -148,7 +148,9 @@ export const ATabs: Story = {
     </Box>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('tab', { name: 'The finding' })).toBeVisible();
+    await expect(
+      canvas.getByRole('tab', { name: 'The finding' }),
+    ).toBeVisible();
     await expect(canvas.getByRole('tab', { name: 'Works' })).toBeVisible();
     await expect(canvas.getByRole('tab', { name: 'Lineage' })).toBeVisible();
   },

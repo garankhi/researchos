@@ -90,14 +90,17 @@ export function toRecordPayload(values: RecordDetailsValues) {
     evidenceOfAiUse: values.evidenceOfAiUse,
     // The disclosure fields only exist while the tick is given, so what
     // was typed before it was unchecked is not part of the disclosure.
-    ...(values.evidenceOfAiUse && written(values.aiTaskDescription) && {
-      aiTaskDescription: values.aiTaskDescription.trim(),
-    }),
-    ...(values.evidenceOfAiUse && written(values.aiContributionSummary) && {
-      aiContributionSummary: values.aiContributionSummary.trim(),
-    }),
-    ...(values.evidenceOfAiUse && written(values.humanDecisionPoints) && {
-      humanDecisionPoints: values.humanDecisionPoints.trim(),
-    }),
+    ...(values.evidenceOfAiUse &&
+      written(values.aiTaskDescription) && {
+        aiTaskDescription: values.aiTaskDescription.trim(),
+      }),
+    ...(values.evidenceOfAiUse &&
+      written(values.aiContributionSummary) && {
+        aiContributionSummary: values.aiContributionSummary.trim(),
+      }),
+    ...(values.evidenceOfAiUse &&
+      written(values.humanDecisionPoints) && {
+        humanDecisionPoints: values.humanDecisionPoints.trim(),
+      }),
   };
 }

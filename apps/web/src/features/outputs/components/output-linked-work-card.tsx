@@ -52,8 +52,7 @@ export function OutputLinkedWorkCard({
         id: output.id,
         // The link row carries a title of its own, so a work without a
         // released revision is still recognisable.
-        title:
-          revision?.title ?? work.title ?? t('detail.linkedWorksUntitled'),
+        title: revision?.title ?? work.title ?? t('detail.linkedWorksUntitled'),
         outputType: revision?.outputType ?? 'ARTICLE',
         abstract: revision?.abstract,
         venue: revision?.venue,

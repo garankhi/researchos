@@ -4,10 +4,15 @@ import { useState } from 'react';
 import { Button, Flex, Heading, Stack, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
+import {
+  FormProvider,
+  useForm,
+  useFormContext,
+  useWatch,
+} from 'react-hook-form';
 import {
   CreationBody,
-    CreationHeader,
+  CreationHeader,
   CreationPage,
   CreationPanel,
   CreationPanelFields,
@@ -286,7 +291,10 @@ function AiDisclosureField() {
   const evidenceOfAiUse = useWatch({ control, name: 'evidenceOfAiUse' });
 
   return (
-    <CreationSection title={t('aiDisclosure')} description={t('aiDisclosureHint')}>
+    <CreationSection
+      title={t('aiDisclosure')}
+      description={t('aiDisclosureHint')}
+    >
       <Stack gap="5">
         <FormCheckbox
           control={control}

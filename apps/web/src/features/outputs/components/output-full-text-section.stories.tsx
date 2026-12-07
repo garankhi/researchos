@@ -62,7 +62,9 @@ export const FullText: Story = {
      * The linked works are not repeated here — they live in the page's
      * own tab list, next to Overview and History.
      */
-    await expect(canvas.queryByRole('tab', { name: 'Linked works' })).toBeNull();
+    await expect(
+      canvas.queryByRole('tab', { name: 'Linked works' }),
+    ).toBeNull();
   },
 };
 

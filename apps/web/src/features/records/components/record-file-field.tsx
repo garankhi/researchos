@@ -1,13 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import {
-  Box,
-  Button,
-  Input,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Box, Button, Input, Stack, Text } from '@chakra-ui/react';
 import { Trash2, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { CreationFileCard } from '@/components/ui/creation-file-card';

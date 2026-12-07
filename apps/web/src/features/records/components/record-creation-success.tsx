@@ -1,6 +1,14 @@
 'use client';
 
-import { Box, Button, Flex, Heading, HStack, Stack, Text } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Flex,
+  Heading,
+  HStack,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import { CircleCheck, CircleMinus } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
