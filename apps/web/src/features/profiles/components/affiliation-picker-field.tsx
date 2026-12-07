@@ -14,10 +14,11 @@ import {
 import {
   useController,
   type Control,
-  type FieldValues,
   type FieldPath,
+  type FieldValues,
 } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
+import { resolveErrorCode } from '@/utils/error-messages';
 
 /**
  * One entry of a reference list.
@@ -57,7 +58,6 @@ export function ReferencePickerField<
   isLoading = false,
   isFailed = false,
   disabled = false,
-  invalid = false,
   control,
 }: {
   /** The form field the picked id lives in. */
@@ -74,8 +74,8 @@ export function ReferencePickerField<
   selectedId: string | null;
   /** The name of the picked row, when it is not in the list. */
   selectedLabel?: string | null;
-  /** Called with the picked id, or null when the pick is cleared. */
-  onPick: (id: string | null) => void;
+  /** Called with the picked row, or null when the pick is cleared. */
+  onPick: (option: ReferenceOption | null) => void;
   /** Called when the pick is cleared. */
   onClear: () => void;
   /** Called with what the researcher typed, when it is not a pick. */
@@ -86,27 +86,68 @@ export function ReferencePickerField<
   isFailed?: boolean;
   /** Whether the field is read only. */
   disabled?: boolean;
-  /** Whether the field is in error. */
-  invalid?: boolean;
   /** The form's control. */
   control: Control<TValues>;
 }) {
   const t = useTranslations('profile.affiliationsTab');
-  const { field } = useController({ name, control, disabled });
+  const tErrors = useTranslations('errors');
+  const { field, fieldState } = useController({ name, control, disabled });
 
-  const [inputValue, setInputValue] = useState('');
+  const errorMessage = fieldState.error?.message
+    ? resolveErrorCode(
+        tErrors,
+        fieldState.error.message,
+        tErrors('unknown'),
+        'field',
+      )
+    : undefined;
+
   const [open, setOpen] = useState(false);
+
+  /*
+   * The text the researcher typed, and the pick it belongs to.
+   *
+   * The pick is kept so the text can be dropped when the pick moves
+   * on: a name typed against one institution must not follow the
+   * researcher to another.
+   */
+  const [typed, setTyped] = useState<{
+    pick: string | null;
+    text: string;
+  } | null>(null);
 
   const items = useMemo<ReferenceOption[]>(() => {
     if (
       selectedId &&
       selectedLabel &&
-      !options.some((o) => o.id === selectedId)
+      !options.some((option) => option.id === selectedId)
     ) {
       return [{ id: selectedId, name: selectedLabel }, ...options];
     }
     return options;
   }, [options, selectedId, selectedLabel]);
+
+  /*
+   * The name shown in the input.
+   *
+   * It is the picked row's name, unless the researcher is typing — a
+   * typed value replaces the name until the pick is made or cleared.
+   */
+  const shownName = useMemo(() => {
+    if (typed && typed.pick === selectedId) {
+      return typed.text;
+    }
+
+    if (!selectedId) {
+      return '';
+    }
+
+    return (
+      options.find((option) => option.id === selectedId)?.name ??
+      selectedLabel ??
+      ''
+    );
+  }, [typed, options, selectedId, selectedLabel]);
 
   const collection = useMemo(
     () =>
@@ -119,25 +160,35 @@ export function ReferencePickerField<
   );
 
   return (
-    <Field.Root invalid={invalid} disabled={disabled}>
+    <Field.Root invalid={Boolean(errorMessage)} disabled={disabled}>
       <Field.Label>{label}</Field.Label>
       <Combobox.Root
         collection={collection}
         value={selectedId ? [selectedId] : []}
-        inputValue={inputValue}
+        inputValue={shownName}
+        allowCustomValue
         disabled={disabled}
         open={open}
         openOnClick
         onOpenChange={({ open: next }) => setOpen(next)}
-        onInputValueChange={({ inputValue: next }) => {
-          setInputValue(next);
-          onType(next);
+        onInputValueChange={({ inputValue: next, reason }) => {
+          if (reason === 'input-change' || reason === 'clear-trigger') {
+            if (selectedId) {
+              field.onChange(null);
+            }
+            setTyped({ pick: null, text: next });
+            onType(next);
+          }
         }}
         onValueChange={({ value: next }) => {
           const chosen = next[0] ?? null;
+          const option = chosen
+            ? (items.find((item) => item.id === chosen) ?? null)
+            : null;
+
           field.onChange(chosen);
-          onPick(chosen);
-          setInputValue('');
+          onPick(option);
+          setTyped(null);
         }}
       >
         <Combobox.Control>
@@ -147,7 +198,7 @@ export function ReferencePickerField<
               onClick={() => {
                 field.onChange(null);
                 onClear();
-                setInputValue('');
+                setTyped(null);
               }}
             />
             <Combobox.Trigger />
@@ -198,7 +249,11 @@ export function ReferencePickerField<
           </Combobox.Positioner>
         </Portal>
       </Combobox.Root>
-      {helperText ? <Field.HelperText>{helperText}</Field.HelperText> : null}
+      {errorMessage ? (
+        <Field.ErrorText>{errorMessage}</Field.ErrorText>
+      ) : helperText ? (
+        <Field.HelperText>{helperText}</Field.HelperText>
+      ) : null}
     </Field.Root>
   );
 }

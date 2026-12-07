@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Badge,
   Box,
@@ -10,7 +10,6 @@ import {
   RadioGroup,
   Stack,
   Text,
-  useBreakpointValue,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
@@ -109,35 +108,6 @@ export function OnboardingAuthorStep({
     return authors.find((author) => author.shortId === wanted) ?? null;
   }, [authors, selectedAuthorId, confirmedAuthorId]);
 
-  /*
-   * The panel is capped at the height of the list beside it, so the two
-   * columns end where the list ends and the panel scrolls inside that
-   * height. The height is measured rather than fixed, because the list
-   * grows with the number of candidates.
-   *
-   * The measurement is skipped on a narrow screen: there the panel sits
-   * under the list and is free to be as tall as it needs.
-   */
-  const isWide = useBreakpointValue({ base: false, lg: true });
-
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const [listHeight, setListHeight] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!isWide) {
-      return;
-    }
-    const element = listRef.current;
-    if (!element) {
-      return;
-    }
-    const measure = () => setListHeight(element.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [isWide, authors.length]);
-
   return (
     <Stack gap="5">
       <Box>
@@ -191,7 +161,6 @@ export function OnboardingAuthorStep({
           alignItems="start"
         >
           <Box
-            ref={listRef}
             bg="bg.panel"
             boxShadow="xs"
             p={{ base: '4', md: '5' }}
@@ -253,15 +222,7 @@ export function OnboardingAuthorStep({
             </RadioGroup.Root>
           </Box>
 
-          <OnboardingAuthorDetail
-            author={selectedCandidate ?? null}
-            /*
-             * The cap only applies on a wide screen. On a narrow one the
-             * panel sits under the list and is free to be as tall as it
-             * needs, so the measured height is not applied there.
-             */
-            maxHeight={isWide ? listHeight : null}
-          />
+          <OnboardingAuthorDetail author={selectedCandidate ?? null} />
         </Grid>
       ) : null}
 

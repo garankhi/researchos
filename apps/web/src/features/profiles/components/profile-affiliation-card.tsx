@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Box, Button, Flex, Heading, IconButton, Text } from '@chakra-ui/react';
-import { Pencil, Plus } from 'lucide-react';
+import { Box } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
+import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { apiErrorCode } from '@/lib/api-error';
@@ -11,6 +11,7 @@ import { resolveErrorCode } from '@/utils/error-messages';
 import type { ProfileAffiliationResponseDto } from '../types';
 import { useProfileAffiliations } from '../hooks/use-profile-affiliations';
 import type { AffiliationFormValues } from '../schemas/affiliation-form.schema';
+import { AffiliationCard, type AffiliationCardEntry } from './affiliation-card';
 import { AffiliationDialog, toAffiliationPayload } from './affiliation-dialog';
 
 /**
@@ -31,6 +32,8 @@ export function ProfileAffiliationCard() {
     refetch,
     createAffiliation,
     updateAffiliation,
+    removeAffiliation,
+    isRemoving,
   } = useProfileAffiliations();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -38,6 +41,8 @@ export function ProfileAffiliationCard() {
     null,
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [removing, setRemoving] =
+    useState<ProfileAffiliationResponseDto | null>(null);
 
   const openAdd = () => {
     setEditing(null);
@@ -76,55 +81,77 @@ export function ProfileAffiliationCard() {
     }
   };
 
-  return (
-    <Box bg="bg.panel" boxShadow="xs">
-      <Flex
-        px={{ base: '4', md: '6' }}
-        py="4"
-        borderBottomWidth="1px"
-        borderColor="border"
-        align="center"
-        justify="space-between"
-        gap="3"
-      >
-        <Heading as="h2" size="md" fontWeight="bold">
-          {t('title')}
-          {affiliations.length > 0 ? ` (${affiliations.length})` : ''}
-        </Heading>
-        <IconButton
-          variant="plain"
-          size="xs"
-          aria-label={t('add')}
-          onClick={openAdd}
-        >
-          <Plus />
-        </IconButton>
-      </Flex>
+  const onConfirmRemove = async () => {
+    if (!removing) return;
 
-      {isFailed ? (
-        <Box p={{ base: '4', md: '6' }}>
-          <ErrorState
-            title={t('failed')}
-            message={t('failed')}
-            onRetry={() => void refetch()}
-          />
-        </Box>
-      ) : affiliations.length === 0 ? (
-        <Box p={{ base: '4', md: '6' }}>
+    try {
+      await removeAffiliation(removing.id);
+      showSnackbar({ message: t('removed'), severity: 'success' });
+      setRemoving(null);
+      await refetch();
+    } catch (error) {
+      const code = apiErrorCode(error);
+      showSnackbar({
+        message: code
+          ? resolveErrorCode(tErrors, code, t('failed'), 'domain')
+          : t('failed'),
+        severity: 'error',
+      });
+    }
+  };
+
+  if (isFailed) {
+    return (
+      <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '6' }}>
+        <ErrorState
+          title={t('failed')}
+          message={t('failed')}
+          onRetry={() => void refetch()}
+        />
+      </Box>
+    );
+  }
+
+  const entries: AffiliationCardEntry[] = affiliations.map((affiliation) => ({
+    key: affiliation.id,
+    name: affiliation.name,
+    city: affiliation.city,
+    countryCode: affiliation.countryCode,
+    startMonth: affiliation.startMonth,
+    yearStart: affiliation.yearStart,
+    endMonth: affiliation.endMonth,
+    yearEnd: affiliation.yearEnd,
+    isCurrent: affiliation.isCurrent,
+    positionName: affiliation.positionName,
+    departmentName: affiliation.departmentName,
+    description: affiliation.description,
+  }));
+
+  return (
+    <>
+      <AffiliationCard
+        title={t('title')}
+        entries={entries}
+        emptyContent={
           <EmptyState title={t('emptyTitle')} message={t('emptyMessage')} />
-        </Box>
-      ) : (
-        <Box>
-          {affiliations.map((affiliation, index) => (
-            <AffiliationRow
-              key={affiliation.id}
-              affiliation={affiliation}
-              showBottomBorder={index < affiliations.length - 1}
-              onEdit={openEdit}
-            />
-          ))}
-        </Box>
-      )}
+        }
+        labels={{
+          editMode: t('editMode'),
+          doneEditing: t('doneEditing'),
+          add: t('add'),
+          edit: t('edit'),
+          remove: t('remove'),
+        }}
+        onAdd={openAdd}
+        onEdit={(entry) => {
+          const affiliation = affiliations.find((item) => item.id === entry.key);
+          if (affiliation) openEdit(affiliation);
+        }}
+        onRemove={(entry) => {
+          const affiliation = affiliations.find((item) => item.id === entry.key);
+          if (affiliation) setRemoving(affiliation);
+        }}
+      />
 
       <AffiliationDialog
         open={dialogOpen}
@@ -133,96 +160,16 @@ export function ProfileAffiliationCard() {
         onSubmit={onSubmit}
         submitError={submitError}
       />
-    </Box>
+
+      <ConfirmationModal
+        open={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        title={t('removeTitle')}
+        description={t('removeDescription')}
+        confirmLabel={t('remove')}
+        isConfirming={isRemoving}
+        onConfirm={() => void onConfirmRemove()}
+      />
+    </>
   );
-}
-
-/**
- * One stint of the history.
- */
-function AffiliationRow({
-  affiliation,
-  showBottomBorder,
-  onEdit,
-}: {
-  affiliation: ProfileAffiliationResponseDto;
-  /** Whether a separator is drawn under the row. */
-  showBottomBorder: boolean;
-  /** Opens the modal for this stint. */
-  onEdit: (affiliation: ProfileAffiliationResponseDto) => void;
-}) {
-  const t = useTranslations('profile.affiliationsTab');
-
-  /*
-   * The department and the position vary from one stint to the next,
-   * so they are shown as one line rather than as two.
-   */
-  const details = [affiliation.departmentName, affiliation.positionName].filter(
-    (value): value is string => Boolean(value),
-  );
-
-  return (
-    <Flex
-      px={{ base: '4', md: '6' }}
-      py="4"
-      gap="3"
-      align="flex-start"
-      justify="space-between"
-      borderBottomWidth={showBottomBorder ? '1px' : '0'}
-      borderColor="border"
-    >
-      <Box minW="0">
-        <Text textStyle="sm" fontWeight="semibold" truncate>
-          {affiliation.name}
-        </Text>
-
-        {details.length > 0 ? (
-          <Text textStyle="xs" color="fg.muted" truncate>
-            {details.join(' · ')}
-          </Text>
-        ) : null}
-
-        <Text textStyle="xs" color="fg.muted">
-          {formatPeriod(affiliation, t('present'))}
-        </Text>
-
-        {affiliation.description ? (
-          <Text textStyle="xs" color="fg.muted" mt="1">
-            {affiliation.description}
-          </Text>
-        ) : null}
-      </Box>
-
-      <Button
-        variant="plain"
-        size="xs"
-        layerStyle="researchTextLink"
-        px="0"
-        flexShrink={0}
-        onClick={() => onEdit(affiliation)}
-      >
-        <Pencil />
-        {t('edit')}
-      </Button>
-    </Flex>
-  );
-}
-
-/**
- * The period of a stint, as it is read.
- */
-function formatPeriod(
-  affiliation: ProfileAffiliationResponseDto,
-  present: string,
-): string {
-  const start =
-    affiliation.yearStart !== null ? String(affiliation.yearStart) : null;
-  const end =
-    affiliation.yearEnd !== null ? String(affiliation.yearEnd) : present;
-
-  if (start === null) {
-    return end;
-  }
-
-  return `${start} – ${end}`;
 }

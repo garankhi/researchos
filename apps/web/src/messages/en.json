@@ -424,6 +424,10 @@
         "add": "Add an affiliation",
         "remove": "Remove this affiliation",
         "edit": "Edit this affiliation",
+        "editMode": "Turn on edit mode",
+        "doneEditing": "Finish editing",
+        "removeTitle": "Remove this affiliation?",
+        "removeDescription": "The affiliation is removed from your timeline. This cannot be undone.",
         "editTitle": "Edit the affiliation",
         "addTitle": "Add an affiliation",
         "save": "Save",
@@ -440,7 +444,9 @@
         "city": "City",
         "descriptionField": "Description",
         "countryFromInstitution": "The country and the city come from the institution.",
-        "pickInstitutionFirst": "Pick an institution first."
+        "pickInstitutionFirst": "Pick an institution first.",
+        "noResults": "No match found.",
+        "searchFailed": "The list could not be loaded."
       },
       "fullName": "Full name",
       "departmentUnit": "Department or unit",
@@ -764,6 +770,10 @@
       "add": "Add an affiliation",
       "edit": "Edit this affiliation",
       "remove": "Remove this affiliation",
+      "editMode": "Turn on edit mode",
+      "doneEditing": "Finish editing",
+      "removeTitle": "Remove this affiliation?",
+      "removeDescription": "The affiliation is removed from your history. This cannot be undone.",
       "current": "Current",
       "present": "Present",
       "institution": "Institution",
@@ -798,7 +808,9 @@
       "endBeforeStart": "The end date cannot precede the start date.",
       "currentWithEnd": "A current affiliation cannot have an end date.",
       "countryFromInstitution": "The country and the city come from the institution.",
-      "noAffiliations": "No affiliation listed."
+      "noAffiliations": "No affiliation listed.",
+      "noResults": "No match found.",
+      "searchFailed": "The list could not be loaded."
     }
   },
   "outputs": {

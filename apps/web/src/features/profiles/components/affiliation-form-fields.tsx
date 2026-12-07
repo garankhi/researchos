@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Checkbox, Field, Flex, Stack, Text } from '@chakra-ui/react';
-import { useWatch, type Control } from 'react-hook-form';
+import { useFormContext, useWatch, type Control } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { FormSelect, FormTextarea, FormTextField } from '@/components/ui/form';
 import type { InstitutionResponseDto } from '@/lib/api/models';
@@ -17,6 +17,7 @@ import {
   ReadOnlyField,
   type ReferenceOption,
 } from './affiliation-picker-field';
+import type { AffiliationFormValues } from '../schemas/affiliation-form.schema';
 
 /**
  * The fields of one stint.
@@ -25,16 +26,13 @@ import {
  * institution, not of the stint. The months may be left out because
  * OpenAlex reports years only. The department and the position may be
  * typed because the lists are not exhaustive.
+ *
+ * The fields bind to the form that owns the submit, so they read the
+ * control from the context rather than taking one of their own.
  */
 export function AffiliationFormFields({
-  control,
-  setValue,
   onInstitutionPick,
 }: {
-  /** The form the fields bind to. */
-  control: Control<Record<string, unknown>>;
-  /** Writes a value into the form. */
-  setValue: (name: string, value: unknown) => void;
   /**
    * Called with the institution the researcher picked.
    *
@@ -44,31 +42,17 @@ export function AffiliationFormFields({
   onInstitutionPick?: (institution: InstitutionResponseDto | null) => void;
 }) {
   const t = useTranslations('profile.affiliationsTab');
+  const { control, setValue } = useFormContext<AffiliationFormValues>();
 
   const institutionRefId = useWatch({
     control,
     name: 'institutionRefId',
-  }) as string | null;
-  const departmentId = useWatch({
-    control,
-    name: 'departmentId',
-  }) as string | null;
-  const departmentName = useWatch({
-    control,
-    name: 'departmentName',
-  }) as string | null;
-  const positionId = useWatch({
-    control,
-    name: 'positionId',
-  }) as string | null;
-  const positionName = useWatch({
-    control,
-    name: 'positionName',
-  }) as string | null;
-  const isCurrent = useWatch({
-    control,
-    name: 'isCurrent',
-  }) as boolean;
+  });
+  const departmentId = useWatch({ control, name: 'departmentId' });
+  const departmentName = useWatch({ control, name: 'departmentName' });
+  const positionId = useWatch({ control, name: 'positionId' });
+  const positionName = useWatch({ control, name: 'positionName' });
+  const isCurrent = useWatch({ control, name: 'isCurrent' });
 
   /*
    * The chosen institution, so the country and the city can be shown.
@@ -158,7 +142,7 @@ export function AffiliationFormFields({
         options={departmentOptions}
         selectedId={departmentId}
         selectedLabel={departmentName}
-        onPick={() => setValue('departmentName', null)}
+        onPick={(option) => setValue('departmentName', option?.name ?? null)}
         onClear={() => setValue('departmentName', null)}
         onType={(text) => setValue('departmentName', text.trim() || null)}
       />
@@ -172,7 +156,7 @@ export function AffiliationFormFields({
         options={positionOptions}
         selectedId={positionId}
         selectedLabel={positionName}
-        onPick={() => setValue('positionName', null)}
+        onPick={(option) => setValue('positionName', option?.name ?? null)}
         onClear={() => setValue('positionName', null)}
         onType={(text) => setValue('positionName', text.trim() || null)}
       />
@@ -270,7 +254,7 @@ function InstitutionPicker({
   picked,
   onPick,
 }: {
-  control: Control<Record<string, unknown>>;
+  control: Control<AffiliationFormValues>;
   institutionRefId: string | null;
   picked: InstitutionResponseDto | null;
   onPick: (institution: InstitutionResponseDto | null) => void;
@@ -303,9 +287,16 @@ function InstitutionPicker({
       options={options}
       selectedId={institutionRefId}
       selectedLabel={picked?.name ?? null}
-      onPick={(id) =>
-        onPick(id ? (institutions.find((i) => i.id === id) ?? picked) : null)
-      }
+      onPick={(option) => {
+        if (!option) {
+          onPick(null);
+          return;
+        }
+
+        const institution = institutions.find((row) => row.id === option.id);
+
+        onPick(institution ?? picked);
+      }}
       onClear={() => onPick(null)}
       onType={setTerm}
       isLoading={isLoading}

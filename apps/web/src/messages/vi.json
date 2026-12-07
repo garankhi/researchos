@@ -424,6 +424,10 @@
         "add": "Thêm một tổ chức",
         "remove": "Bỏ tổ chức này",
         "edit": "Sửa tổ chức này",
+        "editMode": "Bật chế độ sửa",
+        "doneEditing": "Xong",
+        "removeTitle": "Bỏ tổ chức này?",
+        "removeDescription": "Tổ chức sẽ bị bỏ khỏi dòng thời gian của bạn. Thao tác này không thể hoàn tác.",
         "editTitle": "Sửa quan hệ công tác",
         "addTitle": "Thêm quan hệ công tác",
         "save": "Lưu",
@@ -440,7 +444,9 @@
         "city": "Thành phố",
         "descriptionField": "Mô tả",
         "countryFromInstitution": "Quốc gia và thành phố được lấy từ cơ quan đã chọn.",
-        "pickInstitutionFirst": "Hãy chọn cơ quan trước."
+        "pickInstitutionFirst": "Hãy chọn cơ quan trước.",
+        "noResults": "Không tìm thấy kết quả.",
+        "searchFailed": "Không tải được danh sách."
       },
       "fullName": "Họ và tên",
       "departmentUnit": "Khoa hoặc đơn vị",
@@ -764,6 +770,10 @@
       "add": "Thêm quan hệ công tác",
       "edit": "Sửa quan hệ công tác này",
       "remove": "Xoá quan hệ công tác này",
+      "editMode": "Bật chế độ sửa",
+      "doneEditing": "Xong",
+      "removeTitle": "Xoá quan hệ công tác này?",
+      "removeDescription": "Quan hệ công tác sẽ bị xoá khỏi lịch sử của bạn. Thao tác này không thể hoàn tác.",
       "current": "Hiện tại",
       "present": "nay",
       "institution": "Cơ quan",
@@ -798,7 +808,9 @@
       "endBeforeStart": "Ngày kết thúc không được trước ngày bắt đầu.",
       "currentWithEnd": "Công tác hiện tại không thể có ngày kết thúc.",
       "countryFromInstitution": "Quốc gia và thành phố được lấy từ cơ quan đã chọn.",
-      "noAffiliations": "Chưa có quan hệ công tác."
+      "noAffiliations": "Chưa có quan hệ công tác.",
+      "noResults": "Không tìm thấy kết quả.",
+      "searchFailed": "Không tải được danh sách."
     }
   },
   "outputs": {

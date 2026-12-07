@@ -66,9 +66,9 @@ const affiliationBaseSchema = z.object({
   /** The start year, as typed. Empty means unknown. */
   yearStart: z.string(),
   /** The end month, as typed. Empty means still running. */
-  endMonth: z.string(),
+  endMonth: z.string().optional().default(''),
   /** The end year, as typed. Empty means still running. */
-  yearEnd: z.string(),
+  yearEnd: z.string().optional().default(''),
   /** Whether the researcher is still there. */
   isCurrent: z.boolean(),
   /** What the researcher did there. */
@@ -158,7 +158,10 @@ export type PrefilledAffiliationFormValues = z.input<
  * An empty field means the year is unknown, and a year that is not a
  * number is unknown as well.
  */
-export function toYear(value: string): number | null {
+export function toYear(value: string | null | undefined): number | null {
+  if (!value) {
+    return null;
+  }
   const trimmed = value.trim();
   if (trimmed === '') {
     return null;
@@ -173,7 +176,10 @@ export function toYear(value: string): number | null {
 /**
  * A month an input holds, as a number.
  */
-export function toMonth(value: string): number | null {
+export function toMonth(value: string | null | undefined): number | null {
+  if (!value) {
+    return null;
+  }
   const trimmed = value.trim();
   if (trimmed === '') {
     return null;

@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { FormModal } from '@/components/ui/form-modal';
 import { ErrorState } from '@/components/ui/feedback';
@@ -64,11 +63,6 @@ export function AffiliationDialog({
     [affiliation],
   );
 
-  const { control, setValue } = useForm<AffiliationFormValues>({
-    resolver: zodResolver(affiliationFormSchema),
-    defaultValues: defaults,
-  });
-
   return (
     <FormModal<AffiliationFormValues>
       open={open}
@@ -86,10 +80,7 @@ export function AffiliationDialog({
         <ErrorState title={t('failed')} message={submitError} />
       ) : null}
 
-      <AffiliationFormFields
-        control={control as never}
-        setValue={setValue as never}
-      />
+      <AffiliationFormFields />
     </FormModal>
   );
 }

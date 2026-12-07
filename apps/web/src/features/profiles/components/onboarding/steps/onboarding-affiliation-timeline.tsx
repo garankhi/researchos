@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, IconButton, Text } from '@chakra-ui/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
+import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import type { OnboardingAffiliationDto } from '@/lib/api/models';
 import {
   openAlexInstitutionType,
@@ -16,6 +16,10 @@ import {
   type AffiliationFormValues,
 } from '../../../schemas/affiliation-form.schema';
 import { OnboardingAffiliationDialog } from './onboarding-affiliation-dialog';
+import {
+  AffiliationCard,
+  type AffiliationCardEntry,
+} from '../../affiliation-card';
 
 /**
  * The affiliation timeline the researcher edits.
@@ -284,6 +288,7 @@ export function OnboardingAffiliationTimeline({
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [removingIndex, setRemovingIndex] = useState<number | null>(null);
 
   const openAdd = () => {
     setEditingIndex(null);
@@ -297,59 +302,41 @@ export function OnboardingAffiliationTimeline({
 
   const editing = editingIndex === null ? null : (rows[editingIndex] ?? null);
 
-  const details = useMemo(
-    () =>
-      rows.map((row) =>
-        [row.departmentName, row.positionName].filter(Boolean).join(' · '),
-      ),
-    [rows],
-  );
+  const entries: AffiliationCardEntry[] = rows.map((row) => ({
+    key: row.institutionId,
+    name: row.name,
+    countryCode: row.countryCode,
+    startMonth: Number(row.startMonth) || null,
+    yearStart: Number(row.yearStart) || null,
+    endMonth: Number(row.endMonth) || null,
+    yearEnd: Number(row.yearEnd) || null,
+    isCurrent: row.isCurrent,
+    positionName: row.positionName,
+    departmentName: row.departmentName,
+    description: row.description,
+  }));
 
   return (
-    <Box bg="bg.panel" boxShadow="xs">
-      <Flex
-        px={{ base: '4', md: '6' }}
-        py="4"
-        borderBottomWidth="1px"
-        borderColor="border"
-        align="center"
-        justify="space-between"
-        gap="3"
-      >
-        <Heading as="h2" size="md" fontWeight="bold">
-          {t('title')}
-          {rows.length > 0 ? ` (${rows.length})` : ''}
-        </Heading>
-        <IconButton
-          variant="plain"
-          size="xs"
-          aria-label={t('add')}
-          onClick={openAdd}
-        >
-          <Plus />
-        </IconButton>
-      </Flex>
-
-      {rows.length === 0 ? (
-        <Box p={{ base: '4', md: '6' }}>
+    <>
+      <AffiliationCard
+        title={t('title')}
+        entries={entries}
+        emptyContent={
           <Text textStyle="sm" color="fg.muted">
             {t('empty')}
           </Text>
-        </Box>
-      ) : (
-        <Box>
-          {rows.map((row, index) => (
-            <AffiliationRow
-              key={row.institutionId}
-              affiliation={row}
-              detail={details[index]}
-              showBottomBorder={index < rows.length - 1}
-              onEdit={() => openEdit(index)}
-              onRemove={() => removeRow(index)}
-            />
-          ))}
-        </Box>
-      )}
+        }
+        labels={{
+          editMode: t('editMode'),
+          doneEditing: t('doneEditing'),
+          add: t('add'),
+          edit: t('edit'),
+          remove: t('remove'),
+        }}
+        onAdd={openAdd}
+        onEdit={(_entry, index) => openEdit(index)}
+        onRemove={(_entry, index) => setRemovingIndex(index)}
+      />
 
       <OnboardingAffiliationDialog
         open={dialogOpen}
@@ -397,99 +384,19 @@ export function OnboardingAffiliationTimeline({
           setDialogOpen(false);
         }}
       />
-    </Box>
+
+      <ConfirmationModal
+        open={removingIndex !== null}
+        onClose={() => setRemovingIndex(null)}
+        title={t('removeTitle')}
+        description={t('removeDescription')}
+        confirmLabel={t('remove')}
+        onConfirm={() => {
+          if (removingIndex === null) return;
+          removeRow(removingIndex);
+          setRemovingIndex(null);
+        }}
+      />
+    </>
   );
-}
-
-/**
- * One stint of the timeline.
- */
-function AffiliationRow({
-  affiliation,
-  detail,
-  showBottomBorder,
-  onEdit,
-  onRemove,
-}: {
-  affiliation: AffiliationRow;
-  /** The department and the position, on one line. */
-  detail: string;
-  /** Whether a separator is drawn under the row. */
-  showBottomBorder: boolean;
-  /** Opens the modal for this stint. */
-  onEdit: () => void;
-  /** Removes this stint. */
-  onRemove: () => void;
-}) {
-  const t = useTranslations('onboarding.profileStep.affiliations');
-
-  return (
-    <Flex
-      px={{ base: '4', md: '6' }}
-      py="4"
-      gap="3"
-      align="flex-start"
-      justify="space-between"
-      borderBottomWidth={showBottomBorder ? '1px' : '0'}
-      borderColor="border"
-    >
-      <Box minW="0">
-        <Text textStyle="sm" fontWeight="semibold" truncate>
-          {affiliation.name}
-        </Text>
-
-        {detail ? (
-          <Text textStyle="xs" color="fg.muted" truncate>
-            {detail}
-          </Text>
-        ) : null}
-
-        <Text textStyle="xs" color="fg.muted">
-          {formatPeriod(affiliation, t('current'))}
-        </Text>
-
-        {affiliation.description ? (
-          <Text textStyle="xs" color="fg.muted" mt="1">
-            {affiliation.description}
-          </Text>
-        ) : null}
-      </Box>
-
-      <Flex gap="1" flexShrink={0}>
-        <Button
-          variant="plain"
-          size="xs"
-          layerStyle="researchTextLink"
-          px="0"
-          onClick={onEdit}
-        >
-          <Pencil />
-          {t('edit')}
-        </Button>
-        <IconButton
-          variant="plain"
-          size="xs"
-          aria-label={t('remove')}
-          onClick={onRemove}
-        >
-          <Trash2 />
-        </IconButton>
-      </Flex>
-    </Flex>
-  );
-}
-
-/**
- * The period of a stint, as it is read.
- */
-function formatPeriod(row: AffiliationRow, current: string): string {
-  const start = row.yearStart.trim() === '' ? null : row.yearStart.trim();
-  const end =
-    row.isCurrent || row.yearEnd.trim() === '' ? current : row.yearEnd.trim();
-
-  if (start === null) {
-    return end;
-  }
-
-  return `${start} – ${end}`;
 }

@@ -2,10 +2,8 @@
 
 import { useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { FormModal } from '@/components/ui/form-modal';
-import type { InstitutionResponseDto } from '@/lib/api/models';
 import {
   affiliationDefaults,
   prefilledAffiliationFormSchema,
@@ -39,11 +37,6 @@ export function OnboardingAffiliationDialog({
 
   const defaults = useMemo(() => affiliationDefaults(values), [values]);
 
-  const { control, setValue } = useForm<AffiliationFormValues>({
-    resolver: zodResolver(prefilledAffiliationFormSchema),
-    defaultValues: defaults,
-  });
-
   return (
     <FormModal<AffiliationFormValues>
       open={open}
@@ -56,18 +49,7 @@ export function OnboardingAffiliationDialog({
       onSubmit={onSubmit}
       resetKey={values?.institutionId ?? 'new'}
     >
-      <AffiliationFormFields
-        control={control as never}
-        setValue={setValue as never}
-        onInstitutionPick={(institution: InstitutionResponseDto | null) => {
-          if (!institution) {
-            return;
-          }
-
-          setValue('name', institution.name);
-          setValue('institutionRor', institution.ror);
-        }}
-      />
+      <AffiliationFormFields />
     </FormModal>
   );
 }
