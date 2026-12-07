@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "ROR",
   "release": {
     "id": 24378467,
@@ -16,6 +16,8 @@
       "name": "Viện Khoa học xã hội vùng Nam Bộ",
       "name_vi": "Viện Khoa học xã hội vùng Nam Bộ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -30,6 +32,8 @@
       "name": "Viện Luật so sánh",
       "name_vi": "Viện Luật so sánh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -44,6 +48,8 @@
       "name": "Học viện Hậu cần",
       "name_vi": "Học viện Hậu cần",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -58,6 +64,8 @@
       "name": "PSB College Vietnam",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -72,6 +80,8 @@
       "name": "Viện Chiến lược phát triển",
       "name_vi": "Viện Chiến lược phát triển",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -86,6 +96,8 @@
       "name": "University of Science and Technology - The University of Da Nang",
       "name_vi": "Trường Đại học Bách khoa, Đại học Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education",
         "funder"
@@ -103,6 +115,8 @@
       "name": "Viện Nghiên cứu Cao su Việt Nam",
       "name_vi": "Viện Nghiên cứu Cao su Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -119,6 +133,8 @@
       "name": "University of Theatre and Cinema Ho Chi Minh City",
       "name_vi": "Trường Đại học Sân khấu – Điện ảnh Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -131,6 +147,8 @@
       "name": "Dai Nam University",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -146,6 +164,8 @@
       "name": "School of Interdisciplinary Sciences and Arts",
       "name_vi": "Trường Khoa học liên ngành và Nghệ thuật",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -160,6 +180,8 @@
       "name": "Pham Ngoc Thach University of Medicine",
       "name_vi": "Trường Đại học Y khoa Phạm Ngọc Thạch",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -174,6 +196,8 @@
       "name": "Ho Chi Minh City International University",
       "name_vi": "Đại học Quốc Tế Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -189,6 +213,8 @@
       "name": "Trường Đại học Đông Đô",
       "name_vi": "Trường Đại học Đông Đô",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -203,6 +229,8 @@
       "name": "RMIT Vietnam",
       "name_vi": "Đại học RMIT Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -217,6 +245,8 @@
       "name": "Trường Đại học Tài chính – Ngân hàng Hà Nội",
       "name_vi": "Trường Đại học Tài chính – Ngân hàng Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -232,6 +262,8 @@
       "name": "Viện Công nghệ HaUI",
       "name_vi": "Viện Công nghệ HaUI",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -244,6 +276,8 @@
       "name": "Vinh Phuc Department of Health",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "70",
+      "city": "Vĩnh Yên",
       "types": [
         "government"
       ],
@@ -256,6 +290,8 @@
       "name": "Viện Nghiên cứu Sinh thái và Môi trường rừng",
       "name_vi": "Viện Nghiên cứu Sinh thái và Môi trường rừng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -270,6 +306,8 @@
       "name": "Trung tâm Nghiên cứu và Phát triển nghiệp vụ sư phạm",
       "name_vi": "Trung tâm Nghiên cứu và Phát triển nghiệp vụ sư phạm",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -284,6 +322,8 @@
       "name": "Anova Corp (Vietnam)",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "company"
       ],
@@ -298,6 +338,8 @@
       "name": "University of Transport and Communications",
       "name_vi": "Trường đại học Giao thông vận tải",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -313,6 +355,8 @@
       "name": "Ministry of Information and Communications",
       "name_vi": "Bộ Thông tin và Truyền thông",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -328,6 +372,8 @@
       "name": "Can Tho University",
       "name_vi": "Trường Đại học Cần Thơ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Can Tho",
       "types": [
         "education"
       ],
@@ -342,6 +388,8 @@
       "name": "Viện Quy hoạch Thủy lợi miền Nam",
       "name_vi": "Viện Quy hoạch Thủy lợi miền Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "government"
       ],
@@ -356,6 +404,8 @@
       "name": "Trường Cao đẳng sư phạm Quảng Trị",
       "name_vi": "Trường Cao đẳng sư phạm Quảng Trị",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Đông Hà",
       "types": [
         "education"
       ],
@@ -370,6 +420,8 @@
       "name": "Trường Cao đẳng Sư phạm Trung ương - Nha Trang",
       "name_vi": "Trường Cao đẳng Sư phạm Trung ương - Nha Trang",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "education"
       ],
@@ -382,6 +434,8 @@
       "name": "PanNature",
       "name_vi": "Trung tâm Con người và Thiên nhiên",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -396,6 +450,8 @@
       "name": "Trường Đại học Sư phạm Kỹ thuật",
       "name_vi": "Trường Đại học Sư phạm Kỹ thuật",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -410,6 +466,8 @@
       "name": "Hanoi Procuratorate University",
       "name_vi": "Trường Đại học Kiểm sát",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -422,6 +480,8 @@
       "name": "Trường Đại học Thông tin Liên lạc",
       "name_vi": "Trường Sĩ quan Thông tin",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "education"
       ],
@@ -437,6 +497,8 @@
       "name": "University of Khanh Hoa",
       "name_vi": "Trường Đại học Khánh Hòa",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "education"
       ],
@@ -451,6 +513,8 @@
       "name": "Viện Quy hoạch Thủy lợi",
       "name_vi": "Viện Quy hoạch Thủy lợi",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -465,6 +529,8 @@
       "name": "Vinh Long University of Technology Education",
       "name_vi": "Đại học Sư phạm Kỹ thuật Vĩnh Long",
       "country_code": "VN",
+      "country_subdivision_code": "49",
+      "city": "Vĩnh Long",
       "types": [
         "education"
       ],
@@ -479,6 +545,8 @@
       "name": "Trường Đại học Đồng Nai",
       "name_vi": "Trường Đại học Đồng Nai",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Bien Hoa",
       "types": [
         "education"
       ],
@@ -493,6 +561,8 @@
       "name": "Trường Đại học Phương Đông",
       "name_vi": "Trường Đại học Phương Đông",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -510,6 +580,8 @@
       "name": "Center for Promotion of Advancement of Society",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -524,6 +596,8 @@
       "name": "National Institute of Animal Sciences",
       "name_vi": "Viện Chăn Nuôi",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -538,6 +612,8 @@
       "name": "Thang Long University",
       "name_vi": "Trường Đại học Thăng Long",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -550,6 +626,8 @@
       "name": "Ministry of Education and Training",
       "name_vi": "Bộ Giáo Dục và Đào tạo",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder",
         "government"
@@ -565,6 +643,8 @@
       "name": "Viện nghiên cứu lâm sàng về xã hội, tâm lý và giáo dục",
       "name_vi": "Viện nghiên cứu lâm sàng về xã hội, tâm lý và giáo dục",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -582,6 +662,8 @@
       "name": "Trung tâm nghiên cứu biến đổi khí hậu Miền Trung",
       "name_vi": "Trung tâm nghiên cứu biến đổi khí hậu Miền Trung",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Huế",
       "types": [
         "facility"
       ],
@@ -596,6 +678,8 @@
       "name": "Viện Vi sinh vật và Công nghệ sinh học",
       "name_vi": "Viện Vi sinh vật và Công nghệ sinh học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -610,6 +694,8 @@
       "name": "Joint Vietnam-Russia Tropical Science and Technology Research Center",
       "name_vi": "Trung Tâm Nhiệt Đới Việt - Nga",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder",
         "government"
@@ -627,6 +713,8 @@
       "name": "Viện Lúa Đồng bằng sông Cửu Long",
       "name_vi": "Viện Lúa Đồng bằng sông Cửu Long",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Can Tho",
       "types": [
         "facility"
       ],
@@ -641,6 +729,8 @@
       "name": "Viện Nghiên cứu Da - Giầy",
       "name_vi": "Viện Nghiên cứu Da - Giầy",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -657,6 +747,8 @@
       "name": "Institut Pasteur in Ho Chi Minh City",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "nonprofit"
       ],
@@ -671,6 +763,8 @@
       "name": "Institute for Digital Technology and Economy",
       "name_vi": "Viện Công nghệ và Kinh tế Số",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -686,6 +780,8 @@
       "name": "Trường Đại học Kỹ thuật Y tế Hải Dương",
       "name_vi": "Trường Đại học Kỹ thuật Y tế Hải Dương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Haiphong",
       "types": [
         "education"
       ],
@@ -700,6 +796,8 @@
       "name": "Hanoi Open University",
       "name_vi": "Trường Đại học Mở Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -714,6 +812,8 @@
       "name": "Hanoi University of Natural Resources and Environment",
       "name_vi": "Đại học Tài nguyên và Môi trường Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -726,6 +826,8 @@
       "name": "Quang Nam University",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "27",
+      "city": "Tam Kỳ",
       "types": [
         "education"
       ],
@@ -741,6 +843,8 @@
       "name": "Vietnam Institute for Advanced Study in Mathematics",
       "name_vi": "Viện nghiên cứu cao cấp về toán",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -756,6 +860,8 @@
       "name": "Trường Đại học Cảnh sát nhân dân",
       "name_vi": "Trường Đại học Cảnh sát nhân dân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -770,6 +876,8 @@
       "name": "Viện Trần Nhân Tông",
       "name_vi": "Viện Trần Nhân Tông",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -786,6 +894,8 @@
       "name": "Bac Ha International University",
       "name_vi": "Trường Đại học Quốc tế Bắc Hà",
       "country_code": "VN",
+      "country_subdivision_code": "56",
+      "city": "Bắc Ninh",
       "types": [
         "education"
       ],
@@ -798,6 +908,8 @@
       "name": "Vinmec Smart City Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Smart City",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -814,6 +926,8 @@
       "name": "Center for Creative Initiatives in Health and Population",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -830,6 +944,8 @@
       "name": "Viện Sinh học",
       "name_vi": "Viện Sinh học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -844,6 +960,8 @@
       "name": "Cho Ray Hospital",
       "name_vi": "Bệnh viện Chợ Rẫy",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -856,6 +974,8 @@
       "name": "Vinmec Research Institute of Stem Cell and Gene Technology",
       "name_vi": "Viện Nghiên cứu Tế bào gốc và Công nghệ gen Vinmec",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -873,6 +993,8 @@
       "name": "General Department of Preventive Medicine",
       "name_vi": "Cục Y tế Dự phòng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -887,6 +1009,8 @@
       "name": "Vietnam Public Health Association",
       "name_vi": "Hội Y Tế Công Cộng Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -901,6 +1025,8 @@
       "name": "Banking Academy of Vietnam",
       "name_vi": "Học viện Ngân hàng",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -918,6 +1044,8 @@
       "name": "Institute for Social Development Studies",
       "name_vi": "Viện nghiên cứu phát triển xã hội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -932,6 +1060,8 @@
       "name": "Benh Vien Phuc Hoi Chuic Nung",
       "name_vi": "Benh Vien Phuc Hoi Chuic Nung",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -944,6 +1074,8 @@
       "name": "Vietnam University of Fine Arts",
       "name_vi": "Trường Đại học Mỹ thuật Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -958,6 +1090,8 @@
       "name": "Da Nang Institute For Socio - Economic Development",
       "name_vi": "VIỆN NGHIÊN CỨU PHÁT TRIỂN KINH TẾ - XÃ HỘI ĐÀ NẴNG",
       "country_code": "VN",
+      "country_subdivision_code": "DN",
+      "city": "Da Nang",
       "types": [
         "government"
       ],
@@ -972,6 +1106,8 @@
       "name": "Vietnam Posts and Telecommunications Group (Vietnam)",
       "name_vi": "Tập đoàn Bưu chính Viễn thông Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "company"
       ],
@@ -986,6 +1122,8 @@
       "name": "Trung tâm Nghiên cứu và Chuyển giao Khoa học Công nghệ",
       "name_vi": "Trung tâm Nghiên cứu và Chuyển giao Khoa học Công nghệ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -998,6 +1136,8 @@
       "name": "Hue University",
       "name_vi": "Đại học Huế",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Huế",
       "types": [
         "education",
         "funder"
@@ -1013,6 +1153,8 @@
       "name": "Vietnam International Education Cooperation Department",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -1025,6 +1167,8 @@
       "name": "Trung tâm Nghiên cứu Lâm sản ngoài gỗ",
       "name_vi": "Trung tâm Nghiên cứu Lâm sản ngoài gỗ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1039,6 +1183,8 @@
       "name": "Trường Đại học Khoa học, Đại học Huế",
       "name_vi": "Trường Đại học Khoa học, Đại học Huế",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Huế",
       "types": [
         "education"
       ],
@@ -1053,6 +1199,8 @@
       "name": "Tam Anh General Hospital, Ho Chi Minh City",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -1067,6 +1215,8 @@
       "name": "Ho Chi Minh City University of Economics and Finance",
       "name_vi": "Trường Đại học Kinh tế - Tài chính Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1082,6 +1232,8 @@
       "name": "Viện Công nghệ Thông minh và Tương tác",
       "name_vi": "Viện Công nghệ Thông minh và Tương tác",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1096,6 +1248,8 @@
       "name": "Baoson Hospital",
       "name_vi": "Bệnh viện Đa khoa Bảo Sơn",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Đống Đa",
       "types": [
         "healthcare"
       ],
@@ -1108,6 +1262,8 @@
       "name": "Hanoi Pedagogical University 2",
       "name_vi": "Trường Đại học Sư phạm Hà Nội 2",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Phúc Yên",
       "types": [
         "education",
         "funder"
@@ -1121,6 +1277,8 @@
       "name": "Ho Chi Minh City Open University",
       "name_vi": "Trường Đại học Mở Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1137,6 +1295,8 @@
       "name": "Institute for Tropical Technology",
       "name_vi": "Viện Kỹ thuật nhiệt đới",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -1151,6 +1311,8 @@
       "name": "An Binh hospital",
       "name_vi": "Bệnh viện An Bình",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Quận Năm",
       "types": [
         "healthcare"
       ],
@@ -1163,6 +1325,8 @@
       "name": "Viện Nghiên cứu thiết kế chế tạo máy nông nghiệp",
       "name_vi": "Viện Nghiên cứu thiết kế chế tạo máy nông nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1179,6 +1343,8 @@
       "name": "Posts and Telecommunications Institute of Technology - Ho Chi Minh City",
       "name_vi": "Học Viện Công Nghệ Bưu Chính Viễn Thông Cơ sở TP. Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1194,6 +1360,8 @@
       "name": "Văn Hiến University",
       "name_vi": "Trường Đại học Văn Hiến",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1206,6 +1374,8 @@
       "name": "Vinmec Nha Trang Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Nha Trang",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "healthcare"
       ],
@@ -1223,6 +1393,8 @@
       "name": "Viện Nghiên cứu Điện tử, Tin học, Tự động hóa",
       "name_vi": "Viện Nghiên cứu Điện tử, Tin học, Tự động hóa",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1237,6 +1409,8 @@
       "name": "Vietnam National University Ho Chi Minh City",
       "name_vi": "Đại học Quốc gia Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1254,6 +1428,8 @@
       "name": "VNU University of Economics and Business",
       "name_vi": "Trường Đại học Kinh tế, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1269,6 +1445,8 @@
       "name": "Học viện Chiến lược Khoa học và Công nghệ",
       "name_vi": "Học viện Chiến lược Khoa học và Công nghệ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1283,6 +1461,8 @@
       "name": "Kien Giang University",
       "name_vi": "Trường Đại học Kiên Giang",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Huyện Châu Thành",
       "types": [
         "education"
       ],
@@ -1297,6 +1477,8 @@
       "name": "University of Finance - Marketing",
       "name_vi": "Trường Đại Học Tài Chính - Marketing",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1309,6 +1491,8 @@
       "name": "Viện Nghiên cứu Lâm sinh",
       "name_vi": "Viện Nghiên cứu Lâm sinh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1323,6 +1507,8 @@
       "name": "Học viện Khoa học Quân sự",
       "name_vi": "Học viện Khoa học Quân sự",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1338,6 +1524,8 @@
       "name": "Viện Đổi mới sáng tạo",
       "name_vi": "Viện Đổi mới sáng tạo",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -1352,6 +1540,8 @@
       "name": "Thu Dau Mot University",
       "name_vi": "Trường Đại học Thủ Dầu Một",
       "country_code": "VN",
+      "country_subdivision_code": "57",
+      "city": "Thu Dau Mot",
       "types": [
         "education",
         "funder"
@@ -1369,6 +1559,8 @@
       "name": "University of Economics Ho Chi Minh City",
       "name_vi": "Trường Đại học Kinh tế Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1384,6 +1576,8 @@
       "name": "VNU University of Social Sciences and Humanities",
       "name_vi": "Trường Đại học Khoa học Xã hội và Nhân văn",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1398,6 +1592,8 @@
       "name": "Ho Chi Minh City University of Transport",
       "name_vi": "Trường Đại học Giao thông vận tải Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1412,6 +1608,8 @@
       "name": "Viện Năng lượng",
       "name_vi": "Viện Năng lượng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1424,6 +1622,8 @@
       "name": "Institute of Materials Science",
       "name_vi": "Viện Khoa học Vật liệu",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility",
         "funder"
@@ -1437,6 +1637,8 @@
       "name": "Trường Đại học Y Dược Buôn Ma Thuột",
       "name_vi": "Trường Đại học Y Dược Buôn Ma Thuột",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Buon Ma Thuot",
       "types": [
         "education"
       ],
@@ -1452,6 +1654,8 @@
       "name": "Học viện Dân tộc",
       "name_vi": "Học viện Dân tộc",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1467,6 +1671,8 @@
       "name": "Hanoi University of Business and Technology",
       "name_vi": "Trường Đại học Kinh doanh và Công nghệ Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1482,6 +1688,8 @@
       "name": "Vinmec Healthcare System",
       "name_vi": "Hệ thống Y tế Vinmec",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -1500,6 +1708,8 @@
       "name": "Viện Thủy công",
       "name_vi": "Viện Thủy công",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -1512,6 +1722,8 @@
       "name": "Hanoi University of Civil Engineering",
       "name_vi": "Trường Đại học Xây dựng Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -1530,6 +1742,8 @@
       "name": "University of Economics and Law",
       "name_vi": "Trường Đại học Kinh tế – Luật, Đại học Quốc gia Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1550,6 +1764,8 @@
       "name": "Trung tâm Vũ trụ Việt Nam",
       "name_vi": "Trung tâm Vũ trụ Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1564,6 +1780,8 @@
       "name": "Le Hong Phong High School for the Gifted",
       "name_vi": "Trường Trung học phổ thông chuyên Lê Hồng Phong, Nam Định",
       "country_code": "VN",
+      "country_subdivision_code": "46",
+      "city": "Nam Định",
       "types": [
         "education"
       ],
@@ -1576,6 +1794,8 @@
       "name": "Dalat University",
       "name_vi": "Trường Đại học Đà Lạt",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Lat",
       "types": [
         "education"
       ],
@@ -1591,6 +1811,8 @@
       "name": "University Medical Center HCMC",
       "name_vi": "Trung tâm Y tế Đại học Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -1603,6 +1825,8 @@
       "name": "The Asian International School",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1618,6 +1842,8 @@
       "name": "Dong A University",
       "name_vi": "Đại học Đông Á",
       "country_code": "VN",
+      "country_subdivision_code": "DN",
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -1634,6 +1860,8 @@
       "name": "Da Nang Hospital",
       "name_vi": "Bệnh viện Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": "DN",
+      "city": "Da Nang",
       "types": [
         "healthcare"
       ],
@@ -1648,6 +1876,8 @@
       "name": "Ministry of Justice",
       "name_vi": "Bộ Tư pháp",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -1662,6 +1892,8 @@
       "name": "Thai Binh Duong University",
       "name_vi": "Trường Đại học Thái Bình Dương",
       "country_code": "VN",
+      "country_subdivision_code": "34",
+      "city": "Thành Phố Nha Trang",
       "types": [
         "education"
       ],
@@ -1678,6 +1910,8 @@
       "name": "TUETECH University",
       "name_vi": "Trường Đại học Kinh tế - Công nghệ Thái Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": "69",
+      "city": "Thái Nguyên",
       "types": [
         "education"
       ],
@@ -1690,6 +1924,8 @@
       "name": "VNU University of Engineering and Technology",
       "name_vi": "Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1708,6 +1944,8 @@
       "name": "Viện Việt Nam học và Khoa học phát triển",
       "name_vi": "Viện Việt Nam học và Khoa học phát triển",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1722,6 +1960,8 @@
       "name": "Vietnam National University of Agriculture",
       "name_vi": "Học viện Nông nghiệp Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1737,6 +1977,8 @@
       "name": "Hung Vuong University of Ho Chi Minh City",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1749,6 +1991,8 @@
       "name": "Hue Central Hospital",
       "name_vi": "Bệnh viện Trung Ương Huế",
       "country_code": "VN",
+      "country_subdivision_code": "26",
+      "city": "Huế",
       "types": [
         "healthcare"
       ],
@@ -1763,6 +2007,8 @@
       "name": "Long An University of Economics and Industry",
       "name_vi": "Trường Đại học Kinh tế Công nghiệp Long An",
       "country_code": "VN",
+      "country_subdivision_code": "41",
+      "city": "Tân An",
       "types": [
         "education"
       ],
@@ -1779,6 +2025,8 @@
       "name": "Ministry of Industry and Trade",
       "name_vi": "Bộ Công Thương",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -1793,6 +2041,8 @@
       "name": "Forest Industry Research Institute",
       "name_vi": "Viện Nghiên cứu Công nghiệp rừng",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1807,6 +2057,8 @@
       "name": "Trường Đại học Hoà Bình",
       "name_vi": "Trường Đại học Hoà Bình",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -1822,6 +2074,8 @@
       "name": "Ho Chi Minh City University of Education",
       "name_vi": "Trường Đại học Sư phạm Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1839,6 +2093,8 @@
       "name": "Viện Các Khoa học Trái đất",
       "name_vi": "Viện Các Khoa học Trái đất",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1854,6 +2110,8 @@
       "name": "Trường Cao đẳng Sài Gòn",
       "name_vi": "Trường Cao đẳng Sài Gòn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1869,6 +2127,8 @@
       "name": "Ton Duc Thang University",
       "name_vi": "Trường Đại học Tôn Đức Thắng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1885,6 +2145,8 @@
       "name": "VNUHCM – High School for the Gifted",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -1904,6 +2166,8 @@
       "name": "Research Center for Infectious Diseases",
       "name_vi": "Trung tâm Nghiên cứu Bệnh truyền nhiễm",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -1918,6 +2182,8 @@
       "name": "Saigon University",
       "name_vi": "Trường Đại học Sài Gòn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -1934,6 +2200,8 @@
       "name": "Viện Địa lý nhân văn và Phát triển bền vững",
       "name_vi": "Viện Địa lý nhân văn và Phát triển bền vững",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -1948,6 +2216,8 @@
       "name": "Trường Đại học Khoa học",
       "name_vi": "Trường Đại học Khoa học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thai Nguyen",
       "types": [
         "education"
       ],
@@ -1962,6 +2232,8 @@
       "name": "Trường Đại học Tiền Giang",
       "name_vi": "Trường Đại học Tiền Giang",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Mỹ Tho",
       "types": [
         "education"
       ],
@@ -1977,6 +2249,8 @@
       "name": "Bệnh viện Đa khoa Xanh Pôn",
       "name_vi": "Bệnh viện Đa khoa Xanh Pôn",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -1991,6 +2265,8 @@
       "name": "Văn phòng ban chỉ đạo 33",
       "name_vi": "Văn phòng ban chỉ đạo 33",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -2003,6 +2279,8 @@
       "name": "Vietnam Academy of Social Sciences",
       "name_vi": "Viện Hàn lâm Khoa học xã hội Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2017,6 +2295,8 @@
       "name": "CARE International in Vietnam",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -2029,6 +2309,8 @@
       "name": "Viện Văn học",
       "name_vi": "Viện Văn học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2043,6 +2325,8 @@
       "name": "Hanoi University of Culture",
       "name_vi": "Đại học Văn hóa Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2055,6 +2339,8 @@
       "name": "Trường Đại học Công nghệ Đồng Nai",
       "name_vi": "Trường Đại học Công nghệ Đồng Nai",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Bien Hoa",
       "types": [
         "education"
       ],
@@ -2069,6 +2355,8 @@
       "name": "Viện Nghiên cứu Văn hóa",
       "name_vi": "Viện Nghiên cứu Văn hóa",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2083,6 +2371,8 @@
       "name": "Vietnamese-German University",
       "name_vi": "Trường Đại học Việt - Đức",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -2097,6 +2387,8 @@
       "name": "VNU University of Medicine and Pharmacy",
       "name_vi": "Trường Đại học Y Dược, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2113,6 +2405,8 @@
       "name": "Trường Cao đẳng Y tế thành phố Đà Nẵng",
       "name_vi": "Trường Cao đẳng Y tế thành phố Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Tam Ky",
       "types": [
         "education"
       ],
@@ -2125,6 +2419,8 @@
       "name": "Viện Khoa học Kỹ thuật Nông nghiệp miền Nam",
       "name_vi": "Viện Khoa học Kỹ thuật Nông nghiệp miền Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -2139,6 +2435,8 @@
       "name": "Hanoi University",
       "name_vi": "Trường Đại học Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2154,6 +2452,8 @@
       "name": "Vietnamese Academy of Forest Sciences",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -2169,6 +2469,8 @@
       "name": "Hanoi Medical University",
       "name_vi": "Đại học Y Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -2185,6 +2487,8 @@
       "name": "Trường Cao đẳng Cộng đồng Hậu Giang",
       "name_vi": "Trường Cao đẳng Cộng đồng Hậu Giang",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Vi Thanh",
       "types": [
         "education"
       ],
@@ -2197,6 +2501,8 @@
       "name": "Vinh University of Technology Education",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Vinh",
       "types": [
         "education"
       ],
@@ -2215,6 +2521,8 @@
       "name": "Electric Power University",
       "name_vi": "Trường Đại học Điện lực",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2230,6 +2538,8 @@
       "name": "Van Xuan University of Technology",
       "name_vi": "Trường Đại học Công nghệ Vạn Xuân",
       "country_code": "VN",
+      "country_subdivision_code": "22",
+      "city": "Cửa Lô",
       "types": [
         "education"
       ],
@@ -2242,6 +2552,8 @@
       "name": "Học viện An ninh nhân dân",
       "name_vi": "Học viện An ninh nhân dân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2256,6 +2568,8 @@
       "name": "Vinmec Times City International Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Times City",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -2273,6 +2587,8 @@
       "name": "Bệnh viện Phụ Sản Hà Nội",
       "name_vi": "Bệnh viện Phụ Sản Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -2290,6 +2606,8 @@
       "name": "Viện Đảm bảo chất lượng giáo dục",
       "name_vi": "Viện Đảm bảo chất lượng giáo dục",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2304,6 +2622,8 @@
       "name": "Viện Vật liệu Xây dựng",
       "name_vi": "Viện Vật liệu Xây dựng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2318,6 +2638,8 @@
       "name": "Hanoi University of Mining and Geology",
       "name_vi": "Trường Đại học Mỏ - Địa chất",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -2334,6 +2656,8 @@
       "name": "Tay Nguyen University",
       "name_vi": "Trường Đại học Tây Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Buon Ma Thuot",
       "types": [
         "education",
         "funder"
@@ -2350,6 +2674,8 @@
       "name": "Học viện Phòng cháy chữa cháy và Cứu nạn cứu hộ",
       "name_vi": "Học viện Phòng cháy chữa cháy và Cứu nạn cứu hộ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2364,6 +2690,8 @@
       "name": "Viện Khoa học Lâm nghiệp Nam Bộ",
       "name_vi": "Viện Khoa học Lâm nghiệp Nam Bộ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -2378,6 +2706,8 @@
       "name": "National Institute Of Hygiene And Epidemiology",
       "name_vi": "Viện Vệ sinh dịch tễ Trung ương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -2392,6 +2722,8 @@
       "name": "Children's Hospital 2",
       "name_vi": "Bệnh viện Nhi đồng 2",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -2404,6 +2736,8 @@
       "name": "Viện Công nghệ Điều khiển và Tự động hóa",
       "name_vi": "Viện Công nghệ Điều khiển và Tự động hóa",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2420,6 +2754,8 @@
       "name": "British University Vietnam",
       "name_vi": "Trường Đại học Anh Quốc Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2434,6 +2770,8 @@
       "name": "Viện Năng suất Việt Nam",
       "name_vi": "Viện Năng suất Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -2448,6 +2786,8 @@
       "name": "Viện Công nghiệp Giấy và Xenluylô",
       "name_vi": "Viện Công nghiệp Giấy và Xenluylô",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2462,6 +2802,8 @@
       "name": "Vietnam National Institute of Culture and Arts Studies",
       "name_vi": "Viện Văn hóa Nghệ thuật quốc gia Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2476,6 +2818,8 @@
       "name": "University of Languages and International Studies",
       "name_vi": "Trường Đại học Ngoại ngữ, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2491,6 +2835,8 @@
       "name": "Hiep Phuoc Power (Vietnam)",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "company"
       ],
@@ -2503,6 +2849,8 @@
       "name": "Viện Nghiên cứu và Đào tạo Việt – Anh",
       "name_vi": "Viện Nghiên cứu và Đào tạo Việt – Anh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -2517,6 +2865,8 @@
       "name": "Dalat Nuclear Research Institute",
       "name_vi": "Viện Nghiên cứu Hạt nhân Đà Lạt",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Lat",
       "types": [
         "government"
       ],
@@ -2531,6 +2881,8 @@
       "name": "Vietstar Biomedical Research (Vietnam)",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "company"
       ],
@@ -2543,6 +2895,8 @@
       "name": "General Clinic Phương Nam",
       "name_vi": "Phòng Khám Đa Khoa Phương Nam",
       "country_code": "VN",
+      "country_subdivision_code": "35",
+      "city": "Da Lat",
       "types": [
         "healthcare"
       ],
@@ -2555,6 +2909,8 @@
       "name": "Viện Sở hữu trí tuệ quốc gia",
       "name_vi": "Viện Sở hữu trí tuệ quốc gia",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2570,6 +2926,8 @@
       "name": "Trung tâm Nghiên cứu và Triển khai Công nghệ Bức xạ",
       "name_vi": "Trung tâm Nghiên cứu và Triển khai Công nghệ Bức xạ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -2584,6 +2942,8 @@
       "name": "Thai Nguyen University",
       "name_vi": "Đại học Thái Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thái Nguyên",
       "types": [
         "education"
       ],
@@ -2598,6 +2958,8 @@
       "name": "Viện Khoa học và Công nghệ Công trình thủy",
       "name_vi": "Viện Khoa học và Công nghệ Công trình thủy",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2613,6 +2975,8 @@
       "name": "Thuongmai University",
       "name_vi": "Trường Đại học Thương mại",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2628,6 +2992,8 @@
       "name": "National Economics University",
       "name_vi": "Đại học Kinh tế Quốc dân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -2643,6 +3009,8 @@
       "name": "Thanh Dong University",
       "name_vi": "Trường Đại học Thành Đông",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Hải Dương",
       "types": [
         "education"
       ],
@@ -2657,6 +3025,8 @@
       "name": "Học viện Khoa học xã hội",
       "name_vi": "Học viện Khoa học xã hội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2671,6 +3041,8 @@
       "name": "Hai Phong University",
       "name_vi": "Trường Đại học Hải Phòng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Haiphong",
       "types": [
         "education"
       ],
@@ -2687,6 +3059,8 @@
       "name": "Trường Đại học Thể dục thể thao Thành phố Hồ Chí Minh",
       "name_vi": "Trường Đại học Thể dục thể thao Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -2701,6 +3075,8 @@
       "name": "Trường Đại học Xây dựng Miền Tây",
       "name_vi": "Trường Đại học Xây dựng Miền Tây",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Vĩnh Long",
       "types": [
         "education"
       ],
@@ -2715,6 +3091,8 @@
       "name": "Viện Kinh tế môi trường Đông Nam Á",
       "name_vi": "Viện Kinh tế môi trường Đông Nam Á",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -2731,6 +3109,8 @@
       "name": "Học viện Tòa án",
       "name_vi": "Học viện Tòa án",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2745,6 +3125,8 @@
       "name": "An Giang University",
       "name_vi": "Trường Đại học An Giang",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Long Xuyen",
       "types": [
         "education"
       ],
@@ -2759,6 +3141,8 @@
       "name": "Vinh University",
       "name_vi": "Trường Đại Học Vinh",
       "country_code": "VN",
+      "country_subdivision_code": "22",
+      "city": "Vinh",
       "types": [
         "education"
       ],
@@ -2771,6 +3155,8 @@
       "name": "Phenikaa (Vietnam)",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "company"
       ],
@@ -2786,6 +3172,8 @@
       "name": "Hue University of Agriculture and Forestry",
       "name_vi": "Trường Đại học Nông Lâm – Đại học Huế",
       "country_code": "VN",
+      "country_subdivision_code": "40",
+      "city": "Thuận Nam",
       "types": [
         "education"
       ],
@@ -2798,6 +3186,8 @@
       "name": "University of Medicine and Pharmacy at Ho Chi Minh City",
       "name_vi": "Đại học Y Dược Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -2816,6 +3206,8 @@
       "name": "Viện Công nghệ Quốc tế Đà Nẵng",
       "name_vi": "Viện Công nghệ Quốc tế Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "facility"
       ],
@@ -2831,6 +3223,8 @@
       "name": "Trường Đại học Gia Định",
       "name_vi": "Trường Đại học Gia Định",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -2845,6 +3239,8 @@
       "name": "Viet Nam National Academy of Music",
       "name_vi": "Học viện Âm nhạc Quốc gia Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -2860,6 +3256,8 @@
       "name": "Viện nghiên cứu Tài nguyên và Biến đổi khí hậu",
       "name_vi": "Viện nghiên cứu Tài nguyên và Biến đổi khí hậu",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2874,6 +3272,8 @@
       "name": "Viện Khoa học Thủy lợi Việt Nam",
       "name_vi": "Viện Khoa học Thủy lợi Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2888,6 +3288,8 @@
       "name": "Viện Môi trường và Tài nguyên",
       "name_vi": "Viện Môi trường và Tài nguyên",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -2902,6 +3304,8 @@
       "name": "Viện Quy hoạch đô thị và nông thôn quốc gia",
       "name_vi": "Viện Quy hoạch đô thị và nông thôn quốc gia",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -2916,6 +3320,8 @@
       "name": "Trường Đại học Khoa học Sức khỏe",
       "name_vi": "Trường Đại học Khoa học Sức khỏe",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -2930,6 +3336,8 @@
       "name": "Thai Nguyen University of Agriculture and Forestry",
       "name_vi": "Trường Đại học Nông lâm, Đại học Thái Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": "69",
+      "city": "Thái Nguyên",
       "types": [
         "education"
       ],
@@ -2944,6 +3352,8 @@
       "name": "Viện Sử học",
       "name_vi": "Viện Sử học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -2956,6 +3366,8 @@
       "name": "Vietnam Metrology Institute",
       "name_vi": "Viện Đo lường Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -2970,6 +3382,8 @@
       "name": "Baria Vungtau University",
       "name_vi": "Trường Đại học Bà Rịa - Vũng Tàu",
       "country_code": "VN",
+      "country_subdivision_code": "43",
+      "city": "Vũng Tàu",
       "types": [
         "education"
       ],
@@ -2984,6 +3398,8 @@
       "name": "My Duc Hospital",
       "name_vi": "Bệnh Viện Mỹ Đức",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -2996,6 +3412,8 @@
       "name": "Academy of Policy and Development",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -3010,6 +3428,8 @@
       "name": "Trường Đại học Trần Quốc Tuấn",
       "name_vi": "Trường Đại học Trần Quốc Tuấn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3025,6 +3445,8 @@
       "name": "HCMC Hospital of Dermato Venereology",
       "name_vi": "Bệnh Viện Da Liễu Thành Phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -3040,6 +3462,8 @@
       "name": "Ministry of Science and Technology",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "funder",
         "government"
@@ -3055,6 +3479,8 @@
       "name": "Ho Chi Minh City University of Industry and Trade",
       "name_vi": "Trường Đại học Công Thương TP. Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -3079,6 +3505,8 @@
       "name": "Bình Dương University",
       "name_vi": "Đại học Bình Dương",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3091,6 +3519,8 @@
       "name": "Hagar International",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -3103,6 +3533,8 @@
       "name": "Ho Chi Minh City University of Social Sciences and Humanities",
       "name_vi": "Trường Đại học Khoa học Xã hội và Nhân văn, Đại học Quốc gia Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3122,6 +3554,8 @@
       "name": "National Statistics Office of Vietnam",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -3136,6 +3570,8 @@
       "name": "Phòng Thí nghiệm Trọng điểm Quốc gia Điều khiển số và Kỹ thuật hệ thống",
       "name_vi": "Phòng Thí nghiệm Trọng điểm Quốc gia Điều khiển số và Kỹ thuật hệ thống",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -3150,6 +3586,8 @@
       "name": "Gene Solutions (Vietnam)",
       "name_vi": "CÔNG TY CỔ PHẦN GIẢI PHÁP GENE",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "company",
         "funder"
@@ -3165,6 +3603,8 @@
       "name": "Stem Cell Institute",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3181,6 +3621,8 @@
       "name": "University of Hai Duong",
       "name_vi": "Trường Đại học Hải Dương",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Hải Dương",
       "types": [
         "education"
       ],
@@ -3193,6 +3635,8 @@
       "name": "Academy of Public Administration and Governance",
       "name_vi": "Học viện Hành chính và Quản trị công",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hoàn Kiếm",
       "types": [
         "education"
       ],
@@ -3210,6 +3654,8 @@
       "name": "Phan Chau Trinh University",
       "name_vi": "Trường Đại Học Phan Châu Trinh",
       "country_code": "VN",
+      "country_subdivision_code": "27",
+      "city": "Quảng Nam Province",
       "types": [
         "education"
       ],
@@ -3224,6 +3670,8 @@
       "name": "Viện Nghiên cứu sáng tạo",
       "name_vi": "Viện Nghiên cứu sáng tạo",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3238,6 +3686,8 @@
       "name": "Viện Đô thị Thông minh và Quản lý",
       "name_vi": "Viện Đô thị Thông minh và Quản lý",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -3252,6 +3702,8 @@
       "name": "Tam Anh General Hospital, Ha Noi",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -3266,6 +3718,8 @@
       "name": "Center for Health Consultation and Community Development",
       "name_vi": "Trung tâm tư vấn sức khỏe và phát triển cộng đồng",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -3280,6 +3734,8 @@
       "name": "Hanoi Academy of Theater and Cinema",
       "name_vi": "Trường Đại học Sân khấu và Điện ảnh Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3294,6 +3750,8 @@
       "name": "Vietnam Military Medical University",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -3310,6 +3768,8 @@
       "name": "Trung tâm Hỗ trợ Nghiên cứu Châu Á, Đại học Quốc gia Hà Nội",
       "name_vi": "Trung tâm Hỗ trợ Nghiên cứu Châu Á",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder"
       ],
@@ -3324,6 +3784,8 @@
       "name": "VNU Science and Technology Development Fund",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit",
         "funder"
@@ -3340,6 +3802,8 @@
       "name": "Thong Nhat Hospital",
       "name_vi": "Bệnh viện Thống Nhất",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -3354,6 +3818,8 @@
       "name": "Viện Môi trường Nông nghiệp",
       "name_vi": "Viện Môi trường Nông nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3368,6 +3834,8 @@
       "name": "Vietnam National University of Forestry",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3382,6 +3850,8 @@
       "name": "Health Strategy and Policy Institute",
       "name_vi": "Viện Chiến lược và Chính sách Y tế",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -3394,6 +3864,8 @@
       "name": "Vietnam National University, Hanoi",
       "name_vi": "Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -3409,6 +3881,8 @@
       "name": "VNU Central Institute for Natural Resources and Environmental Studies",
       "name_vi": "Viện Tài Nguyên và Môi Trường",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3424,6 +3898,8 @@
       "name": "Trung tâm Nghiên cứu ong và nuôi ong nhiệt đới",
       "name_vi": "Trung tâm Nghiên cứu ong và nuôi ong nhiệt đới",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3438,6 +3914,8 @@
       "name": "International Centre for Interdisciplinary Science and Education",
       "name_vi": "Trung tâm Quốc tế Khoa học và Giáo dục liên ngành",
       "country_code": "VN",
+      "country_subdivision_code": "31",
+      "city": "Qui Nhon",
       "types": [
         "facility"
       ],
@@ -3452,6 +3930,8 @@
       "name": "Bệnh viện Phổi Trung ương",
       "name_vi": "Bệnh viện Phổi Trung ương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -3469,6 +3949,8 @@
       "name": "Institut Pasteur de Nha Trang",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "facility"
       ],
@@ -3485,6 +3967,8 @@
       "name": "Diplomatic Academy of Vietnam",
       "name_vi": "Học viện Ngoại giao Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3501,6 +3985,8 @@
       "name": "Vinmec Ha Long Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Hạ Long",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ha Long",
       "types": [
         "healthcare"
       ],
@@ -3518,6 +4004,8 @@
       "name": "Viện Nghiên cứu Nuôi trồng Thủy sản III",
       "name_vi": "Viện Nghiên cứu Nuôi trồng Thủy sản III",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "facility"
       ],
@@ -3532,6 +4020,8 @@
       "name": "Pham Van Dong University",
       "name_vi": "Trường Đại học Phạm Văn Đồng",
       "country_code": "VN",
+      "country_subdivision_code": "29",
+      "city": "Quảng Ngãi",
       "types": [
         "education"
       ],
@@ -3546,6 +4036,8 @@
       "name": "Trường Đại học Hà Tĩnh",
       "name_vi": "Trường Đại học Hà Tĩnh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hà Tĩnh",
       "types": [
         "education"
       ],
@@ -3560,6 +4052,8 @@
       "name": "National Hospital of Acupuncture",
       "name_vi": "Bệnh viện Châm cứu Trung ương",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -3574,6 +4068,8 @@
       "name": "Viện Dược liệu",
       "name_vi": "Viện Dược liệu",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3588,6 +4084,8 @@
       "name": "Viện Khảo cổ học",
       "name_vi": "Viện Khảo cổ học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3602,6 +4100,8 @@
       "name": "Vinmec Hai Phong Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Hải Phòng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Haiphong",
       "types": [
         "healthcare"
       ],
@@ -3619,6 +4119,8 @@
       "name": "BioMedPress",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -3633,6 +4135,8 @@
       "name": "Viet Nam University Of Traditional Medicine",
       "name_vi": "Học viện Y Dược học Cổ truyền Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3645,6 +4149,8 @@
       "name": "Green Innovation and Development Centre",
       "name_vi": "Trung tâm Phát triển Sáng tạo Xanh",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -3659,6 +4165,8 @@
       "name": "Van Lang University",
       "name_vi": "Trường Đại học Văn Lang",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3671,6 +4179,8 @@
       "name": "Thanh Do University",
       "name_vi": "Đại học Thành Đô",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3685,6 +4195,8 @@
       "name": "Viet-Hung Industrial University",
       "name_vi": "Trường Đại học Công nghiệp Việt – Hung",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3701,6 +4213,8 @@
       "name": "Department of Animal Health",
       "name_vi": "Cục Thú y Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -3713,6 +4227,8 @@
       "name": "National Council for Science and Technology Policy",
       "name_vi": "Hội đồng Chính sách KH&CN quốc gia",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -3727,6 +4243,8 @@
       "name": "Ho Chi Minh City University of Foreign Languages - Information Technology",
       "name_vi": "Trường Đại học Ngoại ngữ - Tin học TP. Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3742,6 +4260,8 @@
       "name": "Ho Chi Minh City University of Architecture",
       "name_vi": "Trường Đại học Kiến trúc Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3754,6 +4274,8 @@
       "name": "Hong Bang International University",
       "name_vi": "Trường Đại học Quốc tế Hồng Bàng",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3768,6 +4290,8 @@
       "name": "Trường Đại học Y khoa Tokyo Việt Nam",
       "name_vi": "Trường Đại học Y khoa Tokyo Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Văn Giang",
       "types": [
         "education"
       ],
@@ -3782,6 +4306,8 @@
       "name": "Viện Khoa học Công nghệ Mỏ - Vinacomin",
       "name_vi": "Viện Khoa học Công nghệ Mỏ - Vinacomin",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3796,6 +4322,8 @@
       "name": "Phu Yen Vocational College",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "32",
+      "city": "Tuy Hoa",
       "types": [
         "education"
       ],
@@ -3811,6 +4339,8 @@
       "name": "Nam Can Tho University",
       "name_vi": "Trường Đại học Nam Cần Thơ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Can Tho",
       "types": [
         "education"
       ],
@@ -3825,6 +4355,8 @@
       "name": "Institute for Computational Science and Technology",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility",
         "funder"
@@ -3840,6 +4372,8 @@
       "name": "Trường Đại học Khoa học và Công nghệ Hà Nội",
       "name_vi": "Trường Đại học Khoa học và Công nghệ Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -3854,6 +4388,8 @@
       "name": "Học viện Hải quân",
       "name_vi": "Học viện Hải quân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Nha Trang",
       "types": [
         "education"
       ],
@@ -3869,6 +4405,8 @@
       "name": "Vietnam Academy of Science and Technology",
       "name_vi": "Viện Hàn lâm Khoa học và Công nghệ Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder",
         "government"
@@ -3892,6 +4430,8 @@
       "name": "Ho Chi Minh City University of Culture",
       "name_vi": "Trường Đại học Văn hóa Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3904,6 +4444,8 @@
       "name": "Fulbright University Vietnam",
       "name_vi": "Đại học Fulbright Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -3918,6 +4460,8 @@
       "name": "Hội Tim mạch học Việt Nam",
       "name_vi": "Hội Tim mạch học Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -3930,6 +4474,8 @@
       "name": "Thanh Hoa Department of Health",
       "name_vi": "SỞ Y TẾ THANH HÓA",
       "country_code": "VN",
+      "country_subdivision_code": "21",
+      "city": "Thanh Hóa",
       "types": [
         "government"
       ],
@@ -3942,6 +4488,8 @@
       "name": "Mekong University",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "49",
+      "city": "Vĩnh Long",
       "types": [
         "education"
       ],
@@ -3957,6 +4505,8 @@
       "name": "Nong Lam University Ho Chi Minh City",
       "name_vi": "Trường Đại học Nông Lâm Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -3973,6 +4523,8 @@
       "name": "Viện Sức khỏe nghề nghiệp và Môi trường",
       "name_vi": "Viện Sức khỏe nghề nghiệp và Môi trường",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -3987,6 +4539,8 @@
       "name": "Trường Cao đẳng Đà Lạt",
       "name_vi": "Trường Cao đẳng Đà Lạt",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Lat",
       "types": [
         "education"
       ],
@@ -4001,6 +4555,8 @@
       "name": "Viện Vật lý",
       "name_vi": "Viện Vật lý",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4015,6 +4571,8 @@
       "name": "Viện John von Neumann",
       "name_vi": "Viện John von Neumann",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -4029,6 +4587,8 @@
       "name": "Trung tâm Đổi mới sáng tạo công nghệ cao",
       "name_vi": "Trung tâm Đổi mới sáng tạo công nghệ cao",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4044,6 +4604,8 @@
       "name": "Viện Khoa học và Kỹ thuật môi trường",
       "name_vi": "Viện Khoa học và Kỹ thuật môi trường",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4058,6 +4620,8 @@
       "name": "Thanhtay University",
       "name_vi": "Trường Đại học Thành Tây",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4070,6 +4634,8 @@
       "name": "Viện Khoa học Kỹ thuật Nông Lâm nghiệp Tây Nguyên",
       "name_vi": "Viện Khoa học Kỹ thuật Nông Lâm nghiệp Tây Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Buon Ma Thuot",
       "types": [
         "facility"
       ],
@@ -4085,6 +4651,8 @@
       "name": "Ho Chi Minh City University of Law",
       "name_vi": "Trường Đại học Luật Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -4097,6 +4665,8 @@
       "name": "Centre for Social Research and Development",
       "name_vi": "Trung tâm Nghiên cứu và Phát triển xã hội",
       "country_code": "VN",
+      "country_subdivision_code": "26",
+      "city": "Huế",
       "types": [
         "nonprofit"
       ],
@@ -4111,6 +4681,8 @@
       "name": "Hai phong University Of Medicine and Pharmacy",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HP",
+      "city": "Haiphong",
       "types": [
         "education"
       ],
@@ -4126,6 +4698,8 @@
       "name": "University of Economics - Technology for Industries",
       "name_vi": "Trường Đại học Kinh tế Kỹ thuật Công nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4140,6 +4714,8 @@
       "name": "Hanoi National University of Education",
       "name_vi": "Trường Đại học Sư phạm Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -4157,6 +4733,8 @@
       "name": "Institute for Nuclear Science and Technology",
       "name_vi": "VIỆN KHOA HỌC VÀ KỸ THUẬT HẠT NHÂN",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -4171,6 +4749,8 @@
       "name": "Posts and Telecommunications Institute of Technology",
       "name_vi": "Học Viện Công Nghệ Bưu Chính Viễn Thông",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hà Đông",
       "types": [
         "education"
       ],
@@ -4185,6 +4765,8 @@
       "name": "Institute of Malariology, Parasitology, and Entomology Quy Nhon",
       "name_vi": "Viện sốt rét ký sinh trùng Quy Nhơn",
       "country_code": "VN",
+      "country_subdivision_code": "31",
+      "city": "Qui Nhon",
       "types": [
         "facility"
       ],
@@ -4200,6 +4782,8 @@
       "name": "Hung Vuong University",
       "name_vi": "Trường Đại học Hùng Vương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Việt Trì",
       "types": [
         "education",
         "funder"
@@ -4213,6 +4797,8 @@
       "name": "Cao Thang Technical College",
       "name_vi": "Trường Cao Đẳng Kỹ Thuật Cao Thắng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -4227,6 +4813,8 @@
       "name": "Thai Nguyen National General Hospital",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "69",
+      "city": "Thái Nguyên",
       "types": [
         "healthcare"
       ],
@@ -4243,6 +4831,8 @@
       "name": "Sở Khoa học và Công nghệ Thành phố Hồ Chí Minh",
       "name_vi": "Sở Khoa học và Công nghệ Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "government"
       ],
@@ -4261,6 +4851,8 @@
       "name": "Bệnh viện Đa khoa Vĩnh Long",
       "name_vi": "Bệnh viện Đa khoa Vĩnh Long",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Vĩnh Long",
       "types": [
         "healthcare"
       ],
@@ -4277,6 +4869,8 @@
       "name": "American Polytechnic College",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -4293,6 +4887,8 @@
       "name": "Huế University of Medicine and Pharmacy",
       "name_vi": "Trường Đại học Y Dược, Đại học Huế",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Huế",
       "types": [
         "education"
       ],
@@ -4311,6 +4907,8 @@
       "name": "Wildlife Conservation Society Vietnam",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -4325,6 +4923,8 @@
       "name": "Foreign Trade University",
       "name_vi": "Đại học Ngoại Thương",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4340,6 +4940,8 @@
       "name": "Danang Architecture University",
       "name_vi": "Đại học Kiến trúc Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": "DN",
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -4352,6 +4954,8 @@
       "name": "Phenikaa University",
       "name_vi": "Đại học PHENIKAA",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -4365,6 +4969,8 @@
       "name": "Ministry of Labour, Invalids and Social Affairs",
       "name_vi": "Bộ Lao động, Thương binh và Xã hội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -4379,6 +4985,8 @@
       "name": "Viện Trí tuệ nhân tạo",
       "name_vi": "Viện Trí tuệ nhân tạo",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4393,6 +5001,8 @@
       "name": "Viện Biển Đông",
       "name_vi": "Viện Biển Đông",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4405,6 +5015,8 @@
       "name": "Hanoi Architectural University",
       "name_vi": "Trường Đại học Kiến trúc Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4419,6 +5031,8 @@
       "name": "Institute of Population, Health and Development",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -4433,6 +5047,8 @@
       "name": "Trung tâm Nghiên cứu và Đào tạo Thiết kế Vi mạch",
       "name_vi": "Trung tâm Nghiên cứu và Đào tạo Thiết kế Vi mạch",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -4447,6 +5063,8 @@
       "name": "Bệnh viện Bình Dân",
       "name_vi": "Bệnh viện Bình Dân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -4461,6 +5079,8 @@
       "name": "Lighthouse Social Enterprise Co., Ltd",
       "name_vi": "Công ty TNHH Doanh nghiệp Xã hội Hải Đăng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -4478,6 +5098,8 @@
       "name": "Hanoi Medical College",
       "name_vi": "Trường Cao đẳng Y tế Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4492,6 +5114,8 @@
       "name": "Trường Đại học Tân Trào",
       "name_vi": "Trường Đại học Tân Trào",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Tuyên Quang",
       "types": [
         "education"
       ],
@@ -4506,6 +5130,8 @@
       "name": "Viện Công nghệ Dược phẩm Quốc gia",
       "name_vi": "Viện Công nghệ Dược phẩm Quốc gia",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4520,6 +5146,8 @@
       "name": "University of Da Nang",
       "name_vi": "Đại học Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education",
         "funder"
@@ -4533,6 +5161,8 @@
       "name": "Viện Nghiên cứu Phát triển Du lịch",
       "name_vi": "Viện Nghiên cứu Phát triển Du lịch",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4547,6 +5177,8 @@
       "name": "FPT University",
       "name_vi": "Trường Đại học FPT",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -4560,6 +5192,8 @@
       "name": "Vinmec Da Nang Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "healthcare"
       ],
@@ -4577,6 +5211,8 @@
       "name": "Ho Chi Minh University of Banking",
       "name_vi": "Trường Đại học Ngân hàng Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -4594,6 +5230,8 @@
       "name": "Viện Công nghệ Thông tin",
       "name_vi": "Viện Công nghệ Thông tin",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4608,6 +5246,8 @@
       "name": "Institute of Advanced Technology",
       "name_vi": "Viện Công nghệ Tiên tiến",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -4620,6 +5260,8 @@
       "name": "Eastern International University",
       "name_vi": "Đại học Quốc tế Miền Đông",
       "country_code": "VN",
+      "country_subdivision_code": "57",
+      "city": "Thu Dau Mot",
       "types": [
         "education"
       ],
@@ -4634,6 +5276,8 @@
       "name": "Ho Chi Minh National Academy of Politics",
       "name_vi": "Học viện Chính trị Quốc gia Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -4648,6 +5292,8 @@
       "name": "Viện Kiểm nghiệm thuốc Trung ương",
       "name_vi": "Viện Kiểm nghiệm thuốc Trung ương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4662,6 +5308,8 @@
       "name": "Viện Nhà nước và Pháp luật",
       "name_vi": "Viện Nhà nước và Pháp luật",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4676,6 +5324,8 @@
       "name": "Vingroup (Vietnam)",
       "name_vi": "Tập đoàn Vingroup",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "company",
         "funder"
@@ -4694,6 +5344,8 @@
       "name": "East Asia University of Technology",
       "name_vi": "Trường Đại học Công Nghệ Đông Á",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4709,6 +5361,8 @@
       "name": "Industrial University of Ho Chi Minh City",
       "name_vi": "Trường Đại học Công nghiệp Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -4726,6 +5380,8 @@
       "name": "Lac Hong University",
       "name_vi": "Trường Đại học Lạc Hồng",
       "country_code": "VN",
+      "country_subdivision_code": "39",
+      "city": "Biên Hòa",
       "types": [
         "education",
         "funder"
@@ -4739,6 +5395,8 @@
       "name": "Học viện Thanh thiếu niên Việt Nam",
       "name_vi": "Học viện Thanh thiếu niên Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4753,6 +5411,8 @@
       "name": "Tam Anh Research Institute",
       "name_vi": "Viện Nghiên cứu Tâm Anh",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -4767,6 +5427,8 @@
       "name": "VNU University of Education",
       "name_vi": "Trường Đại học Giáo dục, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4782,6 +5444,8 @@
       "name": "Hanoi University of Pharmacy",
       "name_vi": "Trường Đại học Dược Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4796,6 +5460,8 @@
       "name": "Viện Khoa học và Công nghệ Việt Nam - Hàn Quốc",
       "name_vi": "Viện Khoa học và Công nghệ Việt Nam - Hàn Quốc",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4810,6 +5476,8 @@
       "name": "Tân Tạo University",
       "name_vi": "Trường Đại học Tân Tạo",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Tân An",
       "types": [
         "education"
       ],
@@ -4824,6 +5492,8 @@
       "name": "Academy Of Finance",
       "name_vi": "Học Viện Tài Chính",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4838,6 +5508,8 @@
       "name": "Viện Sốt rét - Ký sinh trùng - Côn trùng Thành phố Hồ Chí Minh",
       "name_vi": "Viện Sốt rét - Ký sinh trùng - Côn trùng Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -4852,6 +5524,8 @@
       "name": "Cat Tien National Park",
       "name_vi": "Vườn Quốc Gia Cát Tiên",
       "country_code": "VN",
+      "country_subdivision_code": "39",
+      "city": "Biên Hòa",
       "types": [
         "archive"
       ],
@@ -4866,6 +5540,8 @@
       "name": "Vinmec Hi-Tech Center",
       "name_vi": "Trung tâm Công nghệ Cao Vinmec",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4882,6 +5558,8 @@
       "name": "Vietnam Journalists Association",
       "name_vi": "Hội Nhà báo Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -4894,6 +5572,8 @@
       "name": "Hanoi Law University",
       "name_vi": "Trường Đại học Luật Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -4908,6 +5588,8 @@
       "name": "Center for Environment and Community Assets Development",
       "name_vi": "Trung tâm Môi trường và Phát triển Nguồn lực Cộng đồng",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -4922,6 +5604,8 @@
       "name": "Vietnam Sweden hospital",
       "name_vi": "Bệnh viện Việt Nam-Thụy Điển",
       "country_code": "VN",
+      "country_subdivision_code": "13",
+      "city": "Thành Phố Uông Bí",
       "types": [
         "healthcare"
       ],
@@ -4934,6 +5618,8 @@
       "name": "Graduate University of Science and Technology",
       "name_vi": "Học viện Khoa học và Công nghệ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -4949,6 +5635,8 @@
       "name": "Viện Nghiên cứu Khoa học Ngân hàng",
       "name_vi": "Viện Nghiên cứu Khoa học Ngân hàng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -4961,6 +5649,8 @@
       "name": "Ho Chi Minh City Otorhinolaryngology Hospital",
       "name_vi": "Bệnh viện Tai Mũi Họng TP.HCM",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -4973,6 +5663,8 @@
       "name": "The State Bank of Vietnam",
       "name_vi": "Ngân hàng Nhà nước Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -4987,6 +5679,8 @@
       "name": "Viện Nghiên cứu khoa học và công nghệ",
       "name_vi": "Viện Nghiên cứu khoa học và công nghệ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -4999,6 +5693,8 @@
       "name": "Viện Nghiên cứu sáng chế và Khai thác công nghệ",
       "name_vi": "Viện Nghiên cứu sáng chế và Khai thác công nghệ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5013,6 +5709,8 @@
       "name": "PetroVietnam University",
       "name_vi": "Trường Đại học Dầu khí Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "43",
+      "city": "Vũng Tàu",
       "types": [
         "education"
       ],
@@ -5027,6 +5725,8 @@
       "name": "Can Tho Oncology Hospital",
       "name_vi": "Bệnh viện Ung bướu thành phố Cần Thơ",
       "country_code": "VN",
+      "country_subdivision_code": "CT",
+      "city": "Can Tho",
       "types": [
         "healthcare"
       ],
@@ -5039,6 +5739,8 @@
       "name": "Trường Đại học Kinh tế, Đại học Huế",
       "name_vi": "Trường Đại học Kinh tế, Đại học Huế",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Huế",
       "types": [
         "education"
       ],
@@ -5053,6 +5755,8 @@
       "name": "Saigon International University",
       "name_vi": "Trường Đại học Quốc tế Sài Gòn",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -5067,6 +5771,8 @@
       "name": "Học viện Lục quân",
       "name_vi": "Học viện Lục quân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Lat",
       "types": [
         "education"
       ],
@@ -5079,6 +5785,8 @@
       "name": "Viện Công nghệ Hàng không Vũ trụ",
       "name_vi": "Viện Công nghệ Hàng không Vũ trụ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5093,6 +5801,8 @@
       "name": "Vietnam Maritime University",
       "name_vi": "Trường Đại học Hàng hải Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HP",
+      "city": "Haiphong",
       "types": [
         "education",
         "funder"
@@ -5109,6 +5819,8 @@
       "name": "Trường Đại học Sư phạm – Đại học Đà Nẵng",
       "name_vi": "Trường Đại học Sư phạm – Đại học Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -5123,6 +5835,8 @@
       "name": "Học viện Báo chí và Tuyên truyền",
       "name_vi": "Học viện Báo chí và Tuyên truyền",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5137,6 +5851,8 @@
       "name": "Institute of Oceanography",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "34",
+      "city": "Nha Trang",
       "types": [
         "facility"
       ],
@@ -5154,6 +5870,8 @@
       "name": "Trường Đại học Thái Bình",
       "name_vi": "Trường Đại học Thái Bình",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thái Bình",
       "types": [
         "education"
       ],
@@ -5168,6 +5886,8 @@
       "name": "Công ty cổ phần – Viện Nghiên cứu Dệt May",
       "name_vi": "Công ty cổ phần – Viện Nghiên cứu Dệt May",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5183,6 +5903,8 @@
       "name": "Hospital for Tropical Diseases",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -5197,6 +5919,8 @@
       "name": "University of Phan Thiet",
       "name_vi": "Trường Đại học Phan Thiết",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thành Phố Phan Thiết",
       "types": [
         "education"
       ],
@@ -5209,6 +5933,8 @@
       "name": "Vinmec Central Park International Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Central Park",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -5225,6 +5951,8 @@
       "name": "Viện Bảo vệ thực vật",
       "name_vi": "Viện Bảo vệ thực vật",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5239,6 +5967,8 @@
       "name": "Viện Nước, Tưới tiêu và Môi trường",
       "name_vi": "Viện Nước, Tưới tiêu và Môi trường",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5253,6 +5983,8 @@
       "name": "Viện Công nghệ Năng lượng",
       "name_vi": "Viện Công nghệ Năng lượng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5267,6 +5999,8 @@
       "name": "Viện Nghiên cứu Giống và Công nghệ sinh học Lâm nghiệp",
       "name_vi": "Viện Nghiên cứu Giống và Công nghệ sinh học Lâm nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5281,6 +6015,8 @@
       "name": "Trường Đại học Kỹ thuật - Công nghệ Cần Thơ",
       "name_vi": "Trường Đại học Kỹ thuật - Công nghệ Cần Thơ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Can Tho",
       "types": [
         "education"
       ],
@@ -5296,6 +6032,8 @@
       "name": "International Centre of Research and Postgraduate Training in Mathematics",
       "name_vi": "Trung tâm Nghiên cứu và Đào tạo toán học quốc tế",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5310,6 +6048,8 @@
       "name": "Viện Nghiên cứu Công nghệ Sinh học và Môi trường",
       "name_vi": "Viện Nghiên cứu Công nghệ Sinh học và Môi trường",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -5325,6 +6065,8 @@
       "name": "Viện Nghiên cứu Chiến lược Ngoại giao",
       "name_vi": "Viện Nghiên cứu Chiến lược Ngoại giao",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -5339,6 +6081,8 @@
       "name": "Vinmec - VinUni Institute of Immunology",
       "name_vi": "Viện Nghiên cứu Miễn dịch Vinmec - VinUni",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5357,6 +6101,8 @@
       "name": "Vinmec Phu Quoc Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Phú Quốc",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Koh Trol",
       "types": [
         "healthcare"
       ],
@@ -5374,6 +6120,8 @@
       "name": "Trường Đại học Bạc Liêu",
       "name_vi": "Trường Đại học Bạc Liêu",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Bạc Liêu",
       "types": [
         "education"
       ],
@@ -5388,6 +6136,8 @@
       "name": "Thai Nguyen University Of Education",
       "name_vi": "Trường Đại học Sư phạm Thái Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": "69",
+      "city": "Thái Nguyên",
       "types": [
         "education"
       ],
@@ -5402,6 +6152,8 @@
       "name": "Ministry of Foreign Affairs",
       "name_vi": "Bộ Ngoại giao Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -5414,6 +6166,8 @@
       "name": "The Vietnam National Institute of Educational Sciences",
       "name_vi": "Viện Khoa học Giáo dục Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5428,6 +6182,8 @@
       "name": "Hanoi School Of Public Health",
       "name_vi": "Trường Đại học Y tế công cộng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -5444,6 +6200,8 @@
       "name": "Saigon Technology University",
       "name_vi": "Đại học Công nghệ Sài Gòn",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -5458,6 +6216,8 @@
       "name": "Trường Đại học Xây dựng Miền Trung",
       "name_vi": "Trường Đại học Xây dựng Miền Trung",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Tuy Hoa",
       "types": [
         "education"
       ],
@@ -5472,6 +6232,8 @@
       "name": "Quảng Bình University",
       "name_vi": "Trường Đại học Quảng Bình",
       "country_code": "VN",
+      "country_subdivision_code": "24",
+      "city": "Dong Hoi",
       "types": [
         "education"
       ],
@@ -5484,6 +6246,8 @@
       "name": "Viện Khoa học và Công nghệ Bách khoa Đà Nẵng",
       "name_vi": "Viện Khoa học và Công nghệ Bách khoa Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "facility"
       ],
@@ -5498,6 +6262,8 @@
       "name": "Viện Khoa học Lâm nghiệp Nam Trung Bộ và Tây Nguyên",
       "name_vi": "Viện Khoa học Lâm nghiệp Nam Trung Bộ và Tây Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Lat",
       "types": [
         "facility"
       ],
@@ -5512,6 +6278,8 @@
       "name": "CMC University",
       "name_vi": "Trường Đại học CMC",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5526,6 +6294,8 @@
       "name": "Can Tho Central General Hospital",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "71",
+      "city": "Can Tho",
       "types": [
         "healthcare"
       ],
@@ -5538,6 +6308,8 @@
       "name": "Hospital for Traumatology and Orthopedics",
       "name_vi": "Bệnh viện Chấn thương Chỉnh hình",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -5553,6 +6325,8 @@
       "name": "Nha Trang University",
       "name_vi": "Trường Đại học Nha Trang",
       "country_code": "VN",
+      "country_subdivision_code": "34",
+      "city": "Nha Trang",
       "types": [
         "education",
         "funder"
@@ -5571,6 +6345,8 @@
       "name": "Viện Khoa học Công nghệ Xây dựng",
       "name_vi": "Viện Khoa học Công nghệ Xây dựng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -5585,6 +6361,8 @@
       "name": "Viện Nghiên cứu kinh doanh",
       "name_vi": "Viện Nghiên cứu kinh doanh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -5599,6 +6377,8 @@
       "name": "Viet Duc Hospital",
       "name_vi": "Bệnh viện Việt Đức",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -5613,6 +6393,8 @@
       "name": "Hội Gastroenterology Việt Nam",
       "name_vi": "Hội Gastroenterology Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -5628,6 +6410,8 @@
       "name": "Vietnam Petroleum Institute",
       "name_vi": "Viện Dầu Khí Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility",
         "funder"
@@ -5643,6 +6427,8 @@
       "name": "Vietnamese - German Center of Excellence in Medical Research",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5657,6 +6443,8 @@
       "name": "Thuyloi University",
       "name_vi": "Đại học Thủy lợi",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -5673,6 +6461,8 @@
       "name": "Viện Công nghệ Sinh học và Thực phẩm",
       "name_vi": "Viện Công nghệ Sinh học và Thực phẩm",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -5685,6 +6475,8 @@
       "name": "Trường Đại học Hoa Lư",
       "name_vi": "Trường Đại học Hoa Lư",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ninh Bình",
       "types": [
         "education"
       ],
@@ -5699,6 +6491,8 @@
       "name": "Hue University of Education",
       "name_vi": "Trường Đại học Sư phạm Huế",
       "country_code": "VN",
+      "country_subdivision_code": "26",
+      "city": "Huế",
       "types": [
         "education"
       ],
@@ -5714,6 +6508,8 @@
       "name": "Học viện Quốc phòng",
       "name_vi": "Học viện Quốc phòng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5728,6 +6524,8 @@
       "name": "Field Crops Research Institute",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Gia Lộc",
       "types": [
         "facility"
       ],
@@ -5742,6 +6540,8 @@
       "name": "University Of Transport Technology",
       "name_vi": "Trường Đại học Công nghệ Giao thông Vận tải",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5756,6 +6556,8 @@
       "name": "University of Labor and Social Affairs",
       "name_vi": "Trường Đại học Lao Động - Xã Hội",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -5771,6 +6573,8 @@
       "name": "Bệnh viện Tai Mũi Họng TW",
       "name_vi": "Bệnh viện Tai Mũi Họng TW",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -5786,6 +6590,8 @@
       "name": "Centre Franco-Vietnamien de Formation à la Gestion",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -5800,6 +6606,8 @@
       "name": "France-Vietnam in Mathematics and its Applications",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5819,6 +6627,8 @@
       "name": "Viện Nghiên cứu Tăng trưởng xanh",
       "name_vi": "Viện Nghiên cứu Tăng trưởng xanh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -5833,6 +6643,8 @@
       "name": "Woolcock Vietnam",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ba Dinh",
       "types": [
         "facility"
       ],
@@ -5847,6 +6659,8 @@
       "name": "Học viện Cảnh sát nhân dân",
       "name_vi": "Học viện Cảnh sát nhân dân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -5861,6 +6675,8 @@
       "name": "Thu Duc City Hospital",
       "name_vi": "Bệnh viện thành phố Thủ Đức",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -5875,6 +6691,8 @@
       "name": "Ho Chi Minh City Institute of Physics",
       "name_vi": "Trung tâm Vật lý tại Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -5887,6 +6705,8 @@
       "name": "Viet Nam Government",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -5899,6 +6719,8 @@
       "name": "Hai Phong University of Management and Technology",
       "name_vi": "Trường Đại học Quản lý và Công nghệ Hải Phòng",
       "country_code": "VN",
+      "country_subdivision_code": "HP",
+      "city": "Haiphong",
       "types": [
         "education"
       ],
@@ -5915,6 +6737,8 @@
       "name": "Vietnam Research and Development Institute of Clinical Microbiology",
       "name_vi": "Viện Nghiên Cứu Và Phát Triển Vi Sinh Lâm Sàng Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -5930,6 +6754,8 @@
       "name": "Bệnh viện Nhân dân Gia Định",
       "name_vi": "Bệnh viện Nhân dân Gia Định",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -5946,6 +6772,8 @@
       "name": "Thai Nguyen University of Information and Communication Technology",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thái Nguyên",
       "types": [
         "education"
       ],
@@ -5965,6 +6793,8 @@
       "name": "Tay Do University",
       "name_vi": "Trường Đại Học Tây Đô",
       "country_code": "VN",
+      "country_subdivision_code": "71",
+      "city": "Cái Răng District",
       "types": [
         "education"
       ],
@@ -5979,6 +6809,8 @@
       "name": "Quy Nhon University",
       "name_vi": "Trường Đại Học Quy Nhơn",
       "country_code": "VN",
+      "country_subdivision_code": "31",
+      "city": "Qui Nhon",
       "types": [
         "education"
       ],
@@ -5993,6 +6825,8 @@
       "name": "Bac Ninh Sport University of Viet Nam",
       "name_vi": "Trường Đại học Thể dục Thể thao Bắc Ninh",
       "country_code": "VN",
+      "country_subdivision_code": "56",
+      "city": "Thị Xã Từ Sơn",
       "types": [
         "education"
       ],
@@ -6012,6 +6846,8 @@
       "name": "Viện Kiểm nghiệm an toàn vệ sinh thực phẩm quốc gia",
       "name_vi": "Viện Kiểm nghiệm an toàn vệ sinh thực phẩm quốc gia",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6026,6 +6862,8 @@
       "name": "The Radio and Electronics Association of Vietnam (REV)",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -6040,6 +6878,8 @@
       "name": "Tay Bac University",
       "name_vi": "Đại học Tây Bắc",
       "country_code": "VN",
+      "country_subdivision_code": "05",
+      "city": "Sơn La",
       "types": [
         "education"
       ],
@@ -6052,6 +6892,8 @@
       "name": "Vietnam Atomic Energy Instiute",
       "name_vi": "Viện Năng lượng nguyên tử Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -6066,6 +6908,8 @@
       "name": "Institute of Mathematics",
       "name_vi": "Viện Toán học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6080,6 +6924,8 @@
       "name": "Thai Nguyen University of Technology",
       "name_vi": "Trường Đại học Kỹ thuật Công nghiệp Thái Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thái Nguyên",
       "types": [
         "education",
         "funder"
@@ -6095,6 +6941,8 @@
       "name": "108 Military Central Hospital",
       "name_vi": "Bệnh viện Trung ương Quân đội 108",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -6111,6 +6959,8 @@
       "name": "Thanh Hoa University of Culture, Sports and Tourism",
       "name_vi": "Trường Đại học Văn hóa, Thể thao và Du lịch Thanh Hóa",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thanh Hóa",
       "types": [
         "education"
       ],
@@ -6127,6 +6977,8 @@
       "name": "Học viện Tư pháp",
       "name_vi": "Học viện Tư pháp",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -6139,6 +6991,8 @@
       "name": "Research Institute for Aquaculture No1",
       "name_vi": "Viện Nghiên cứu Nuôi trồng Thủy sản I",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6153,6 +7007,8 @@
       "name": "Institute for Policy Studies and Media Development",
       "name_vi": "Viện Nghiên cứu Chính sách và Phát triển Truyền thông",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -6167,6 +7023,8 @@
       "name": "Hanoi University of Science and Technology",
       "name_vi": "Trường Đại học Bách khoa Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -6180,6 +7038,8 @@
       "name": "Khanh Hoa General Hospital",
       "name_vi": "Bệnh viện đa khoa tỉnh Khánh Hòa",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -6194,6 +7054,8 @@
       "name": "Cung Hong Son International Eye Hospital",
       "name_vi": "Bệnh viện Mắt Hồng Sơn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -6208,6 +7070,8 @@
       "name": "Ho Chi Minh City Cadre Academy",
       "name_vi": "Học viện Cán bộ Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -6222,6 +7086,8 @@
       "name": "Viện nghiên cứu phát triển kinh tế - xã hội Hà Nội",
       "name_vi": "Viện nghiên cứu phát triển kinh tế - xã hội Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -6236,6 +7102,8 @@
       "name": "Trung tâm Nghiên cứu khoa học và Đào tạo chứng khoán",
       "name_vi": "Trung tâm Nghiên cứu khoa học và Đào tạo chứng khoán",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -6250,6 +7118,8 @@
       "name": "Ba Ria - Vung Tau College of Engineering and Technology",
       "name_vi": "Trường Cao đẳng Kỹ thuật Công nghệ Bà Rịa - Vũng Tàu",
       "country_code": "VN",
+      "country_subdivision_code": "43",
+      "city": "Vũng Tàu",
       "types": [
         "education"
       ],
@@ -6262,6 +7132,8 @@
       "name": "Viện Xã hội học và Tâm lý học",
       "name_vi": "Viện Xã hội học và Tâm lý học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6274,6 +7146,8 @@
       "name": "Vietnam Academy of Agricultural Sciences",
       "name_vi": "Viện Khoa học Nông nghiệp Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6288,6 +7162,8 @@
       "name": "Vietnam National Children's Hospital",
       "name_vi": "Bệnh viện nhi Trung ương",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -6303,6 +7179,8 @@
       "name": "Hung Vuong Hospital",
       "name_vi": "Bệnh viện Hùng Vương",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -6315,6 +7193,8 @@
       "name": "Ho Chi Minh City University of Technology",
       "name_vi": "Trường Đại học Bách khoa, Đại học Quốc gia Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -6332,6 +7212,8 @@
       "name": "Traditional Medicine Institute",
       "name_vi": "Viện Y dược học dân tộc",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -6346,6 +7228,8 @@
       "name": "Trường ĐH Nguyễn Tất Thành",
       "name_vi": "Trường ĐH Nguyễn Tất Thành",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -6361,6 +7245,8 @@
       "name": "Trung tâm Nghiên cứu Y tế công cộng và Hệ sinh thái",
       "name_vi": "Trung tâm Nghiên cứu Y tế công cộng và Hệ sinh thái",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6375,6 +7261,8 @@
       "name": "Can Tho University of Medicine and Pharmacy",
       "name_vi": "Trường Đại học Y dược Cần Thơ",
       "country_code": "VN",
+      "country_subdivision_code": "CT",
+      "city": "Can Tho",
       "types": [
         "education"
       ],
@@ -6389,6 +7277,8 @@
       "name": "National Foundation for Science and Technology Development",
       "name_vi": "Quỹ Phát triển khoa học và công nghệ Quốc gia",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder",
         "government"
@@ -6407,6 +7297,8 @@
       "name": "International Centre of Physics",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6421,6 +7313,8 @@
       "name": "National Institute for Control of Vaccines and Biologicals",
       "name_vi": "Cổng thông tin điện tử Viện Kiểm Định Quốc Gia Vắc Xin Và Sinh",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6435,6 +7329,8 @@
       "name": "Vinmec Can Tho Hospital",
       "name_vi": "Bệnh viện Đa khoa Quốc tế Vinmec Cần Thơ",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Can Tho",
       "types": [
         "healthcare"
       ],
@@ -6452,6 +7348,8 @@
       "name": "Vietnam Women's Academy",
       "name_vi": "Học viện Phụ nữ Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -6467,6 +7365,8 @@
       "name": "Viện Nghiên cứu Năng lượng bền vững",
       "name_vi": "Viện Nghiên cứu Năng lượng bền vững",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -6481,6 +7381,8 @@
       "name": "National Institute of Nutrition",
       "name_vi": "Viện Dinh Dưỡng Quốc Gia",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6495,6 +7397,8 @@
       "name": "Viện Nghiên cứu công nghệ không gian và dưới nước",
       "name_vi": "Viện Nghiên cứu công nghệ không gian và dưới nước",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6509,6 +7413,8 @@
       "name": "Nam Dinh University of Nursing",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "67",
+      "city": "Nam Định",
       "types": [
         "education"
       ],
@@ -6523,6 +7429,8 @@
       "name": "Trường Đại học Nghệ An",
       "name_vi": "Trường Đại học Nghệ An",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Vinh",
       "types": [
         "education"
       ],
@@ -6537,6 +7445,8 @@
       "name": "Southern Institute of Ecology",
       "name_vi": "Viện Sinh thái học Miền Nam",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "government"
       ],
@@ -6552,6 +7462,8 @@
       "name": "Trường Quản trị và Kinh doanh, Đại học Quốc gia Hà Nội",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -6566,6 +7478,8 @@
       "name": "Le Quy Don Technical University",
       "name_vi": "Đại học Kỹ thuật Lê Quý Đôn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -6581,6 +7495,8 @@
       "name": "Thai Binh University of Medicine and Pharmacy",
       "name_vi": "Trường Đại học Y Dược Thái Bình",
       "country_code": "VN",
+      "country_subdivision_code": "37",
+      "city": "Thái Bình",
       "types": [
         "education"
       ],
@@ -6595,6 +7511,8 @@
       "name": "Viện Hóa học",
       "name_vi": "Viện Hóa học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6607,6 +7525,8 @@
       "name": "Trung tâm Đào tạo và Nghiên cứu Quản lý công",
       "name_vi": "Trung tâm Đào tạo và Nghiên cứu Quản lý công",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -6621,6 +7541,8 @@
       "name": "Dong Thap Hospital",
       "name_vi": "Bệnh Viện Đa Khoa Đồng Tháp",
       "country_code": "VN",
+      "country_subdivision_code": "45",
+      "city": "Cao Lanh",
       "types": [
         "healthcare"
       ],
@@ -6633,6 +7555,8 @@
       "name": "Viện Công nghệ thông tin",
       "name_vi": "Viện Công nghệ thông tin",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6647,6 +7571,8 @@
       "name": "VNU University of Law",
       "name_vi": "Trường Đại học Luật",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -6661,6 +7587,8 @@
       "name": "Viện Kỹ thuật Biển",
       "name_vi": "Viện Kỹ thuật Biển",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -6675,6 +7603,8 @@
       "name": "Viện Khoa học công nghệ Năng lượng và Môi trường",
       "name_vi": "Viện Khoa học công nghệ Năng lượng và Môi trường",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6689,6 +7619,8 @@
       "name": "Southern Institute of Water Resources Research",
       "name_vi": "Viện Khoa học Thủy lợi miền Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "government"
       ],
@@ -6703,6 +7635,8 @@
       "name": "Trường Đại học Sư phạm Nghệ thuật Trung ương",
       "name_vi": "Trường Đại học Sư phạm Nghệ thuật Trung ương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -6717,6 +7651,8 @@
       "name": "Viện Ngôn ngữ học",
       "name_vi": "Viện Ngôn ngữ học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6729,6 +7665,8 @@
       "name": "Viện Kinh tế - Tài chính",
       "name_vi": "Viện Kinh tế - Tài chính",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6741,6 +7679,8 @@
       "name": "Viện Triết học",
       "name_vi": "Viện Triết học",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6755,6 +7695,8 @@
       "name": "Institute of Transport Science and Technology",
       "name_vi": "Viện Khoa học và Công nghệ Giao thông vận tải",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -6769,6 +7711,8 @@
       "name": "Trung tâm Nghiên cứu Y sinh",
       "name_vi": "Trung tâm Nghiên cứu Y sinh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -6781,6 +7725,8 @@
       "name": "Hanoi Lung Hospital",
       "name_vi": "Bệnh viện Phổi HàNội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -6793,6 +7739,8 @@
       "name": "VinUniversity",
       "name_vi": "Trường Đại học VinUni",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -6806,6 +7754,8 @@
       "name": "National Institute of Malariology, Parasitology and Entomology",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -6820,6 +7770,8 @@
       "name": "Hung Yen University of Technology and Education",
       "name_vi": "Trường Đại học Sư phạm Kỹ thuật Hưng Yên",
       "country_code": "VN",
+      "country_subdivision_code": "66",
+      "city": "Hưng Yên",
       "types": [
         "education"
       ],
@@ -6832,6 +7784,8 @@
       "name": "Viện Nghiên cứu Ngô",
       "name_vi": "Viện Nghiên cứu Ngô",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6846,6 +7800,8 @@
       "name": "Hanoi Oncology Hospital",
       "name_vi": "Bệnh Viện Ung Bướu Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -6860,6 +7816,8 @@
       "name": "Viện Kỹ thuật Công trình xây dựng",
       "name_vi": "Viện Kỹ thuật Công trình xây dựng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -6874,6 +7832,8 @@
       "name": "Thai Nguyen University of Medicine and Pharmacy",
       "name_vi": "Trường Đại học Y - Dược, Đại học Thái Nguyên",
       "country_code": "VN",
+      "country_subdivision_code": "69",
+      "city": "Thái Nguyên",
       "types": [
         "education"
       ],
@@ -6888,6 +7848,8 @@
       "name": "An Sinh Hospital",
       "name_vi": "Bệnh viện An Sinh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -6900,6 +7862,8 @@
       "name": "Hanoi Medical University Hospital",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -6912,6 +7876,8 @@
       "name": "Viện Khoa học sự sống",
       "name_vi": "Viện Khoa học sự sống",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -6924,6 +7890,8 @@
       "name": "Ministry of Health",
       "name_vi": "Bộ Y tế (Việt Nam)",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -6938,6 +7906,8 @@
       "name": "National Library of Vietnam",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hoàn Kiếm",
       "types": [
         "archive"
       ],
@@ -6952,6 +7922,8 @@
       "name": "Viện Nghiên cứu Nuôi trồng Thủy sản II",
       "name_vi": "Viện Nghiên cứu Nuôi trồng Thủy sản II",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -6966,6 +7938,8 @@
       "name": "Trường Đại học Công nghệ Thông tin và Truyền thông Việt Hàn",
       "name_vi": "Trường Đại học Công nghệ Thông tin và Truyền thông Việt Hàn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -6980,6 +7954,8 @@
       "name": "VNU Vietnam Japan University",
       "name_vi": "Trường Đại học Việt Nhật, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -6997,6 +7973,8 @@
       "name": "Da Nang University of Economics",
       "name_vi": "Trường Đại học Kinh tế Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -7012,6 +7990,8 @@
       "name": "Tien Giang General Hospital",
       "name_vi": "Bệnh viện Đa khoa Trung tâm Tiền Giang",
       "country_code": "VN",
+      "country_subdivision_code": "46",
+      "city": "Mỹ Tho",
       "types": [
         "healthcare"
       ],
@@ -7024,6 +8004,8 @@
       "name": "Phu Yen University",
       "name_vi": "Trường Đại Học Phú Yên",
       "country_code": "VN",
+      "country_subdivision_code": "32",
+      "city": "Tuy Hoa",
       "types": [
         "education"
       ],
@@ -7036,6 +8018,8 @@
       "name": "Trường Đại học Sư phạm Thể dục Thể thao Hà Nội",
       "name_vi": "Trường Đại học Sư phạm Thể dục Thể thao Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -7050,6 +8034,8 @@
       "name": "Mien Dong Innovative Technology University",
       "name_vi": "Trường Đại học Công nghệ Miền Đông",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Trần Hưng Đạo",
       "types": [
         "education"
       ],
@@ -7066,6 +8052,8 @@
       "name": "Bệnh viện Phong - Da liễu Trung ương Quy Hòa",
       "name_vi": "Bệnh viện Phong - Da liễu Trung ương Quy Hòa",
       "country_code": "VN",
+      "country_subdivision_code": "57",
+      "city": "Xóm Tra Gình",
       "types": [
         "healthcare"
       ],
@@ -7082,6 +8070,8 @@
       "name": "Institute for Reproductive and Family Health",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -7094,6 +8084,8 @@
       "name": "International Center for Tropical Agriculture",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "nonprofit"
       ],
@@ -7108,6 +8100,8 @@
       "name": "National Institute of Veterinary Research",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "government"
       ],
@@ -7122,6 +8116,8 @@
       "name": "Viet Tri University of Industry",
       "name_vi": "Trường Đại học Công nghiệp Việt Trì",
       "country_code": "VN",
+      "country_subdivision_code": "68",
+      "city": "Việt Trì",
       "types": [
         "education"
       ],
@@ -7136,6 +8132,8 @@
       "name": "Trung tâm Nghiên cứu chính sách và Phòng chống chấn thương",
       "name_vi": "Trung tâm Nghiên cứu chính sách và Phòng chống chấn thương",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7150,6 +8148,8 @@
       "name": "Vinh Medical University",
       "name_vi": "Trường Đại học Y khoa Vinh",
       "country_code": "VN",
+      "country_subdivision_code": "22",
+      "city": "Vinh",
       "types": [
         "education"
       ],
@@ -7162,6 +8162,8 @@
       "name": "Trường Đại học Kỹ thuật Y - Dược Đà Nẵng",
       "name_vi": "Trường Đại học Kỹ thuật Y - Dược Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -7176,6 +8178,8 @@
       "name": "Viện Nghiên cứu Chính sách Nông nghiệp & Sức khỏe",
       "name_vi": "Viện Nghiên cứu Chính sách Nông nghiệp & Sức khỏe",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7190,6 +8194,8 @@
       "name": "Trường Đại học Kinh tế và Quản trị kinh doanh",
       "name_vi": "Trường Đại học Kinh tế và Quản trị kinh doanh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Thai Nguyen",
       "types": [
         "education"
       ],
@@ -7204,6 +8210,8 @@
       "name": "National Center for Technological Progress",
       "name_vi": "Viện ứng dụng công nghệ",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7218,6 +8226,8 @@
       "name": "Viện Khoa học Thủy sản Việt Nam",
       "name_vi": "Viện Khoa học Thủy sản Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Phủ Từ Sơn",
       "types": [
         "education",
         "government"
@@ -7231,6 +8241,8 @@
       "name": "Trường Đại học Ngoại ngữ - Đại học Đà Nẵng",
       "name_vi": "Trường Đại học Ngoại ngữ - Đại học Đà Nẵng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -7245,6 +8257,8 @@
       "name": "Viện Nghiên cứu Giáo dục",
       "name_vi": "Viện Nghiên cứu Giáo dục",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7259,6 +8273,8 @@
       "name": "Ho Chi Minh City University of Fine Arts",
       "name_vi": "Trường Đại học Mỹ thuật Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7271,6 +8287,8 @@
       "name": "Vingroup Innovation Foundation",
       "name_vi": "Quỹ Đổi mới sáng tạo Vingroup",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder",
         "nonprofit"
@@ -7287,6 +8305,8 @@
       "name": "Vietnam Aviation Academy",
       "name_vi": "Học Viện Hàng Không Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7301,6 +8321,8 @@
       "name": "Hồng Đức University",
       "name_vi": "Trường Đại Học Hồng Đức",
       "country_code": "VN",
+      "country_subdivision_code": "21",
+      "city": "Thanh Hóa",
       "types": [
         "education"
       ],
@@ -7315,6 +8337,8 @@
       "name": "Bạch Mai Hospital",
       "name_vi": "Bệnh viện Bạch Mai",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "healthcare"
       ],
@@ -7329,6 +8353,8 @@
       "name": "Viện Khoa học An toàn và Vệ sinh lao động",
       "name_vi": "Viện Khoa học An toàn và Vệ sinh lao động",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7343,6 +8369,8 @@
       "name": "Ministry of Agriculture and Rural Development",
       "name_vi": "Bộ Nông nghiệp và Phát triển Nông thôn",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "funder",
         "government"
@@ -7358,6 +8386,8 @@
       "name": "Duy Tan University",
       "name_vi": "Trường Đại học Duy Tân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "education",
         "funder"
@@ -7373,6 +8403,8 @@
       "name": "Viện Nghiên cứu Nam Á, Tây Á và Châu Phi",
       "name_vi": "Viện Nghiên cứu Nam Á, Tây Á và Châu Phi",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7387,6 +8419,8 @@
       "name": "Trade Union University",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -7402,6 +8436,8 @@
       "name": "Tra Vinh University",
       "name_vi": "Trường Đại Học Trà Vinh",
       "country_code": "VN",
+      "country_subdivision_code": "51",
+      "city": "Trà Vinh",
       "types": [
         "education",
         "funder"
@@ -7415,6 +8451,8 @@
       "name": "Vabiotech (Vietnam)",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "company"
       ],
@@ -7427,6 +8465,8 @@
       "name": "Institute of Biomedical Physics",
       "name_vi": "Viện Vật Lý Y Sinh",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7439,6 +8479,8 @@
       "name": "Dong Thap University",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "45",
+      "city": "Cao Lanh",
       "types": [
         "education",
         "funder"
@@ -7455,6 +8497,8 @@
       "name": "Institute for Circular Economy Development",
       "name_vi": "Viện Nghiên cứu Phát triển Kinh tế tuần hoàn",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7470,6 +8514,8 @@
       "name": "Trung tâm Y Sinh học Phân tử",
       "name_vi": "Trung tâm Y Sinh học Phân tử",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7484,6 +8530,8 @@
       "name": "Trường Đại học Tài nguyên và Môi trường TP. Hồ Chí Minh",
       "name_vi": "Trường Đại học Tài nguyên và Môi trường TP. Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7498,6 +8546,8 @@
       "name": "Hanoi University of Industry",
       "name_vi": "Đại học Công nghiệp Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -7514,6 +8564,8 @@
       "name": "Ho Chi Minh City University of Technology and Engineering",
       "name_vi": "Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -7532,6 +8584,8 @@
       "name": "Trung tâm Nghiên cứu Khoa học Sức khỏe",
       "name_vi": "Trung tâm Nghiên cứu Khoa học Sức khỏe",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7547,6 +8601,8 @@
       "name": "Viện Nghiên cứu và Ứng dụng Trí tuệ nhân tạo",
       "name_vi": "Viện Nghiên cứu và Ứng dụng Trí tuệ nhân tạo",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7561,6 +8617,8 @@
       "name": "Ho Chi Minh City University of Science",
       "name_vi": "Trường Đại học Khoa học Tự nhiên, Đại học Quốc gia Thành phố Hồ Chí Minh",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education",
         "funder"
@@ -7583,6 +8641,8 @@
       "name": "Applied Biotechnology Institute",
       "name_vi": "Viện Công nghệ Sinh học Ứng dụng",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7597,6 +8657,8 @@
       "name": "Children's Hospital 1",
       "name_vi": "Bệnh viện Nhi đồng 1",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],
@@ -7609,6 +8671,8 @@
       "name": "Trường THPT chuyên Nguyễn Quang Diêu",
       "name_vi": "Trường THPT chuyên Nguyễn Quang Diêu",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Cao Lanh",
       "types": [
         "education"
       ],
@@ -7626,6 +8690,8 @@
       "name": "University of Information Technology",
       "name_vi": "Trường Đại học Công nghệ Thông tin",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7646,6 +8712,8 @@
       "name": "Institute for Studies of Society, Economy and Environment",
       "name_vi": "Viện nghiên cứu Xã hội, Kinh tế và Môi trường",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "other"
       ],
@@ -7660,6 +8728,8 @@
       "name": "Microfinance and Community Development Institute",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -7674,6 +8744,8 @@
       "name": "Viện Khoa học và Công nghệ số",
       "name_vi": "Viện Khoa học và Công nghệ số",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Nang",
       "types": [
         "facility"
       ],
@@ -7688,6 +8760,8 @@
       "name": "Công ty TNHH MTV Viện Thuốc lá",
       "name_vi": "Công ty TNHH MTV Viện Thuốc lá",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "company"
       ],
@@ -7700,6 +8774,8 @@
       "name": "VNU International School",
       "name_vi": "Trường Quốc tế, Đại học Quốc gia Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -7716,6 +8792,8 @@
       "name": "Academy of Cryptography Techniques",
       "name_vi": "Học viện Kỹ thuật Mật mã",
       "country_code": "VN",
+      "country_subdivision_code": "44",
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -7728,6 +8806,8 @@
       "name": "Petrovietnam (Vietnam)",
       "name_vi": "Tập đoàn Công nghiệp – Năng lượng Quốc gia Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "company",
         "funder"
@@ -7745,6 +8825,8 @@
       "name": "The American University of Vietnam",
       "name_vi": "Đại học Mỹ tại Việt Nam",
       "country_code": "VN",
+      "country_subdivision_code": "DN",
+      "city": "Da Nang",
       "types": [
         "education"
       ],
@@ -7759,6 +8841,8 @@
       "name": "Viện nghiên cứu và phát triển bền vững",
       "name_vi": "Viện nghiên cứu và phát triển bền vững",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7773,6 +8857,8 @@
       "name": "Hoa Sen University",
       "name_vi": "Trường Đại học Hoa Sen",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7787,6 +8873,8 @@
       "name": "Trung tâm Nghiên cứu Quan trắc và Mô hình hóa Môi trường",
       "name_vi": "Trung tâm Nghiên cứu Quan trắc và Mô hình hóa Môi trường",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7801,6 +8889,8 @@
       "name": "Viện Nghiên cứu Rau quả",
       "name_vi": "Viện Nghiên cứu Rau quả",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7815,6 +8905,8 @@
       "name": "Trường Đại học Trần Đại Nghĩa",
       "name_vi": "Trường Đại học Trần Đại Nghĩa",
       "country_code": "VN",
+      "country_subdivision_code": "61",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7827,6 +8919,8 @@
       "name": "Trường Đại học An ninh nhân dân",
       "name_vi": "Trường Đại học An ninh nhân dân",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -7841,6 +8935,8 @@
       "name": "Oxford University Clinical Research Unit",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7855,6 +8951,8 @@
       "name": "Institute of Vaccine and Medical Biologicals",
       "name_vi": null,
       "country_code": "VN",
+      "country_subdivision_code": "34",
+      "city": "Nha Trang",
       "types": [
         "nonprofit"
       ],
@@ -7870,6 +8968,8 @@
       "name": "Viện Thông tin Khoa học xã hội",
       "name_vi": "Viện Thông tin Khoa học xã hội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7884,6 +8984,8 @@
       "name": "Agricultural Genetics Institute",
       "name_vi": "Viện Di truyền Nông nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": "HN",
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7898,6 +9000,8 @@
       "name": "Trung tâm Nghiên cứu Kinh tế Lâm nghiệp",
       "name_vi": "Trung tâm Nghiên cứu Kinh tế Lâm nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7912,6 +9016,8 @@
       "name": "Trường Đại học Yersin Đà Lạt",
       "name_vi": "Trường Đại học Yersin Đà Lạt",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Da Lat",
       "types": [
         "education"
       ],
@@ -7927,6 +9033,8 @@
       "name": "Trường Đại học Mỹ thuật Công nghiệp",
       "name_vi": "Trường Đại học Mỹ thuật Công nghiệp",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education"
       ],
@@ -7941,6 +9049,8 @@
       "name": "Viện Nghiên cứu và Tư vấn phát triển vùng",
       "name_vi": "Viện Nghiên cứu và Tư vấn phát triển vùng",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "facility"
       ],
@@ -7955,6 +9065,8 @@
       "name": "Viện Nghiên cứu Con người, Gia đình và Giới",
       "name_vi": "Viện Nghiên cứu Con người, Gia đình và Giới",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "facility"
       ],
@@ -7969,6 +9081,8 @@
       "name": "VNU University of Science",
       "name_vi": "Đại học Khoa học Tự nhiên Hà Nội",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Hanoi",
       "types": [
         "education",
         "funder"
@@ -7985,6 +9099,8 @@
       "name": "HUTECH University",
       "name_vi": "Trường Đại học Công nghệ Thành phố Hồ Chí Minh, Đại học HUTECH",
       "country_code": "VN",
+      "country_subdivision_code": "SG",
+      "city": "Ho Chi Minh City",
       "types": [
         "education"
       ],
@@ -8001,6 +9117,8 @@
       "name": "Trung Vuong University",
       "name_vi": "Đại học Trưng Vương",
       "country_code": "VN",
+      "country_subdivision_code": "70",
+      "city": "Tam Đảo",
       "types": [
         "education"
       ],
@@ -8013,6 +9131,8 @@
       "name": "Pham Ngoc Thach Hospital",
       "name_vi": "Bệnh viện Phạm Ngọc Thạch",
       "country_code": "VN",
+      "country_subdivision_code": null,
+      "city": "Ho Chi Minh City",
       "types": [
         "healthcare"
       ],

@@ -1162,7 +1162,16 @@
         "interests_required": "Hãy chọn ít nhất một lĩnh vực nghiên cứu trước khi hoàn tất quá trình thiết lập.",
         "profile_avatar_not_found": "Nhà nghiên cứu chưa có ảnh đại diện.",
         "profile_avatar_invalid_type": "Định dạng ảnh đại diện không được hỗ trợ.",
-        "profile_avatar_size_exceeded": "Ảnh đại diện vượt quá 2 MB."
+        "profile_avatar_size_exceeded": "Ảnh đại diện vượt quá 2 MB.",
+        "profile_affiliation_not_found": "Không tìm thấy quan hệ công tác yêu cầu.",
+        "profile_affiliation_end_before_start": "Một quan hệ công tác không thể kết thúc trước khi bắt đầu.",
+        "profile_affiliation_current_needs_end": "Quan hệ công tác hiện tại không thể có ngày kết thúc.",
+        "profile_affiliation_department_invalid": "Khoa đã chọn không thuộc cơ quan đã chọn.",
+        "profile_affiliation_position_invalid": "Chức danh đã chọn không khả dụng.",
+        "profile_affiliation_institution_invalid": "Cơ quan đã chọn không khả dụng.",
+        "reference_institution_not_found": "Không tìm thấy cơ quan yêu cầu.",
+        "reference_department_not_found": "Không tìm thấy khoa yêu cầu.",
+        "reference_position_not_found": "Không tìm thấy chức danh yêu cầu."
       }
     }
   },

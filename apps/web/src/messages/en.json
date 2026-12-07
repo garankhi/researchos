@@ -1162,7 +1162,16 @@
         "interests_required": "Pick at least one research interest before finishing the onboarding.",
         "profile_avatar_not_found": "The researcher has no avatar.",
         "profile_avatar_invalid_type": "The avatar image type is not supported.",
-        "profile_avatar_size_exceeded": "The avatar image is larger than 2 MB."
+        "profile_avatar_size_exceeded": "The avatar image is larger than 2 MB.",
+        "profile_affiliation_not_found": "The requested affiliation was not found.",
+        "profile_affiliation_end_before_start": "An affiliation cannot end before it starts.",
+        "profile_affiliation_current_needs_end": "A current affiliation cannot have an end date.",
+        "profile_affiliation_department_invalid": "The chosen department does not belong to the chosen institution.",
+        "profile_affiliation_position_invalid": "The chosen position is not available.",
+        "profile_affiliation_institution_invalid": "The chosen institution is not available.",
+        "reference_institution_not_found": "The requested institution was not found.",
+        "reference_department_not_found": "The requested department was not found.",
+        "reference_position_not_found": "The requested position was not found."
       }
     }
   },

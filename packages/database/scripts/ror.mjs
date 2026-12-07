@@ -209,6 +209,34 @@ export function recordCountry(record) {
 }
 
 /**
+ * The country subdivision of a ROR record: the state, province or region.
+ *
+ * It is the subdivision code rather than the name, because the code is
+ * what a country list joins on. "HN" is the code of Hanoi; the name
+ * would have to be translated and would drift.
+ */
+export function recordCountrySubdivision(record) {
+  const location = record?.locations?.[0];
+
+  return location?.geonames_details?.country_subdivision_code ?? null;
+}
+
+/**
+ * The city of a ROR record.
+ *
+ * The registry carries it on the geonames details of the location. It is
+ * what the affiliation form shows next to the country, and it is why the
+ * form does not ask the researcher for it.
+ */
+export function recordCity(record) {
+  const location = record?.locations?.[0];
+
+  const name = location?.geonames_details?.name;
+
+  return typeof name === 'string' && name.trim() !== '' ? name.trim() : null;
+}
+
+/**
  * The types of a ROR record: the kinds of organisation it is.
  *
  * The registry types an institution in more than one way more often than
@@ -295,6 +323,8 @@ export function normalizeInstitution(record) {
     name,
     name_vi: nameVi,
     country_code: recordCountry(record),
+    country_subdivision_code: recordCountrySubdivision(record),
+    city: recordCity(record),
     types: recordTypes(record),
     aliases,
     search_text: foldSearchText([name, nameVi, ...aliases].filter(Boolean).join(' ')),
@@ -450,8 +480,11 @@ export async function fetchRorRecords() {
  * The seed checks it, so a snapshot written by an older version of the
  * export script is rejected instead of being read in a way that would seed
  * the wrong columns.
+ *
+ * Version 2 adds the country subdivision and the city, which the
+ * affiliation form reads to show where an institution is.
  */
-export const SNAPSHOT_VERSION = 1;
+export const SNAPSHOT_VERSION = 2;
 
 /**
  * Reads the ROR records of a snapshot file.

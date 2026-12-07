@@ -131,6 +131,8 @@ async function writeInstitutionBatch(prisma, batch, syncedAt, idsByRor) {
       push(record.name),
       push(record.name_vi ?? null),
       push(record.country_code ?? null),
+      push(record.country_subdivision_code ?? null),
+      push(record.city ?? null),
       push(record.types ?? []),
       push(record.source_updated_at ?? null),
       push(syncedAt),
@@ -142,12 +144,14 @@ async function writeInstitutionBatch(prisma, batch, syncedAt, idsByRor) {
 
   const sql = `
     INSERT INTO institutions
-      (ror, name, name_vi, country_code, types, source_updated_at, last_synced_at)
+      (ror, name, name_vi, country_code, country_subdivision_code, city, types, source_updated_at, last_synced_at)
     VALUES ${values.join(', ')}
     ON CONFLICT (ror) DO UPDATE SET
       name = EXCLUDED.name,
       name_vi = EXCLUDED.name_vi,
       country_code = EXCLUDED.country_code,
+      country_subdivision_code = EXCLUDED.country_subdivision_code,
+      city = EXCLUDED.city,
       types = EXCLUDED.types,
       source_updated_at = EXCLUDED.source_updated_at,
       last_synced_at = EXCLUDED.last_synced_at,

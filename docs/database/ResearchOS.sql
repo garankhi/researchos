@@ -594,22 +594,57 @@ CREATE TABLE "researcher_author_names" (
 --
 -- The institution is keyed by its ROR id, which survives the renames and
 -- the merges that break a display name.
+--
+-- `institution_id` is the key the row is stored under: the ROR id when
+-- the platform knows it, the OpenAlex id otherwise.
+-- `openalex_institution_id` keeps the id OpenAlex reported, so a
+-- prefilled row stays traceable after the researcher picks the
+-- institution from the dropdown.
+-- `institution_ref_id` points at `institutions`. It is nullable because
+-- the reference table covers Vietnam only for now, and a researcher who
+-- worked elsewhere has no internal id until they pick one.
+--
+-- The months are nullable because OpenAlex reports years and nothing
+-- else: a prefilled row carries no month until the researcher fills it
+-- in.
+--
+-- The department and the position are lookup tables rather than text
+-- columns. A researcher who types a title the list does not have gets a
+-- row created for it, so the column stays joinable.
 CREATE TABLE "researcher_affiliations" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "user_id" uuid NOT NULL,
   "institution_id" varchar(255) NOT NULL,
+  "openalex_institution_id" varchar(255),
+  "institution_ref_id" uuid,
   "ror" varchar(255),
   "name" varchar(255) NOT NULL,
   "country_code" varchar(2),
   "institution_type" institution_type,
+  "department_id" uuid,
+  "position_id" uuid,
+  "start_month" smallint,
   "year_start" smallint,
+  "end_month" smallint,
   "year_end" smallint,
+  "is_current" boolean NOT NULL DEFAULT false,
+  "description" varchar(500),
   "is_primary" boolean NOT NULL DEFAULT false,
   "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   CONSTRAINT "ck_affiliation_years" CHECK (
     (year_start IS NULL OR year_start > 0)
     AND (year_end IS NULL OR year_end > 0)
     AND (year_start IS NULL OR year_end IS NULL OR year_start <= year_end)
+  ),
+  CONSTRAINT "ck_affiliation_months" CHECK (
+    (start_month IS NULL OR start_month BETWEEN 1 AND 12)
+    AND (end_month IS NULL OR end_month BETWEEN 1 AND 12)
+  ),
+  -- A running affiliation has no end date. The converse is not forced:
+  -- an affiliation with unknown years has no end date and is not current.
+  CONSTRAINT "ck_affiliation_current_dates" CHECK (
+    (is_current AND year_end IS NULL AND end_month IS NULL)
+    OR (NOT is_current)
   )
 );
 
@@ -657,6 +692,8 @@ CREATE TABLE "institutions" (
   "name" varchar(255) NOT NULL,
   "name_vi" varchar(255),
   "country_code" varchar(2),
+  "country_subdivision_code" varchar(10),
+  "city" varchar(255),
   "types" text[] NOT NULL DEFAULT ('{}'),
   "is_active" boolean NOT NULL DEFAULT true,
   "source_updated_at" timestamptz,
@@ -1424,11 +1461,25 @@ CREATE UNIQUE INDEX "uq_researcher_author_names_user_name" ON "researcher_author
 
 CREATE INDEX "idx_researcher_author_names_user" ON "researcher_author_names" ("user_id");
 
-CREATE UNIQUE INDEX "uq_researcher_affiliations_user_institution" ON "researcher_affiliations" ("user_id", "institution_id");
+-- A researcher may hold several stints at the same institution: the same
+-- institution in two different years, or two different positions in the
+-- same year. The unique constraint therefore covers the whole shape of a
+-- stint and not the institution alone.
+--
+-- NULLS NOT DISTINCT because a prefilled row has no position and a row
+-- with unknown years has no start year: without it, two such rows would
+-- both be allowed and the constraint would not constrain anything.
+CREATE UNIQUE INDEX "uq_researcher_affiliations_stint" ON "researcher_affiliations" ("user_id", "institution_id", "position_id", "year_start") NULLS NOT DISTINCT;
 
 CREATE INDEX "idx_researcher_affiliations_user" ON "researcher_affiliations" ("user_id");
 
 CREATE INDEX "idx_researcher_affiliations_institution" ON "researcher_affiliations" ("institution_id");
+
+CREATE INDEX "idx_researcher_affiliations_institution_ref" ON "researcher_affiliations" ("institution_ref_id");
+
+CREATE INDEX "idx_researcher_affiliations_department" ON "researcher_affiliations" ("department_id");
+
+CREATE INDEX "idx_researcher_affiliations_position" ON "researcher_affiliations" ("position_id");
 
 CREATE INDEX ON "user_role_assignments" ("user_id", "role");
 
@@ -1609,7 +1660,7 @@ COMMENT ON COLUMN "researcher_profiles"."openalex_synced_at" IS 'When the OpenAl
 
 COMMENT ON TABLE "researcher_author_names" IS 'The byline spellings OpenAlex has observed for a researcher. One row per spelling; is_canonical marks the one OpenAlex calls the display name. The set is what the name-based identity resolution matches against, and it has to be a table because it is queried rather than displayed. The names are the source spelling, not normalised — normalisation happens when they are compared.';
 
-COMMENT ON TABLE "researcher_affiliations" IS 'The institutions a researcher was affiliated with, and the years they were there. The year range is what makes an affiliation decidable: a year at FPT University is the platform''s business, a year at another institution is not. is_primary marks the affiliation the researcher is at now. institution_id is the OpenAlex institution id and ror is the same institution under its ROR id, which survives the renames and merges that break a display name.';
+COMMENT ON TABLE "researcher_affiliations" IS 'The institutions a researcher was affiliated with, and the years they were there. The year range is what makes an affiliation decidable: a year at FPT University is the platform''s business, a year at another institution is not. is_primary marks the affiliation the researcher is at now. institution_id is the ROR id of the institution when it is known and the OpenAlex id otherwise; openalex_institution_id keeps the id OpenAlex reported. institution_ref_id points at the institutions table and is null until the researcher picks the institution from the dropdown. The department and the position are lookup tables, and the months are null on the rows OpenAlex prefilled because it reports years only.';
 
 COMMENT ON TABLE "researcher_openalex_snapshots" IS 'The raw OpenAlex author payload for a researcher, kept whole. The structured columns cover what the platform queries on — the counts on the profile, the names and the affiliations in their own tables — and this snapshot keeps the rest (the topics, the yearly counts, the award links) without a migration every time OpenAlex adds a field. One row per researcher: the last fetch wins.';
 
@@ -1764,6 +1815,12 @@ ALTER TABLE "researcher_profile_majors" ADD FOREIGN KEY ("subfield_id") REFERENC
 ALTER TABLE "researcher_author_names" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "researcher_affiliations" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "researcher_affiliations" ADD FOREIGN KEY ("institution_ref_id") REFERENCES "institutions" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "researcher_affiliations" ADD FOREIGN KEY ("department_id") REFERENCES "departments" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "researcher_affiliations" ADD FOREIGN KEY ("position_id") REFERENCES "positions" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "institution_aliases" ADD FOREIGN KEY ("institution_id") REFERENCES "institutions" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
