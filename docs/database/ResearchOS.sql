@@ -629,6 +629,124 @@ CREATE TABLE "researcher_openalex_snapshots" (
   CONSTRAINT "ck_openalex_snapshot_object" CHECK (jsonb_typeof(payload) = 'object')
 );
 
+-- The reference data a work history and an education history are written
+-- against.
+--
+-- These three tables are the vocabulary of the CV sections: where the
+-- researcher studied, which department they belong to, and what post they
+-- hold. They are reference data, not user data — the rows are shared by
+-- every researcher on the platform, and they are seeded from ROR rather
+-- than typed by a person.
+--
+-- The reason they are tables and not enums is that the sets are open.
+-- A job title ("Account Manager") and a department ("Khoa Toan Tin") are
+-- long lists that keep changing, and a new value should cost a data row
+-- rather than a code change and a migration.
+--
+-- The institutions are mirrored from the Research Organization Registry.
+-- ROR is the right source because its identifier survives the renames and
+-- the merges that break a display name: an institution that is renamed
+-- keeps its ROR id, so the history of a researcher who worked there stays
+-- attached to the same row.
+--
+-- The ROR id is therefore the identity of an institution, not an
+-- afterthought. `ror` is unique, and it is what a seed upserts on.
+CREATE TABLE "institutions" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "ror" varchar(20) UNIQUE NOT NULL,
+  "name" varchar(255) NOT NULL,
+  "name_vi" varchar(255),
+  "country_code" varchar(2),
+  "types" text[] NOT NULL DEFAULT ('{}'),
+  "is_active" boolean NOT NULL DEFAULT true,
+  "source_updated_at" timestamptz,
+  "last_synced_at" timestamptz,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_institution_name" CHECK (length(btrim(name)) > 0),
+  CONSTRAINT "ck_institution_country" CHECK (country_code IS NULL OR country_code ~ '^[A-Z]{2}$')
+);
+
+-- The alternative names of an institution.
+--
+-- ROR records carry aliases: "ĐH FPT", "FPT University", "Trường Đại học
+-- FPT" and "FPT Edu" all name the same institution. A CV form that offers
+-- a dropdown cannot ask the researcher to type the exact spelling the
+-- registry happens to use, so the names a person is likely to type have to
+-- be searchable alongside the official one.
+--
+-- The aliases are a table rather than an array column because they are
+-- searched, and a trigram index cannot be built over an array. The search
+-- table below is the flattened, accent-folded form of the name and of
+-- every alias, so that one index covers all of them.
+CREATE TABLE "institution_aliases" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "institution_id" uuid NOT NULL,
+  "alias" varchar(255) NOT NULL,
+  "search_text" text NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_institution_alias_nonempty" CHECK (length(btrim(alias)) > 0)
+);
+
+-- The flat search column of an institution.
+--
+-- The name and the aliases of an institution are searched together, and
+-- the search is accent-insensitive: a researcher types "Truong Dai hoc FPT"
+-- as readily as "Trường Đại học FPT", and both have to find the same row.
+--
+-- PostgreSQL's `unaccent` extension would do the folding, but it has to
+-- be installed on the server and it is not part of the schema, so the
+-- folding happens when the row is written instead. The column holds the
+-- lowercased, diacritic-free form of the name and of every alias, and the
+-- trigram index over it is what makes the dropdown fast.
+CREATE TABLE "institution_search" (
+  "institution_id" uuid PRIMARY KEY,
+  "search_text" text NOT NULL,
+  "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+-- The departments of the institutions.
+--
+-- A department is listed for the whole platform first: the list is shared,
+-- and attaching each department to its institution is a refinement that
+-- needs data the platform does not have yet. The nullable institution
+-- column is the place for that refinement, so it does not need a migration
+-- when the data arrives.
+CREATE TABLE "departments" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "internal_code" varchar(50) UNIQUE,
+  "name" varchar(255) NOT NULL,
+  "name_vi" varchar(255),
+  "institution_id" uuid,
+  "is_active" boolean NOT NULL DEFAULT true,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_department_name" CHECK (length(btrim(name)) > 0)
+);
+
+-- The posts a researcher holds.
+--
+-- The position is the job title — "Giảng viên", "Trưởng khoa", "Account
+-- Manager" — and it is deliberately not the same thing as the academic
+-- rank. The rank (hoc ham) is a conferred distinction with three values,
+-- and it lives on the account; the position is the appointment, it is
+-- open-ended, and it changes with the job.
+--
+-- The rank is also not the same thing as the degree level of an education
+-- history: a degree level is what was studied, and a position is what is
+-- done. The three are separate facts about a researcher, and keeping them
+-- in separate tables is what stops them from bleeding into each other.
+CREATE TABLE "positions" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "internal_code" varchar(50) UNIQUE,
+  "name" varchar(255) NOT NULL,
+  "name_vi" varchar(255),
+  "is_active" boolean NOT NULL DEFAULT true,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_position_name" CHECK (length(btrim(name)) > 0)
+);
+
 CREATE TABLE "field_provenance" (
   "entity_type" varchar(64) NOT NULL,
   "entity_id" uuid NOT NULL,
@@ -1499,6 +1617,16 @@ COMMENT ON TABLE "field_provenance" IS 'Field-level provenance for auto-generate
 
 COMMENT ON TABLE "research_fields" IS 'OpenAlex Field, not Domain. internal_code is optional FPTU code, never the provider ID. Upsert imported nodes using (source,external_id), not name.';
 
+COMMENT ON TABLE "institutions" IS 'The institutions of the platform, mirrored from the Research Organization Registry. ror is the identity: it survives the renames and the merges that break a display name, so the history of a researcher who worked there stays attached to the same row. name is the registry display name; name_vi is the Vietnamese label when the registry has one. types are the ROR organization types (education, company, funder, ...). Upsert on ror, never on the name.';
+
+COMMENT ON TABLE "institution_aliases" IS 'The alternative names of an institution. The registry records them, and a researcher types the spelling they know rather than the one the registry happens to use, so the aliases have to be searchable next to the official name. search_text is the accent-folded form of the alias.';
+
+COMMENT ON TABLE "institution_search" IS 'The flat, accent-folded search text of an institution: its name and every alias, lowercased and with the diacritics removed. The folding happens on write rather than through the unaccent extension, so the search needs nothing beyond the trigram index the schema already relies on.';
+
+COMMENT ON TABLE "departments" IS 'The departments of the institutions. Listed for the whole platform first: institution_id is nullable and is the place for the refinement that needs per-institution data. A department is not the academic rank and not the degree level.';
+
+COMMENT ON TABLE "positions" IS 'The posts a researcher holds: the job title. Deliberately not the academic rank (a conferred distinction with three values, held on the account) and not the degree level of an education history (what was studied). The position is the appointment, it is open-ended, and it changes with the job.';
+
 COMMENT ON TABLE "research_subfields" IS 'OpenAlex Subfield belongs to exactly one Field. Import parent by its external ID before child. No Area Owner.';
 
 COMMENT ON TABLE "research_topics" IS 'Other creates an active LOCAL topic immediately. SQL partial UNIQUE(subfield_id,lower(name)) WHERE source=LOCAL prevents duplicate local names. Imported IDs may share labels with LOCAL or other imported IDs without merging; UI displays source/ID. Import never updates by name or overwrites LOCAL. No taxonomy approval queue.';
@@ -1636,6 +1764,12 @@ ALTER TABLE "researcher_profile_majors" ADD FOREIGN KEY ("subfield_id") REFERENC
 ALTER TABLE "researcher_author_names" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "researcher_affiliations" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "institution_aliases" ADD FOREIGN KEY ("institution_id") REFERENCES "institutions" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "institution_search" ADD FOREIGN KEY ("institution_id") REFERENCES "institutions" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "departments" ADD FOREIGN KEY ("institution_id") REFERENCES "institutions" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "researcher_openalex_snapshots" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -1899,6 +2033,29 @@ CREATE INDEX idx_search_index_title_trgm ON search_index USING gin(title gin_trg
 CREATE INDEX idx_search_index_scope ON search_index(audience, scope_type, scope_group_id, scope_project_id);
 CREATE INDEX idx_search_index_type ON search_index(entity_type);
 
+-- The institution search.
+--
+-- The dropdown of a work history searches every institution on the
+-- platform, so the index is the whole feature: without it the search is a
+-- sequential scan over 148 thousand rows.
+--
+-- The trigram index is over the flat search column rather than over the
+-- name, because the name and the aliases are searched together and the
+-- aliases are what make "ĐH FPT" find "FPT University". A trigram index
+-- cannot be built over an array, which is why the aliases are a table and
+-- the folded text is a column.
+CREATE INDEX idx_institution_search ON institution_search USING gin(search_text gin_trgm_ops);
+
+-- The alias lookup, for the reverse read: the aliases of one institution.
+CREATE INDEX idx_institution_aliases_institution ON institution_aliases(institution_id);
+
+-- The institutions of a country, for the country filter of the dropdown.
+CREATE INDEX idx_institutions_country ON institutions(country_code) WHERE is_active;
+
+-- The trigram index over the names themselves, for the reads that do not
+-- go through the flat search column.
+CREATE INDEX idx_institutions_name_trgm ON institutions USING gin(name gin_trgm_ops);
+
 CREATE VIEW effective_user_access AS
 SELECT u.id AS user_id, u.user_type, u.is_active,
   (u.is_active AND (u.user_type = 'FACULTY' OR EXISTS (
@@ -2150,7 +2307,8 @@ CREATE FUNCTION touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN NEW.updated_at=clock_timestamp(); RETURN NEW; END $$;
 DO $$ DECLARE t text; BEGIN
  FOREACH t IN ARRAY ARRAY['users','local_credentials','researcher_profiles','research_fields','research_subfields','research_topics',
- 'research_groups','research_outputs','output_revisions','research_opportunities','project_milestones','research_records','digest_preferences'] LOOP
+ 'research_groups','research_outputs','output_revisions','research_opportunities','project_milestones','research_records','digest_preferences',
+ 'institutions','departments','positions','institution_search'] LOOP
  EXECUTE format('CREATE TRIGGER touch_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION touch_updated_at()',t);
  END LOOP;
 END $$;

@@ -113,6 +113,10 @@ async function main() {
   run('pnpm', ['run', 'db:seed']);
 
   log('');
+  log('Seeding the reference data from the local snapshot ...');
+  run('pnpm', ['run', 'db:seed:institutions']);
+
+  log('');
   log('The database is ready.');
 }
 
