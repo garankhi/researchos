@@ -72,6 +72,9 @@ function makeTx(overrides: Record<string, unknown> = {}) {
     researcher_openalex_snapshots: {
       upsert: vi.fn(async () => ({})),
     },
+    institutions: {
+      findMany: vi.fn(async () => [] as Array<Record<string, unknown>>),
+    },
     ...overrides,
   };
 }
@@ -180,12 +183,42 @@ describe('OpenAlexAuthorRecordService', () => {
     expect(create).toHaveBeenCalledTimes(2);
     expect(create.mock.calls[0][0].data).toMatchObject({
       institution_id: 'I109689652',
-      ror: 'https://ror.org/03esj4g97',
+      openalex_institution_id: 'I109689652',
+      institution_ref_id: null,
+      ror: '03esj4g97',
       name: 'FPT University',
       country_code: 'VN',
       institution_type: 'EDUCATION',
       year_start: 2023,
       year_end: 2023,
+      is_current: false,
+    });
+  });
+
+  it('points the affiliation at the reference row when the ROR is known', async () => {
+    /*
+     * The institution dropdown lists the reference table, so a prefilled
+     * row has to point at it. The lookup is by ROR id, and OpenAlex
+     * reports that id as a URL while the table stores it bare.
+     */
+    const tx = makeTx({
+      institutions: {
+        findMany: vi.fn(async () => [
+          { id: 'inst-1', ror: '03esj4g97', country_code: 'VN' },
+        ]),
+      },
+    });
+    const { service } = makeService(tx);
+
+    await service.storeAuthorRecord(USER_ID, makeRecord());
+
+    const create = tx.researcher_affiliations.create as ReturnType<
+      typeof vi.fn
+    >;
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      institution_id: '03esj4g97',
+      institution_ref_id: 'inst-1',
+      ror: '03esj4g97',
     });
   });
 

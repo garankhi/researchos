@@ -5,7 +5,13 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
+import type { OnboardingAffiliationDtoDepartmentId } from './onboardingAffiliationDtoDepartmentId';
+import type { OnboardingAffiliationDtoDepartmentName } from './onboardingAffiliationDtoDepartmentName';
+import type { OnboardingAffiliationDtoDescription } from './onboardingAffiliationDtoDescription';
+import type { OnboardingAffiliationDtoInstitutionRefId } from './onboardingAffiliationDtoInstitutionRefId';
 import type { OnboardingAffiliationDtoInstitutionType } from './onboardingAffiliationDtoInstitutionType';
+import type { OnboardingAffiliationDtoPositionId } from './onboardingAffiliationDtoPositionId';
+import type { OnboardingAffiliationDtoPositionName } from './onboardingAffiliationDtoPositionName';
 
 export interface OnboardingAffiliationDto {
   /**
@@ -44,4 +50,49 @@ export interface OnboardingAffiliationDto {
    * @nullable
    */
   yearEnd?: number | null;
+  /**
+   * The internal id of the institution in the reference table. The researcher picks the institution from the dropdown, so this is what the row points at.
+   * @nullable
+   */
+  institutionRefId?: OnboardingAffiliationDtoInstitutionRefId;
+  /**
+   * The internal id of the department, when the researcher picked one from the list.
+   * @nullable
+   */
+  departmentId?: OnboardingAffiliationDtoDepartmentId;
+  /**
+   * The name of the department, when it is not in the list. It creates the department.
+   * @maxLength 255
+   * @nullable
+   */
+  departmentName?: OnboardingAffiliationDtoDepartmentName;
+  /**
+   * The internal id of the position, when the researcher picked one from the list.
+   * @nullable
+   */
+  positionId?: OnboardingAffiliationDtoPositionId;
+  /**
+   * The name of the position, when it is not in the list. It creates the position.
+   * @maxLength 255
+   * @nullable
+   */
+  positionName?: OnboardingAffiliationDtoPositionName;
+  /**
+   * The month the affiliation started, 1 to 12. It is null on a row OpenAlex prefilled, because OpenAlex reports years only.
+   * @nullable
+   */
+  startMonth?: number | null;
+  /**
+   * The month the affiliation ended, 1 to 12. It is null while the affiliation is running.
+   * @nullable
+   */
+  endMonth?: number | null;
+  /** Whether the researcher is still at this institution. When it is true, there is no end date. */
+  isCurrent?: boolean;
+  /**
+   * What the researcher did there.
+   * @maxLength 500
+   * @nullable
+   */
+  description?: OnboardingAffiliationDtoDescription;
 }

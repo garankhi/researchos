@@ -2,7 +2,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
-import { primaryAffiliationId } from './affiliation-primary.js';
+import { affiliationKey, primaryAffiliationKey } from './affiliation-primary.js';
 import { OpenAlexClient } from './openalex.client.js';
 import type {
   OpenAlexAffiliation,
@@ -187,6 +187,12 @@ export class OpenAlexAuthorRecordService {
    * Also replaced rather than merged, for the same reason. An
    * affiliation OpenAlex merged away — two institutions that turned out
    * to be the same one — would otherwise stay as two rows forever.
+   *
+   * Each affiliation is resolved against the reference table by its ROR
+   * id, so the row points at the institution the dropdown offers. A ROR
+   * the reference table does not hold yet leaves the row unresolved: the
+   * researcher picks the institution themselves, which is the intended
+   * flow rather than a failure.
    */
   private async writeAffiliations(
     tx: Prisma.TransactionClient,
@@ -195,23 +201,85 @@ export class OpenAlexAuthorRecordService {
   ): Promise<void> {
     await tx.researcher_affiliations.deleteMany({ where: { user_id: userId } });
 
-    const primary = primaryAffiliationId(record.affiliations);
+    const primary = primaryAffiliationKey(record.affiliations);
+    const institutions = await this.resolveInstitutions(tx, record.affiliations);
 
     for (const affiliation of record.affiliations) {
+      const ror = normalizeRorId(affiliation.ror);
+      const institution = ror === null ? undefined : institutions.get(ror);
+      const institutionId = institution?.ror ?? affiliation.institutionId;
+
       await tx.researcher_affiliations.create({
         data: {
           user_id: userId,
-          institution_id: affiliation.institutionId,
-          ror: affiliation.ror,
+          institution_id: institutionId,
+          openalex_institution_id: affiliation.institutionId,
+          institution_ref_id: institution?.id ?? null,
+          ror: institution?.ror ?? normalizeRorId(affiliation.ror),
           name: affiliation.name,
-          country_code: affiliation.countryCode,
+          country_code: institution?.country_code ?? affiliation.countryCode,
           institution_type: this.institutionType(affiliation),
           year_start: affiliation.yearStart,
           year_end: affiliation.yearEnd,
-          is_primary: affiliation.institutionId === primary,
+          is_current: affiliation.yearEnd === null,
+          is_primary:
+            affiliationKey({
+              institutionId: affiliation.institutionId,
+              positionId: null,
+              yearStart: affiliation.yearStart,
+              yearEnd: affiliation.yearEnd,
+            }) === primary,
         },
       });
     }
+  }
+
+  /**
+   * The reference rows the affiliations point at, keyed by ROR id.
+   *
+   * The lookup is one query for the whole timeline: a researcher with a
+   * long career would otherwise cost one round trip per affiliation.
+   *
+   * The ROR id is normalized first, because OpenAlex reports it as a
+   * URL (`https://ror.org/03esj4g97`) while the reference table stores
+   * the id itself (`03esj4g97`). A row the reference table does not
+   * hold leaves the affiliation unresolved: the researcher picks the
+   * institution themselves, which is the intended flow rather than a
+   * failure.
+   */
+  private async resolveInstitutions(
+    tx: Prisma.TransactionClient,
+    affiliations: readonly OpenAlexAffiliation[],
+  ): Promise<
+    Map<string, { id: string; ror: string; country_code: string | null }>
+  > {
+    const rors = [
+      ...new Set(
+        affiliations
+          .map((affiliation) => normalizeRorId(affiliation.ror))
+          .filter((ror): ror is string => ror !== null),
+      ),
+    ];
+
+    const found = new Map<
+      string,
+      { id: string; ror: string; country_code: string | null }
+    >();
+
+    if (rors.length === 0) {
+      return found;
+    }
+
+    const rows = await tx.institutions.findMany({
+      where: { ror: { in: rors } },
+      select: { id: true, ror: true, country_code: true },
+    });
+
+    for (const row of rows) {
+      found.set(row.ror, row);
+    }
+
+    return found;
   }
 
   /** The platform's vocabulary for an institution type. */
@@ -297,6 +365,16 @@ export class OpenAlexAuthorRecordService {
       yearStart: number | null;
       yearEnd: number | null;
       isPrimary: boolean;
+      institutionRefId: string | null;
+      departmentId: string | null;
+      departmentName: string | null;
+      positionId: string | null;
+      positionName: string | null;
+      startMonth: number | null;
+      endMonth: number | null;
+      isCurrent: boolean;
+      description: string | null;
+      city: string | null;
     }>;
   }> {
     const profile = await this.prisma.researcher_profiles.findUnique({
@@ -330,6 +408,16 @@ export class OpenAlexAuthorRecordService {
           year_start: true,
           year_end: true,
           is_primary: true,
+          institution_ref_id: true,
+          department_id: true,
+          position_id: true,
+          start_month: true,
+          end_month: true,
+          is_current: true,
+          description: true,
+          institutions: { select: { city: true } },
+          departments: { select: { name: true } },
+          positions: { select: { name: true } },
         },
         orderBy: [{ is_primary: 'desc' }, { year_end: 'desc' }],
       }),
@@ -361,6 +449,16 @@ export class OpenAlexAuthorRecordService {
         yearStart: row.year_start,
         yearEnd: row.year_end,
         isPrimary: row.is_primary,
+        institutionRefId: row.institution_ref_id,
+        departmentId: row.department_id,
+        departmentName: row.departments?.name ?? null,
+        positionId: row.position_id,
+        positionName: row.positions?.name ?? null,
+        startMonth: row.start_month,
+        endMonth: row.end_month,
+        isCurrent: row.is_current,
+        description: row.description,
+        city: row.institutions?.city ?? null,
       })),
     };
   }
@@ -410,4 +508,29 @@ export class OpenAlexAuthorRecordService {
       return null;
     }
   }
+}
+
+/**
+ * The ROR id of an affiliation, in the form the reference table stores it.
+ *
+ * OpenAlex reports the ROR id as a URL (`https://ror.org/03esj4g97`) while
+ * the reference table stores the id itself (`03esj4g97`). The id is the
+ * last path segment, so the two are the same identity written two ways.
+ *
+ * Null when there is no ROR id at all.
+ */
+function normalizeRorId(ror: string | null | undefined): string | null {
+  if (typeof ror !== 'string') {
+    return null;
+  }
+
+  const trimmed = ror.trim();
+
+  if (trimmed === '') {
+    return null;
+  }
+
+  const segments = trimmed.split('/').filter((segment) => segment !== '');
+
+  return segments.length === 0 ? null : segments[segments.length - 1];
 }

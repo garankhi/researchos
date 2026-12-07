@@ -1,11 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Max,
   MaxLength,
@@ -175,4 +177,116 @@ export class OnboardingAffiliationDto {
   @Min(AFFILIATION_MIN_YEAR, { message: 'affiliation_year_end_invalid' })
   @Max(AFFILIATION_MAX_YEAR, { message: 'affiliation_year_end_invalid' })
   yearEnd?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The internal id of the institution in the reference table. The researcher picks the institution from the dropdown, so this is what the row points at.',
+    format: 'uuid',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'affiliation_institution_ref_id_invalid' })
+  institutionRefId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The internal id of the department, when the researcher picked one from the list.',
+    format: 'uuid',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'affiliation_department_id_invalid' })
+  departmentId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The name of the department, when it is not in the list. It creates the department.',
+    example: 'Faculty of Information Technology',
+    maxLength: 255,
+    nullable: true,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString({ message: 'affiliation_department_name_invalid' })
+  @MaxLength(255, { message: 'affiliation_department_name_too_long' })
+  departmentName?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The internal id of the position, when the researcher picked one from the list.',
+    format: 'uuid',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'affiliation_position_id_invalid' })
+  positionId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The name of the position, when it is not in the list. It creates the position.',
+    example: 'Lecturer',
+    maxLength: 255,
+    nullable: true,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString({ message: 'affiliation_position_name_invalid' })
+  @MaxLength(255, { message: 'affiliation_position_name_too_long' })
+  positionName?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The month the affiliation started, 1 to 12. It is null on a row OpenAlex prefilled, because OpenAlex reports years only.',
+    example: 9,
+    type: Number,
+    nullable: true,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'affiliation_start_month_invalid' })
+  @Min(1, { message: 'affiliation_start_month_invalid' })
+  @Max(12, { message: 'affiliation_start_month_invalid' })
+  startMonth?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The month the affiliation ended, 1 to 12. It is null while the affiliation is running.',
+    example: 6,
+    type: Number,
+    nullable: true,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'affiliation_end_month_invalid' })
+  @Min(1, { message: 'affiliation_end_month_invalid' })
+  @Max(12, { message: 'affiliation_end_month_invalid' })
+  endMonth?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether the researcher is still at this institution. When it is true, there is no end date.',
+    example: true,
+    type: Boolean,
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'affiliation_is_current_invalid' })
+  isCurrent?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'What the researcher did there.',
+    example: 'Taught the distributed systems course.',
+    maxLength: 500,
+    nullable: true,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString({ message: 'affiliation_description_invalid' })
+  @MaxLength(500, { message: 'affiliation_description_too_long' })
+  description?: string | null;
 }

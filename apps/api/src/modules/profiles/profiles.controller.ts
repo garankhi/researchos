@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -11,7 +14,9 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -21,9 +26,15 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUserId } from '../../common/decorators/current-user-id.decorator.js';
 import { OpenAlexAuthorRecordService } from '../openalex/openalex-author-record.service.js';
+import { AffiliationsService } from './affiliations.service.js';
+import {
+  CreateAffiliationDto,
+  UpdateAffiliationDto,
+} from './dto/affiliation.dto.js';
 import { CompleteOnboardingDto } from './dto/complete-onboarding.dto.js';
 import { FinalizeOnboardingDto } from './dto/finalize-onboarding.dto.js';
 import { OpenAlexAuthorRecordResponseDto } from './dto/openalex-author-record-response.dto.js';
+import { ProfileAffiliationResponseDto } from './dto/profile-affiliation-response.dto.js';
 import { ProfileInterestResponseDto } from './dto/profile-interest-response.dto.js';
 import { ProfilePreviewResponseDto } from './dto/profile-preview-response.dto.js';
 import { ProfileResponseDto } from './dto/profile-response.dto.js';
@@ -49,6 +60,7 @@ export class ProfilesController {
     private readonly profilesService: ProfilesService,
     private readonly onboardingFinalize: OnboardingFinalizeService,
     private readonly authorRecords: OpenAlexAuthorRecordService,
+    private readonly affiliations: AffiliationsService,
   ) {}
 
   @ApiOperation({
@@ -188,6 +200,16 @@ export class ProfilesController {
         yearStart: affiliation.yearStart,
         yearEnd: affiliation.yearEnd,
         isPrimary: affiliation.isPrimary,
+        institutionRefId: affiliation.institutionRefId,
+        departmentId: affiliation.departmentId,
+        departmentName: affiliation.departmentName,
+        positionId: affiliation.positionId,
+        positionName: affiliation.positionName,
+        startMonth: affiliation.startMonth,
+        endMonth: affiliation.endMonth,
+        isCurrent: affiliation.isCurrent,
+        description: affiliation.description,
+        city: affiliation.city,
       })),
       syncedAt: record.profile?.openalexSyncedAt?.toISOString() ?? null,
     }));
@@ -264,5 +286,86 @@ export class ProfilesController {
     @Body() dto: FinalizeOnboardingDto,
   ): Promise<ProfileResponseDto> {
     return this.onboardingFinalize.finalize(userId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'List the affiliation history of the current user',
+    description:
+      'Returns the stints the caller has held: the institution, the department, the position, the period, and whether it is still running. The stint the caller is at now comes first.',
+  })
+  @ApiOkResponse({
+    description: 'The affiliation history of the caller.',
+    type: [ProfileAffiliationResponseDto],
+  })
+  @Get('me/affiliations')
+  async getMyAffiliations(
+    @CurrentUserId() userId: string,
+  ): Promise<ProfileAffiliationResponseDto[]> {
+    return this.affiliations.findByUserId(userId);
+  }
+
+  @ApiOperation({
+    summary: 'Add a stint to the affiliation history of the current user',
+    description:
+      'Adds one stint to the history. The institution is picked from the reference list, the department and the position may be picked from their lists or typed, and the months may be left out — a stint OpenAlex prefilled has no months.',
+  })
+  @ApiCreatedResponse({
+    description: 'The stint was added.',
+    type: ProfileAffiliationResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'The institution, the department or the position is not one the platform holds, or the stint ends before it starts.',
+  })
+  @Post('me/affiliations')
+  async createMyAffiliation(
+    @CurrentUserId() userId: string,
+    @Body() dto: CreateAffiliationDto,
+  ): Promise<ProfileAffiliationResponseDto> {
+    return this.affiliations.create(userId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'Edit a stint of the affiliation history of the current user',
+    description:
+      'Replaces one stint of the history with the one the caller stated. The payload is the whole stint, because the form holds all of it.',
+  })
+  @ApiOkResponse({
+    description: 'The stint was edited.',
+    type: ProfileAffiliationResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'The institution, the department or the position is not one the platform holds, or the stint ends before it starts.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The affiliation does not belong to the caller.',
+  })
+  @Patch('me/affiliations/:affiliationId')
+  async updateMyAffiliation(
+    @CurrentUserId() userId: string,
+    @Param('affiliationId', ParseUUIDPipe) affiliationId: string,
+    @Body() dto: UpdateAffiliationDto,
+  ): Promise<ProfileAffiliationResponseDto> {
+    return this.affiliations.update(userId, affiliationId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'Remove a stint from the affiliation history of the current user',
+    description: 'Removes one stint from the history.',
+  })
+  @ApiNoContentResponse({
+    description: 'The stint was removed.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The affiliation does not belong to the caller.',
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete('me/affiliations/:affiliationId')
+  async removeMyAffiliation(
+    @CurrentUserId() userId: string,
+    @Param('affiliationId', ParseUUIDPipe) affiliationId: string,
+  ): Promise<void> {
+    await this.affiliations.remove(userId, affiliationId);
   }
 }
