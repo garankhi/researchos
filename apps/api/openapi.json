@@ -11945,6 +11945,229 @@
         ]
       }
     },
+    "/profiles/me/affiliations": {
+      "get": {
+        "description": "Returns the stints the caller has held: the institution, the department, the position, the period, and whether it is still running. The stint the caller is at now comes first.",
+        "operationId": "ProfilesController_getMyAffiliations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The affiliation history of the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilesControllerGetMyAffiliationsEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the affiliation history of the current user",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "post": {
+        "description": "Adds one stint to the history. The institution is picked from the reference list, the department and the position may be picked from their lists or typed, and the months may be left out — a stint OpenAlex prefilled has no months.",
+        "operationId": "ProfilesController_createMyAffiliation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAffiliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stint was added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileAffiliationResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The institution, the department or the position is not one the platform holds, or the stint ends before it starts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a stint to the affiliation history of the current user",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/profiles/me/affiliations/{affiliationId}": {
+      "patch": {
+        "description": "Replaces one stint of the history with the one the caller stated. The payload is the whole stint, because the form holds all of it.",
+        "operationId": "ProfilesController_updateMyAffiliation",
+        "parameters": [
+          {
+            "name": "affiliationId",
+            "required": true,
+            "in": "path",
+            "description": "The stint of the history.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAffiliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stint was edited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileAffiliationResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The institution, the department or the position is not one the platform holds, or the stint ends before it starts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The affiliation does not belong to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a stint of the affiliation history of the current user",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "delete": {
+        "description": "Removes one stint from the history.",
+        "operationId": "ProfilesController_removeMyAffiliation",
+        "parameters": [
+          {
+            "name": "affiliationId",
+            "required": true,
+            "in": "path",
+            "description": "The stint of the history.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The stint was removed."
+          },
+          "401": {
+            "description": "There is no valid session behind the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The affiliation does not belong to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a stint from the affiliation history of the current user",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
     "/profiles/me/avatar/uploads": {
       "post": {
         "description": "Issues a presigned PUT URL and a confirmation token for the avatar of the authenticated researcher.",
@@ -12504,6 +12727,203 @@
         "summary": "Reject an owned interest, retaining the row as feedback",
         "tags": [
           "interests"
+        ]
+      }
+    },
+    "/reference/institutions": {
+      "get": {
+        "operationId": "ReferenceController_findInstitutions",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "The term to search for. It is matched against the name and the aliases of the institution, without regard for accents and case. Omit it to list the institutions by name.",
+            "schema": {
+              "maxLength": 255,
+              "example": "truong dai hoc fpt",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryCode",
+            "required": false,
+            "in": "query",
+            "description": "The ISO 3166-1 alpha-2 country code to narrow the search to.",
+            "schema": {
+              "example": "VN",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "How many institutions to return.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many institutions to skip.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "example": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách các cơ quan phù hợp với từ khoá tìm kiếm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceControllerFindInstitutionsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số tìm kiếm hoặc phân trang không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tìm kiếm danh sách các cơ quan (institutions)",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/reference/institutions/{id}": {
+      "get": {
+        "operationId": "ReferenceController_findInstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Định danh nội bộ của cơ quan (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết cơ quan yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Định danh cơ quan không đúng định dạng UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy cơ quan yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy chi tiết một cơ quan theo định danh nội bộ",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/reference/departments": {
+      "get": {
+        "operationId": "ReferenceController_findDepartments",
+        "parameters": [
+          {
+            "name": "institutionId",
+            "required": false,
+            "in": "query",
+            "description": "The institution to narrow the list to. Its own departments and the platform-wide ones are returned.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách các khoa / đơn vị",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceControllerFindDepartmentsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số bộ lọc không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy danh sách các khoa / đơn vị (departments)",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/reference/positions": {
+      "get": {
+        "operationId": "ReferenceController_findPositions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách các chức danh",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceControllerFindPositionsEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy danh sách các chức danh (positions)",
+        "tags": [
+          "reference"
         ]
       }
     },
@@ -20873,6 +21293,62 @@
             "description": "The last year the affiliation held. Null means the affiliation is still running.",
             "example": 2026,
             "nullable": true
+          },
+          "institutionRefId": {
+            "type": "string",
+            "description": "The internal id of the institution in the reference table. The researcher picks the institution from the dropdown, so this is what the row points at.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "The internal id of the department, when the researcher picked one from the list.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "departmentName": {
+            "type": "string",
+            "description": "The name of the department, when it is not in the list. It creates the department.",
+            "example": "Faculty of Information Technology",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "positionId": {
+            "type": "string",
+            "description": "The internal id of the position, when the researcher picked one from the list.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "positionName": {
+            "type": "string",
+            "description": "The name of the position, when it is not in the list. It creates the position.",
+            "example": "Lecturer",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "startMonth": {
+            "type": "number",
+            "description": "The month the affiliation started, 1 to 12. It is null on a row OpenAlex prefilled, because OpenAlex reports years only.",
+            "example": 9,
+            "nullable": true
+          },
+          "endMonth": {
+            "type": "number",
+            "description": "The month the affiliation ended, 1 to 12. It is null while the affiliation is running.",
+            "example": 6,
+            "nullable": true
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the researcher is still at this institution. When it is true, there is no end date.",
+            "example": true
+          },
+          "description": {
+            "type": "string",
+            "description": "What the researcher did there.",
+            "example": "Taught the distributed systems course.",
+            "maxLength": 500,
+            "nullable": true
           }
         },
         "required": [
@@ -20992,6 +21468,297 @@
         },
         "required": [
           "topicIds"
+        ]
+      },
+      "ProfileAffiliationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the affiliation.",
+            "format": "uuid"
+          },
+          "institutionRefId": {
+            "type": "string",
+            "description": "The internal id of the institution in the reference table.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ror": {
+            "type": "string",
+            "description": "The ROR id of the institution.",
+            "example": "05dxps055",
+            "nullable": true
+          },
+          "openalexInstitutionId": {
+            "type": "string",
+            "description": "The OpenAlex institution id the row was prefilled from.",
+            "example": "I109689652",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name of the institution.",
+            "example": "FPT University"
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "The ISO 3166-1 alpha-2 country code of the institution.",
+            "example": "VN",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "description": "The city of the institution.",
+            "example": "Ha Noi",
+            "nullable": true
+          },
+          "institutionType": {
+            "type": "string",
+            "description": "The kind of institution.",
+            "example": "EDUCATION",
+            "nullable": true
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "The internal id of the department.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "departmentName": {
+            "type": "string",
+            "description": "The name of the department.",
+            "example": "Faculty of Information Technology",
+            "nullable": true
+          },
+          "positionId": {
+            "type": "string",
+            "description": "The internal id of the position.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "positionName": {
+            "type": "string",
+            "description": "The name of the position.",
+            "example": "Lecturer",
+            "nullable": true
+          },
+          "startMonth": {
+            "type": "integer",
+            "description": "The month the affiliation started, 1 to 12.",
+            "example": 9,
+            "nullable": true
+          },
+          "yearStart": {
+            "type": "integer",
+            "description": "The first year the affiliation held.",
+            "example": 2020,
+            "nullable": true
+          },
+          "endMonth": {
+            "type": "integer",
+            "description": "The month the affiliation ended, 1 to 12.",
+            "example": 6,
+            "nullable": true
+          },
+          "yearEnd": {
+            "type": "integer",
+            "description": "The last year the affiliation held.",
+            "example": 2026,
+            "nullable": true
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the researcher is still at this institution."
+          },
+          "isPrimary": {
+            "type": "boolean",
+            "description": "Whether this is the affiliation the researcher is at now."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the researcher did there.",
+            "example": "Taught the distributed systems course.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "institutionRefId",
+          "ror",
+          "openalexInstitutionId",
+          "name",
+          "countryCode",
+          "city",
+          "institutionType",
+          "departmentId",
+          "departmentName",
+          "positionId",
+          "positionName",
+          "startMonth",
+          "yearStart",
+          "endMonth",
+          "yearEnd",
+          "isCurrent",
+          "isPrimary",
+          "description"
+        ]
+      },
+      "CreateAffiliationDto": {
+        "type": "object",
+        "properties": {
+          "institutionRefId": {
+            "type": "string",
+            "description": "The internal id of the institution in the reference table.",
+            "format": "uuid"
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "The internal id of the department, when the researcher picked one from the list.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "departmentName": {
+            "type": "string",
+            "description": "The name of the department, when it is not in the list. It creates the department.",
+            "example": "Faculty of Information Technology",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "positionId": {
+            "type": "string",
+            "description": "The internal id of the position, when the researcher picked one from the list.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "positionName": {
+            "type": "string",
+            "description": "The name of the position, when it is not in the list. It creates the position.",
+            "example": "Lecturer",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "startMonth": {
+            "type": "number",
+            "description": "The month the affiliation started, 1 to 12.",
+            "example": 9,
+            "nullable": true
+          },
+          "yearStart": {
+            "type": "number",
+            "description": "The first year the affiliation held.",
+            "example": 2020,
+            "nullable": true
+          },
+          "endMonth": {
+            "type": "number",
+            "description": "The month the affiliation ended, 1 to 12. It is null while the affiliation is running.",
+            "example": 6,
+            "nullable": true
+          },
+          "yearEnd": {
+            "type": "number",
+            "description": "The last year the affiliation held. It is null while the affiliation is running.",
+            "example": 2026,
+            "nullable": true
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the researcher is still at this institution. When it is true, there is no end date.",
+            "example": true
+          },
+          "description": {
+            "type": "string",
+            "description": "What the researcher did there.",
+            "example": "Taught the distributed systems course.",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "openalexInstitutionId": {
+            "type": "string",
+            "description": "The OpenAlex institution id of the row, when the stint came from the prefilled timeline.",
+            "example": "I109689652",
+            "maxLength": 255,
+            "nullable": true
+          }
+        },
+        "required": [
+          "institutionRefId"
+        ]
+      },
+      "UpdateAffiliationDto": {
+        "type": "object",
+        "properties": {
+          "institutionRefId": {
+            "type": "string",
+            "description": "The internal id of the institution in the reference table.",
+            "format": "uuid"
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "The internal id of the department, when the researcher picked one from the list.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "departmentName": {
+            "type": "string",
+            "description": "The name of the department, when it is not in the list. It creates the department.",
+            "example": "Faculty of Information Technology",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "positionId": {
+            "type": "string",
+            "description": "The internal id of the position, when the researcher picked one from the list.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "positionName": {
+            "type": "string",
+            "description": "The name of the position, when it is not in the list. It creates the position.",
+            "example": "Lecturer",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "startMonth": {
+            "type": "number",
+            "description": "The month the affiliation started, 1 to 12.",
+            "example": 9,
+            "nullable": true
+          },
+          "yearStart": {
+            "type": "number",
+            "description": "The first year the affiliation held.",
+            "example": 2020,
+            "nullable": true
+          },
+          "endMonth": {
+            "type": "number",
+            "description": "The month the affiliation ended, 1 to 12. It is null while the affiliation is running.",
+            "example": 6,
+            "nullable": true
+          },
+          "yearEnd": {
+            "type": "number",
+            "description": "The last year the affiliation held. It is null while the affiliation is running.",
+            "example": 2026,
+            "nullable": true
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the researcher is still at this institution. When it is true, there is no end date.",
+            "example": true
+          },
+          "description": {
+            "type": "string",
+            "description": "What the researcher did there.",
+            "example": "Taught the distributed systems course.",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "institutionRefId"
         ]
       },
       "CreateAvatarUploadDto": {
@@ -21172,6 +21939,143 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "InstitutionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The internal id of the institution.",
+            "format": "uuid"
+          },
+          "ror": {
+            "type": "string",
+            "description": "The ROR id of the institution.",
+            "example": "03esj4g97"
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name of the institution.",
+            "example": "FPT University"
+          },
+          "nameVi": {
+            "type": "string",
+            "description": "The Vietnamese name of the institution, when it has one.",
+            "example": "Trường Đại học FPT",
+            "nullable": true
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "The ISO 3166-1 alpha-2 country code.",
+            "example": "VN",
+            "nullable": true
+          },
+          "countrySubdivisionCode": {
+            "type": "string",
+            "description": "The country subdivision code: the state, province or region.",
+            "example": "HN",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "description": "The city of the institution.",
+            "example": "Hanoi",
+            "nullable": true
+          },
+          "types": {
+            "description": "The kinds of organisation the institution is, as the registry types them.",
+            "example": [
+              "education"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "ror",
+          "name",
+          "nameVi",
+          "countryCode",
+          "countrySubdivisionCode",
+          "city",
+          "types"
+        ]
+      },
+      "DepartmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The internal id of the department.",
+            "format": "uuid"
+          },
+          "internalCode": {
+            "type": "string",
+            "description": "The internal code of the department, when it has one.",
+            "example": "FPTU-KTT",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the department.",
+            "example": "Faculty of Information Technology"
+          },
+          "nameVi": {
+            "type": "string",
+            "description": "The Vietnamese name of the department, when it has one.",
+            "example": "Khoa Công nghệ Thông tin",
+            "nullable": true
+          },
+          "institutionId": {
+            "type": "string",
+            "description": "The institution the department belongs to, or null when it is listed for the whole platform.",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "internalCode",
+          "name",
+          "nameVi",
+          "institutionId"
+        ]
+      },
+      "PositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The internal id of the position.",
+            "format": "uuid"
+          },
+          "internalCode": {
+            "type": "string",
+            "description": "The internal code of the position, when it has one.",
+            "example": "LECTURER",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the position.",
+            "example": "Lecturer"
+          },
+          "nameVi": {
+            "type": "string",
+            "description": "The Vietnamese name of the position, when it has one.",
+            "example": "Giảng viên",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "internalCode",
+          "name",
+          "nameVi"
         ]
       },
       "TaxonomyTreeTopicDto": {
@@ -23740,6 +24644,57 @@
           "message"
         ]
       },
+      "ProfilesControllerGetMyAffiliationsEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileAffiliationResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ProfileAffiliationResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProfileAffiliationResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
       "AvatarUploadPreparedResponseDtoEnvelope": {
         "type": "object",
         "properties": {
@@ -23803,6 +24758,111 @@
           },
           "data": {
             "$ref": "#/components/schemas/InterestResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ReferenceControllerFindInstitutionsEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstitutionResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "InstitutionResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/InstitutionResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ReferenceControllerFindDepartmentsEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepartmentResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ReferenceControllerFindPositionsEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionResponseDto"
+            }
           },
           "message": {
             "type": "string",

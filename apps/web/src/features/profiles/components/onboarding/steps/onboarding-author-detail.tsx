@@ -20,15 +20,6 @@ import type { OpenAlexAuthorCandidateDto } from '@/lib/api/models';
 export interface OnboardingAuthorDetailProps {
   /** The candidate the panel describes, or null when nothing is selected. */
   author: OpenAlexAuthorCandidateDto | null;
-  /**
-   * The height the panel is capped at, in pixels.
-   *
-   * The panel scrolls inside that height rather than growing past it,
-   * so it stays the same height as the candidate list beside it. Null
-   * lets the panel take the height it needs — which is what the
-   * single-column layout wants.
-   */
-  maxHeight?: number | null;
 }
 
 /**
@@ -56,7 +47,6 @@ export interface OnboardingAuthorDetailProps {
  */
 export function OnboardingAuthorDetail({
   author,
-  maxHeight = null,
 }: OnboardingAuthorDetailProps) {
   const t = useTranslations('onboarding.authorStep.detail');
 
@@ -90,8 +80,6 @@ export function OnboardingAuthorDetail({
       p={{ base: '4', md: '5' }}
       borderLeftWidth="3px"
       borderLeftColor="border.emphasized"
-      maxHeight={maxHeight ?? undefined}
-      overflowY={maxHeight !== null ? 'auto' : undefined}
     >
       <Stack gap="4">
         <Box>

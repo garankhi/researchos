@@ -65,6 +65,25 @@ describe('OnboardingFinalizeService', () => {
         deleteMany: vi.fn(),
         create: vi.fn(),
       },
+      institutions: {
+        findFirst: vi.fn(async () => null),
+      },
+      departments: {
+        findFirst: vi.fn(async () => null),
+        findUnique: vi.fn(async () => null),
+        create: vi.fn(async (args: { data: { name: string } }) => ({
+          id: 'department-1',
+          ...args.data,
+        })),
+      },
+      positions: {
+        findFirst: vi.fn(async () => null),
+        findUnique: vi.fn(async () => null),
+        create: vi.fn(async (args: { data: { name: string } }) => ({
+          id: 'position-1',
+          ...args.data,
+        })),
+      },
     };
 
     return Object.assign(prismaMock, {
@@ -565,14 +584,73 @@ describe('OnboardingFinalizeService', () => {
         {
           user_id: userId,
           institution_id: 'I109689652',
+          openalex_institution_id: 'I109689652',
+          institution_ref_id: null,
           ror: '05dxps055',
           name: 'FPT University',
           country_code: 'VN',
           institution_type: 'EDUCATION',
+          department_id: null,
+          position_id: null,
+          start_month: null,
           year_start: 2020,
+          end_month: null,
           year_end: null,
+          is_current: false,
+          description: null,
           is_primary: true,
         },
+      ]);
+    });
+
+    it('resolves the institution by its ROR id when the researcher did not pick one', async () => {
+      // A stint the platform prefilled already knows its institution's
+      // ROR id — that is how the OpenAlex sync resolved it. The
+      // researcher may leave the timeline alone apart from the years,
+      // and the row must still point at the reference table.
+      const { prismaMock, rows } = createStatefulPrismaMock();
+      seedInterests(prismaMock);
+
+      prismaMock.institutions.findFirst.mockImplementation(
+        async (args: { where: { ror?: string; id?: string } }) => {
+          if (args.where.ror !== '03esj4g97') {
+            return null;
+          }
+
+          return {
+            id: 'institution-1',
+            ror: '03esj4g97',
+            name: 'FPT University',
+            name_vi: null,
+            country_code: 'VN',
+            city: 'Ha Noi',
+          };
+        },
+      );
+
+      const { service } = setupService(prismaMock);
+
+      await service.finalize(userId, {
+        topicIds: [topicId],
+        affiliations: [
+          {
+            institutionId: 'I109689652',
+            name: 'FPT University',
+            ror: '03esj4g97',
+            countryCode: 'VN',
+            yearStart: 2020,
+          },
+        ],
+      });
+
+      expect(rows).toEqual([
+        expect.objectContaining({
+          institution_id: '03esj4g97',
+          institution_ref_id: 'institution-1',
+          ror: '03esj4g97',
+          name: 'FPT University',
+          country_code: 'VN',
+        }),
       ]);
     });
 
@@ -687,12 +765,20 @@ describe('OnboardingFinalizeService', () => {
         {
           user_id: userId,
           institution_id: 'I109689652',
+          openalex_institution_id: 'I109689652',
+          institution_ref_id: null,
           ror: null,
           name: 'FPT University',
           country_code: null,
           institution_type: null,
+          department_id: null,
+          position_id: null,
+          start_month: null,
           year_start: 2020,
+          end_month: null,
           year_end: null,
+          is_current: false,
+          description: null,
           is_primary: true,
         },
       ]);

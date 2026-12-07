@@ -23,6 +23,7 @@ import { ProjectsModule } from './modules/projects/projects.module.js';
 import { ProfilesModule } from './modules/profiles/profiles.module.js';
 import { InterestsModule } from './modules/interests/interests.module.js';
 import { ProvenanceModule } from './modules/provenance/provenance.module.js';
+import { ReferenceModule } from './modules/reference/reference.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
 
@@ -86,6 +87,7 @@ import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
     ProfilesModule,
     InterestsModule,
     ProvenanceModule,
+    ReferenceModule,
     StorageModule,
     TaxonomyModule,
   ],

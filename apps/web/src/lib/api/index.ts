@@ -21,4 +21,5 @@ export * from './output-files/output-files';
 export * from './outputs/outputs';
 export * from './profiles/profiles';
 export * from './projects/projects';
+export * from './reference/reference';
 export * from './taxonomy/taxonomy';

@@ -121,15 +121,20 @@ export function FormModal<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, resetKey]);
 
-  const handleSubmit = methods.handleSubmit(async (values) => {
-    try {
-      await onSubmit(values as TValues);
-    } catch (error) {
-      onSubmitError?.(error, (name, message) => {
-        methods.setError(name as never, { message });
-      });
-    }
-  });
+  const handleSubmit = methods.handleSubmit(
+    async (values) => {
+      try {
+        await onSubmit(values as TValues);
+      } catch (error) {
+        onSubmitError?.(error, (name, message) => {
+          methods.setError(name as never, { message });
+        });
+      }
+    },
+    (errors) => {
+      console.error('Form validation errors:', errors, methods.getValues());
+    },
+  );
 
   return (
     <Dialog.Root

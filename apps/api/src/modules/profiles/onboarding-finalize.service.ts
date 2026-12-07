@@ -2,7 +2,12 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
-import { primaryAffiliationId } from '../openalex/affiliation-primary.js';
+import { AffiliationLookups } from './affiliation-lookups.js';
+import {
+  affiliationKey,
+  isManualInstitutionId,
+  primaryAffiliationKey,
+} from '../openalex/affiliation-primary.js';
 import { OpenAlexAuthorRecordService } from '../openalex/openalex-author-record.service.js';
 import { OpenAlexCandidatesService } from '../openalex/openalex-candidates.service.js';
 import { CandidateVisibility } from '../openalex/dto/accept-candidate.dto.js';
@@ -238,25 +243,86 @@ export class OnboardingFinalizeService {
     userId: string,
     affiliations: readonly OnboardingAffiliationDto[],
   ): Promise<void> {
-    const primary = primaryAffiliationId(affiliations);
-
     await this.prisma.$transaction(async (tx) => {
       await tx.researcher_affiliations.deleteMany({
         where: { user_id: userId },
       });
 
+      /*
+       * The institutions are resolved first, because the primary row is
+       * decided on the id the row is stored under — the ROR id when the
+       * institution was resolved, the OpenAlex id otherwise. Deciding it
+       * on the id the researcher sent would pick a different row
+       * depending on whether the institution happens to be in the
+       * reference table.
+       */
+      const resolved = [];
+
       for (const affiliation of affiliations) {
+        const institution = await AffiliationLookups.institution(
+          tx,
+          affiliation.institutionRefId ?? null,
+          affiliation.ror ?? null,
+        );
+
+        resolved.push({ affiliation, institution });
+      }
+
+      const primary = primaryAffiliationKey(
+        resolved.map(({ affiliation, institution }) => ({
+          institutionId: institution?.ror ?? affiliation.institutionId,
+          positionId: affiliation.positionId ?? null,
+          yearStart: affiliation.yearStart ?? null,
+          yearEnd: affiliation.yearEnd ?? null,
+        })),
+      );
+
+      for (const { affiliation, institution } of resolved) {
+        const departmentId = await AffiliationLookups.department(
+          tx,
+          institution?.id ?? null,
+          affiliation.departmentId ?? null,
+          affiliation.departmentName ?? null,
+        );
+
+        const positionId = await AffiliationLookups.position(
+          tx,
+          affiliation.positionId ?? null,
+          affiliation.positionName ?? null,
+        );
+
+        const institutionId = institution?.ror ?? affiliation.institutionId;
+
         await tx.researcher_affiliations.create({
           data: {
             user_id: userId,
-            institution_id: affiliation.institutionId,
-            ror: affiliation.ror ?? null,
-            name: affiliation.name,
-            country_code: affiliation.countryCode ?? null,
+            institution_id: institutionId,
+            openalex_institution_id: isManualInstitutionId(
+              affiliation.institutionId,
+            )
+              ? null
+              : affiliation.institutionId,
+            institution_ref_id: institution?.id ?? null,
+            ror: institution?.ror ?? affiliation.ror ?? null,
+            name: institution?.name ?? affiliation.name,
+            country_code:
+              institution?.country_code ?? affiliation.countryCode ?? null,
             institution_type: affiliation.institutionType ?? null,
+            department_id: departmentId,
+            position_id: positionId,
+            start_month: affiliation.startMonth ?? null,
             year_start: affiliation.yearStart ?? null,
+            end_month: affiliation.endMonth ?? null,
             year_end: affiliation.yearEnd ?? null,
-            is_primary: affiliation.institutionId === primary,
+            is_current: affiliation.isCurrent ?? false,
+            description: affiliation.description ?? null,
+            is_primary:
+              affiliationKey({
+                institutionId,
+                positionId,
+                yearStart: affiliation.yearStart ?? null,
+                yearEnd: affiliation.yearEnd ?? null,
+              }) === primary,
           },
         });
       }

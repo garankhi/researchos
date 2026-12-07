@@ -26,12 +26,16 @@ import type {
   AvatarUploadPreparedResponseDtoEnvelope,
   CompleteOnboardingDto,
   ConfirmAvatarUploadDto,
+  CreateAffiliationDto,
   CreateAvatarUploadDto,
   FinalizeOnboardingDto,
   OpenAlexAuthorRecordResponseDtoEnvelope,
+  ProfileAffiliationResponseDtoEnvelope,
   ProfilePreviewResponseDtoEnvelope,
   ProfileResponseDtoEnvelope,
   ProfilesControllerGetInterestsByUserIdEnvelope,
+  ProfilesControllerGetMyAffiliationsEnvelope,
+  UpdateAffiliationDto,
   UpdateProfileDto,
 } from '../models';
 
@@ -1187,6 +1191,468 @@ export const useProfilesControllerFinalizeOnboarding = <
 > => {
   return useMutation(
     getProfilesControllerFinalizeOnboardingMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns the stints the caller has held: the institution, the department, the position, the period, and whether it is still running. The stint the caller is at now comes first.
+ * @summary List the affiliation history of the current user
+ */
+export const profilesControllerGetMyAffiliations = (
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProfilesControllerGetMyAffiliationsEnvelope>(
+    { url: `/profiles/me/affiliations`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getProfilesControllerGetMyAffiliationsQueryKey = () => {
+  return [`/profiles/me/affiliations`] as const;
+};
+
+export const getProfilesControllerGetMyAffiliationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+  TError = ApiErrorResponseDto,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getProfilesControllerGetMyAffiliationsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>
+  > = ({ signal }) =>
+    profilesControllerGetMyAffiliations(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ProfilesControllerGetMyAffiliationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>
+>;
+export type ProfilesControllerGetMyAffiliationsQueryError = ApiErrorResponseDto;
+
+export function useProfilesControllerGetMyAffiliations<
+  TData = Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+  TError = ApiErrorResponseDto,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+          TError,
+          Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProfilesControllerGetMyAffiliations<
+  TData = Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+  TError = ApiErrorResponseDto,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+          TError,
+          Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useProfilesControllerGetMyAffiliations<
+  TData = Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+  TError = ApiErrorResponseDto,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the affiliation history of the current user
+ */
+
+export function useProfilesControllerGetMyAffiliations<
+  TData = Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+  TError = ApiErrorResponseDto,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof profilesControllerGetMyAffiliations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getProfilesControllerGetMyAffiliationsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Adds one stint to the history. The institution is picked from the reference list, the department and the position may be picked from their lists or typed, and the months may be left out — a stint OpenAlex prefilled has no months.
+ * @summary Add a stint to the affiliation history of the current user
+ */
+export const profilesControllerCreateMyAffiliation = (
+  createAffiliationDto: CreateAffiliationDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProfileAffiliationResponseDtoEnvelope>(
+    {
+      url: `/profiles/me/affiliations`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createAffiliationDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProfilesControllerCreateMyAffiliationMutationKey = () =>
+  ['profilesControllerCreateMyAffiliation'] as const;
+
+export const getProfilesControllerCreateMyAffiliationMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof profilesControllerCreateMyAffiliation>>,
+    TError,
+    ProfilesControllerCreateMyAffiliationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof profilesControllerCreateMyAffiliation>>,
+  TError,
+  ProfilesControllerCreateMyAffiliationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProfilesControllerCreateMyAffiliationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof profilesControllerCreateMyAffiliation>>,
+    ProfilesControllerCreateMyAffiliationMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return profilesControllerCreateMyAffiliation(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProfilesControllerCreateMyAffiliationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof profilesControllerCreateMyAffiliation>>
+>;
+export type ProfilesControllerCreateMyAffiliationMutationBody =
+  CreateAffiliationDto;
+export type ProfilesControllerCreateMyAffiliationMutationError =
+  ApiErrorResponseDto;
+export type ProfilesControllerCreateMyAffiliationMutationVariables = {
+  data: CreateAffiliationDto;
+};
+
+/**
+ * @summary Add a stint to the affiliation history of the current user
+ */
+export const useProfilesControllerCreateMyAffiliation = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof profilesControllerCreateMyAffiliation>>,
+      TError,
+      ProfilesControllerCreateMyAffiliationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof profilesControllerCreateMyAffiliation>>,
+  TError,
+  ProfilesControllerCreateMyAffiliationMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProfilesControllerCreateMyAffiliationMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Replaces one stint of the history with the one the caller stated. The payload is the whole stint, because the form holds all of it.
+ * @summary Edit a stint of the affiliation history of the current user
+ */
+export const profilesControllerUpdateMyAffiliation = (
+  affiliationId: string,
+  updateAffiliationDto: UpdateAffiliationDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ProfileAffiliationResponseDtoEnvelope>(
+    {
+      url: `/profiles/me/affiliations/${affiliationId}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateAffiliationDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProfilesControllerUpdateMyAffiliationMutationKey = () =>
+  ['profilesControllerUpdateMyAffiliation'] as const;
+
+export const getProfilesControllerUpdateMyAffiliationMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof profilesControllerUpdateMyAffiliation>>,
+    TError,
+    ProfilesControllerUpdateMyAffiliationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof profilesControllerUpdateMyAffiliation>>,
+  TError,
+  ProfilesControllerUpdateMyAffiliationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProfilesControllerUpdateMyAffiliationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof profilesControllerUpdateMyAffiliation>>,
+    ProfilesControllerUpdateMyAffiliationMutationVariables
+  > = (props) => {
+    const { affiliationId, data } = props ?? {};
+
+    return profilesControllerUpdateMyAffiliation(
+      affiliationId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProfilesControllerUpdateMyAffiliationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof profilesControllerUpdateMyAffiliation>>
+>;
+export type ProfilesControllerUpdateMyAffiliationMutationBody =
+  UpdateAffiliationDto;
+export type ProfilesControllerUpdateMyAffiliationMutationError =
+  ApiErrorResponseDto;
+export type ProfilesControllerUpdateMyAffiliationMutationVariables = {
+  affiliationId: string;
+  data: UpdateAffiliationDto;
+};
+
+/**
+ * @summary Edit a stint of the affiliation history of the current user
+ */
+export const useProfilesControllerUpdateMyAffiliation = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof profilesControllerUpdateMyAffiliation>>,
+      TError,
+      ProfilesControllerUpdateMyAffiliationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof profilesControllerUpdateMyAffiliation>>,
+  TError,
+  ProfilesControllerUpdateMyAffiliationMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProfilesControllerUpdateMyAffiliationMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Removes one stint from the history.
+ * @summary Remove a stint from the affiliation history of the current user
+ */
+export const profilesControllerRemoveMyAffiliation = (
+  affiliationId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<void>(
+    {
+      url: `/profiles/me/affiliations/${affiliationId}`,
+      method: 'DELETE',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getProfilesControllerRemoveMyAffiliationMutationKey = () =>
+  ['profilesControllerRemoveMyAffiliation'] as const;
+
+export const getProfilesControllerRemoveMyAffiliationMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof profilesControllerRemoveMyAffiliation>>,
+    TError,
+    ProfilesControllerRemoveMyAffiliationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof profilesControllerRemoveMyAffiliation>>,
+  TError,
+  ProfilesControllerRemoveMyAffiliationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getProfilesControllerRemoveMyAffiliationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof profilesControllerRemoveMyAffiliation>>,
+    ProfilesControllerRemoveMyAffiliationMutationVariables
+  > = (props) => {
+    const { affiliationId } = props ?? {};
+
+    return profilesControllerRemoveMyAffiliation(affiliationId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ProfilesControllerRemoveMyAffiliationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof profilesControllerRemoveMyAffiliation>>
+>;
+
+export type ProfilesControllerRemoveMyAffiliationMutationError =
+  ApiErrorResponseDto;
+export type ProfilesControllerRemoveMyAffiliationMutationVariables = {
+  affiliationId: string;
+};
+
+/**
+ * @summary Remove a stint from the affiliation history of the current user
+ */
+export const useProfilesControllerRemoveMyAffiliation = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof profilesControllerRemoveMyAffiliation>>,
+      TError,
+      ProfilesControllerRemoveMyAffiliationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof profilesControllerRemoveMyAffiliation>>,
+  TError,
+  ProfilesControllerRemoveMyAffiliationMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getProfilesControllerRemoveMyAffiliationMutationOptions(options),
     queryClient,
   );
 };
