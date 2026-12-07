@@ -223,17 +223,20 @@ export class CreateArticleDto {
   uploadId?: string;
 
   @ApiPropertyOptional({
-    type: String,
-    format: 'uuid',
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
     nullable: true,
     description:
-      'The research record this Article was written from — the validated ' +
-      'finding the paper reports. The caller must be able to read it. ' +
-      'Omit it for a work that has no finding behind it.',
+      'The research records this Article was written from — the validated ' +
+      'findings the paper reports. One paper usually rests on more than ' +
+      'one finding, so several may be named; each of them must be ' +
+      'readable by the caller. Omit the field for a work that has no ' +
+      'finding behind it.',
   })
   @ValidateIf((_object, value) => value !== undefined)
-  @IsUUID(undefined, { message: 'id_uuid' })
-  sourceRecordId?: string | null;
+  @IsArray({ message: 'article_source_records_invalid' })
+  @IsUUID(undefined, { each: true, message: 'id_uuid' })
+  sourceRecordIds?: string[] | null;
 
   @ApiPropertyOptional({
     type: String,

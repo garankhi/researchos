@@ -45,9 +45,9 @@ export interface RecordAccessRow {
  * The research records: the FINDINGS of the platform.
  *
  * A record is not a work. `research_outputs` holds the artifacts — papers,
- * datasets, software — and `research_records` holds what was learned. One
- * record may produce many works; each work names the record it came from
- * through `research_outputs.source_record_id`.
+ * datasets, software — and `research_records` holds what was learned. The
+ * two are joined many to many by `record_output_links`: one record may
+ * produce many works, and one work may report many records.
  *
  * ## The two axes
  *
@@ -464,7 +464,8 @@ export class RecordsService {
              o.import_state,
              o.owner_id,
              o.created_at
-      FROM research_outputs o
+      FROM record_output_links link
+      JOIN research_outputs o ON o.id = link.output_id
       LEFT JOIN LATERAL (
         SELECT r.title, r.output_type
         FROM output_revisions r
@@ -472,7 +473,7 @@ export class RecordsService {
         ORDER BY (r.released_at IS NULL), r.revision_no DESC
         LIMIT 1
       ) rev ON true
-      WHERE o.source_record_id = ${recordId}::uuid
+      WHERE link.record_id = ${recordId}::uuid
         AND can_view_output(${callerId}::uuid, o.id)
       ORDER BY o.created_at DESC, o.id DESC
     `;

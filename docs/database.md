@@ -533,10 +533,11 @@ niệm "kết quả nghiên cứu", nhưng chúng là hai thứ khác nhau:
 | Là gì | **Tác phẩm**: bài báo, dataset, phần mềm, poster | **Phát hiện**: điều đã học được |
 | Cột đặc trưng | DOI, venue, năm, file | `problem_statement`, `research_questions`, `methodology`, `claim`, `evidence`, `finding`, khai báo AI, trạng thái kiểm chứng |
 
-Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm. Mỗi tác phẩm
-trỏ về **nhiều nhất một** record qua `research_outputs.source_record_id`.
+Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm. Và một tác phẩm
+thường viết ra **nhiều** phát hiện — một bài báo thường dựa trên nhiều kết quả.
+Quan hệ vì vậy là **nhiều-nhiều**, qua bảng nối `record_output_links`.
 
-**FK nullable, `ON DELETE SET NULL`.** Cả hai chiều "thiếu" đều bình thường:
+**FK `ON DELETE CASCADE` ở cả hai đầu.** Cả hai chiều "thiếu" đều bình thường:
 
 - Tác phẩm import từ OpenAlex không có record nào đứng sau: không có gì được
   học bên trong ResearchOS, bài báo chỉ đơn giản là tồn tại.
@@ -544,7 +545,8 @@ trỏ về **nhiều nhất một** record qua `research_outputs.source_record_i
 
 Tác phẩm sống lâu hơn record của nó. Xoá record thì mất liên kết, còn bài vẫn
 còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội
-bộ phía sau nó bị xoá.
+bộ phía sau nó bị xoá. Liên kết **không cấp quyền truy cập**: cả hai đầu giữ
+audience, owner và luật riêng của mình.
 
 **`output_links` là bảng riêng, không dùng chung với quan hệ tri thức.** Nó
 chứa quan hệ **giữa các tác phẩm** — vòng đời vật lý của một công trình:

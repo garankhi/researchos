@@ -791,6 +791,38 @@ model record_lineage {
   research_records_record_lineage_successor_record_idToresearch_records   research_records  @relation("record_lineage_successor_record_idToresearch_records", fields: [successor_record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
+/// The findings a work reports, and the works that report a finding.
+///
+/// A record is a FINDING and a work is an ARTIFACT, and the relation is
+/// many to many: one validated finding may be written up in many works —
+/// a conference paper, a preprint, a poster, a dataset — and one work may
+/// report several findings, because a paper usually rests on more than one
+/// result.
+///
+/// The link says where the work came from, not what the work says: the
+/// knowledge a work carries lives in knowledge_graph_edges. A link grants
+/// NO access: both ends keep their own audience and their own owner, so a
+/// link to a private work says nothing about that work.
+///
+/// A work may outlive its record, so deleting the record drops the link and
+/// leaves the work readable.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model record_output_links {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  output_id        String           @db.Uuid
+  record_id        String           @db.Uuid
+  created_by       String?          @db.Uuid
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  research_outputs research_outputs @relation(fields: [output_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  research_records research_records @relation(fields: [record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users            users?           @relation(fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([output_id, record_id], map: "uq_record_output_link")
+  @@index([output_id])
+  @@index([record_id])
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model research_fields {
@@ -915,7 +947,6 @@ model research_outputs {
   access_group_id                                                           String?                    @db.Uuid
   provenance_tag                                                            data_provenance_type       @default(PAPER)
   import_state                                                              output_import_state        @default(NONE)
-  source_record_id                                                          String?                    @db.Uuid
   last_synced_at                                                            DateTime?                  @db.Timestamptz(6)
   first_shared_at                                                           DateTime?                  @db.Timestamptz(6)
   archived_at                                                               DateTime?                  @db.Timestamptz(6)
@@ -937,7 +968,7 @@ model research_outputs {
   research_groups                                                           research_groups?           @relation(fields: [access_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   research_groups_research_outputs_scope_group_id                           research_groups?           @relation("research_outputs_scope_group_id", fields: [scope_group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   research_projects_research_outputs_scope_project_id                       research_projects?         @relation("research_outputs_scope_project_id", fields: [scope_project_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  research_records_research_outputs_source_record_idToresearch_records      research_records?          @relation("research_outputs_source_record_idToresearch_records", fields: [source_record_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  record_output_links                                                       record_output_links[]
   users_research_outputs_created_byTousers                                  users?                     @relation("research_outputs_created_byTousers", fields: [created_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   output_revisions_research_outputs_id_current_release_idTooutput_revisions output_revisions?          @relation("research_outputs_id_current_release_idTooutput_revisions", fields: [id, current_release_id], references: [output_id, id], onUpdate: NoAction)
   users_research_outputs_owner_idTousers                                    users?                     @relation("research_outputs_owner_idTousers", fields: [owner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -948,7 +979,6 @@ model research_outputs {
   @@index([audience, sharing_status], map: "idx_output_audience_lookup", where: raw("(sharing_status = 'SHARED'::output_sharing_status)"))
   @@index([scope_type, scope_group_id, scope_project_id], map: "idx_output_scope_lookup")
   @@index([owner_id])
-  @@index([source_record_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -988,39 +1018,39 @@ model research_projects {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model research_records {
-  id                                                                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title                                                                 String               @db.VarChar(500)
-  project_id                                                            String?              @db.Uuid
-  milestone_id                                                          String?              @db.Uuid
-  owner_id                                                              String               @db.Uuid
-  group_id                                                              String?              @db.Uuid
-  topic_id                                                              String?              @db.Uuid
+  id                                                                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                                                                 String                @db.VarChar(500)
+  project_id                                                            String?               @db.Uuid
+  milestone_id                                                          String?               @db.Uuid
+  owner_id                                                              String                @db.Uuid
+  group_id                                                              String?               @db.Uuid
+  topic_id                                                              String?               @db.Uuid
   problem_statement                                                     String?
   research_questions                                                    String[]
   claim                                                                 String?
   evidence                                                              String?
   methodology                                                           String?
   finding                                                               String?
-  evidence_of_ai_use                                                    Boolean              @default(false)
+  evidence_of_ai_use                                                    Boolean               @default(false)
   ai_task_description                                                   String?
   ai_contribution_summary                                               String?
   human_decision_points                                                 String?
-  record_status                                                         record_status        @default(DRAFT)
-  visibility                                                            visibility_level     @default(PRIVATE)
-  pub_status                                                            publication_status   @default(UNPUBLISHED)
-  trace_id                                                              String?              @db.VarChar(100)
-  provenance_tag                                                        data_provenance_type @default(HUMAN)
-  created_at                                                            DateTime             @default(now()) @db.Timestamptz(6)
-  updated_at                                                            DateTime             @default(now()) @db.Timestamptz(6)
-  record_lineage_record_lineage_predecessor_record_idToresearch_records record_lineage[]     @relation("record_lineage_predecessor_record_idToresearch_records")
-  record_lineage_record_lineage_successor_record_idToresearch_records   record_lineage[]     @relation("record_lineage_successor_record_idToresearch_records")
-  research_outputs_research_outputs_source_record_idToresearch_records  research_outputs[]   @relation("research_outputs_source_record_idToresearch_records")
+  record_status                                                         record_status         @default(DRAFT)
+  visibility                                                            visibility_level      @default(PRIVATE)
+  pub_status                                                            publication_status    @default(UNPUBLISHED)
+  trace_id                                                              String?               @db.VarChar(100)
+  provenance_tag                                                        data_provenance_type  @default(HUMAN)
+  created_at                                                            DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at                                                            DateTime              @default(now()) @db.Timestamptz(6)
+  record_lineage_record_lineage_predecessor_record_idToresearch_records record_lineage[]      @relation("record_lineage_predecessor_record_idToresearch_records")
+  record_lineage_record_lineage_successor_record_idToresearch_records   record_lineage[]      @relation("record_lineage_successor_record_idToresearch_records")
+  record_output_links                                                   record_output_links[]
   record_files                                                          record_files[]
-  research_groups                                                       research_groups?     @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  project_milestones                                                    project_milestones?  @relation(fields: [milestone_id, project_id], references: [id, project_id], onDelete: Restrict, onUpdate: NoAction)
-  users                                                                 users                @relation(fields: [owner_id], references: [id], onUpdate: NoAction)
-  research_projects                                                     research_projects?   @relation(fields: [project_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  research_topics                                                       research_topics?     @relation(fields: [topic_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_groups                                                       research_groups?      @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  project_milestones                                                    project_milestones?   @relation(fields: [milestone_id, project_id], references: [id, project_id], onDelete: Restrict, onUpdate: NoAction)
+  users                                                                 users                 @relation(fields: [owner_id], references: [id], onUpdate: NoAction)
+  research_projects                                                     research_projects?    @relation(fields: [project_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_topics                                                       research_topics?      @relation(fields: [topic_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@index([owner_id])
 }
@@ -1483,6 +1513,7 @@ model users {
   publication_claims                                                    publication_claims[]
   record_creation_uploads                                               record_creation_uploads[]
   record_files                                                          record_files[]
+  record_output_links                                                   record_output_links[]
   research_interests                                                    research_interests[]
   research_opportunities                                                research_opportunities[]
   research_outputs_research_outputs_created_byTousers                   research_outputs[]               @relation("research_outputs_created_byTousers")

@@ -808,10 +808,10 @@ CREATE TABLE "research_outputs" (
   "access_group_id" uuid,
   "provenance_tag" data_provenance_type NOT NULL DEFAULT 'PAPER',
   "import_state" output_import_state NOT NULL DEFAULT 'NONE',
-  -- The validated finding this work was written from. Nullable on purpose:
-  -- a work imported from OpenAlex has no record behind it, and a record is
-  -- validated long before the paper that reports it exists.
-  "source_record_id" uuid,
+  -- The findings this work reports live in `record_output_links`, a join
+  -- table: one finding may be written up in many works, and one work may
+  -- report many findings. A work imported from OpenAlex has no finding
+  -- behind it, so the join table may be empty.
   "last_synced_at" timestamptz,
   "first_shared_at" timestamptz,
   "archived_at" timestamptz,
@@ -1261,6 +1261,30 @@ CREATE TABLE "record_lineage" (
   CONSTRAINT "ck_lineage_not_self" CHECK (successor_record_id <> predecessor_record_id)
 );
 
+-- The findings a work reports.
+--
+-- A record is a FINDING and a work is an ARTIFACT, and the two are joined
+-- many to many: one validated finding may be written up in many works - a
+-- conference paper, a preprint, a poster, a dataset - and one work may
+-- report several findings, because a paper usually rests on more than one
+-- result.
+--
+-- The link says where the work came from, not what the work says: the
+-- knowledge a work carries lives in knowledge_graph_edges. A link grants
+-- NO access: both ends keep their own audience and their own owner, so a
+-- link to a private work says nothing about that work.
+--
+-- A work may outlive its record, so deleting the record drops the link and
+-- leaves the work readable.
+CREATE TABLE "record_output_links" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "output_id" uuid NOT NULL,
+  "record_id" uuid NOT NULL,
+  "created_by" uuid,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "uq_record_output_link" UNIQUE ("output_id", "record_id")
+);
+
 CREATE TABLE "knowledge_graph_edges" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "source_entity_type" varchar(50) NOT NULL,
@@ -1487,8 +1511,12 @@ CREATE INDEX ON "output_links" ("source_output_id", "link_type");
 
 CREATE INDEX ON "output_links" ("target_output_id", "link_type");
 
--- The works that report a given record.
-CREATE INDEX ON "research_outputs" ("source_record_id");
+-- The works that report a given record, and the findings a given work
+-- reports. The reader follows the relation out of either end, so both
+-- ends are indexed.
+CREATE INDEX ON "record_output_links" ("output_id");
+
+CREATE INDEX ON "record_output_links" ("record_id");
 
 CREATE UNIQUE INDEX "uq_opportunity_creator_create_key" ON "research_opportunities" ("creator_id", "create_idempotency_key");
 
@@ -1644,6 +1672,10 @@ COMMENT ON COLUMN "research_outputs"."owner_id" IS 'MVP researcher explicitly ad
 
 COMMENT ON COLUMN "research_outputs"."import_state" IS 'State of the external ingest for this work. NONE: not from an external pull. CANDIDATE: pulled from OpenAlex, still waiting for a researcher to review it. ACCEPTED: a researcher confirmed the work is theirs; owner_id is set. This is a property of the work, not of a reviewer: rejecting a candidate is recorded per researcher in publication_claims.status = REJECTED and never changes this column, because one researcher rejecting a work says nothing about whether a co-author may still claim it. There is no global REJECTED or DISMISSED state - a rejected candidate is still stored, it is just never suggested again to the researcher who rejected it.';
 
+COMMENT ON TABLE "record_output_links" IS 'The findings a work reports, and the works that report a finding. A record is a FINDING and a work is an ARTIFACT; the relation is many to many, because one finding may be written up in many works and one work may report several findings. The link says where the work came from, not what the work says: the knowledge a work carries lives in knowledge_graph_edges. A link grants no access - both ends keep their own audience and their own owner. A work may outlive its record, so deleting the record drops the link and leaves the work readable.';
+
+COMMENT ON COLUMN "record_output_links"."created_by" IS 'Who asserted the link. Data, not proof of identity: the author of a link may be gone while the link stays.';
+
 COMMENT ON TABLE "resource_handovers" IS 'Append-only owner/Leader handover ledger, not generic audit. BEFORE INSERT prepares evidence/time; AFTER INSERT locks resource, compares expected previous holder, checks declared actor is active ADMIN and recipient active researcher, and updates holder. For a group the holder is the set of GROUP_LEADER members, so a handover promotes the new user to GROUP_LEADER and demotes the previous leaders to MEMBER. Skipped ON CONFLICT inserts have no holder side effects; errors roll back history and holder together. SQL has partial history indexes for non-null output_id/group_id. Backend verifies authenticated actor/evidence; inactive previous holder requires institutional authorization. No automatic transfer or private-content bypass. Runtime must route all existing-holder changes through this table, never direct owner_id or membership-role updates.';
 
 COMMENT ON COLUMN "resource_handovers"."authorization_reference" IS 'Reference to verified consent/official authorization, not a client assertion. Backend verifies evidence before insert.';
@@ -1688,8 +1720,6 @@ COMMENT ON COLUMN "output_links"."created_by" IS 'Who asserted the relation. Dat
 
 COMMENT ON COLUMN "output_links"."note" IS 'Why the relation holds, in the words of the person who asserted it. Optional, but an empty note is not stored.';
 
-COMMENT ON COLUMN "research_outputs"."source_record_id" IS 'The validated finding this work was written from. Nullable on purpose: a work imported from OpenAlex has no record behind it, and a record is validated long before the paper that reports it exists. One record can produce many works - a conference paper, a preprint, a poster, a dataset - and each work names the record it came from. The link says where the work came from, not what the work says: the knowledge a work carries lives in knowledge_graph_edges. A work may outlive its record, so deleting the record drops the link and leaves the work readable.';
-
 COMMENT ON TABLE "research_opportunities" IS 'Personal opportunities allow NULL group/project. Creation in group/project scope requires management rights. Active researchers may manage existing opportunities as creator, active group leader or GROUP_LEADER; project leadership alone grants no edit access. An opportunity is a public job posting: a group publishes it to attract people from outside the group, so the scope never narrows who may read it. Kind, target audience and free-text role are independent and grant no access. SLA is calendar days including weekends/holidays. Deadline is the exact application cutoff.';
 
 COMMENT ON TABLE "opportunity_applications" IS 'SQL partial UNIQUE(opportunity_id,applicant_id) WHERE status <> WITHDRAWN. Resubmission inserts new ID only after previous withdrawal. Terminal rows are immutable; transition only from PENDING. SQL locks parent when inserting, checks OPEN/deadline/archive and researcher eligibility. Backend authenticates withdrawal actor and response handler; conditional updates prevent response/withdraw races. Closing does not decline old applications.';
@@ -1712,7 +1742,7 @@ COMMENT ON COLUMN "research_projects"."archived_at" IS 'An archived project is r
 
 COMMENT ON COLUMN "research_projects"."description" IS 'Free text that says what the project is about. Nullable: a project may be created without one, and it is the body of the project row in the search index.';
 
-COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history. A record is a FINDING - what was learned - while research_outputs is an ARTIFACT - what was produced from it; the two are linked by research_outputs.source_record_id, and a record may have many works and a work may have none.';
+COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history. A record is a FINDING - what was learned - while research_outputs is an ARTIFACT - what was produced from it; the two are joined many to many by record_output_links, so a record may have many works, a work may report many records, and either may stand alone.';
 
 COMMENT ON COLUMN "research_records"."visibility" IS 'Who may read the finding. PRIVATE is the owner working copy, RESEARCH_GROUP is the group the record belongs to, and FPTU_COMMUNITY is the top tier - the whole university. There is no level beyond it: ResearchOS is an FPTU-internal platform, so "visible on the public internet" is not a visibility this product models.';
 
@@ -1805,7 +1835,6 @@ ALTER TABLE "group_directions" ADD FOREIGN KEY ("group_id") REFERENCES "research
 ALTER TABLE "group_directions" ADD FOREIGN KEY ("topic_id") REFERENCES "research_topics" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "research_outputs" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
-
 ALTER TABLE "research_outputs" ADD FOREIGN KEY ("owner_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "research_outputs" ADD FOREIGN KEY ("access_group_id") REFERENCES "research_groups" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
@@ -1896,10 +1925,15 @@ ALTER TABLE "output_links" ADD FOREIGN KEY ("target_output_id") REFERENCES "rese
 -- The author of a link may be gone; the link itself stays.
 ALTER TABLE "output_links" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
--- The record a work was written from. A work may outlive its record, so
+-- The findings a work reports. A work may outlive its record, so
 -- deleting the record does not delete the work: the link is dropped
 -- instead, and the work stays readable.
-ALTER TABLE "research_outputs" ADD FOREIGN KEY ("source_record_id") REFERENCES "research_records" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "record_output_links" ADD FOREIGN KEY ("output_id") REFERENCES "research_outputs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "record_output_links" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The author of a link may be gone; the link itself stays.
+ALTER TABLE "record_output_links" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "achievement_posts" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 

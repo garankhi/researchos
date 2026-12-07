@@ -42,7 +42,7 @@ import { UpdateRecordDto } from './dto/update-record.dto.js';
  * The research records: the FINDINGS of the platform.
  *
  * A record is not a work. It is what was learned, and the works made from
- * it point back at it through `source_record_id`. The lifecycle of a
+ * it point back at it through `record_output_links`. The lifecycle of a
  * finding and its audience are independent axes, so the visibility of a
  * record may change at any time, while its status only moves forward.
  */

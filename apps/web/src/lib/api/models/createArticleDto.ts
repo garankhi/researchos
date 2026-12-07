@@ -75,10 +75,10 @@ export interface CreateArticleDto {
   /** An unclaimed, verified PDF upload. Requires fileVisibility. */
   uploadId?: string;
   /**
-   * The research record this Article was written from — the validated finding the paper reports. The caller must be able to read it. Omit it for a work that has no finding behind it.
+   * The research records this Article was written from — the validated findings the paper reports. One paper usually rests on more than one finding, so several may be named; each of them must be readable by the caller. Omit the field for a work that has no finding behind it.
    * @nullable
    */
-  sourceRecordId?: string | null;
+  sourceRecordIds?: string[] | null;
   /**
    * The article this work is linked to — the artifact behind, or accompanying, it. Accepted for a Dataset, a Software or a Report; refused for an Article and for a Patent. The caller must own the named article.
    * @nullable

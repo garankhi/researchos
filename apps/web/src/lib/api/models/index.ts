@@ -326,7 +326,6 @@ export * from './outputResponseDtoScopeGroupId';
 export * from './outputResponseDtoScopeProjectId';
 export * from './outputResponseDtoScopeType';
 export * from './outputResponseDtoSharingStatus';
-export * from './outputResponseDtoSourceRecordId';
 export * from './outputRevisionActorDto';
 export * from './outputRevisionChangeDto';
 export * from './outputRevisionHistoryResponseDto';

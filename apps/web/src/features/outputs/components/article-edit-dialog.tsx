@@ -22,6 +22,7 @@ import {
 } from './article-details-topics';
 import { ArticlePublicationDate } from './article-publication-date';
 import { OutputTypeBadge } from './output-badges';
+import { OutputSourceRecordsField } from './output-source-records-field';
 
 const editAuthorSchema = articleBasicsSchema.shape.authors.element.extend({
   authorId: z.string().optional(),
@@ -134,6 +135,9 @@ export function ArticleEditDialog({
         <Box borderTopWidth="1px" pt="5">
           <EditTopics savedTopics={savedTopics} />
         </Box>
+        <Box borderTopWidth="1px" pt="5">
+          <EditSourceRecords />
+        </Box>
         {saveError && (
           <Text role="alert" color="fg.error" textStyle="sm">
             {saveError}
@@ -160,6 +164,25 @@ function EditTopics({ savedTopics }: { savedTopics?: ArticleTopic[] }) {
       value={field.value}
       onChange={field.onChange}
       savedTopics={savedTopics}
+    />
+  );
+}
+
+/**
+ * The findings the article reports.
+ *
+ * The field binds to the form of the dialog, so the controller lives
+ * here rather than in the dialog itself — the dialog renders outside
+ * the form the modal provides.
+ */
+function EditSourceRecords() {
+  const { field } = useController<ArticleEditValues, 'sourceRecordIds'>({
+    name: 'sourceRecordIds',
+  });
+  return (
+    <OutputSourceRecordsField
+      value={field.value ?? []}
+      onChange={field.onChange}
     />
   );
 }

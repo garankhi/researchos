@@ -30,6 +30,7 @@ import { OutputHeader } from './output-header';
 import { OutputHistory } from './output-history';
 import { OutputLinkedWorks } from './output-linked-works';
 import { OutputSidebar } from './output-sidebar';
+import { OutputSourceRecords } from './output-source-records';
 import { OutputDetailSkeleton } from './output-skeletons';
 
 export function OutputDetailShell({ outputId }: { outputId?: string }) {
@@ -170,6 +171,9 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                 <Tabs.Trigger value="linked-works" height="12" px="0">
                   {t('detail.tabsLinkedWorks')}
                 </Tabs.Trigger>
+                <Tabs.Trigger value="source-records" height="12" px="0">
+                  {t('detail.tabsSourceRecords')}
+                </Tabs.Trigger>
                 <Tabs.Trigger value="history" height="12" px="0">
                   {t('detail.tabsHistory')}
                 </Tabs.Trigger>
@@ -254,6 +258,10 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
 
             <Tabs.Content value="linked-works" pt="0">
               <OutputLinkedWorks outputId={output.id} />
+            </Tabs.Content>
+
+            <Tabs.Content value="source-records" pt="0">
+              <OutputSourceRecords recordIds={output.sourceRecordIds} />
             </Tabs.Content>
 
             <Tabs.Content value="history" pt="0">

@@ -466,7 +466,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Taxonomy | `research_subfields` | Subfield thuộc một Field |
 | Taxonomy | `research_topics` | Topic thuộc một Subfield; LOCAL/OPENALEX |
 | Taxonomy | `research_interests` | Quan tâm của user, nguồn khai báo/suy luận và phản hồi |
-| Publications | `research_outputs` | Một danh tính công trình, owner, visibility, current release; `source_record_id` trỏ về record gốc (nullable) |
+| Publications | `research_outputs` | Một danh tính công trình, owner, visibility, current release; các phát hiện nó viết ra nằm ở `record_output_links` |
 | Publications | `output_revisions` | Nội dung phiên bản, authors snapshot, mốc phát hành |
 | Publications | `output_external_ids` | ID metadata công trình tại các nguồn ngoài |
 | Publications | `output_authors` | Tác giả nội/ngoại bộ và mapping tài khoản hiện tại |
@@ -608,22 +608,22 @@ Migration `20261109090000_per_researcher_rejection` dựng lại kiểu enum (Po
 |---|---|---|
 | Là gì | **Tác phẩm**: bài báo, dataset, phần mềm, poster | **Phát hiện**: điều đã học được |
 | Cột đặc trưng | DOI, venue, năm, file | `problem_statement`, `research_questions`, `methodology`, `claim`, `evidence`, `finding`, khai báo AI, trạng thái kiểm chứng |
-| Quan hệ | một record có thể sinh ra **nhiều** tác phẩm | mỗi tác phẩm trỏ về **nhiều nhất một** record |
+| Quan hệ | một record có thể sinh ra **nhiều** tác phẩm | một tác phẩm có thể viết ra **nhiều** record |
 
 | Thành phần | Loại | Ghi chú |
 |---|---|---|
-| `research_outputs.source_record_id` | cột + FK | FK nullable tới `research_records(id)`, `ON DELETE SET NULL`. Xem ghi chú bên dưới về vì sao nullable |
+| `record_output_links` | bảng | Quan hệ **nhiều-nhiều** giữa phát hiện và công trình: một phát hiện sinh ra nhiều tác phẩm, một tác phẩm viết ra nhiều phát hiện |
 | `output_links` | bảng | Quan hệ **giữa hai tác phẩm**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |
 | `output_link_type` | enum | PREPRINT_OF / PUBLISHED_VERSION_OF / SUPPLEMENTS / SUPPLEMENTED_BY / DERIVED_FROM / CONCURRENT_WITH |
 | `search_entity_type` | enum | Thêm `RESEARCH_RECORD` — record cũng tìm kiếm được |
 | `entity_types` | enum | Thêm `RESEARCH_RECORD` — record cũng theo dõi được |
 
-**Vì sao `source_record_id` nullable.** Cả hai chiều "thiếu" đều bình thường:
+**Vì sao liên kết nằm ở bảng riêng.** Quan hệ nhiều-nhiều không vừa trong một cột FK, nên nó nằm ở `record_output_links`: một hàng là **một khẳng định** "tác phẩm này viết ra phát hiện này", và cặp `(output_id, record_id)` là duy nhất nên cùng một khẳng định không thể nói hai lần. Cả hai chiều "thiếu" đều bình thường:
 
 - Tác phẩm import từ OpenAlex không có record nào đứng sau: không có gì được học bên trong ResearchOS, bài báo chỉ đơn giản là tồn tại.
 - Record được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một phát hiện đang được viết thành công trình có record và chưa có tác phẩm.
 
-Vì vậy FK là `ON DELETE SET NULL`: tác phẩm sống lâu hơn record của nó. Xoá record thì mất liên kết, còn bài bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá.
+Vì vậy FK là `ON DELETE CASCADE` ở cả hai đầu: tác phẩm sống lâu hơn record của nó. Xoá record thì mất liên kết, còn bài bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá. Liên kết **không cấp quyền gì**: cả hai đầu giữ audience, owner và luật truy cập riêng.
 
 **Vì sao `output_links` là bảng riêng.** Nó chứa quan hệ **giữa các tác phẩm** — vòng đời vật lý của một công trình, không phải tri thức mà nó mang:
 

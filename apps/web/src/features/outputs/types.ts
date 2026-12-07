@@ -104,6 +104,13 @@ export interface OutputDetail {
   revision: OutputRevisionSummary | null;
   authors: OutputAuthor[];
   topics: OutputTopic[];
+  /**
+   * The findings this work reports.
+   *
+   * The relation is many to many: one paper usually rests on more than
+   * one finding, and one finding may be written up in many works.
+   */
+  sourceRecordIds: string[];
 }
 
 export interface OutputFile {
@@ -215,6 +222,7 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
       .sort((a, b) => a.authorOrder - b.authorOrder)
       .map(mapAuthor),
     topics: (dto.topics ?? []).map(mapTopic),
+    sourceRecordIds: [...(dto.sourceRecordIds ?? [])],
   };
 }
 

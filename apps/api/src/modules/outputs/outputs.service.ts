@@ -384,12 +384,12 @@ export class OutputsService {
           }
         : undefined;
     // A submission that names a finding is a different submission from the
-    // same metadata with no finding behind it, so the record joins the
-    // fingerprint. Submissions that name no record keep the metadata-only
+    // same metadata with no finding behind it, so the findings join the
+    // fingerprint. Submissions that name no finding keep the metadata-only
     // fingerprint, so replays of existing RES-172 submissions still match.
-    const fingerprint = article.sourceRecordId
+    const fingerprint = article.sourceRecordIds.length
       ? article
-      : { ...article, sourceRecordId: undefined };
+      : { ...article, sourceRecordIds: undefined };
     const hash = createHash('sha256')
       .update(JSON.stringify(pdf ? { ...fingerprint, pdf } : fingerprint))
       .digest('hex');
@@ -440,9 +440,9 @@ export class OutputsService {
           }
 
           await this.validateArticleReferences(tx, article);
-          await this.assertSourceRecordReadable(
+          await this.assertSourceRecordsReadable(
             callerId,
-            article.sourceRecordId,
+            article.sourceRecordIds,
           );
           const resolvedScope = await this.resolveOutputScope(
             tx,
@@ -462,10 +462,20 @@ export class OutputsService {
               audience: resolvedScope.audience,
               create_idempotency_key: requestKey,
               create_request_hash: hash,
-              source_record_id: article.sourceRecordId,
             },
             select: { id: true },
           });
+          // The findings the work reports. One paper usually rests on
+          // several results, so the links are many to many.
+          if (article.sourceRecordIds.length > 0) {
+            await tx.record_output_links.createMany({
+              data: article.sourceRecordIds.map((recordId) => ({
+                output_id: output.id,
+                record_id: recordId,
+                created_by: callerId,
+              })),
+            });
+          }
           const byline = article.authors.map((author) => ({
             id: randomUUID(),
             ...author,
@@ -606,24 +616,22 @@ export class OutputsService {
   /**
    * Refuses a source record the caller may not read.
    *
-   * `source_record_id` names the finding a work was written from. Naming
-   * a finding the caller may not read would leak its existence, so the
-   * caller has to be able to read it. A work with no finding behind it
-   * names nothing and is always allowed.
+   * `record_output_links` names the findings a work reports. Naming a
+   * finding the caller may not read would leak its existence, so the
+   * caller has to be able to read every one of them. A work with no
+   * finding behind it names none and is always allowed.
    */
-  private async assertSourceRecordReadable(
+  private async assertSourceRecordsReadable(
     callerId: string,
-    sourceRecordId: string | null,
+    sourceRecordIds: string[],
   ): Promise<void> {
-    if (!sourceRecordId) {
-      return;
-    }
-
-    if (!(await this.records.canLinkTo(sourceRecordId, callerId))) {
-      throw new CodedHttpException(
-        domainErrorCodes.outputs.outputSourceRecordInvalid,
-        HttpStatus.BAD_REQUEST,
-      );
+    for (const recordId of sourceRecordIds) {
+      if (!(await this.records.canLinkTo(recordId, callerId))) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputSourceRecordInvalid,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
     }
   }
 
@@ -917,6 +925,7 @@ export class OutputsService {
       capabilityMap,
       restrictedFiles,
       groupMap,
+      sourceRecordIds,
       authorAvatars,
     ] = await Promise.all([
       pinnedRevisionIds.length > 0
@@ -960,6 +969,7 @@ export class OutputsService {
       this.findVisibilityCapabilities(tx, outputIds, callerId),
       this.findRestrictedFiles(tx, outputIds, callerId),
       this.findOutputGroups(tx, outputIds, callerId),
+      this.findSourceRecordIds(tx, outputIds),
       this.resolveAuthorAvatars(
         tx,
         orderedOutputs.flatMap((o) =>
@@ -1008,6 +1018,7 @@ export class OutputsService {
         (pinnedRev && topicMap.get(pinnedRev.id)) ?? [],
         capabilityMap.get(o.id) ?? false,
         authorAvatars,
+        sourceRecordIds.get(o.id) ?? [],
       );
       const downloadablePdf = pdfs.get(o.id);
       const restricted = this.toRestrictedFileFields(
@@ -1289,6 +1300,10 @@ export class OutputsService {
       exists.output_authors.map((a) => a.user_id ?? ''),
     );
 
+    const sourceRecordIds = await this.findSourceRecordIds(this.prisma, [
+      outputId,
+    ]);
+
     const output = this.mapToOutputResponse(
       exists,
       revision,
@@ -1296,6 +1311,7 @@ export class OutputsService {
       topics,
       capability?.allowed ?? false,
       authorAvatars,
+      sourceRecordIds.get(outputId) ?? [],
     );
 
     // The research group the work is affiliated with, so the client can
@@ -1468,7 +1484,7 @@ export class OutputsService {
       doi,
       authors,
       topicIds,
-      sourceRecordId,
+      sourceRecordIds,
       ...metadata
     }: UpdateArticleDto,
   ): Promise<OutputResponseDto> {
@@ -1489,18 +1505,31 @@ export class OutputsService {
           doi === undefined &&
           authors === undefined &&
           topicIds === undefined &&
-          sourceRecordId === undefined &&
+          sourceRecordIds === undefined &&
           Object.values(metadata).every((value) => value === undefined)
         ) {
           return this.loadResponse(tx, outputId);
         }
 
-        if (sourceRecordId !== undefined) {
-          await this.assertSourceRecordReadable(callerId, sourceRecordId);
-          await tx.research_outputs.update({
-            where: { id: outputId },
-            data: { source_record_id: sourceRecordId ?? null },
+        if (sourceRecordIds !== undefined) {
+          // The list replaces the whole set: the findings a work reports
+          // are stated as one list, not as a series of edits.
+          const nextRecordIds = [
+            ...new Set((sourceRecordIds ?? []).map((id) => id.toLowerCase())),
+          ];
+          await this.assertSourceRecordsReadable(callerId, nextRecordIds);
+          await tx.record_output_links.deleteMany({
+            where: { output_id: outputId },
           });
+          if (nextRecordIds.length > 0) {
+            await tx.record_output_links.createMany({
+              data: nextRecordIds.map((recordId) => ({
+                output_id: outputId,
+                record_id: recordId,
+                created_by: callerId,
+              })),
+            });
+          }
         }
 
         const selectedTopics = topicIds?.map((id) => id.toLowerCase());
@@ -2637,6 +2666,8 @@ export class OutputsService {
       output.output_authors.map((a) => a.user_id ?? ''),
     );
 
+    const sourceRecordIds = await this.findSourceRecordIds(tx, [outputId]);
+
     return this.mapToOutputResponse(
       output,
       revision,
@@ -2644,7 +2675,42 @@ export class OutputsService {
       topics,
       false,
       authorAvatars,
+      sourceRecordIds.get(outputId) ?? [],
     );
+  }
+
+  /**
+   * The findings a set of works reports.
+   *
+   * The relation is many to many, so the answer is a list of record ids
+   * per work. The map holds the list under the work's id, and a work with
+   * no finding behind it is simply absent from it.
+   *
+   * The links are read for a whole page at once, so a page of a hundred
+   * works costs one query rather than a hundred.
+   */
+  private async findSourceRecordIds(
+    tx: Prisma.TransactionClient,
+    outputIds: string[],
+  ): Promise<Map<string, string[]>> {
+    if (outputIds.length === 0) {
+      return new Map();
+    }
+
+    const rows = await tx.record_output_links.findMany({
+      where: { output_id: { in: outputIds } },
+      select: { output_id: true, record_id: true },
+      orderBy: { created_at: 'asc' },
+    });
+
+    const map = new Map<string, string[]>();
+    for (const row of rows) {
+      const list = map.get(row.output_id) ?? [];
+      list.push(row.record_id);
+      map.set(row.output_id, list);
+    }
+
+    return map;
   }
 
   /** The database's own clock, so the server and the database agree. */
@@ -2690,6 +2756,7 @@ export class OutputsService {
     topics: OutputTopicResponseDto[],
     canChangeVisibility = false,
     authorAvatars: Map<string, string | null> = new Map(),
+    sourceRecordIds: string[] = [],
   ): OutputResponseDto {
     // Older releases may have no byline snapshot. Keep their authors readable.
     const byline =
@@ -2709,7 +2776,7 @@ export class OutputsService {
       accessGroupId: output.access_group_id ?? null,
       importState: output.import_state,
       currentReleaseId: output.current_release_id ?? null,
-      sourceRecordId: output.source_record_id ?? null,
+      sourceRecordIds,
       firstSharedAt: output.first_shared_at?.toISOString() ?? null,
       currentRevision: revision ? this.mapToRevisionResponse(revision) : null,
       authors: byline.length

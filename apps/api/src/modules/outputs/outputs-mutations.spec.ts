@@ -68,6 +68,11 @@ describe('OutputsController mutations', () => {
       findUnique: vi.fn(),
       update: vi.fn(),
     },
+    record_output_links: {
+      findMany: vi.fn().mockResolvedValue([]),
+      createMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     output_revisions: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -87,6 +92,11 @@ describe('OutputsController mutations', () => {
         findUnique: vi.fn(),
         findMany: vi.fn(),
         update: vi.fn(),
+      },
+      record_output_links: {
+        findMany: tx.record_output_links.findMany,
+        createMany: tx.record_output_links.createMany,
+        deleteMany: tx.record_output_links.deleteMany,
       },
       output_revisions: {
         findUnique: vi.fn(),

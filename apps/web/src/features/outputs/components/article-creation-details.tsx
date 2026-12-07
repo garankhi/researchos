@@ -34,6 +34,7 @@ import {
   type ArticleTopic,
 } from './article-details-topics';
 import { OutputLinkedArticleField } from './output-linked-article-field';
+import { OutputSourceRecordsField } from './output-source-records-field';
 
 export type ArticleDetails = OutputDetailsPayload;
 
@@ -115,6 +116,10 @@ export function ArticleCreationDetails({
     name: 'linkedArticleId',
     control: form.control,
   });
+  const { field: sourceRecordIds } = useController({
+    name: 'sourceRecordIds',
+    control: form.control,
+  });
   const { setValue } = form;
   useEffect(() => {
     if (!abstractEdited.current) setValue('abstract', suggestedAbstract ?? '');
@@ -179,6 +184,10 @@ export function ArticleCreationDetails({
                     onChange={linkedArticleId.onChange}
                   />
                 ) : null}
+                <OutputSourceRecordsField
+                  value={sourceRecordIds.value ?? []}
+                  onChange={sourceRecordIds.onChange}
+                />
                 {outputType === 'SOFTWARE' ? (
                   <OutputRepositoryUrlField />
                 ) : null}

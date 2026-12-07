@@ -18,7 +18,6 @@ import type { OutputResponseDtoScopeGroupId } from './outputResponseDtoScopeGrou
 import type { OutputResponseDtoScopeProjectId } from './outputResponseDtoScopeProjectId';
 import type { OutputResponseDtoScopeType } from './outputResponseDtoScopeType';
 import type { OutputResponseDtoSharingStatus } from './outputResponseDtoSharingStatus';
-import type { OutputResponseDtoSourceRecordId } from './outputResponseDtoSourceRecordId';
 import type { OutputRevisionResponseDto } from './outputRevisionResponseDto';
 import type { OutputTopicResponseDto } from './outputTopicResponseDto';
 import type { RequestableFileDto } from './requestableFileDto';
@@ -71,11 +70,8 @@ export interface OutputResponseDto {
    * @nullable
    */
   currentReleaseId: string | null;
-  /**
-   * The research record this work was written from — the validated finding the work reports. Null for a work that has no finding behind it, such as a work imported from OpenAlex.
-   * @nullable
-   */
-  sourceRecordId: OutputResponseDtoSourceRecordId;
+  /** The research records this work was written from — the validated findings the work reports. One work may report several findings, and one finding may be written up in many works. Empty for a work that has no finding behind it, such as a work imported from OpenAlex. */
+  sourceRecordIds: string[];
   /**
    * Timestamp when the output was first shared publicly.
    * @nullable

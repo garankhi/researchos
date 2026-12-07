@@ -527,7 +527,7 @@ Các bảng này được giữ trong thiết kế nhưng không bắt buộc ph
 | `project_members` | Thêm người tham gia project với role tương ứng; độc lập với thành viên group. Cột `role` là vai trò **đóng góp** (`expected_role_type`: CO_PI, METHODOLOGY_LEAD, DOMAIN_EXPERT, DATA_ENGINEER, STUDENT_RESEARCHER, CO_AUTHOR, ADVISOR_CONSULTANT), cột `membership_role` là vai trò **quyền** (`project_member_role`: PROJECT_LEADER, MEMBER) |
 | `project_milestones` | Chia project thành các mốc và theo dõi hạn/trạng thái |
 | `research_records` | Ghi vấn đề, câu hỏi, phương pháp, bằng chứng và phát hiện trong quá trình nghiên cứu; có thể gắn project/milestone/Topic; **record là phát hiện, không phải công trình** |
-| `research_outputs.source_record_id` | FK nullable tới `research_records(id)`: tác phẩm này được viết ra từ phát hiện nào; `ON DELETE SET NULL` |
+| `record_output_links` | Quan hệ **nhiều-nhiều** giữa phát hiện và công trình: một phát hiện sinh ra nhiều tác phẩm, và một tác phẩm viết ra nhiều phát hiện; `ON DELETE CASCADE` ở cả hai đầu |
 | `record_lineage` | Ghi record nào kế thừa phương pháp/dữ liệu hoặc kết quả từ record trước |
 | `output_links` | Quan hệ **giữa hai công trình**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |
 | `mentoring_records` | Ghi hoạt động hướng dẫn sinh viên và đề tài được hướng dẫn |
@@ -541,24 +541,31 @@ Leader của project là một hàng `project_members` có `membership_role='PRO
 
 Trong quá trình làm project, nhóm ghi nhận thí nghiệm ở `research_records`. Khi viết một bài để chia sẻ, dùng flow `research_outputs`/`output_revisions`. Research record là ghi chép nghiên cứu; output là công trình để chia sẻ. Schema hiện không có bảng liên kết trực tiếp project–output; không giả định tạo bài sẽ tự gắn vào project.
 
-### Từ phát hiện tới tác phẩm — 05/12/2026
+### Từ phát hiện tới tác phẩm — 05/12/2026, cập nhật 08/12/2026
 
-Record và công trình là hai thứ khác nhau, và giờ schema nối chúng với nhau. Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm: một bài hội nghị, một preprint, một poster, một dataset. Mỗi tác phẩm trỏ về **nhiều nhất một** record qua `research_outputs.source_record_id`.
+Record và công trình là hai thứ khác nhau, và giờ schema nối chúng với nhau. Quan hệ là **nhiều-nhiều**, qua bảng nối `record_output_links`.
+
+Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm: một bài hội nghị, một preprint, một poster, một dataset. Và một tác phẩm thường viết ra **nhiều** phát hiện — một bài báo thường dựa trên nhiều kết quả.
 
 ```
-research_records (một phát hiện)
-   │
-   ├── research_outputs (bài hội nghị)  ── source_record_id ──┐
-   ├── research_outputs (preprint)      ── source_record_id ──┼──► cùng một record
-   └── research_outputs (dataset)       ── source_record_id ──┘
+research_records (phát hiện)          research_outputs (tác phẩm)
+   │                                        │
+   ├── record_output_links ────────────────┤
+   │        ├── record A  ◄── link ──►  tác phẩm 1
+   │        └── record B  ◄── link ──►  tác phẩm 2
+   └── record C      ◄── link ──►  tác phẩm 3
 ```
 
-Cột FK **nullable**, vì cả hai chiều "thiếu" đều bình thường:
+Một hàng của `record_output_links` là **một khẳng định**: "tác phẩm này viết ra phát hiện này". Cặp `(output_id, record_id)` là duy nhất, nên cùng một khẳng định không thể nói hai lần.
 
-- Tác phẩm import từ OpenAlex không có record nào đứng sau. Không có gì được học bên trong ResearchOS; bài báo chỉ đơn giản là tồn tại.
-- Record được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một phát hiện đang được viết thành công trình có record và chưa có tác phẩm.
+Cả hai chiều "thiếu" đều bình thường:
 
-Vì vậy FK là `ON DELETE SET NULL`: tác phẩm sống lâu hơn record. Xoá record thì mất liên kết, còn bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá.
+- Tác phẩm import từ OpenAlex không có phát hiện nào đứng sau. Không có gì được học bên trong ResearchOS; bài báo chỉ đơn giản là tồn tại.
+- Phát hiện được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một phát hiện đang được viết thành công trình có record và chưa có tác phẩm.
+
+Vì vậy FK là `ON DELETE CASCADE` ở cả hai đầu: tác phẩm sống lâu hơn phát hiện. Xoá phát hiện thì mất liên kết, còn bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá.
+
+Liên kết **không cấp quyền truy cập**: cả hai đầu giữ audience, owner và luật riêng của mình. Một liên kết tới một tác phẩm riêng tư không nói gì về tác phẩm đó.
 
 ### Quan hệ giữa hai công trình
 
@@ -641,7 +648,7 @@ Backend phải dùng thao tác INSERT này cho bàn giao một người phụ tr
 | Revision ↔ Topic qua `output_topics` | Chủ đề thuộc nội dung phiên bản, không dùng Topic nháp để lọc bản đã đăng |
 | Revision ↔ File qua `output_revision_files` | Một phiên bản có nhiều file; một file có thể được dùng lại ở nhiều phiên bản của cùng bài |
 | Output ↔ Group qua `group_output_links` | Một bài có thể lên nhiều group mà không sao chép công trình |
-| Record → nhiều Output qua `research_outputs.source_record_id` | Một phát hiện sinh ra nhiều tác phẩm; một tác phẩm có nhiều nhất một record, và có thể không có record nào |
+| Record ↔ Output qua `record_output_links` | Quan hệ nhiều-nhiều: một phát hiện sinh ra nhiều tác phẩm, và một tác phẩm viết ra nhiều phát hiện; cả hai đều có thể đứng một mình |
 | Output ↔ Output qua `output_links` | Quan hệ vòng đời vật lý giữa hai tác phẩm; một đôi có thể có nhiều loại quan hệ khác nhau |
 | Output/Group → nhiều `resource_handovers` | Mỗi hàng bàn giao đúng một tài nguyên; giữ người cũ/mới, admin, thời gian và căn cứ |
 | Opportunity → nhiều application | Mỗi lần nộp là một hàng; rút rồi nộp lại giữ lịch sử |

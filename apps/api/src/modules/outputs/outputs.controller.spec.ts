@@ -102,6 +102,7 @@ describe('OutputsController & OutputsService', () => {
   const createTxMock = () => ({
     $queryRaw: vi.fn(),
     research_outputs: { findMany: vi.fn() },
+    record_output_links: { findMany: vi.fn().mockResolvedValue([]) },
     output_revisions: { findMany: vi.fn() },
     output_topics: { findMany: vi.fn() },
     researcher_profiles: { findMany: vi.fn().mockResolvedValue([]) },
@@ -114,6 +115,9 @@ describe('OutputsController & OutputsService', () => {
     research_outputs: {
       findUnique: vi.fn(),
       findMany: tx.research_outputs.findMany,
+    },
+    record_output_links: {
+      findMany: tx.record_output_links.findMany,
     },
     output_revisions: {
       findUnique: vi.fn(),
