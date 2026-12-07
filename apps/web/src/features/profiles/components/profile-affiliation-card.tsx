@@ -144,11 +144,15 @@ export function ProfileAffiliationCard() {
         }}
         onAdd={openAdd}
         onEdit={(entry) => {
-          const affiliation = affiliations.find((item) => item.id === entry.key);
+          const affiliation = affiliations.find(
+            (item) => item.id === entry.key,
+          );
           if (affiliation) openEdit(affiliation);
         }}
         onRemove={(entry) => {
-          const affiliation = affiliations.find((item) => item.id === entry.key);
+          const affiliation = affiliations.find(
+            (item) => item.id === entry.key,
+          );
           if (affiliation) setRemoving(affiliation);
         }}
       />

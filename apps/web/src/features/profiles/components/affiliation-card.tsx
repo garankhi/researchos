@@ -3,7 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import { Box, Flex, Heading, IconButton } from '@chakra-ui/react';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
-import { AffiliationEntry, type AffiliationEntryProps } from './affiliation-entry';
+import {
+  AffiliationEntry,
+  type AffiliationEntryProps,
+} from './affiliation-entry';
 
 /**
  * The card that lists the affiliations.

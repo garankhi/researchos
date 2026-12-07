@@ -160,11 +160,7 @@ export function OnboardingAuthorStep({
           gap="4"
           alignItems="start"
         >
-          <Box
-            bg="bg.panel"
-            boxShadow="xs"
-            p={{ base: '4', md: '5' }}
-          >
+          <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '5' }}>
             <RadioGroup.Root
               /*
                * The confirmed author counts as picked.

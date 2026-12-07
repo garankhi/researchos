@@ -154,8 +154,8 @@ function formatLocation(
   locale: string,
 ): string {
   const country = countryName(countryCode, locale);
-  const parts = [city, country].filter(
-    (value): value is string => Boolean(value),
+  const parts = [city, country].filter((value): value is string =>
+    Boolean(value),
   );
 
   return parts.join(', ');
