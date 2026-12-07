@@ -19,6 +19,7 @@ import type {
   ProfileResponseDto,
   ProfileTab,
 } from '../../types';
+import { ProfileAffiliationCard } from '../profile-affiliation-card';
 import { ProfileOutputItem } from '../profile-output-item';
 import { ProfileOutputsSkeleton } from '../profile-skeletons';
 
@@ -241,6 +242,12 @@ export function ProfileOverviewTab({
           </Box>
         )}
       </Box>
+
+      {/*
+       * The affiliation history, below the research card. It is the
+       * owner's own list, so a visitor does not see it.
+       */}
+      {isOwner ? <ProfileAffiliationCard /> : null}
     </Stack>
   );
 }

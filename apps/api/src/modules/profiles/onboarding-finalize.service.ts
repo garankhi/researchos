@@ -5,6 +5,7 @@ import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { AffiliationLookups } from './affiliation-lookups.js';
 import {
   affiliationKey,
+  isManualInstitutionId,
   primaryAffiliationKey,
 } from '../openalex/affiliation-primary.js';
 import { OpenAlexAuthorRecordService } from '../openalex/openalex-author-record.service.js';
@@ -261,6 +262,7 @@ export class OnboardingFinalizeService {
         const institution = await AffiliationLookups.institution(
           tx,
           affiliation.institutionRefId ?? null,
+          affiliation.ror ?? null,
         );
 
         resolved.push({ affiliation, institution });
@@ -295,7 +297,11 @@ export class OnboardingFinalizeService {
           data: {
             user_id: userId,
             institution_id: institutionId,
-            openalex_institution_id: affiliation.institutionId,
+            openalex_institution_id: isManualInstitutionId(
+              affiliation.institutionId,
+            )
+              ? null
+              : affiliation.institutionId,
             institution_ref_id: institution?.id ?? null,
             ror: institution?.ror ?? affiliation.ror ?? null,
             name: institution?.name ?? affiliation.name,

@@ -5,11 +5,6 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import type { UpdateAffiliationDtoDepartmentId } from './updateAffiliationDtoDepartmentId';
-import type { UpdateAffiliationDtoDepartmentName } from './updateAffiliationDtoDepartmentName';
-import type { UpdateAffiliationDtoDescription } from './updateAffiliationDtoDescription';
-import type { UpdateAffiliationDtoPositionId } from './updateAffiliationDtoPositionId';
-import type { UpdateAffiliationDtoPositionName } from './updateAffiliationDtoPositionName';
 
 export interface UpdateAffiliationDto {
   /** The internal id of the institution in the reference table. */
@@ -18,24 +13,24 @@ export interface UpdateAffiliationDto {
    * The internal id of the department, when the researcher picked one from the list.
    * @nullable
    */
-  departmentId?: UpdateAffiliationDtoDepartmentId;
+  departmentId?: string | null;
   /**
    * The name of the department, when it is not in the list. It creates the department.
    * @maxLength 255
    * @nullable
    */
-  departmentName?: UpdateAffiliationDtoDepartmentName;
+  departmentName?: string | null;
   /**
    * The internal id of the position, when the researcher picked one from the list.
    * @nullable
    */
-  positionId?: UpdateAffiliationDtoPositionId;
+  positionId?: string | null;
   /**
    * The name of the position, when it is not in the list. It creates the position.
    * @maxLength 255
    * @nullable
    */
-  positionName?: UpdateAffiliationDtoPositionName;
+  positionName?: string | null;
   /**
    * The month the affiliation started, 1 to 12.
    * @nullable
@@ -63,5 +58,5 @@ export interface UpdateAffiliationDto {
    * @maxLength 500
    * @nullable
    */
-  description?: UpdateAffiliationDtoDescription;
+  description?: string | null;
 }

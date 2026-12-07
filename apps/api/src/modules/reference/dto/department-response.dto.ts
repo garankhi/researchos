@@ -17,6 +17,7 @@ export class DepartmentResponseDto {
   @ApiProperty({
     description: 'The internal code of the department, when it has one.',
     example: 'FPTU-KTT',
+    type: 'string',
     nullable: true,
   })
   internalCode: string | null;
@@ -30,6 +31,7 @@ export class DepartmentResponseDto {
   @ApiProperty({
     description: 'The Vietnamese name of the department, when it has one.',
     example: 'Khoa Công nghệ Thông tin',
+    type: 'string',
     nullable: true,
   })
   nameVi: string | null;
@@ -38,6 +40,7 @@ export class DepartmentResponseDto {
     description:
       'The institution the department belongs to, or null when it is listed for the whole platform.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   institutionId: string | null;

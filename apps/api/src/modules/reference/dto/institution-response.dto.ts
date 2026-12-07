@@ -28,6 +28,7 @@ export class InstitutionResponseDto {
   @ApiProperty({
     description: 'The Vietnamese name of the institution, when it has one.',
     example: 'Trường Đại học FPT',
+    type: 'string',
     nullable: true,
   })
   nameVi: string | null;
@@ -35,14 +36,15 @@ export class InstitutionResponseDto {
   @ApiProperty({
     description: 'The ISO 3166-1 alpha-2 country code.',
     example: 'VN',
+    type: 'string',
     nullable: true,
   })
   countryCode: string | null;
 
   @ApiProperty({
-    description:
-      'The country subdivision code: the state, province or region.',
+    description: 'The country subdivision code: the state, province or region.',
     example: 'HN',
+    type: 'string',
     nullable: true,
   })
   countrySubdivisionCode: string | null;
@@ -50,6 +52,7 @@ export class InstitutionResponseDto {
   @ApiProperty({
     description: 'The city of the institution.',
     example: 'Hanoi',
+    type: 'string',
     nullable: true,
   })
   city: string | null;

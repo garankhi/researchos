@@ -5,10 +5,6 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import type { InstitutionResponseDtoCity } from './institutionResponseDtoCity';
-import type { InstitutionResponseDtoCountryCode } from './institutionResponseDtoCountryCode';
-import type { InstitutionResponseDtoCountrySubdivisionCode } from './institutionResponseDtoCountrySubdivisionCode';
-import type { InstitutionResponseDtoNameVi } from './institutionResponseDtoNameVi';
 
 export interface InstitutionResponseDto {
   /** The internal id of the institution. */
@@ -21,22 +17,22 @@ export interface InstitutionResponseDto {
    * The Vietnamese name of the institution, when it has one.
    * @nullable
    */
-  nameVi: InstitutionResponseDtoNameVi;
+  nameVi: string | null;
   /**
    * The ISO 3166-1 alpha-2 country code.
    * @nullable
    */
-  countryCode: InstitutionResponseDtoCountryCode;
+  countryCode: string | null;
   /**
    * The country subdivision code: the state, province or region.
    * @nullable
    */
-  countrySubdivisionCode: InstitutionResponseDtoCountrySubdivisionCode;
+  countrySubdivisionCode: string | null;
   /**
    * The city of the institution.
    * @nullable
    */
-  city: InstitutionResponseDtoCity;
+  city: string | null;
   /** The kinds of organisation the institution is, as the registry types them. */
   types: string[];
 }

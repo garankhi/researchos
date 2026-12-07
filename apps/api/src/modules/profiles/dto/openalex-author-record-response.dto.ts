@@ -125,6 +125,7 @@ export class OpenAlexAffiliationDto {
     description:
       'The internal id of the institution in the reference table, when it was resolved.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   institutionRefId: string | null;
@@ -132,6 +133,7 @@ export class OpenAlexAffiliationDto {
   @ApiProperty({
     description: 'The internal id of the department.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   departmentId: string | null;
@@ -147,6 +149,7 @@ export class OpenAlexAffiliationDto {
   @ApiProperty({
     description: 'The internal id of the position.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   positionId: string | null;

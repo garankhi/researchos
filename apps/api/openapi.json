@@ -12048,7 +12048,9 @@
             "name": "affiliationId",
             "required": true,
             "in": "path",
+            "description": "The stint of the history.",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -12123,7 +12125,9 @@
             "name": "affiliationId",
             "required": true,
             "in": "path",
+            "description": "The stint of the history.",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -21291,32 +21295,32 @@
             "nullable": true
           },
           "institutionRefId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the institution in the reference table. The researcher picks the institution from the dropdown, so this is what the row points at.",
             "format": "uuid",
             "nullable": true
           },
           "departmentId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the department, when the researcher picked one from the list.",
             "format": "uuid",
             "nullable": true
           },
           "departmentName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the department, when it is not in the list. It creates the department.",
             "example": "Faculty of Information Technology",
             "maxLength": 255,
             "nullable": true
           },
           "positionId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the position, when the researcher picked one from the list.",
             "format": "uuid",
             "nullable": true
           },
           "positionName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the position, when it is not in the list. It creates the position.",
             "example": "Lecturer",
             "maxLength": 255,
@@ -21340,7 +21344,7 @@
             "example": true
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "description": "What the researcher did there.",
             "example": "Taught the distributed systems course.",
             "maxLength": 500,
@@ -21475,19 +21479,19 @@
             "format": "uuid"
           },
           "institutionRefId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the institution in the reference table.",
             "format": "uuid",
             "nullable": true
           },
           "ror": {
-            "type": "object",
+            "type": "string",
             "description": "The ROR id of the institution.",
             "example": "05dxps055",
             "nullable": true
           },
           "openalexInstitutionId": {
-            "type": "object",
+            "type": "string",
             "description": "The OpenAlex institution id the row was prefilled from.",
             "example": "I109689652",
             "nullable": true
@@ -21498,67 +21502,67 @@
             "example": "FPT University"
           },
           "countryCode": {
-            "type": "object",
+            "type": "string",
             "description": "The ISO 3166-1 alpha-2 country code of the institution.",
             "example": "VN",
             "nullable": true
           },
           "city": {
-            "type": "object",
+            "type": "string",
             "description": "The city of the institution.",
             "example": "Ha Noi",
             "nullable": true
           },
           "institutionType": {
-            "type": "object",
+            "type": "string",
             "description": "The kind of institution.",
             "example": "EDUCATION",
             "nullable": true
           },
           "departmentId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the department.",
             "format": "uuid",
             "nullable": true
           },
           "departmentName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the department.",
             "example": "Faculty of Information Technology",
             "nullable": true
           },
           "positionId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the position.",
             "format": "uuid",
             "nullable": true
           },
           "positionName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the position.",
             "example": "Lecturer",
             "nullable": true
           },
           "startMonth": {
-            "type": "object",
+            "type": "integer",
             "description": "The month the affiliation started, 1 to 12.",
             "example": 9,
             "nullable": true
           },
           "yearStart": {
-            "type": "object",
+            "type": "integer",
             "description": "The first year the affiliation held.",
             "example": 2020,
             "nullable": true
           },
           "endMonth": {
-            "type": "object",
+            "type": "integer",
             "description": "The month the affiliation ended, 1 to 12.",
             "example": 6,
             "nullable": true
           },
           "yearEnd": {
-            "type": "object",
+            "type": "integer",
             "description": "The last year the affiliation held.",
             "example": 2026,
             "nullable": true
@@ -21572,7 +21576,7 @@
             "description": "Whether this is the affiliation the researcher is at now."
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "description": "What the researcher did there.",
             "example": "Taught the distributed systems course.",
             "nullable": true
@@ -21596,7 +21600,8 @@
           "endMonth",
           "yearEnd",
           "isCurrent",
-          "isPrimary"
+          "isPrimary",
+          "description"
         ]
       },
       "CreateAffiliationDto": {
@@ -21608,26 +21613,26 @@
             "format": "uuid"
           },
           "departmentId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the department, when the researcher picked one from the list.",
             "format": "uuid",
             "nullable": true
           },
           "departmentName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the department, when it is not in the list. It creates the department.",
             "example": "Faculty of Information Technology",
             "maxLength": 255,
             "nullable": true
           },
           "positionId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the position, when the researcher picked one from the list.",
             "format": "uuid",
             "nullable": true
           },
           "positionName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the position, when it is not in the list. It creates the position.",
             "example": "Lecturer",
             "maxLength": 255,
@@ -21663,14 +21668,14 @@
             "example": true
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "description": "What the researcher did there.",
             "example": "Taught the distributed systems course.",
             "maxLength": 500,
             "nullable": true
           },
           "openalexInstitutionId": {
-            "type": "object",
+            "type": "string",
             "description": "The OpenAlex institution id of the row, when the stint came from the prefilled timeline.",
             "example": "I109689652",
             "maxLength": 255,
@@ -21690,26 +21695,26 @@
             "format": "uuid"
           },
           "departmentId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the department, when the researcher picked one from the list.",
             "format": "uuid",
             "nullable": true
           },
           "departmentName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the department, when it is not in the list. It creates the department.",
             "example": "Faculty of Information Technology",
             "maxLength": 255,
             "nullable": true
           },
           "positionId": {
-            "type": "object",
+            "type": "string",
             "description": "The internal id of the position, when the researcher picked one from the list.",
             "format": "uuid",
             "nullable": true
           },
           "positionName": {
-            "type": "object",
+            "type": "string",
             "description": "The name of the position, when it is not in the list. It creates the position.",
             "example": "Lecturer",
             "maxLength": 255,
@@ -21745,7 +21750,7 @@
             "example": true
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "description": "What the researcher did there.",
             "example": "Taught the distributed systems course.",
             "maxLength": 500,
@@ -21955,25 +21960,25 @@
             "example": "FPT University"
           },
           "nameVi": {
-            "type": "object",
+            "type": "string",
             "description": "The Vietnamese name of the institution, when it has one.",
             "example": "Trường Đại học FPT",
             "nullable": true
           },
           "countryCode": {
-            "type": "object",
+            "type": "string",
             "description": "The ISO 3166-1 alpha-2 country code.",
             "example": "VN",
             "nullable": true
           },
           "countrySubdivisionCode": {
-            "type": "object",
+            "type": "string",
             "description": "The country subdivision code: the state, province or region.",
             "example": "HN",
             "nullable": true
           },
           "city": {
-            "type": "object",
+            "type": "string",
             "description": "The city of the institution.",
             "example": "Hanoi",
             "nullable": true
@@ -22009,7 +22014,7 @@
             "format": "uuid"
           },
           "internalCode": {
-            "type": "object",
+            "type": "string",
             "description": "The internal code of the department, when it has one.",
             "example": "FPTU-KTT",
             "nullable": true
@@ -22020,13 +22025,13 @@
             "example": "Faculty of Information Technology"
           },
           "nameVi": {
-            "type": "object",
+            "type": "string",
             "description": "The Vietnamese name of the department, when it has one.",
             "example": "Khoa Công nghệ Thông tin",
             "nullable": true
           },
           "institutionId": {
-            "type": "object",
+            "type": "string",
             "description": "The institution the department belongs to, or null when it is listed for the whole platform.",
             "format": "uuid",
             "nullable": true
@@ -22049,7 +22054,7 @@
             "format": "uuid"
           },
           "internalCode": {
-            "type": "object",
+            "type": "string",
             "description": "The internal code of the position, when it has one.",
             "example": "LECTURER",
             "nullable": true
@@ -22060,7 +22065,7 @@
             "example": "Lecturer"
           },
           "nameVi": {
-            "type": "object",
+            "type": "string",
             "description": "The Vietnamese name of the position, when it has one.",
             "example": "Giảng viên",
             "nullable": true

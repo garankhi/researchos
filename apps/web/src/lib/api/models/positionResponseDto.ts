@@ -5,8 +5,6 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import type { PositionResponseDtoInternalCode } from './positionResponseDtoInternalCode';
-import type { PositionResponseDtoNameVi } from './positionResponseDtoNameVi';
 
 export interface PositionResponseDto {
   /** The internal id of the position. */
@@ -15,12 +13,12 @@ export interface PositionResponseDto {
    * The internal code of the position, when it has one.
    * @nullable
    */
-  internalCode: PositionResponseDtoInternalCode;
+  internalCode: string | null;
   /** The name of the position. */
   name: string;
   /**
    * The Vietnamese name of the position, when it has one.
    * @nullable
    */
-  nameVi: PositionResponseDtoNameVi;
+  nameVi: string | null;
 }

@@ -2,7 +2,10 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
-import { affiliationKey, primaryAffiliationKey } from './affiliation-primary.js';
+import {
+  affiliationKey,
+  primaryAffiliationKey,
+} from './affiliation-primary.js';
 import { OpenAlexClient } from './openalex.client.js';
 import type {
   OpenAlexAffiliation,
@@ -202,7 +205,10 @@ export class OpenAlexAuthorRecordService {
     await tx.researcher_affiliations.deleteMany({ where: { user_id: userId } });
 
     const primary = primaryAffiliationKey(record.affiliations);
-    const institutions = await this.resolveInstitutions(tx, record.affiliations);
+    const institutions = await this.resolveInstitutions(
+      tx,
+      record.affiliations,
+    );
 
     for (const affiliation of record.affiliations) {
       const ror = normalizeRorId(affiliation.ror);

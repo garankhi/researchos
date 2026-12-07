@@ -57,6 +57,24 @@ export interface AffiliationTimelineEntry {
 }
 
 /**
+ * The prefix of an institution id the researcher made up.
+ *
+ * A stint the researcher adds by hand has no OpenAlex id, so the
+ * frontend gives it a synthetic one. The prefix marks the id as
+ * synthetic, so the server can tell a real OpenAlex id from a
+ * generated one and leave the OpenAlex column empty.
+ */
+export const MANUAL_INSTITUTION_ID_PREFIX = 'manual-';
+
+/**
+ * Whether an institution id was generated rather than reported by
+ * OpenAlex.
+ */
+export function isManualInstitutionId(institutionId: string): boolean {
+  return institutionId.startsWith(MANUAL_INSTITUTION_ID_PREFIX);
+}
+
+/**
  * The key of the affiliation the researcher is at now.
  *
  * Null when there is no affiliation at all.
@@ -146,9 +164,7 @@ export function primaryAffiliationKey(
  * It is the same shape as the unique constraint, so the key of a row and
  * the key of the constraint agree.
  */
-export function affiliationKey(
-  affiliation: AffiliationTimelineEntry,
-): string {
+export function affiliationKey(affiliation: AffiliationTimelineEntry): string {
   return [
     affiliation.institutionId,
     affiliation.positionId ?? '',

@@ -341,6 +341,11 @@ export class ProfilesController {
   @ApiNotFoundResponse({
     description: 'The affiliation does not belong to the caller.',
   })
+  @ApiParam({
+    name: 'affiliationId',
+    description: 'The stint of the history.',
+    format: 'uuid',
+  })
   @Patch('me/affiliations/:affiliationId')
   async updateMyAffiliation(
     @CurrentUserId() userId: string,
@@ -359,6 +364,11 @@ export class ProfilesController {
   })
   @ApiNotFoundResponse({
     description: 'The affiliation does not belong to the caller.',
+  })
+  @ApiParam({
+    name: 'affiliationId',
+    description: 'The stint of the history.',
+    format: 'uuid',
   })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete('me/affiliations/:affiliationId')

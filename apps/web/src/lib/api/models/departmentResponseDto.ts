@@ -5,9 +5,6 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import type { DepartmentResponseDtoInstitutionId } from './departmentResponseDtoInstitutionId';
-import type { DepartmentResponseDtoInternalCode } from './departmentResponseDtoInternalCode';
-import type { DepartmentResponseDtoNameVi } from './departmentResponseDtoNameVi';
 
 export interface DepartmentResponseDto {
   /** The internal id of the department. */
@@ -16,17 +13,17 @@ export interface DepartmentResponseDto {
    * The internal code of the department, when it has one.
    * @nullable
    */
-  internalCode: DepartmentResponseDtoInternalCode;
+  internalCode: string | null;
   /** The name of the department. */
   name: string;
   /**
    * The Vietnamese name of the department, when it has one.
    * @nullable
    */
-  nameVi: DepartmentResponseDtoNameVi;
+  nameVi: string | null;
   /**
    * The institution the department belongs to, or null when it is listed for the whole platform.
    * @nullable
    */
-  institutionId: DepartmentResponseDtoInstitutionId;
+  institutionId: string | null;
 }

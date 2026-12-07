@@ -130,35 +130,66 @@ export class AffiliationLookups {
    *
    * The institution is picked from the reference table, so it has to be
    * one of the rows the table holds.
+   *
+   * The ROR id is a second way in, because a stint the platform
+   * prefilled already knows its institution's ROR id — that is how the
+   * OpenAlex sync resolved it. The reference id is tried first because
+   * it is what the researcher picked, and the ROR id second because it
+   * is what the row already carried.
    */
   static async institution(
     tx: Prisma.TransactionClient,
     institutionId: string | null,
+    ror: string | null = null,
   ): Promise<ResolvedInstitution | null> {
-    if (institutionId === null) {
+    if (institutionId === null && ror === null) {
       return null;
     }
 
-    const institution = await tx.institutions.findFirst({
-      where: { id: institutionId, is_active: true },
-      select: {
-        id: true,
-        ror: true,
-        name: true,
-        name_vi: true,
-        country_code: true,
-        city: true,
-      },
-    });
+    const select = {
+      id: true,
+      ror: true,
+      name: true,
+      name_vi: true,
+      country_code: true,
+      city: true,
+    };
 
-    if (!institution) {
+    const byId =
+      institutionId === null
+        ? null
+        : await tx.institutions.findFirst({
+            where: { id: institutionId, is_active: true },
+            select,
+          });
+
+    if (byId) {
+      return byId;
+    }
+
+    if (institutionId !== null) {
+      /*
+       * The researcher picked an id the reference table does not hold —
+       * a row that was deactivated, or an id that never existed. It is
+       * refused rather than silently replaced by the ROR match: the
+       * pick is the newer answer, and falling back would write an
+       * institution the researcher did not choose.
+       */
       throw new CodedHttpException(
         domainErrorCodes.profiles.affiliationInstitutionInvalid,
         HttpStatus.BAD_REQUEST,
       );
     }
 
-    return institution;
+    const byRor =
+      ror === null
+        ? null
+        : await tx.institutions.findFirst({
+            where: { ror, is_active: true },
+            select,
+          });
+
+    return byRor;
   }
 
   /**
@@ -178,10 +209,7 @@ export class AffiliationLookups {
         ...(institutionId === null
           ? { institution_id: null }
           : {
-              OR: [
-                { institution_id: institutionId },
-                { institution_id: null },
-              ],
+              OR: [{ institution_id: institutionId }, { institution_id: null }],
             }),
       },
       select: { id: true },

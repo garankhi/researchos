@@ -182,6 +182,7 @@ export class OnboardingAffiliationDto {
     description:
       'The internal id of the institution in the reference table. The researcher picks the institution from the dropdown, so this is what the row points at.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   @IsOptional()
@@ -192,6 +193,7 @@ export class OnboardingAffiliationDto {
     description:
       'The internal id of the department, when the researcher picked one from the list.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   @IsOptional()
@@ -204,6 +206,7 @@ export class OnboardingAffiliationDto {
     example: 'Faculty of Information Technology',
     maxLength: 255,
     nullable: true,
+    type: 'string',
   })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
@@ -217,6 +220,7 @@ export class OnboardingAffiliationDto {
     description:
       'The internal id of the position, when the researcher picked one from the list.',
     format: 'uuid',
+    type: 'string',
     nullable: true,
   })
   @IsOptional()
@@ -229,6 +233,7 @@ export class OnboardingAffiliationDto {
     example: 'Lecturer',
     maxLength: 255,
     nullable: true,
+    type: 'string',
   })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
@@ -281,6 +286,7 @@ export class OnboardingAffiliationDto {
     example: 'Taught the distributed systems course.',
     maxLength: 500,
     nullable: true,
+    type: 'string',
   })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,

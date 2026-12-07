@@ -5,21 +5,6 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import type { ProfileAffiliationResponseDtoCity } from './profileAffiliationResponseDtoCity';
-import type { ProfileAffiliationResponseDtoCountryCode } from './profileAffiliationResponseDtoCountryCode';
-import type { ProfileAffiliationResponseDtoDepartmentId } from './profileAffiliationResponseDtoDepartmentId';
-import type { ProfileAffiliationResponseDtoDepartmentName } from './profileAffiliationResponseDtoDepartmentName';
-import type { ProfileAffiliationResponseDtoDescription } from './profileAffiliationResponseDtoDescription';
-import type { ProfileAffiliationResponseDtoEndMonth } from './profileAffiliationResponseDtoEndMonth';
-import type { ProfileAffiliationResponseDtoInstitutionRefId } from './profileAffiliationResponseDtoInstitutionRefId';
-import type { ProfileAffiliationResponseDtoInstitutionType } from './profileAffiliationResponseDtoInstitutionType';
-import type { ProfileAffiliationResponseDtoOpenalexInstitutionId } from './profileAffiliationResponseDtoOpenalexInstitutionId';
-import type { ProfileAffiliationResponseDtoPositionId } from './profileAffiliationResponseDtoPositionId';
-import type { ProfileAffiliationResponseDtoPositionName } from './profileAffiliationResponseDtoPositionName';
-import type { ProfileAffiliationResponseDtoRor } from './profileAffiliationResponseDtoRor';
-import type { ProfileAffiliationResponseDtoStartMonth } from './profileAffiliationResponseDtoStartMonth';
-import type { ProfileAffiliationResponseDtoYearEnd } from './profileAffiliationResponseDtoYearEnd';
-import type { ProfileAffiliationResponseDtoYearStart } from './profileAffiliationResponseDtoYearStart';
 
 export interface ProfileAffiliationResponseDto {
   /** Unique identifier of the affiliation. */
@@ -28,74 +13,74 @@ export interface ProfileAffiliationResponseDto {
    * The internal id of the institution in the reference table.
    * @nullable
    */
-  institutionRefId: ProfileAffiliationResponseDtoInstitutionRefId;
+  institutionRefId: string | null;
   /**
    * The ROR id of the institution.
    * @nullable
    */
-  ror: ProfileAffiliationResponseDtoRor;
+  ror: string | null;
   /**
    * The OpenAlex institution id the row was prefilled from.
    * @nullable
    */
-  openalexInstitutionId: ProfileAffiliationResponseDtoOpenalexInstitutionId;
+  openalexInstitutionId: string | null;
   /** The display name of the institution. */
   name: string;
   /**
    * The ISO 3166-1 alpha-2 country code of the institution.
    * @nullable
    */
-  countryCode: ProfileAffiliationResponseDtoCountryCode;
+  countryCode: string | null;
   /**
    * The city of the institution.
    * @nullable
    */
-  city: ProfileAffiliationResponseDtoCity;
+  city: string | null;
   /**
    * The kind of institution.
    * @nullable
    */
-  institutionType: ProfileAffiliationResponseDtoInstitutionType;
+  institutionType: string | null;
   /**
    * The internal id of the department.
    * @nullable
    */
-  departmentId: ProfileAffiliationResponseDtoDepartmentId;
+  departmentId: string | null;
   /**
    * The name of the department.
    * @nullable
    */
-  departmentName: ProfileAffiliationResponseDtoDepartmentName;
+  departmentName: string | null;
   /**
    * The internal id of the position.
    * @nullable
    */
-  positionId: ProfileAffiliationResponseDtoPositionId;
+  positionId: string | null;
   /**
    * The name of the position.
    * @nullable
    */
-  positionName: ProfileAffiliationResponseDtoPositionName;
+  positionName: string | null;
   /**
    * The month the affiliation started, 1 to 12.
    * @nullable
    */
-  startMonth: ProfileAffiliationResponseDtoStartMonth;
+  startMonth: number | null;
   /**
    * The first year the affiliation held.
    * @nullable
    */
-  yearStart: ProfileAffiliationResponseDtoYearStart;
+  yearStart: number | null;
   /**
    * The month the affiliation ended, 1 to 12.
    * @nullable
    */
-  endMonth: ProfileAffiliationResponseDtoEndMonth;
+  endMonth: number | null;
   /**
    * The last year the affiliation held.
    * @nullable
    */
-  yearEnd: ProfileAffiliationResponseDtoYearEnd;
+  yearEnd: number | null;
   /** Whether the researcher is still at this institution. */
   isCurrent: boolean;
   /** Whether this is the affiliation the researcher is at now. */
@@ -104,5 +89,5 @@ export interface ProfileAffiliationResponseDto {
    * What the researcher did there.
    * @nullable
    */
-  description?: ProfileAffiliationResponseDtoDescription;
+  description: string | null;
 }

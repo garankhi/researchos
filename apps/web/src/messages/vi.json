@@ -423,6 +423,10 @@
         "current": "Hiện tại",
         "add": "Thêm một tổ chức",
         "remove": "Bỏ tổ chức này",
+        "edit": "Sửa tổ chức này",
+        "editTitle": "Sửa quan hệ công tác",
+        "addTitle": "Thêm quan hệ công tác",
+        "save": "Lưu",
         "invalidSummary": "Hãy sửa các tổ chức được đánh dấu trước khi hoàn tất.",
         "institutionIdLabel": "Mã tổ chức: {id}",
         "department": "Khoa / Đơn vị",
@@ -1078,7 +1082,13 @@
         "project_milestone_owner_id_invalid": "Chọn một tài khoản hợp lệ.",
         "project_milestone_notes_invalid": "Ghi chú phải là văn bản.",
         "project_milestone_position_invalid": "Vị trí phải bằng 0 trở lên.",
-        "project_milestone_stage_value_invalid": "Chọn một giai đoạn cột mốc hợp lệ."
+        "project_milestone_stage_value_invalid": "Chọn một giai đoạn cột mốc hợp lệ.",
+        "affiliation_institution_required": "Hãy chọn một cơ quan.",
+        "affiliation_institution_invalid": "Cơ quan đã chọn không hợp lệ.",
+        "affiliation_department_invalid": "Khoa đã chọn không hợp lệ.",
+        "affiliation_position_invalid": "Chức danh đã chọn không hợp lệ.",
+        "affiliation_current_needs_end": "Quan hệ công tác hiện tại không được có ngày kết thúc.",
+        "affiliation_end_before_start": "Ngày kết thúc không được trước ngày bắt đầu."
       },
       "domain": {
         "follow_self": "Bạn không thể tự theo dõi mình.",

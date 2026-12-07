@@ -423,6 +423,10 @@
         "current": "Current",
         "add": "Add an affiliation",
         "remove": "Remove this affiliation",
+        "edit": "Edit this affiliation",
+        "editTitle": "Edit the affiliation",
+        "addTitle": "Add an affiliation",
+        "save": "Save",
         "invalidSummary": "Fix the highlighted affiliations before you finish.",
         "institutionIdLabel": "Institution id: {id}",
         "department": "Department",
@@ -1078,7 +1082,13 @@
         "project_milestone_owner_id_invalid": "Choose a valid account.",
         "project_milestone_notes_invalid": "The notes must be text.",
         "project_milestone_position_invalid": "The position must be zero or more.",
-        "project_milestone_stage_value_invalid": "Choose a valid stage for the milestone."
+        "project_milestone_stage_value_invalid": "Choose a valid stage for the milestone.",
+        "affiliation_institution_required": "Pick an institution.",
+        "affiliation_institution_invalid": "The chosen institution is not valid.",
+        "affiliation_department_invalid": "The chosen department is not valid.",
+        "affiliation_position_invalid": "The chosen position is not valid.",
+        "affiliation_current_needs_end": "A current affiliation cannot have an end date.",
+        "affiliation_end_before_start": "The end date cannot precede the start date."
       },
       "domain": {
         "follow_self": "You cannot follow yourself.",

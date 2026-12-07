@@ -18,6 +18,7 @@ export class PositionResponseDto {
   @ApiProperty({
     description: 'The internal code of the position, when it has one.',
     example: 'LECTURER',
+    type: 'string',
     nullable: true,
   })
   internalCode: string | null;
@@ -31,6 +32,7 @@ export class PositionResponseDto {
   @ApiProperty({
     description: 'The Vietnamese name of the position, when it has one.',
     example: 'Giảng viên',
+    type: 'string',
     nullable: true,
   })
   nameVi: string | null;

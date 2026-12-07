@@ -5,12 +5,6 @@
  * ResearchOS backend API
  * OpenAPI spec version: 0.0.1
  */
-import type { CreateAffiliationDtoDepartmentId } from './createAffiliationDtoDepartmentId';
-import type { CreateAffiliationDtoDepartmentName } from './createAffiliationDtoDepartmentName';
-import type { CreateAffiliationDtoDescription } from './createAffiliationDtoDescription';
-import type { CreateAffiliationDtoOpenalexInstitutionId } from './createAffiliationDtoOpenalexInstitutionId';
-import type { CreateAffiliationDtoPositionId } from './createAffiliationDtoPositionId';
-import type { CreateAffiliationDtoPositionName } from './createAffiliationDtoPositionName';
 
 export interface CreateAffiliationDto {
   /** The internal id of the institution in the reference table. */
@@ -19,24 +13,24 @@ export interface CreateAffiliationDto {
    * The internal id of the department, when the researcher picked one from the list.
    * @nullable
    */
-  departmentId?: CreateAffiliationDtoDepartmentId;
+  departmentId?: string | null;
   /**
    * The name of the department, when it is not in the list. It creates the department.
    * @maxLength 255
    * @nullable
    */
-  departmentName?: CreateAffiliationDtoDepartmentName;
+  departmentName?: string | null;
   /**
    * The internal id of the position, when the researcher picked one from the list.
    * @nullable
    */
-  positionId?: CreateAffiliationDtoPositionId;
+  positionId?: string | null;
   /**
    * The name of the position, when it is not in the list. It creates the position.
    * @maxLength 255
    * @nullable
    */
-  positionName?: CreateAffiliationDtoPositionName;
+  positionName?: string | null;
   /**
    * The month the affiliation started, 1 to 12.
    * @nullable
@@ -64,11 +58,11 @@ export interface CreateAffiliationDto {
    * @maxLength 500
    * @nullable
    */
-  description?: CreateAffiliationDtoDescription;
+  description?: string | null;
   /**
    * The OpenAlex institution id of the row, when the stint came from the prefilled timeline.
    * @maxLength 255
    * @nullable
    */
-  openalexInstitutionId?: CreateAffiliationDtoOpenalexInstitutionId;
+  openalexInstitutionId?: string | null;
 }
