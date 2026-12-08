@@ -35,6 +35,9 @@
     "db:seed": "pnpm run build && node scripts/seed.mjs",
     "db:seed:demo": "pnpm run build && node scripts/seed.mjs --demo",
     "db:seed:online": "pnpm run build && node scripts/seed-online.mjs",
+    "db:seed:institutions": "pnpm run build && node scripts/seed-institutions.mjs",
+    "db:seed:institutions:online": "pnpm run build && node scripts/seed-institutions-online.mjs",
+    "db:institutions:export": "node scripts/export-institutions.mjs",
     "db:taxonomy:export": "node scripts/export-taxonomy.mjs",
     "format": "prisma format",
     "format:check": "prisma format && git diff --exit-code prisma/schema.prisma",
@@ -48,6 +51,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "fflate": "0.8.3",
     "pg": "8.23.1",
     "reflect-metadata": "^0.2.2"
   },

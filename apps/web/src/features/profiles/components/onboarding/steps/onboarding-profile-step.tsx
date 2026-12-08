@@ -678,16 +678,12 @@ function OnAlexPrefillPanel({
        * the institution of the latest *authorship*, which for a
        * researcher who has moved is the one they left.
        */}
-      <Box bg="bg.panel" boxShadow="xs" p={{ base: '4', md: '5' }}>
-        <Stack gap="4">
-          <OnboardingAffiliationTimeline
-            key={confirmedAuthorId ?? 'no-author'}
-            affiliations={author.affiliations}
-            values={affiliationValues}
-            onChange={onAffiliationChange}
-          />
-        </Stack>
-      </Box>
+      <OnboardingAffiliationTimeline
+        key={confirmedAuthorId ?? 'no-author'}
+        affiliations={author.affiliations}
+        values={affiliationValues}
+        onChange={onAffiliationChange}
+      />
     </Stack>
   );
 }

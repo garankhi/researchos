@@ -225,6 +225,17 @@ export const domainErrorCodes = {
     avatarNotFound: 'profile_avatar_not_found',
     avatarInvalidType: 'profile_avatar_invalid_type',
     avatarSizeExceeded: 'profile_avatar_size_exceeded',
+    affiliationNotFound: 'profile_affiliation_not_found',
+    affiliationEndBeforeStart: 'profile_affiliation_end_before_start',
+    affiliationCurrentNeedsEnd: 'profile_affiliation_current_needs_end',
+    affiliationDepartmentInvalid: 'profile_affiliation_department_invalid',
+    affiliationPositionInvalid: 'profile_affiliation_position_invalid',
+    affiliationInstitutionInvalid: 'profile_affiliation_institution_invalid',
+  },
+  reference: {
+    institutionNotFound: 'reference_institution_not_found',
+    departmentNotFound: 'reference_department_not_found',
+    positionNotFound: 'reference_position_not_found',
   },
   interests: {
     topicNotFound: 'interest_topic_not_found',

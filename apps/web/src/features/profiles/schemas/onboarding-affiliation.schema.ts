@@ -2,41 +2,29 @@ import type {
   OnboardingAffiliationDto,
   OnboardingAffiliationDtoInstitutionType,
 } from '@/lib/api/models';
+import {
+  AFFILIATION_MAX_YEAR,
+  AFFILIATION_MIN_YEAR,
+  toYear,
+} from './affiliation-form.schema';
 
 /**
  * The affiliation timeline's rules.
  *
- * The timeline is editable, and an editable timeline has rules the rest
- * of the OpenAlex record does not: a row needs a name to be stored, its
- * years have to be plausible, and its end year must not precede its
- * start. They live here rather than in the component, because they are
- * rules rather than a view — and a rule that is only expressed in a
- * component can only be checked by rendering the component.
+ * They live here rather than in the component, because they are rules
+ * rather than a view.
  */
 
-/**
- * The earliest year an affiliation may start.
- *
- * The bound mirrors the backend's own: a year before the tenth century
- * is a typo rather than a career.
- */
-export const AFFILIATION_MIN_YEAR = 1000;
-
-/**
- * The latest year an affiliation may end.
- *
- * One year past the current one, because a researcher may already have
- * signed a contract for next year.
- */
-export const AFFILIATION_MAX_YEAR = new Date().getFullYear() + 1;
+export {
+  AFFILIATION_MAX_YEAR,
+  AFFILIATION_MIN_YEAR,
+  toYear as affiliationYear,
+};
 
 /**
  * The institution types OpenAlex reports.
  *
- * OpenAlex writes them in lower case and the platform stores them in
- * upper case, so the list is mapped rather than upper-cased blindly —
- * an unknown kind becomes `OTHER`, exactly as the backend maps it when
- * it writes a row of its own.
+ * An unknown kind becomes `OTHER`, exactly as the backend maps it.
  */
 const INSTITUTION_TYPES: Record<
   string,
@@ -66,29 +54,7 @@ export function openAlexInstitutionType(
 }
 
 /**
- * A year an input holds, as a number.
- *
- * An empty field means the year is unknown, and a year that is not a
- * number is unknown as well — the researcher is still typing, and the
- * backend refuses an absurd year anyway.
- */
-export function affiliationYear(value: string): number | null {
-  const trimmed = value.trim();
-  if (trimmed === '') {
-    return null;
-  }
-  const parsed = Number.parseInt(trimmed, 10);
-  if (!Number.isFinite(parsed)) {
-    return null;
-  }
-  return parsed;
-}
-
-/**
  * Whether a year is one the backend would accept.
- *
- * The range mirrors the backend's own, so the researcher learns about it
- * next to the input rather than from a rejected request.
  */
 export function isPlausibleAffiliationYear(value: string): boolean {
   const trimmed = value.trim();
@@ -117,11 +83,8 @@ export interface AffiliationEditableRow {
 /**
  * Why a row cannot be stored, or null when it can.
  *
- * The reasons are ordered so the researcher is told about the first
- * thing that has to be fixed.
- *
  * The code is the reason, not the sentence: the sentence is the
- * catalog's, and the catalog is what changes when the wording does.
+ * catalog's.
  */
 export type AffiliationProblem =
   | 'affiliation_name_required'
@@ -148,8 +111,8 @@ export function affiliationRowProblem(
     return 'affiliation_year_end_invalid';
   }
 
-  const start = affiliationYear(row.yearStart);
-  const end = affiliationYear(row.yearEnd);
+  const start = toYear(row.yearStart);
+  const end = toYear(row.yearEnd);
   if (start !== null && end !== null && end < start) {
     return 'onboarding_affiliation_years_invalid';
   }
@@ -185,8 +148,17 @@ export function sameAffiliationValues(
       (row.ror ?? null) === (other.ror ?? null) &&
       (row.countryCode ?? null) === (other.countryCode ?? null) &&
       (row.institutionType ?? null) === (other.institutionType ?? null) &&
+      (row.institutionRefId ?? null) === (other.institutionRefId ?? null) &&
+      (row.departmentId ?? null) === (other.departmentId ?? null) &&
+      (row.departmentName ?? null) === (other.departmentName ?? null) &&
+      (row.positionId ?? null) === (other.positionId ?? null) &&
+      (row.positionName ?? null) === (other.positionName ?? null) &&
+      (row.startMonth ?? null) === (other.startMonth ?? null) &&
       (row.yearStart ?? null) === (other.yearStart ?? null) &&
-      (row.yearEnd ?? null) === (other.yearEnd ?? null)
+      (row.endMonth ?? null) === (other.endMonth ?? null) &&
+      (row.yearEnd ?? null) === (other.yearEnd ?? null) &&
+      (row.isCurrent ?? false) === (other.isCurrent ?? false) &&
+      (row.description ?? null) === (other.description ?? null)
     );
   });
 }

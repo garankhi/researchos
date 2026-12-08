@@ -13,10 +13,13 @@
 //   2. Apply the migrations with `prisma migrate deploy`.
 //   3. Seed the taxonomy from the committed snapshot, together with the
 //      development accounts and the demo records.
+//   4. Seed the reference data from the committed snapshot: the
+//      institutions, the departments and the positions.
 //
-// Step 3 uses the offline seed, so the run needs no network and no OpenAlex
-// API key. The online variant, which fetches the taxonomy from OpenAlex, is
-// `pnpm db:seed:online` and has to be run separately.
+// Steps 3 and 4 use the offline seeds, so the run needs no network and no
+// OpenAlex API key. The online variants, which fetch the taxonomy from
+// OpenAlex and the registry from Zenodo, are `pnpm db:seed:online` and
+// `pnpm db:seed:institutions:online`, and they have to be run separately.
 //
 // The seed imports the compiled Prisma client from `dist/`, so the package
 // has to be built before this script runs. The `db:reset` script in
@@ -134,6 +137,10 @@ async function main() {
   log('');
   log('Seeding the taxonomy from the local snapshot ...');
   run('node', ['scripts/seed.mjs']);
+
+  log('');
+  log('Seeding the reference data from the local snapshot ...');
+  run('node', ['scripts/seed-institutions.mjs']);
 
   log('');
   log('The database is ready.');

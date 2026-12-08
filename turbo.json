@@ -117,6 +117,19 @@
       "passThroughEnv": ["DATABASE_URL"],
       "cache": false
     },
+    "db:seed:institutions": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["DATABASE_URL"],
+      "cache": false
+    },
+    "db:seed:institutions:online": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["DATABASE_URL"],
+      "cache": false
+    },
+    "db:institutions:export": {
+      "cache": false
+    },
     "db:taxonomy:export": {
       "cache": false
     },

@@ -4,6 +4,7 @@ import { Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { AvailabilityStatusEnum } from './dto/availability-status.enum.js';
+import { AffiliationsService } from './affiliations.service.js';
 import { OnboardingFinalizeService } from './onboarding-finalize.service.js';
 import { ProfilesController } from './profiles.controller.js';
 import { ProfilesService } from './profiles.service.js';
@@ -142,6 +143,15 @@ describe('ProfilesController', () => {
         {
           provide: OpenAlexAuthorRecordService,
           useValue: { trySyncAuthorRecord: vi.fn() },
+        },
+        {
+          provide: AffiliationsService,
+          useValue: {
+            findByUserId: vi.fn(),
+            create: vi.fn(),
+            update: vi.fn(),
+            remove: vi.fn(),
+          },
         },
       ],
     }).compile();
