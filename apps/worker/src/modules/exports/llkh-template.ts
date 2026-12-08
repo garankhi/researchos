@@ -67,7 +67,7 @@ function publicationBlock(output: Publication, number: number): Line[] {
       kind: 'body',
       text: `DOI: ${output.doi}`,
       link: doi
-        ? `https://doi.org/${encodeURIComponent(doi).replace('%2F', '/')}`
+        ? `https://doi.org/${encodeURIComponent(doi).replaceAll('%2F', '/')}`
         : undefined,
     });
   }
