@@ -45,6 +45,7 @@ const sampleArticle: ArticleEditValues = {
   doi: '',
   peerReviewed: 'yes',
   topicIds: ['water-quality'],
+  sourceRecordIds: [],
 };
 const samplePdf: ManageableArticlePdf = {
   id: 'example-pdf',

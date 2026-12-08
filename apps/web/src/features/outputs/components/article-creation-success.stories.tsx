@@ -15,10 +15,12 @@ const meta = {
   play: async ({ args, canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { level: 1 })).toBeVisible();
     const detailText = args.hasOptionalDetails
-      ? /^(Article details added|Đã thêm thông tin bổ sung)$/
+      ? /^(Details added|Đã thêm thông tin bổ sung)$/
       : /^(Optional details skipped|Đã bỏ qua thông tin bổ sung)$/;
     await expect(canvas.getByText(detailText)).toBeVisible();
-    const link = canvas.getByRole('link', { name: /View article|Xem bài báo/ });
+    const link = canvas.getByRole('link', {
+      name: /^(View Article|Xem Bài báo)$/,
+    });
     await expect(link.getAttribute('href')).toMatch(
       new RegExp(`/outputs/${args.outputId}$`),
     );

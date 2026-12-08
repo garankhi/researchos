@@ -245,6 +245,30 @@ CREATE TYPE "record_status" AS ENUM (
   'ARCHIVED'
 );
 
+--- The kind of check a validation is.
+---
+--- A validation is an act somebody performs on a record, and the kind
+--- says WHAT was checked. The vocabulary is deliberately about the human
+--- action, not about the record: it names who looked at what.
+---
+---   SUPERVISOR       the supervisor checked it - an authority claim
+---   PEER_REVIEW      a peer researcher checked it
+---   REPLICATION      somebody re-ran the method and got the same result
+---   DATA_CHECK       the data behind the claim was checked
+---   METHOD_REVIEW    the method was checked for soundness
+---
+--- There is no AI-scored value. A machine-proposed relation is not a
+--- validation: it lives in knowledge_graph_edges, where it carries a
+--- confidence score and waits for a human to confirm it. Two competing
+--- ways to trust a machine would be worse than one.
+CREATE TYPE "validation_type" AS ENUM (
+  'SUPERVISOR',
+  'PEER_REVIEW',
+  'REPLICATION',
+  'DATA_CHECK',
+  'METHOD_REVIEW'
+);
+
 CREATE TYPE "publication_status" AS ENUM (
   'UNPUBLISHED',
   'PUBLISHED'
@@ -260,6 +284,33 @@ CREATE TYPE "output_import_state" AS ENUM (
   'NONE',
   'CANDIDATE',
   'ACCEPTED'
+);
+
+--- The relation between two artifacts. This vocabulary is about the
+--- physical life of a work - the same work in two versions, a dataset
+--- shipped with a paper - and NOT about the knowledge a work carries.
+--- The knowledge relations (a record cites another record, a work uses a
+--- dataset) live in knowledge_graph_edges and record_lineage; mixing the
+--- two would make "cited by" indistinguishable from "is the preprint of".
+---
+--- The vocabulary is deliberately small and directional: the source is the
+--- later or the containing work, the target is the earlier or the
+--- contained one, so a reader can walk the chain in one direction.
+---
+--- LINKED_ARTICLE is the one relation the creation flow needs: the source
+--- work (a dataset, a software, a report) is the artifact behind, or
+--- accompanies, the target article. The direction is the one the author
+--- asserts, and it has NO inverse - the article does not claim the
+--- dataset, it simply names it. A work names exactly one linked article,
+--- which uq_output_link_one_linked_article enforces.
+CREATE TYPE "output_link_type" AS ENUM (
+  'PREPRINT_OF',
+  'PUBLISHED_VERSION_OF',
+  'SUPPLEMENTS',
+  'SUPPLEMENTED_BY',
+  'DERIVED_FROM',
+  'CONCURRENT_WITH',
+  'LINKED_ARTICLE'
 );
 
 CREATE TYPE "article_pdf_metadata_status" AS ENUM (
@@ -299,7 +350,8 @@ CREATE TYPE "search_entity_type" AS ENUM (
   'RESEARCHER',
   'GROUP',
   'OPPORTUNITY',
-  'PROJECT'
+  'PROJECT',
+  'RESEARCH_RECORD'
 );
 
 CREATE TYPE "group_output_status" AS ENUM (
@@ -341,7 +393,8 @@ CREATE TYPE "entity_types" AS ENUM (
   'GROUP',
   'PROJECT',
   'TOPIC',
-  'OUTPUT'
+  'OUTPUT',
+  'RESEARCH_RECORD'
 );
 
 CREATE TYPE "research_update_type" AS ENUM (
@@ -934,6 +987,10 @@ CREATE TABLE "research_outputs" (
   "access_group_id" uuid,
   "provenance_tag" data_provenance_type NOT NULL DEFAULT 'PAPER',
   "import_state" output_import_state NOT NULL DEFAULT 'NONE',
+  -- The records this work reports live in `record_output_links`, a join
+  -- table: one record may be written up in many works, and one work may
+  -- report many records. A work imported from OpenAlex has no record
+  -- behind it, so the join table may be empty.
   "last_synced_at" timestamptz,
   "first_shared_at" timestamptz,
   "archived_at" timestamptz,
@@ -1145,6 +1202,33 @@ CREATE TABLE "group_output_links" (
   PRIMARY KEY ("output_id", "group_id")
 );
 
+--- A relation between two artifacts: the preprint of a paper, the journal
+--- version that published it, the dataset shipped with it. This is a
+--- relation about the PHYSICAL life of a work, not about the knowledge it
+--- carries - a record citing another record lives in record_lineage, and
+--- a work citing another work lives in knowledge_graph_edges.
+---
+--- The two ends are named source and target rather than "parent" and
+--- "child" because the vocabulary is not a hierarchy: CONCURRENT_WITH is
+--- symmetric, and PREPRINT_OF is the inverse of PUBLISHED_VERSION_OF.
+--- The direction of a row therefore says what the author asserted, and
+--- the reverse row is a different assertion with the inverse word.
+---
+--- A link grants nothing. It records a fact about two works that both
+--- keep their own audience, their own owner and their own access rules.
+CREATE TABLE "output_links" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "source_output_id" uuid NOT NULL,
+  "target_output_id" uuid NOT NULL,
+  "link_type" output_link_type NOT NULL,
+  "created_by" uuid,
+  "note" text,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_output_link_not_self" CHECK (source_output_id <> target_output_id),
+  CONSTRAINT "ck_output_link_note" CHECK (note IS NULL OR length(btrim(note)) > 0),
+  CONSTRAINT "uq_output_link" UNIQUE ("source_output_id", "target_output_id", "link_type")
+);
+
 CREATE TABLE "achievement_posts" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "user_id" uuid NOT NULL,
@@ -1309,6 +1393,43 @@ CREATE TABLE "research_records" (
   CONSTRAINT "ck_record_group_scope" CHECK (visibility <> 'RESEARCH_GROUP' OR group_id IS NOT NULL)
 );
 
+CREATE TABLE "record_files" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "record_id" uuid NOT NULL,
+  "uploaded_by" uuid NOT NULL,
+  "storage_key" text UNIQUE NOT NULL,
+  "file_name" text NOT NULL,
+  "mime_type" varchar(100) NOT NULL,
+  "size_bytes" bigint NOT NULL,
+  "sha256" varchar(64) NOT NULL,
+  "visibility" visibility_level NOT NULL DEFAULT 'PRIVATE',
+  "access_group_id" uuid,
+  "is_available" boolean NOT NULL DEFAULT true,
+  "uploaded_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_record_file_size" CHECK (size_bytes > 0),
+  CONSTRAINT "ck_record_file_sha256" CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT "ck_record_file_access_scope" CHECK ((visibility = 'RESEARCH_GROUP' AND access_group_id IS NOT NULL) OR (visibility = 'FPTU_COMMUNITY') OR (visibility = 'PRIVATE' AND access_group_id IS NULL))
+);
+
+CREATE TABLE "record_creation_uploads" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "owner_id" uuid NOT NULL,
+  "storage_key" text UNIQUE NOT NULL,
+  "file_name" varchar(255) NOT NULL,
+  "mime_type" varchar(100) NOT NULL,
+  "size_bytes" bigint NOT NULL,
+  "sha256" varchar(64) NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  "expires_at" timestamptz NOT NULL,
+  "verified_at" timestamptz,
+  "consumed_at" timestamptz,
+  "consumed_file_id" uuid UNIQUE,
+  "storage_deleted_at" timestamptz,
+  CONSTRAINT "ck_record_creation_upload" CHECK (length(btrim(file_name)) > 0 AND size_bytes > 0 AND sha256 ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT "ck_record_creation_upload_expiry" CHECK (expires_at > created_at),
+  CONSTRAINT "ck_record_creation_upload_consumption" CHECK ((consumed_at IS NULL AND consumed_file_id IS NULL) OR (consumed_at IS NOT NULL AND consumed_file_id IS NOT NULL AND verified_at IS NOT NULL AND storage_deleted_at IS NULL))
+);
+
 CREATE TABLE "record_lineage" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "successor_record_id" uuid NOT NULL,
@@ -1317,6 +1438,64 @@ CREATE TABLE "record_lineage" (
   "rbl_origin_flag" boolean NOT NULL DEFAULT false,
   "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   CONSTRAINT "ck_lineage_not_self" CHECK (successor_record_id <> predecessor_record_id)
+);
+
+-- The records a work reports.
+--
+-- A record is the LEARNED KNOWLEDGE and a work is an ARTIFACT, and the
+-- two are joined many to many: one validated record may be written up in
+-- many works - a conference paper, a preprint, a poster, a dataset - and
+-- one work may report several records, because a paper usually rests on
+-- more than one result.
+--
+-- The link says where the work came from, not what the work says: the
+-- knowledge a work carries lives in knowledge_graph_edges. A link grants
+-- NO access: both ends keep their own audience and their own owner, so a
+-- link to a private work says nothing about that work.
+--
+-- A work may outlive its record, so deleting the record drops the link and
+-- leaves the work readable.
+CREATE TABLE "record_output_links" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "output_id" uuid NOT NULL,
+  "record_id" uuid NOT NULL,
+  "created_by" uuid,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "uq_record_output_link" UNIQUE ("output_id", "record_id")
+);
+
+-- The validations a record carries.
+--
+-- A validation is an ACT somebody performs: "I looked at this record and
+-- it holds". The row says who did it, what kind of check it was, and
+-- what the check looked at. It is a separate table rather than three
+-- columns on the record because a record may be validated more than once
+-- - by a supervisor, then by a peer who re-ran the method - and each of
+-- those is its own assertion with its own evidence.
+--
+-- The evidence here is NOT the record's own `evidence` column. That
+-- column is an attribute of the record: it says what backs the claim. The
+-- evidence here proves the validation act itself: what the validator
+-- actually looked at when they checked it.
+--
+-- The validator may be the owner of the record. Whether that is allowed
+-- is not a question the table answers - it is a question of authority:
+-- a supervisor who owns their own record may validate it, because they
+-- hold the authority the kind of check asks for. The row records who
+-- validated, so a reader can see it was self-attested.
+--
+-- A validation grants no access: the record keeps its own audience.
+CREATE TABLE "record_validations" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "record_id" uuid NOT NULL,
+  "validator_id" uuid NOT NULL,
+  "validation_type" validation_type NOT NULL,
+  "evidence" text,
+  "note" text,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "uq_record_validation" UNIQUE ("record_id", "validator_id", "validation_type"),
+  CONSTRAINT "ck_record_validation_evidence" CHECK ("evidence" IS NULL OR length(btrim("evidence")) > 0),
+  CONSTRAINT "ck_record_validation_note" CHECK ("note" IS NULL OR length(btrim("note")) > 0)
 );
 
 CREATE TABLE "knowledge_graph_edges" (
@@ -1381,8 +1560,8 @@ CREATE TABLE "search_index" (
   "authors_text" text,
   "doc" tsvector NOT NULL,
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  CONSTRAINT "ck_search_index_entity_type" CHECK (entity_type IN ('OUTPUT','RESEARCHER','GROUP','OPPORTUNITY','PROJECT')),
-  CONSTRAINT "ck_search_index_scope" CHECK (entity_type <> 'OUTPUT' OR (scope_type <> 'GROUP' OR access_group_id IS NULL OR access_group_id = scope_group_id)),
+  CONSTRAINT "ck_search_index_entity_type" CHECK (entity_type IN ('OUTPUT','RESEARCHER','GROUP','OPPORTUNITY','PROJECT','RESEARCH_RECORD')),
+  CONSTRAINT "ck_search_index_scope" CHECK (entity_type NOT IN ('OUTPUT','RESEARCH_RECORD') OR (scope_type <> 'GROUP' OR access_group_id IS NULL OR access_group_id = scope_group_id)),
   PRIMARY KEY ("entity_type", "entity_id")
 );
 
@@ -1553,6 +1732,19 @@ CREATE UNIQUE INDEX ON "output_files" ("output_id", "id");
 
 CREATE INDEX ON "group_output_links" ("group_id", "status", "requested_at");
 
+-- The links of one work: the reader follows the chain out of a work in
+-- both directions, so both ends are indexed.
+CREATE INDEX ON "output_links" ("source_output_id", "link_type");
+
+CREATE INDEX ON "output_links" ("target_output_id", "link_type");
+
+-- The works that report a given record, and the records a given work
+-- reports. The reader follows the relation out of either end, so both
+-- ends are indexed.
+CREATE INDEX ON "record_output_links" ("output_id");
+
+CREATE INDEX ON "record_output_links" ("record_id");
+
 CREATE UNIQUE INDEX "uq_opportunity_creator_create_key" ON "research_opportunities" ("creator_id", "create_idempotency_key");
 
 CREATE INDEX ON "research_opportunities" ("group_id");
@@ -1607,6 +1799,19 @@ CREATE INDEX "idx_research_projects_active" ON "research_projects" ("created_at"
 -- The index on `project_members (user_id, project_id)` already carries it.
 
 CREATE INDEX ON "research_records" ("owner_id");
+
+-- The attachments of one record: the reader opens a record and lists the
+-- documents that stand behind it.
+CREATE INDEX ON "record_files" ("record_id");
+
+-- The files a researcher uploaded themselves, for the owner's own view.
+CREATE INDEX ON "record_files" ("uploaded_by");
+
+-- The reader follows the validations out of the record, and the
+-- validator's own list of the records they checked is read the other way.
+CREATE INDEX ON "record_validations" ("record_id");
+
+CREATE INDEX ON "record_validations" ("validator_id");
 
 CREATE INDEX ON "knowledge_graph_edges" ("source_entity_type", "source_entity_id");
 
@@ -1710,6 +1915,20 @@ COMMENT ON COLUMN "research_outputs"."owner_id" IS 'MVP researcher explicitly ad
 
 COMMENT ON COLUMN "research_outputs"."import_state" IS 'State of the external ingest for this work. NONE: not from an external pull. CANDIDATE: pulled from OpenAlex, still waiting for a researcher to review it. ACCEPTED: a researcher confirmed the work is theirs; owner_id is set. This is a property of the work, not of a reviewer: rejecting a candidate is recorded per researcher in publication_claims.status = REJECTED and never changes this column, because one researcher rejecting a work says nothing about whether a co-author may still claim it. There is no global REJECTED or DISMISSED state - a rejected candidate is still stored, it is just never suggested again to the researcher who rejected it.';
 
+COMMENT ON TABLE "record_output_links" IS 'The records a work reports, and the works that report a record. A record is the LEARNED KNOWLEDGE and a work is an ARTIFACT; the relation is many to many, because one record may be written up in many works and one work may report several records. The link says where the work came from, not what the work says: the knowledge a work carries lives in knowledge_graph_edges. A link grants no access - both ends keep their own audience and their own owner. A work may outlive its record, so deleting the record drops the link and leaves the work readable.';
+
+COMMENT ON COLUMN "record_output_links"."created_by" IS 'Who asserted the link. Data, not proof of identity: the author of a link may be gone while the link stays.';
+
+COMMENT ON TABLE "record_validations" IS 'The validations a record carries. A validation is an ACT somebody performs: the row says who checked the record, what kind of check it was, and what the check looked at. It is a separate table rather than columns on the record because a record may be validated more than once - by a supervisor, then by a peer who re-ran the method - and each of those is its own assertion with its own evidence. The evidence here is NOT the record evidence column: that column is an attribute of the record and says what backs the claim, while this evidence proves the validation act itself. The validator may be the owner of the record - whether that is allowed is a question of authority, decided by can_validate_record, not by this table - and the row records who validated, so a reader can see the check was self-attested. A validation grants no access: the record keeps its own audience.';
+
+COMMENT ON COLUMN "record_validations"."validator_id" IS 'Who performed the validation. The validator is the session holder, never a value from the request body. The same person may not validate the same record twice in the same way: uq_record_validation makes the assertion unique.';
+
+COMMENT ON COLUMN "record_validations"."validation_type" IS 'What kind of check it was. SUPERVISOR is an authority claim and needs the group lead, the project lead or an admin; PEER_REVIEW, REPLICATION, DATA_CHECK and METHOD_REVIEW are expertise claims and any researcher who may read the record may perform them. There is no AI-scored value: a machine-proposed relation is not a validation and lives in knowledge_graph_edges instead.';
+
+COMMENT ON COLUMN "record_validations"."evidence" IS 'What the validation looked at - the proof that the check was actually performed. This is NOT the record evidence attribute, which says what backs the claim. An empty evidence is not stored.';
+
+COMMENT ON COLUMN "record_validations"."note" IS 'The validator comment, in their own words. Optional, but an empty note is not stored.';
+
 COMMENT ON TABLE "resource_handovers" IS 'Append-only owner/Leader handover ledger, not generic audit. BEFORE INSERT prepares evidence/time; AFTER INSERT locks resource, compares expected previous holder, checks declared actor is active ADMIN and recipient active researcher, and updates holder. For a group the holder is the set of GROUP_LEADER members, so a handover promotes the new user to GROUP_LEADER and demotes the previous leaders to MEMBER. Skipped ON CONFLICT inserts have no holder side effects; errors roll back history and holder together. SQL has partial history indexes for non-null output_id/group_id. Backend verifies authenticated actor/evidence; inactive previous holder requires institutional authorization. No automatic transfer or private-content bypass. Runtime must route all existing-holder changes through this table, never direct owner_id or membership-role updates.';
 
 COMMENT ON COLUMN "resource_handovers"."authorization_reference" IS 'Reference to verified consent/official authorization, not a client assertion. Backend verifies evidence before insert.';
@@ -1742,6 +1961,18 @@ COMMENT ON TABLE "output_revision_files" IS 'Reuse one immutable stored file in 
 
 COMMENT ON TABLE "group_output_links" IS 'Group curation only. Leader may directly insert ACCEPTED for an owned released work; no self-application. Pending/rejected new request preserves previous accepted pin. Removal clears ONLY this group pin. New released revision needs separate acceptance to replace group content. Root visibility always applies. No minimum group size.';
 
+COMMENT ON TABLE "output_links" IS 'The relation between two artifacts: the preprint of a paper, the journal version that published it, the dataset shipped with it. This is a relation about the physical life of a work, not about the knowledge it carries - a record that cites another record lives in record_lineage, and a work that cites another work lives in knowledge_graph_edges. A link grants nothing: both works keep their own audience, their own owner and their own access rules, and the link is only visible to a reader who may see both ends. The direction is what the author asserted: the source is the later or the containing work, the target the earlier or the contained one. The reverse of a link is a separate row with the inverse word (PREPRINT_OF and PUBLISHED_VERSION_OF), because the two say different things. A work may be linked to another work without any record behind it, and a link never implies that the two works share an owner.';
+
+COMMENT ON COLUMN "output_links"."source_output_id" IS 'The later or containing work: the published journal version of a preprint, the paper a dataset supplements, the work derived from an earlier one. It may not equal target_output_id.';
+
+COMMENT ON COLUMN "output_links"."target_output_id" IS 'The earlier or contained work: the preprint of a published paper, the dataset a paper ships, the work another one was derived from.';
+
+COMMENT ON COLUMN "output_links"."link_type" IS 'The relation between the two works. PREPRINT_OF and PUBLISHED_VERSION_OF are the two ends of one version chain; SUPPLEMENTS and SUPPLEMENTED_BY are its two ends as well; DERIVED_FROM points at the work a work was derived from; CONCURRENT_WITH says the two appeared at the same time and neither is derived from the other; LINKED_ARTICLE says the source work is the artifact behind, or accompanies, the target article. LINKED_ARTICLE has no inverse - the article does not claim the work, it simply names it - and a work names exactly one linked article, which uq_output_link_one_linked_article enforces.';
+
+COMMENT ON COLUMN "output_links"."created_by" IS 'Who asserted the relation. Data, not proof of identity: the author of a link may be gone while the link stays.';
+
+COMMENT ON COLUMN "output_links"."note" IS 'Why the relation holds, in the words of the person who asserted it. Optional, but an empty note is not stored.';
+
 COMMENT ON TABLE "research_opportunities" IS 'Personal opportunities allow NULL group/project. Creation in group/project scope requires management rights. Active researchers may manage existing opportunities as creator, active group leader or GROUP_LEADER; project leadership alone grants no edit access. An opportunity is a public job posting: a group publishes it to attract people from outside the group, so the scope never narrows who may read it. Kind, target audience and free-text role are independent and grant no access. SLA is calendar days including weekends/holidays. Deadline is the exact application cutoff.';
 
 COMMENT ON TABLE "opportunity_applications" IS 'SQL partial UNIQUE(opportunity_id,applicant_id) WHERE status <> WITHDRAWN. Resubmission inserts new ID only after previous withdrawal. Terminal rows are immutable; transition only from PENDING. SQL locks parent when inserting, checks OPEN/deadline/archive and researcher eligibility. Backend authenticates withdrawal actor and response handler; conditional updates prevent response/withdraw races. Closing does not decline old applications.';
@@ -1764,11 +1995,17 @@ COMMENT ON COLUMN "research_projects"."archived_at" IS 'An archived project is r
 
 COMMENT ON COLUMN "research_projects"."description" IS 'Free text that says what the project is about. Nullable: a project may be created without one, and it is the body of the project row in the search index.';
 
-COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history.';
+COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history. A record is the LEARNED KNOWLEDGE - what was learned - while research_outputs is an ARTIFACT - what was produced from it; the two are joined many to many by record_output_links, so a record may have many works, a work may report many records, and either may stand alone.';
+
+COMMENT ON COLUMN "research_records"."visibility" IS 'Who may read the record. PRIVATE is the owner working copy, RESEARCH_GROUP is the group the record belongs to, and FPTU_COMMUNITY is the top tier - the whole university. There is no level beyond it: ResearchOS is an FPTU-internal platform, so "visible on the public internet" is not a visibility this product models.';
 
 COMMENT ON COLUMN "research_records"."group_id" IS 'Explicit access scope for RESEARCH_GROUP visibility, even without a project.';
 
 COMMENT ON COLUMN "research_records"."topic_id" IS 'Subfield and Field are derived from this Topic.';
+
+COMMENT ON TABLE "record_files" IS 'Immutable payload metadata of the documents attached to a record. A record is the LEARNED KNOWLEDGE, so its files are the evidence behind it: the uploaded object is written once, and only its visibility and availability may change afterwards. An attachment is not an Article PDF - it is whatever document backs the claim, so nothing is extracted from it and no title, author or date is ever read out of it. The visibility of a file may never be broader than the visibility of the record that carries it, and the API enforces that rule because the database cannot compare two columns of two rows.';
+
+COMMENT ON TABLE "record_creation_uploads" IS 'Owner-scoped temporary evidence document. The session only verifies that the object landed and matches the declared digest; nothing is extracted from it and no job is submitted. Consumption links the verified object to its durable record_files row. Cleanup deletes only expired unconsumed objects.';
 
 COMMENT ON TABLE "knowledge_graph_edges" IS 'Polymorphic endpoints intentionally retained; backend validates existence, access and deletion handling. There are no database FKs for these endpoint UUIDs.';
 
@@ -1778,9 +2015,9 @@ COMMENT ON COLUMN "research_seminars"."organizer_id" IS 'Always a user; group af
 
 COMMENT ON TABLE "digest_preferences" IS 'Researcher opt-in only. Weekly MVP; no daily/monthly selector. Worker skips empty periods and rechecks role, account status, opt-out and visibility immediately before delivery.';
 
-COMMENT ON TABLE "search_index" IS 'Search index for the Search screen, covering five entity types: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT. A plain table, not a materialized view, so a publish is visible immediately instead of waiting for a refresh schedule. Triggers maintain it: sync_search_index upserts on the source rows, sync_search_index_delete removes the row when the source is deleted, guard_search_index_entity checks the polymorphic entity reference (entity_id has no foreign key because it points at five different tables). Only the current released revision of a SHARED output is indexed; an accepted but unpublished work stays out of Search and remains visible only in the owner profile. A project row is indexed while the project is running: an archived or cancelled project leaves the index. scope_type/scope_group_id/scope_project_id/audience are copied here so access filtering needs no join back to the source table. The document contains the author names, so a change to output_authors has to rebuild it (trigger sync_search_index_authors); deleting a researcher profile removes its index row even when the account is retained (trigger sync_search_index_profile_del). visible_search_index applies the same active-account requirement as can_view_output, so an unknown, NULL or inactive actor sees nothing.';
+COMMENT ON TABLE "search_index" IS 'Search index for the Search screen, covering six entity types: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT, RESEARCH_RECORD. A plain table, not a materialized view, so a publish is visible immediately instead of waiting for a refresh schedule. Triggers maintain it: sync_search_index upserts on the source rows, sync_search_index_delete removes the row when the source is deleted, guard_search_index_entity checks the polymorphic entity reference (entity_id has no foreign key because it points at six different tables). Only the current released revision of a SHARED output is indexed; an accepted but unpublished work stays out of Search and remains visible only in the owner profile. A project row is indexed while the project is running: an archived or cancelled project leaves the index. scope_type/scope_group_id/scope_project_id/audience are copied here so access filtering needs no join back to the source table. The document contains the author names, so a change to output_authors has to rebuild it (trigger sync_search_index_authors); deleting a researcher profile removes its index row even when the account is retained (trigger sync_search_index_profile_del). visible_search_index applies the same active-account requirement as can_view_output, so an unknown, NULL or inactive actor sees nothing.';
 
-COMMENT ON COLUMN "search_index"."entity_type" IS 'Which tab the row belongs to: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT. Constrained by the search_entity_type enum. Researcher, group and opportunity have no visibility column of their own - their access is derived from state (confirmed profile, active group, OPEN opportunity). A project row is visible to the people who reach the project: its lead, its members and the members of the group that owns it.';
+COMMENT ON COLUMN "search_index"."entity_type" IS 'Which tab the row belongs to: OUTPUT, RESEARCHER, GROUP, OPPORTUNITY, PROJECT, RESEARCH_RECORD. Constrained by the search_entity_type enum. Researcher, group and opportunity have no visibility column of their own - their access is derived from state (confirmed profile, active group, OPEN opportunity). A project row is visible to the people who reach the project: its lead, its members and the members of the group that owns it. A record carries its own visibility column, so a RESEARCH_RECORD row is indexed with the audience of the record itself.';
 
 COMMENT ON COLUMN "search_index"."entity_id" IS 'Primary key of the source row, together with entity_type. Polymorphic, so it carries no foreign key; guard_search_index_entity verifies it and sync_search_index_delete cleans it up.';
 
@@ -1863,7 +2100,6 @@ ALTER TABLE "group_directions" ADD FOREIGN KEY ("group_id") REFERENCES "research
 ALTER TABLE "group_directions" ADD FOREIGN KEY ("topic_id") REFERENCES "research_topics" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "research_outputs" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
-
 ALTER TABLE "research_outputs" ADD FOREIGN KEY ("owner_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "research_outputs" ADD FOREIGN KEY ("access_group_id") REFERENCES "research_groups" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
@@ -1944,6 +2180,36 @@ ALTER TABLE "group_output_links" ADD FOREIGN KEY ("accepted_by") REFERENCES "use
 
 ALTER TABLE "group_output_links" ADD FOREIGN KEY ("removed_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
+-- The links of a work are part of the work's history: deleting an
+-- artifact removes the relations that mention it, because a link to a
+-- deleted artifact describes nothing.
+ALTER TABLE "output_links" ADD FOREIGN KEY ("source_output_id") REFERENCES "research_outputs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "output_links" ADD FOREIGN KEY ("target_output_id") REFERENCES "research_outputs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The author of a link may be gone; the link itself stays.
+ALTER TABLE "output_links" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The records a work reports. A work may outlive its record, so
+-- deleting the record does not delete the work: the link is dropped
+-- instead, and the work stays readable.
+ALTER TABLE "record_output_links" ADD FOREIGN KEY ("output_id") REFERENCES "research_outputs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "record_output_links" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The author of a link may be gone; the link itself stays.
+ALTER TABLE "record_output_links" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The validations of a record. A record may not outlive its validations:
+-- deleting the record drops them, because a validation of a record that
+-- no longer exists is a claim about nothing.
+ALTER TABLE "record_validations" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The validator may be gone; the validation itself stays. A record that
+-- was checked by somebody who has since left FPTU is still a record that
+-- was checked.
+ALTER TABLE "record_validations" ADD FOREIGN KEY ("validator_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "achievement_posts" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "achievement_posts" ADD FOREIGN KEY ("group_id") REFERENCES "research_groups" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
@@ -2008,6 +2274,20 @@ ALTER TABLE "record_lineage" ADD FOREIGN KEY ("successor_record_id") REFERENCES 
 
 ALTER TABLE "record_lineage" ADD FOREIGN KEY ("predecessor_record_id") REFERENCES "research_records" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
+-- The attachments of a record. A record outlives nothing here: the file
+-- belongs to the record, so deleting the record takes its evidence with it.
+ALTER TABLE "record_files" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "record_files" ADD FOREIGN KEY ("uploaded_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "record_files" ADD FOREIGN KEY ("access_group_id") REFERENCES "research_groups" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The temporary upload session a record's file was prepared in.
+ALTER TABLE "record_creation_uploads" ADD FOREIGN KEY ("owner_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The durable file the verified session became.
+ALTER TABLE "record_creation_uploads" ADD FOREIGN KEY ("consumed_file_id") REFERENCES "record_files" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "knowledge_graph_edges" ADD FOREIGN KEY ("confirmed_by_user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "user_follows" ADD FOREIGN KEY ("follower_id") REFERENCES "users" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
@@ -2067,7 +2347,15 @@ CREATE INDEX idx_outbox_ready ON outbox(available_at) WHERE dispatched_at IS NUL
 CREATE UNIQUE INDEX uq_unrevoked_user_role ON user_role_assignments(user_id, role) WHERE revoked_at IS NULL;
 CREATE UNIQUE INDEX uq_local_topic_name ON research_topics(subfield_id, lower(name)) WHERE source = 'LOCAL';
 CREATE UNIQUE INDEX uq_output_editable_draft ON output_revisions(output_id) WHERE released_at IS NULL;
+-- At most one linked article per source work. The index is partial, so the
+-- other link types are unaffected: there the same source may point at many
+-- targets. LINKED_ARTICLE is the one relation the creation flow needs - the
+-- source work (a dataset, a software, a report) is the artifact behind, or
+-- accompanies, the target article.
+CREATE UNIQUE INDEX uq_output_link_one_linked_article ON output_links(source_output_id) WHERE link_type = 'LINKED_ARTICLE';
 CREATE INDEX idx_article_creation_uploads_cleanup ON article_creation_uploads(expires_at, id)
+ WHERE consumed_at IS NULL AND storage_deleted_at IS NULL;
+CREATE INDEX idx_record_creation_uploads_cleanup ON record_creation_uploads(expires_at, id)
  WHERE consumed_at IS NULL AND storage_deleted_at IS NULL;
 CREATE UNIQUE INDEX uq_application_not_withdrawn ON opportunity_applications(opportunity_id, applicant_id) WHERE status <> 'WITHDRAWN';
 CREATE INDEX idx_topic_search ON research_topics USING gin(name gin_trgm_ops);
@@ -2166,6 +2454,76 @@ CREATE FUNCTION can_manage_group(actor uuid, target uuid) RETURNS boolean LANGUA
 $$;
 CREATE FUNCTION can_manage_output(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT is_researcher(actor) AND EXISTS (SELECT 1 FROM research_outputs WHERE id=target AND owner_id=actor);
+$$;
+-- Who may read a record.
+--
+-- The audience of a record decides its reach, and the reach is the same
+-- one the API applies: the owner alone for a private record, the members
+-- of the record's group and project for a group record, and every active
+-- researcher for a community record.
+--
+-- A validation is performed ON a record, so the validator has to be
+-- able to read it — a validation of a record nobody can read is a claim
+-- about nothing that anybody could check.
+CREATE FUNCTION can_read_record(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT EXISTS (
+   SELECT 1 FROM research_records r
+   WHERE r.id = target
+     AND (
+       r.owner_id = actor
+       OR (
+         r.visibility = 'FPTU_COMMUNITY'
+         AND is_researcher(actor)
+       )
+       OR (
+         r.visibility = 'RESEARCH_GROUP'
+         AND (
+           (r.group_id IS NOT NULL AND is_group_member(actor, r.group_id))
+           OR (r.project_id IS NOT NULL AND EXISTS (
+             SELECT 1 FROM project_members pm
+             WHERE pm.project_id = r.project_id AND pm.user_id = actor))
+         )
+       )
+     ));
+$$;
+-- Who may perform a validation of a given kind on a given record.
+--
+-- Validation is an ACT somebody performs, so the question is not "is this
+-- your record" but "do you hold the authority this kind of check asks
+-- for". The two are separate: a supervisor who owns their own record may
+-- validate it, because they hold the authority; a peer may not validate
+-- a record they cannot read, because then they are not checking
+-- anything.
+--
+-- The kind decides the authority:
+--
+--   SUPERVISOR       an authority claim - the group's lead, the project's
+--                    lead, or an admin
+--   the other four   an expertise claim - any researcher who may read the
+--                    record
+--
+-- The owner is NOT excluded. Self-validation is allowed where the owner
+-- independently holds the authority, and the row records who validated,
+-- so a reader can see the check was self-attested. What is refused is a
+-- validation by somebody with no standing to make it.
+CREATE FUNCTION can_validate_record(actor uuid, target uuid, kind validation_type) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT is_researcher(actor) AND EXISTS (
+   SELECT 1 FROM research_records r
+   WHERE r.id = target
+     AND can_read_record(actor, r.id)
+     AND (
+       kind IN ('PEER_REVIEW','REPLICATION','DATA_CHECK','METHOD_REVIEW')
+       OR (
+         kind = 'SUPERVISOR' AND (
+           is_admin(actor)
+           OR (r.group_id IS NOT NULL AND has_group_management_authority(actor, r.group_id))
+           OR (r.project_id IS NOT NULL AND EXISTS (
+             SELECT 1 FROM project_members pm
+             WHERE pm.project_id = r.project_id AND pm.user_id = actor
+               AND pm.membership_role = 'PROJECT_LEADER'))
+         )
+       )
+     ));
 $$;
 -- The container of a work, resolved once and used by every policy below.
 --
@@ -2841,6 +3199,10 @@ $$;
 -- project member, and a member of the group that owns it. That is the same
 -- triple the output scope uses for a PROJECT-scoped work, so the project
 -- row reuses that branch rather than inventing a rule of its own.
+--
+-- A RESEARCH_RECORD row is scoped work like an OUTPUT row: a record has a
+-- group or a project, and a group-scoped record is not readable by the
+-- whole community. Its audience is copied from the record's visibility.
 -- The active-user requirement of can_view_output applies to every branch here:
 -- an unknown, NULL or inactive actor sees nothing at all, and an inactive
 -- owner does not reach their own private records either.
@@ -2848,7 +3210,7 @@ CREATE FUNCTION visible_search_index(actor uuid) RETURNS SETOF search_index LANG
  SELECT s.* FROM search_index s
  JOIN users u ON u.id=actor AND u.is_active
  WHERE s.owner_id = actor
-    OR (s.entity_type <> 'OUTPUT' AND s.entity_type <> 'PROJECT')
+    OR (s.entity_type NOT IN ('OUTPUT','RESEARCH_RECORD','PROJECT'))
     OR (s.entity_type <> 'PROJECT' AND s.audience = 'FPTU_COMMUNITY')
     OR (s.entity_type = 'PROJECT' AND EXISTS (
          SELECT 1 FROM research_projects p
@@ -3418,8 +3780,14 @@ CREATE TRIGGER guard_digest_delivery BEFORE INSERT OR UPDATE ON digest_deliverie
 --                 container of its own, so its row is visible to the people
 --                 who reach it. The owner is the project lead.
 --
+--   RESEARCH_RECORD indexed when the record is not archived. Its audience is
+--                 copied from the record's own visibility, so a group-scoped
+--                 record stays inside the group and a private one stays with
+--                 its owner. The owner is the researcher the record belongs to.
+--
 -- Drafts (accepted but not published), unconfirmed profiles, archived groups,
--- non-open opportunities and finished projects stay out of the index by
+-- non-open opportunities, finished projects and archived records stay out of
+-- the index by
 -- design.
 
 -- Recomputes the OUTPUT row of the index for one work. The work's document
@@ -3660,6 +4028,67 @@ BEGIN
     authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
 END $$;
 
+-- Recomputes the RESEARCH_RECORD row of the index for one record.
+--
+-- A record is not a work: it carries its own visibility column, so the
+-- rule for indexing it is derived from the record itself rather than
+-- from a release pointer. An archived record leaves the index; a private
+-- one stays in it with the PRIVATE audience, so its owner can find their
+-- own working copy the way an owner finds their own private work.
+--
+-- The audience is copied from the record's visibility, so the search
+-- filter needs no join back to research_records. FPTU_COMMUNITY is the
+-- top tier of the visibility axis: the product is FPTU-internal, so
+-- there is no audience beyond it.
+CREATE FUNCTION sync_research_record_search_index(target uuid) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  rec research_records%ROWTYPE;
+  eaud output_audience;
+  escope output_scope_type;
+  egroup uuid;
+  eproject uuid;
+  etitle text;
+  ebody text;
+  eauthors text;
+BEGIN
+  SELECT * INTO rec FROM research_records WHERE id=target;
+  IF NOT FOUND THEN
+    DELETE FROM search_index WHERE entity_type='RESEARCH_RECORD' AND entity_id=target;
+    RETURN;
+  END IF;
+  IF rec.record_status='ARCHIVED' THEN
+    DELETE FROM search_index WHERE entity_type='RESEARCH_RECORD' AND entity_id=target;
+    RETURN;
+  END IF;
+  CASE rec.visibility
+    WHEN 'PRIVATE' THEN eaud:='PRIVATE';
+    WHEN 'RESEARCH_GROUP' THEN eaud:='CONTAINER';
+    ELSE eaud:='FPTU_COMMUNITY';
+  END CASE;
+  -- The scope says where the record lives, the same way it does for a
+  -- work: the group it belongs to, or the project it was produced in.
+  IF rec.project_id IS NOT NULL THEN
+    escope:='PROJECT'; eproject:=rec.project_id; egroup:=rec.group_id;
+  ELSIF rec.group_id IS NOT NULL THEN
+    escope:='GROUP'; egroup:=rec.group_id; eproject:=NULL;
+  ELSE
+    escope:='PERSONAL'; egroup:=NULL; eproject:=NULL;
+  END IF;
+  etitle:=rec.title;
+  ebody:=coalesce(rec.problem_statement,'') || ' ' || coalesce(rec.claim,'') || ' ' || coalesce(rec.finding,'');
+  eauthors:=coalesce((SELECT usr.full_name FROM users usr WHERE usr.id=rec.owner_id),'');
+  INSERT INTO search_index(entity_type,entity_id,revision_id,owner_id,scope_type,scope_group_id,scope_project_id,audience,access_group_id,title,body,authors_text,doc)
+  VALUES ('RESEARCH_RECORD',rec.id,NULL,rec.owner_id,escope,egroup,eproject,eaud,egroup,
+          etitle, ebody, eauthors,
+          to_tsvector('simple', coalesce(etitle,'')||' '||coalesce(ebody,'')||' '||coalesce(eauthors,'')))
+  ON CONFLICT (entity_type,entity_id) DO UPDATE SET
+    revision_id=EXCLUDED.revision_id, owner_id=EXCLUDED.owner_id,
+    scope_type=EXCLUDED.scope_type, scope_group_id=EXCLUDED.scope_group_id,
+    scope_project_id=EXCLUDED.scope_project_id, audience=EXCLUDED.audience,
+    access_group_id=EXCLUDED.access_group_id, title=EXCLUDED.title, body=EXCLUDED.body,
+    authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
+END $$;
+
 CREATE FUNCTION sync_search_index() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   o research_outputs%ROWTYPE;
@@ -3730,6 +4159,10 @@ BEGIN
       PERFORM sync_project_search_index(OLD.project_id);
     END IF;
     RETURN NEW;
+  ELSIF TG_TABLE_NAME='research_records' THEN
+    PERFORM sync_research_record_search_index(NEW.id);
+    RETURN NEW;
+    RETURN NEW;
   END IF;
   RETURN NEW;
 END $$;
@@ -3743,6 +4176,7 @@ CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON group_membe
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_projects FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE OR DELETE ON project_members FOR EACH ROW EXECUTE FUNCTION sync_search_index();
+CREATE TRIGGER sync_search_index AFTER INSERT OR UPDATE ON research_records FOR EACH ROW EXECUTE FUNCTION sync_search_index();
 CREATE TRIGGER sync_search_index_ri BEFORE UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 -- The search document of a work contains its author names, so a change to the
@@ -3776,6 +4210,7 @@ CREATE TRIGGER sync_search_index_del AFTER DELETE ON users FOR EACH ROW EXECUTE 
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_groups FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('GROUP');
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_opportunities FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('OPPORTUNITY');
 CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_projects FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('PROJECT');
+CREATE TRIGGER sync_search_index_del AFTER DELETE ON research_records FOR EACH ROW EXECUTE FUNCTION sync_search_index_delete('RESEARCH_RECORD');
 
 -- Deleting the profile of a retained user also has to clean up the index.
 -- The delete trigger on users only fires when the account itself goes away;
@@ -3802,6 +4237,8 @@ BEGIN
     RAISE EXCEPTION 'Search index OPPORTUNITY points at a missing opportunity' USING ERRCODE='23503'; END IF;
   IF NEW.entity_type='PROJECT' AND NOT EXISTS (SELECT 1 FROM research_projects WHERE id=NEW.entity_id) THEN
     RAISE EXCEPTION 'Search index PROJECT points at a missing project' USING ERRCODE='23503'; END IF;
+  IF NEW.entity_type='RESEARCH_RECORD' AND NOT EXISTS (SELECT 1 FROM research_records WHERE id=NEW.entity_id) THEN
+    RAISE EXCEPTION 'Search index RESEARCH_RECORD points at a missing record' USING ERRCODE='23503'; END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER guard_search_index BEFORE INSERT OR UPDATE ON search_index FOR EACH ROW EXECUTE FUNCTION guard_search_index_entity();
@@ -3824,10 +4261,44 @@ CREATE TRIGGER guard_search_index BEFORE INSERT OR UPDATE ON search_index FOR EA
 --
 -- The function reads the source tables and writes only search_index, so it
 -- never fires the maintenance triggers and never changes any other data.
+--
+-- The rebuild does not move `updated_at` on a row whose content did not
+-- change. `updated_at` on the index is the moment the CONTENT last changed,
+-- and the Search screen orders by it, so a rebuild that bumped every row
+-- would push every work to the top of the list as if it had just been
+-- edited. That would break the Discovery timestamp a work keeps from the
+-- moment it was published.
+--
+-- The helper functions set `updated_at = clock_timestamp()` in their own
+-- upsert, so the value is written by the statement, not by the
+-- `touch_updated_at` trigger: disabling the trigger is not enough to
+-- preserve it. The rebuild therefore remembers the timestamps before it
+-- runs and restores them afterwards, putting back the old value on every
+-- row whose content the rebuild left alone.
+--
+-- A row whose content DID change keeps the new timestamp: the rebuild found
+-- it stale, and the moment it was corrected is the moment its content
+-- changed. The comparison is on the columns the helpers write, so a row
+-- that was already current is left exactly as it was.
 CREATE FUNCTION rebuild_search_index() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
   r record;
 BEGIN
+  -- Remember what the index looked like before the rebuild, so a row whose
+  -- content does not change can keep its timestamp.
+  CREATE TEMP TABLE IF NOT EXISTS search_index_timestamp_backup (
+    entity_type search_entity_type, entity_id uuid, updated_at timestamptz,
+    revision_id uuid, owner_id uuid, scope_type output_scope_type,
+    scope_group_id uuid, scope_project_id uuid, audience output_audience,
+    access_group_id uuid, title text, body text, authors_text text, doc tsvector
+  ) ON COMMIT DROP;
+  TRUNCATE search_index_timestamp_backup;
+  INSERT INTO search_index_timestamp_backup
+  SELECT entity_type, entity_id, updated_at, revision_id, owner_id, scope_type,
+         scope_group_id, scope_project_id, audience, access_group_id, title,
+         body, authors_text, doc
+    FROM search_index;
+
   -- Remove the rows that no longer belong in the index. A row that is not
   -- backed by an indexable source row is stale, whatever wrote it.
   DELETE FROM search_index s
@@ -3850,7 +4321,11 @@ BEGIN
      AND NOT EXISTS (
      SELECT 1 FROM research_projects p
       WHERE s.entity_type='PROJECT' AND p.id=s.entity_id
-        AND p.archived_at IS NULL AND p.status<>'CANCELLED');
+        AND p.archived_at IS NULL AND p.status<>'CANCELLED')
+     AND NOT EXISTS (
+     SELECT 1 FROM research_records rec
+      WHERE s.entity_type='RESEARCH_RECORD' AND rec.id=s.entity_id
+        AND rec.record_status<>'ARCHIVED');
 
   -- Recompute every indexable row. The helper deletes the row for an entity
   -- that must not be indexed, so a draft that was indexed by mistake leaves
@@ -3870,6 +4345,41 @@ BEGIN
   FOR r IN SELECT id FROM research_projects WHERE archived_at IS NULL AND status<>'CANCELLED' LOOP
     PERFORM sync_project_search_index(r.id);
   END LOOP;
+  FOR r IN SELECT id FROM research_records WHERE record_status<>'ARCHIVED' LOOP
+    PERFORM sync_research_record_search_index(r.id);
+  END LOOP;
+
+  -- Put the old timestamp back on every row whose content the rebuild did
+  -- not change. The rows the rebuild did not touch at all keep their
+  -- timestamp already, because they were never written.
+  --
+  -- The content columns are compared with IS NOT DISTINCT FROM, so a NULL
+  -- compares equal to a NULL and a row is only restored when it really is
+  -- unchanged.
+  --
+  -- The `touch_updated_at` trigger is disabled for this statement: it is a
+  -- BEFORE UPDATE trigger, so it would stamp the current time on every row
+  -- it touches and overwrite the very value being restored. The trigger is
+  -- restored right after, whatever happens.
+  ALTER TABLE search_index DISABLE TRIGGER sync_search_index_ri;
+
+  UPDATE search_index s
+     SET updated_at = b.updated_at
+    FROM search_index_timestamp_backup b
+   WHERE s.entity_type = b.entity_type
+     AND s.entity_id = b.entity_id
+     AND s.updated_at IS DISTINCT FROM b.updated_at
+     AND (s.revision_id, s.owner_id, s.scope_type, s.scope_group_id,
+          s.scope_project_id, s.audience, s.access_group_id, s.title, s.body,
+          s.authors_text, s.doc)
+      IS NOT DISTINCT FROM
+         (b.revision_id, b.owner_id, b.scope_type, b.scope_group_id,
+          b.scope_project_id, b.audience, b.access_group_id, b.title, b.body,
+          b.authors_text, b.doc);
+
+  ALTER TABLE search_index ENABLE TRIGGER sync_search_index_ri;
+
+  DROP TABLE search_index_timestamp_backup;
 END $$;
 
 -- Provenance rules (RES-14, RES-140). The CHECK constraints on

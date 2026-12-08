@@ -9,6 +9,7 @@ import {
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { OutputsController } from './outputs.controller.js';
 import { OutputsService } from './outputs.service.js';
@@ -67,6 +68,11 @@ describe('OutputsController mutations', () => {
       findUnique: vi.fn(),
       update: vi.fn(),
     },
+    record_output_links: {
+      findMany: vi.fn().mockResolvedValue([]),
+      createMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     output_revisions: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -86,6 +92,11 @@ describe('OutputsController mutations', () => {
         findUnique: vi.fn(),
         findMany: vi.fn(),
         update: vi.fn(),
+      },
+      record_output_links: {
+        findMany: tx.record_output_links.findMany,
+        createMany: tx.record_output_links.createMany,
+        deleteMany: tx.record_output_links.deleteMany,
       },
       output_revisions: {
         findUnique: vi.fn(),
@@ -114,6 +125,19 @@ describe('OutputsController mutations', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: ProvenanceService, useValue: provenanceMock },
         { provide: ArticleCreationUploadService, useValue: {} },
+        {
+          provide: RecordsService,
+          useValue: {
+            canLinkTo: vi.fn().mockResolvedValue(true),
+            // The published state of a record follows the works that
+            // report it, so every write path asks the records module to
+            // recompute it.
+            syncPublishedState: vi.fn().mockResolvedValue(undefined),
+            syncPublishedStateForOutput: vi.fn().mockResolvedValue(undefined),
+            linkedRecordIds: vi.fn().mockResolvedValue([]),
+            findLinkedRecords: vi.fn().mockResolvedValue([]),
+          },
+        },
       ],
     }).compile();
 

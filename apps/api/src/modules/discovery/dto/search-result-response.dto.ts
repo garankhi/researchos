@@ -69,7 +69,7 @@ export class FullTextMatchDto {
 export class SearchResultItemDto {
   @ApiProperty({
     description:
-      'Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`).',
+      'Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`, or `RESEARCH_RECORD`).',
     enum: SearchEntityType,
     example: SearchEntityType.OUTPUT,
   })

@@ -255,4 +255,66 @@ BEGIN
  RAISE NOTICE 'PASS the rebuild and the trigger produce the same index';
 END $$;
 
+-- A rebuild must not move the timestamp of a row whose content did not
+-- change.
+--
+-- `updated_at` on the index is the moment the CONTENT last changed, and the
+-- Search screen orders by it. A rebuild that bumped every row would push
+-- every work to the top of the list as if it had just been edited, and it
+-- would break the Discovery timestamp a work keeps from the moment it was
+-- published. So the rebuild has to leave the timestamp alone when the
+-- content is unchanged, and move it only when the content really changed.
+DO $$
+DECLARE
+ u uuid=gen_random_uuid(); o uuid; r uuid; before_ts timestamptz; after_ts timestamptz;
+BEGIN
+ INSERT INTO users(id,user_type,email,full_name,department_unit)
+ VALUES(u,'FACULTY','timestamp@test.invalid','Timestamp Tester','FPTU');
+ INSERT INTO researcher_profiles(user_id,profile_confirmed_at,bio)
+ VALUES(u,clock_timestamp(),'Timestamp bio.');
+ INSERT INTO research_outputs(id,sharing_status,owner_id,created_by)
+ VALUES(gen_random_uuid(),'DRAFT',u,u) RETURNING id INTO o;
+ INSERT INTO output_revisions(id,output_id,revision_no,title,abstract,created_by)
+ VALUES(gen_random_uuid(),o,1,'Timestamp Work','Timestamp abstract.',u) RETURNING id INTO r;
+ UPDATE output_revisions SET released_at=clock_timestamp(),released_by=u WHERE id=r;
+ UPDATE research_outputs SET sharing_status='SHARED',first_shared_at=clock_timestamp(),current_release_id=r WHERE id=o;
+
+ -- The work is indexed by the trigger as it is written. The timestamp is
+ -- put in the past, so a bump is unmistakable.
+ UPDATE search_index SET updated_at = '2020-01-01T00:00:00Z'
+  WHERE entity_type='OUTPUT' AND entity_id=o;
+ SELECT updated_at INTO before_ts FROM search_index
+  WHERE entity_type='OUTPUT' AND entity_id=o;
+
+ -- A rebuild that changes nothing must leave the timestamp alone.
+ PERFORM rebuild_search_index();
+ SELECT updated_at INTO after_ts FROM search_index
+  WHERE entity_type='OUTPUT' AND entity_id=o;
+ PERFORM pg_temp.assert_true(after_ts=before_ts,
+   'a rebuild leaves the timestamp of an unchanged row alone');
+
+ -- A rebuild that really changes the content moves the timestamp, because
+ -- that is when the content changed.
+ --
+ -- The index row is corrupted by hand, the way a broken trigger would
+ -- leave it. The released revision itself is immutable, so the source
+ -- cannot be edited to disagree with the index - the index is what is wrong,
+ -- and the rebuild is what puts it right.
+ UPDATE search_index SET title='Corrupted Title', updated_at='2020-01-01T00:00:00Z'
+  WHERE entity_type='OUTPUT' AND entity_id=o;
+ SELECT updated_at INTO before_ts FROM search_index
+  WHERE entity_type='OUTPUT' AND entity_id=o;
+
+ PERFORM rebuild_search_index();
+ SELECT updated_at INTO after_ts FROM search_index
+  WHERE entity_type='OUTPUT' AND entity_id=o;
+ PERFORM pg_temp.assert_true(after_ts>before_ts,
+   'a rebuild moves the timestamp of a row whose content changed');
+ PERFORM pg_temp.assert_true(
+  (SELECT title FROM search_index WHERE entity_type='OUTPUT' AND entity_id=o)='Timestamp Work',
+   'the rebuild writes the correct content back');
+
+ RAISE NOTICE 'PASS a rebuild preserves the timestamp of an unchanged row';
+END $$;
+
 ROLLBACK;

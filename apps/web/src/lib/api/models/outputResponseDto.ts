@@ -70,6 +70,8 @@ export interface OutputResponseDto {
    * @nullable
    */
   currentReleaseId: string | null;
+  /** The research records this work was written from — the validated records the work reports. One work may report several records, and one record may be written up in many works. Empty for a work that has no record behind it, such as a work imported from OpenAlex. */
+  sourceRecordIds: string[];
   /**
    * Timestamp when the output was first shared publicly.
    * @nullable

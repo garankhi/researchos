@@ -143,9 +143,6 @@ export function ArticlePdfSection({
 
   return (
     <Stack gap="2">
-      <Heading as="h2" size={{ base: 'sm', md: 'md' }}>
-        {edit('fullText')}
-      </Heading>
       <ArticlePdfManagement
         file={
           current?.visibility

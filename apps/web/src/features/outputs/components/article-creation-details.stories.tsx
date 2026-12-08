@@ -10,6 +10,7 @@ import { ArticleCreationDetails } from './article-creation-details';
 import { ArticleCreationSuccess } from './article-creation-success';
 
 const articleId = '73300f56-725f-441e-90b5-de66578dc2e1';
+const userId = 'b1f0a5a2-4f2c-4c4f-9c4a-9d2b1f0a5a21';
 
 /**
  * The researchers the people search answers with.
@@ -49,6 +50,27 @@ const reader: ArticlePdfReader = {
   }),
 };
 
+/**
+ * The articles the researcher owns.
+ *
+ * The linked-article picker lists the caller's own articles, so the
+ * stories need the outputs endpoint to answer.
+ */
+const ownArticles = [
+  {
+    id: 'e1f0a5a2-4f2c-4c4f-9c4a-9d2b1f0a5a31',
+    doi: '10.1234/mekong-water',
+    ownerId: userId,
+    currentRevision: { title: 'Water quality in the Mekong Delta' },
+  },
+  {
+    id: 'e1f0a5a2-4f2c-4c4f-9c4a-9d2b1f0a5a32',
+    doi: null,
+    ownerId: userId,
+    currentRevision: { title: 'Seasonal flooding records, 2019–2024' },
+  },
+];
+
 const meta = {
   title: 'Outputs/Article creation/Additional details',
   component: ArticleCreationDetails,
@@ -68,14 +90,17 @@ const meta = {
     ),
   ],
   args: {
+    outputType: 'ARTICLE',
+    userId,
     suggestions: [water, hydrology],
     onBack: fn(),
     onSubmit: fn(),
   },
   /*
-   * The byline picker searches the researchers and the topic picker
-   * searches the taxonomy, so the stories need both endpoints to answer
-   * — there is no network in Storybook.
+   * The byline picker searches the researchers, the topic picker searches
+   * the taxonomy and the linked-article picker lists the caller's own
+   * articles, so the stories need all three endpoints to answer — there
+   * is no network in Storybook.
    */
   beforeEach() {
     const interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => {
@@ -111,6 +136,25 @@ const meta = {
               page: 1,
               limit: 30,
               total: 3,
+              totalPages: 1,
+              hasPreviousPage: false,
+              hasNextPage: false,
+            },
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+        });
+      }
+      if (config.url === '/outputs') {
+        config.adapter = async () => ({
+          config,
+          data: {
+            items: ownArticles,
+            meta: {
+              page: 1,
+              limit: 100,
+              total: ownArticles.length,
               totalPages: 1,
               hasPreviousPage: false,
               hasNextPage: false,
@@ -165,13 +209,104 @@ export const AddDetails: Story = {
       }),
     );
     await userEvent.click(
-      canvas.getByRole('button', { name: /^(Add article|Thêm bài báo)$/ }),
+      canvas.getByRole('button', { name: /^(Add Article|Thêm Bài báo)$/ }),
     );
     await expect(args.onSubmit).toHaveBeenCalledWith({
       peerReviewed: false,
       journal: 'Mekong Research',
       topicIds: [climate.id],
     });
+  },
+};
+
+/**
+ * A Dataset has no journal, no topics and no peer-review answer — it
+ * keeps the abstract and may name the article it belongs to.
+ */
+export const DatasetDetails: Story = {
+  args: { outputType: 'DATASET' },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await expect(
+      canvas.queryByRole('textbox', { name: /Journal name|Tên tạp chí/ }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole('combobox', { name: /^(Topics|Chủ đề)$/ }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole('radio', { name: /Peer-reviewed|Đã qua bình duyệt/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: /^(Abstract|Tóm tắt)$/ }),
+      'Water quality measurements, 2019–2024',
+    );
+
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      canvas.getByRole('combobox', {
+        name: /^(Search your articles|Tìm trong các bài báo của bạn)$/,
+      }),
+    );
+    await userEvent.click(
+      await page.findByRole('option', {
+        name: /Water quality in the Mekong Delta/,
+      }),
+    );
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: /^(Add Dataset|Thêm Bộ dữ liệu)$/ }),
+    );
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      abstract: 'Water quality measurements, 2019–2024',
+      linkedArticleId: ownArticles[0].id,
+    });
+  },
+};
+
+/**
+ * A Software keeps the abstract, may name the article it belongs to and
+ * carries the repository it lives in.
+ */
+export const SoftwareDetails: Story = {
+  args: { outputType: 'SOFTWARE' },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole('textbox', {
+        name: /^(Repository URL|Đường dẫn kho mã)$/,
+      }),
+      'https://github.com/lab/mekong-tools',
+    );
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: /^(Add Software|Thêm Phần mềm)$/,
+      }),
+    );
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      repositoryUrl: 'https://github.com/lab/mekong-tools',
+    });
+  },
+};
+
+/**
+ * A Patent stands on its own: it keeps the abstract and names no article.
+ */
+export const PatentDetails: Story = {
+  args: { outputType: 'PATENT' },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(
+      canvas.queryByRole('combobox', {
+        name: /^(Search your articles|Tìm trong các bài báo của bạn)$/,
+      }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole('textbox', {
+        name: /^(Repository URL|Đường dẫn kho mã)$/,
+      }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole('button', { name: /^(Add Patent|Thêm Bằng sáng chế)$/ }),
+    );
+    await expect(args.onSubmit).toHaveBeenCalledWith({});
   },
 };
 
@@ -193,9 +328,14 @@ export const SuggestionsUnavailable: Story = {
   args: { suggestions: [], suggestionsUnavailable: true },
   globals: { locale: 'vi', viewport: { value: 'mobile1' } },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByRole('status')).toHaveTextContent(
-      'Hiện chưa lấy được gợi ý',
-    );
+    /*
+     * Two fields report their state with a live region: the topic
+     * suggestions and the records the work may report. So the
+     * suggestion is named rather than taken as the only one.
+     */
+    const suggestion = canvas.getByText(/Hiện chưa lấy được gợi ý/);
+    await expect(suggestion).toBeVisible();
+    await expect(suggestion).toHaveAttribute('role', 'status');
     // The picker floats over the page, so its list is outside the canvas.
     const page = within(canvasElement.ownerDocument.body);
     const search = canvas.getByRole('combobox', { name: 'Chủ đề' });
@@ -204,7 +344,7 @@ export const SuggestionsUnavailable: Story = {
     const option = await page.findByRole('option', { name: hydrology.name });
     await waitFor(() => expect(option).toBeVisible());
     await userEvent.click(option);
-    await userEvent.click(canvas.getByRole('button', { name: 'Thêm bài báo' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Thêm Bài báo' }));
     await expect(args.onSubmit).toHaveBeenCalledWith({
       topicIds: [hydrology.id],
     });
@@ -244,6 +384,7 @@ export const CompleteFlow: Story = {
         <div hidden={step !== 'basics'}>
           <ArticleCreationBasics
             reader={reader}
+            outputType="ARTICLE"
             scope={{ scopeType: 'PERSONAL' }}
             onScopeChange={() => {}}
             onContinue={(values) => {
@@ -303,7 +444,7 @@ export const FromDrawerToSuccess: Story = {
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(await page.findByRole('option', { name: /Minh An/ }));
     await userEvent.type(
-      canvas.getByRole('textbox', { name: /^(Year|Năm)$/ }),
+      canvas.getByRole('textbox', { name: /^(Year|Năm)/ }),
       '2025',
     );
     await userEvent.click(
@@ -330,7 +471,7 @@ export const FromDrawerToSuccess: Story = {
     );
     await expect(
       await canvas.findByRole('heading', {
-        name: /Your article has been published|Đã thêm bài báo/,
+        name: /Your Article has been published|Đã thêm Bài báo/,
       }),
     ).toBeVisible();
     await expect(

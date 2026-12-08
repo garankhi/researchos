@@ -23,15 +23,43 @@ import type {
  */
 export const DEFAULT_OPENALEX_API_URL = 'https://api.openalex.org';
 
+/**
+ * Every OpenAlex work type, mapped onto the platform vocabulary.
+ *
+ * OpenAlex models 25 work types. All of them are mapped: a work whose
+ * kind OpenAlex knows must not be flattened into `ARTICLE`, because that
+ * silently corrupts the record — the reader sees a paper where the
+ * author published a dataset or a software package.
+ *
+ * An OpenAlex type outside this list is not a known kind but a value we
+ * cannot classify, so it becomes `OTHER` (`mapOutputType`).
+ */
 const OPENALEX_TYPE_MAP = new Map<string, OutputType>([
   ['article', OutputType.ARTICLE],
+  ['book-chapter', OutputType.BOOK_CHAPTER],
+  ['book', OutputType.BOOK],
+  ['conference-paper', OutputType.CONFERENCE_PAPER],
+  ['dataset', OutputType.DATASET],
+  ['dissertation', OutputType.DISSERTATION],
   ['preprint', OutputType.PREPRINT],
   ['review', OutputType.REVIEW],
   ['editorial', OutputType.EDITORIAL],
-  ['book-chapter', OutputType.BOOK_CHAPTER],
-  ['book', OutputType.BOOK],
-  ['dataset', OutputType.DATASET],
-  ['dissertation', OutputType.DISSERTATION],
+  ['book-review', OutputType.BOOK_REVIEW],
+  ['report', OutputType.REPORT],
+  ['letter', OutputType.LETTER],
+  ['paratext', OutputType.PARATEXT],
+  ['peer-review', OutputType.PEER_REVIEW],
+  ['reference-entry', OutputType.REFERENCE_ENTRY],
+  ['conference-abstract', OutputType.CONFERENCE_ABSTRACT],
+  ['supplementary-materials', OutputType.SUPPLEMENTARY_MATERIALS],
+  ['data-paper', OutputType.DATA_PAPER],
+  ['software-paper', OutputType.SOFTWARE_PAPER],
+  ['software', OutputType.SOFTWARE],
+  ['standard', OutputType.STANDARD],
+  ['study-registration', OutputType.STUDY_REGISTRATION],
+  ['erratum', OutputType.ERRATUM],
+  ['retraction', OutputType.RETRACTION],
+  ['other', OutputType.OTHER],
 ]);
 
 /** Maximum works per page OpenAlex allows. */
@@ -144,11 +172,18 @@ function shortId(value: unknown): string | null {
   return bare === '' ? null : bare;
 }
 
-/** Maps a raw OpenAlex `type` onto the platform vocabulary. */
+/**
+ * Maps a raw OpenAlex `type` onto the platform vocabulary.
+ *
+ * An unknown or missing type becomes `OTHER`, never `ARTICLE`: the
+ * platform has to be able to say "this is a kind we could not name"
+ * instead of claiming the work is a paper. `ARTICLE` is a claim about
+ * the work, and the import has no basis for making it.
+ */
 export function mapOutputType(rawType: unknown): OutputType {
   const mapped =
     typeof rawType === 'string' ? OPENALEX_TYPE_MAP.get(rawType) : undefined;
-  return mapped ?? OutputType.ARTICLE;
+  return mapped ?? OutputType.OTHER;
 }
 
 /** Normalises paging options shared by the works list methods. */

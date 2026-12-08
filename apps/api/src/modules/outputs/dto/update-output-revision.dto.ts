@@ -1,6 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { OUTPUT_TYPES, OutputType } from '@researchos/database';
+import { Transform, type TransformFnParams } from 'class-transformer';
 import {
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -11,6 +13,17 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { trimText } from '../../../common/dto/submitted-value.js';
+
+/**
+ * Trims and upper-cases a submitted output type.
+ *
+ * The vocabulary is upper-case (`DATASET`), but a person may type
+ * `Dataset`. The value is normalised **before** the enum check, so the
+ * check sees the canonical form and the stored value is canonical too.
+ */
+function normalizeOutputType({ value }: TransformFnParams): unknown {
+  return typeof value === 'string' ? value.trim().toUpperCase() : value;
+}
 
 /**
  * The editable metadata of a work's draft revision.
@@ -100,13 +113,18 @@ export class UpdateOutputRevisionDto {
 
   @ApiPropertyOptional({
     description:
-      'Type classification of the work (e.g. ARTICLE, DATASET, PREPRINT).',
-    type: String,
+      'Type classification of the work. Must be one of the platform ' +
+      'output types (e.g. ARTICLE, DATASET, SOFTWARE, POSTER).',
+    enum: OUTPUT_TYPES,
     maxLength: 50,
     example: 'ARTICLE',
   })
-  @IsOptional()
-  @IsString({ message: 'output_type_invalid' })
+  // `null` is not a value the field can hold — the column is not
+  // nullable — so it is validated rather than skipped. `undefined`
+  // (the field absent) is the only thing that means "leave it alone".
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(normalizeOutputType)
+  @IsEnum(OutputType, { message: 'output_type_invalid' })
   @MaxLength(50, { message: 'output_type_too_long' })
-  outputType?: string;
+  outputType?: OutputType;
 }

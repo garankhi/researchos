@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto.js';
+import { MANUAL_OUTPUT_TYPE_VALUES } from '../output-type-vocabulary.js';
 
 /**
  * Query parameters for listing visible research outputs.
@@ -33,4 +34,15 @@ export class ListOutputsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   authorId?: string;
+
+  @ApiPropertyOptional({
+    enum: [...MANUAL_OUTPUT_TYPE_VALUES],
+    description:
+      'Filter outputs whose current revision carries this kind of work ' +
+      '— Paper (article), Dataset, Software, Report or Patent.',
+    example: 'ARTICLE',
+  })
+  @IsOptional()
+  @IsEnum(MANUAL_OUTPUT_TYPE_VALUES, { message: 'output_type_invalid' })
+  outputType?: string;
 }

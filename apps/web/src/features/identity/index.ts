@@ -9,6 +9,7 @@
 export { AccountMenu } from './components/account-menu';
 export { AccountSlot } from './components/account-slot';
 export { AddResearchDrawer } from './components/add-research-drawer';
+export type { OnPlatformOutputType } from '@/utils/on-platform-output-type';
 export { LoginForm } from './components/login-form';
 export { RequireAuth } from './components/require-auth';
 export { RequireOnboarding } from './components/require-onboarding';
@@ -23,6 +24,7 @@ export { useLogout } from './hooks/use-logout';
 export { useMe } from './hooks/use-me';
 export { useSession } from './hooks/use-session';
 export { useCurrentUser } from './hooks/use-session';
+export { useSessionStore } from './store/session-store';
 export { loginFormSchema } from './schemas/login-form.schema';
 export type { LoginFormValues } from './schemas/login-form.schema';
 export { initialsOf } from './utils/initials';

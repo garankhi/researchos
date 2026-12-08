@@ -6,7 +6,6 @@ import {
   Container,
   Flex,
   Grid,
-  Heading,
   Stack,
   Tabs,
 } from '@chakra-ui/react';
@@ -21,16 +20,16 @@ import { useOutputFileAccess } from '../hooks/use-output-file-access';
 import { useOutputFiles } from '../hooks/use-output-files';
 import { useUpdateArticleAbstract } from '../hooks/use-update-article-abstract';
 import { OutputAbstract } from './output-abstract';
-import { ArticlePdfSection } from './article-pdf-section';
+import { OutputFullTextSection } from './output-full-text-section';
 import {
   OutputDownloadPrimaryButton,
-  OutputFiles,
   OutputShareButton,
 } from './output-actions';
 import { OutputDetailActionsMenu } from './output-detail-actions-menu';
 import { OutputHeader } from './output-header';
 import { OutputHistory } from './output-history';
-import { OutputReferences } from './output-references';
+import { OutputLinkedWorks } from './output-linked-works';
+import { OutputLinkedRecords } from './output-linked-records';
 import { OutputSidebar } from './output-sidebar';
 import { OutputDetailSkeleton } from './output-skeletons';
 
@@ -128,6 +127,24 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
         ) ?? files?.[0])
       : files?.[0];
 
+  /*
+   * Who may change the relations of this work.
+   *
+   * A link is a claim about the work, so the work's owner makes it. The
+   * backend refuses anyone else with `output_not_owner`.
+   *
+   * The two relations differ in one respect: a record may only be
+   * linked to a work that is SHARED and has a release — the link is
+   * written against that release, and a work that reports nothing to
+   * the world has no release to write against. So the records panel
+   * offers its controls only then, while naming an article is allowed
+   * as soon as the work exists.
+   */
+  const canManageLinks = capability.isOwner;
+  const canManageRecords =
+    canManageLinks &&
+    output.sharingStatus === 'SHARED' &&
+    Boolean(output.currentReleaseId);
   return (
     <Tabs.Root
       as="main"
@@ -169,8 +186,8 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                 <Tabs.Trigger value="overview" height="12" px="0">
                   {t('detail.tabsOverview')}
                 </Tabs.Trigger>
-                <Tabs.Trigger value="references" height="12" px="0">
-                  {t('detail.tabsReferences')}
+                <Tabs.Trigger value="linked-works" height="12" px="0">
+                  {t('detail.tabsLinkedWorks')}
                 </Tabs.Trigger>
                 <Tabs.Trigger value="history" height="12" px="0">
                   {t('detail.tabsHistory')}
@@ -237,47 +254,42 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                   />
                 </Box>
 
-                {canManageArticle && revision && files ? (
-                  <ArticlePdfSection
-                    key={output.id}
+                <Box bg="bg.panel" boxShadow="xs">
+                  <OutputFullTextSection
                     outputId={output.id}
-                    revisionId={revision.id}
+                    revisionId={revision?.id ?? ''}
                     files={files}
+                    canManageArticle={canManageArticle}
+                    isFilesLoading={filesQuery.isLoading}
+                    isFilesFailed={filesQuery.isFailed}
+                    onRetryFiles={() => void filesQuery.refetch()}
+                    requestableFiles={output.requestableFiles}
+                    onRequestFileAccess={requestFileAccess}
+                    onDownloadError={() => void refreshFileAccess()}
                   />
-                ) : (
-                  <Box bg="bg.panel" boxShadow="xs">
-                    <Box
-                      px={{ base: '4', md: '6' }}
-                      py="4"
-                      borderBottomWidth="1px"
-                      borderColor="border"
-                    >
-                      <Heading as="h2" size="md" fontWeight="bold">
-                        {t('detail.filesTitle')}
-                      </Heading>
-                    </Box>
-                    <Box p={{ base: '4', md: '6' }}>
-                      <OutputFiles
-                        files={files}
-                        access={{
-                          requestableFiles: output.requestableFiles,
-                          onRequest: requestFileAccess,
-                        }}
-                        onDownloadError={() => void refreshFileAccess()}
-                        isLoading={filesQuery.isLoading}
-                        isFailed={filesQuery.isFailed}
-                        onRetry={() => void filesQuery.refetch()}
-                      />
-                    </Box>
-                  </Box>
-                )}
+                </Box>
               </Stack>
             </Tabs.Content>
 
-            <Tabs.Content value="references" pt="0">
-              <Box bg="bg.panel" boxShadow="xs">
-                <OutputReferences />
-              </Box>
+            {/*
+             * The linked works tab holds two categories: the works this
+             * one is linked to, and the records it reports. They are two
+             * panels rather than two sections of one panel, so each keeps
+             * the heading the panel shape carries — and so a failure in
+             * one category never blanks the other.
+             */}
+            <Tabs.Content value="linked-works" pt="0">
+              <Stack gap="4">
+                <OutputLinkedWorks
+                  outputId={output.id}
+                  canManage={canManageLinks}
+                />
+                <OutputLinkedRecords
+                  outputId={output.id}
+                  canManage={canManageRecords}
+                  expectedRevisionId={output.currentReleaseId}
+                />
+              </Stack>
             </Tabs.Content>
 
             <Tabs.Content value="history" pt="0">

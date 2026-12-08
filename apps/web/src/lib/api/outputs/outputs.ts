@@ -28,14 +28,18 @@ import type {
   AttachArticlePdfResponseDtoEnvelope,
   CreateArticleDto,
   CreateArticleResponseDtoEnvelope,
+  CreateOutputRecordLinkDto,
   HomeFeedResponseDtoEnvelope,
   OutputFileResponseDtoEnvelope,
+  OutputRecordLinksControllerAddRecordLink201Envelope,
+  OutputRecordLinksControllerRemoveRecordLinkEnvelope,
   OutputResponseDtoEnvelope,
   OutputRevisionResponseDtoEnvelope,
   OutputsControllerCreateArticleHeaders,
   OutputsControllerFindAllParams,
   OutputsControllerFindFilesEnvelope,
   OutputsControllerFindHomeFeedParams,
+  OutputsControllerFindLinkedRecordsEnvelope,
   OutputsControllerFindRevisionHistoryEnvelope,
   OutputsControllerFindRevisionsEnvelope,
   PaginatedOutputsResponseDtoEnvelope,
@@ -1192,6 +1196,288 @@ export function useOutputsControllerFindFiles<
 }
 
 /**
+ * Returns the records the specified work was written from — the research records it names as its sources. Only the records the caller may read are listed: a record the caller cannot read is left out, so the list never leaks the existence of a record the caller has no access to.
+ * @summary List the records a research output reports
+ */
+export const outputsControllerFindLinkedRecords = (
+  outputId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<OutputsControllerFindLinkedRecordsEnvelope>(
+    { url: `/outputs/${outputId}/records`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getOutputsControllerFindLinkedRecordsQueryKey = (
+  outputId: string,
+) => {
+  return [`/outputs/${outputId}/records`] as const;
+};
+
+export const getOutputsControllerFindLinkedRecordsQueryOptions = <
+  TData = Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getOutputsControllerFindLinkedRecordsQueryKey(outputId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>
+  > = ({ signal }) =>
+    outputsControllerFindLinkedRecords(outputId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outputId !== null && outputId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type OutputsControllerFindLinkedRecordsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>
+>;
+export type OutputsControllerFindLinkedRecordsQueryError = ApiErrorResponseDto;
+
+export function useOutputsControllerFindLinkedRecords<
+  TData = Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+          TError,
+          Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useOutputsControllerFindLinkedRecords<
+  TData = Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+          TError,
+          Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useOutputsControllerFindLinkedRecords<
+  TData = Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the records a research output reports
+ */
+
+export function useOutputsControllerFindLinkedRecords<
+  TData = Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+  TError = ApiErrorResponseDto,
+>(
+  outputId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof outputsControllerFindLinkedRecords>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getOutputsControllerFindLinkedRecordsQueryOptions(
+    outputId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Adds one record to the records the work reports. The relation is many to many, so the record is added on its own: the other records the work reports are left alone. Only the owner of the work may assert the relation, and the record has to be one the caller may read.
+ * @summary Add a record to the set a work reports
+ */
+export const outputRecordLinksControllerAddRecordLink = (
+  outputId: string,
+  createOutputRecordLinkDto: CreateOutputRecordLinkDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<OutputRecordLinksControllerAddRecordLink201Envelope>(
+    {
+      url: `/outputs/${outputId}/records`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createOutputRecordLinkDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getOutputRecordLinksControllerAddRecordLinkMutationKey = () =>
+  ['outputRecordLinksControllerAddRecordLink'] as const;
+
+export const getOutputRecordLinksControllerAddRecordLinkMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof outputRecordLinksControllerAddRecordLink>>,
+    TError,
+    OutputRecordLinksControllerAddRecordLinkMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof outputRecordLinksControllerAddRecordLink>>,
+  TError,
+  OutputRecordLinksControllerAddRecordLinkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOutputRecordLinksControllerAddRecordLinkMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof outputRecordLinksControllerAddRecordLink>>,
+    OutputRecordLinksControllerAddRecordLinkMutationVariables
+  > = (props) => {
+    const { outputId, data } = props ?? {};
+
+    return outputRecordLinksControllerAddRecordLink(
+      outputId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OutputRecordLinksControllerAddRecordLinkMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof outputRecordLinksControllerAddRecordLink>>
+  >;
+export type OutputRecordLinksControllerAddRecordLinkMutationBody =
+  CreateOutputRecordLinkDto;
+export type OutputRecordLinksControllerAddRecordLinkMutationError =
+  ApiErrorResponseDto;
+export type OutputRecordLinksControllerAddRecordLinkMutationVariables = {
+  outputId: string;
+  data: CreateOutputRecordLinkDto;
+};
+
+/**
+ * @summary Add a record to the set a work reports
+ */
+export const useOutputRecordLinksControllerAddRecordLink = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof outputRecordLinksControllerAddRecordLink>>,
+      TError,
+      OutputRecordLinksControllerAddRecordLinkMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof outputRecordLinksControllerAddRecordLink>>,
+  TError,
+  OutputRecordLinksControllerAddRecordLinkMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getOutputRecordLinksControllerAddRecordLinkMutationOptions(options),
+    queryClient,
+  );
+};
+/**
  * @summary Update the metadata of a released Article
  */
 export const outputsControllerUpdateArticle = (
@@ -2104,6 +2390,112 @@ export const useOutputsControllerUpdateVisibility = <
 > => {
   return useMutation(
     getOutputsControllerUpdateVisibilityMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Removes one record from the records the work reports. The other records the work reports are left alone. Only the owner of the work may withdraw the relation.
+ * @summary Remove a record from the set a work reports
+ */
+export const outputRecordLinksControllerRemoveRecordLink = (
+  outputId: string,
+  recordId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<OutputRecordLinksControllerRemoveRecordLinkEnvelope>(
+    {
+      url: `/outputs/${outputId}/records/${recordId}`,
+      method: 'DELETE',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getOutputRecordLinksControllerRemoveRecordLinkMutationKey = () =>
+  ['outputRecordLinksControllerRemoveRecordLink'] as const;
+
+export const getOutputRecordLinksControllerRemoveRecordLinkMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof outputRecordLinksControllerRemoveRecordLink>>,
+    TError,
+    OutputRecordLinksControllerRemoveRecordLinkMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof outputRecordLinksControllerRemoveRecordLink>>,
+  TError,
+  OutputRecordLinksControllerRemoveRecordLinkMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getOutputRecordLinksControllerRemoveRecordLinkMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof outputRecordLinksControllerRemoveRecordLink>>,
+    OutputRecordLinksControllerRemoveRecordLinkMutationVariables
+  > = (props) => {
+    const { outputId, recordId } = props ?? {};
+
+    return outputRecordLinksControllerRemoveRecordLink(
+      outputId,
+      recordId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OutputRecordLinksControllerRemoveRecordLinkMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof outputRecordLinksControllerRemoveRecordLink>>
+  >;
+
+export type OutputRecordLinksControllerRemoveRecordLinkMutationError =
+  ApiErrorResponseDto;
+export type OutputRecordLinksControllerRemoveRecordLinkMutationVariables = {
+  outputId: string;
+  recordId: string;
+};
+
+/**
+ * @summary Remove a record from the set a work reports
+ */
+export const useOutputRecordLinksControllerRemoveRecordLink = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof outputRecordLinksControllerRemoveRecordLink>>,
+      TError,
+      OutputRecordLinksControllerRemoveRecordLinkMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof outputRecordLinksControllerRemoveRecordLink>>,
+  TError,
+  OutputRecordLinksControllerRemoveRecordLinkMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getOutputRecordLinksControllerRemoveRecordLinkMutationOptions(options),
     queryClient,
   );
 };

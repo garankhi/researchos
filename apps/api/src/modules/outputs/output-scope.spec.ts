@@ -3,11 +3,13 @@ import { Test } from '@nestjs/testing';
 import {
   OutputAudience,
   OutputScopeType,
+  OutputType,
   PrismaService,
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { OutputsController } from './outputs.controller.js';
 import { OutputsService } from './outputs.service.js';
@@ -105,6 +107,19 @@ describe('Output scope resolution', () => {
           },
         },
         { provide: ArticleCreationUploadService, useValue: {} },
+        {
+          provide: RecordsService,
+          useValue: {
+            canLinkTo: vi.fn().mockResolvedValue(true),
+            // The published state of a record follows the works that
+            // report it, so every write path asks the records module to
+            // recompute it.
+            syncPublishedState: vi.fn().mockResolvedValue(undefined),
+            syncPublishedStateForOutput: vi.fn().mockResolvedValue(undefined),
+            linkedRecordIds: vi.fn().mockResolvedValue([]),
+            findLinkedRecords: vi.fn().mockResolvedValue([]),
+          },
+        },
       ],
     }).compile();
 
@@ -188,7 +203,7 @@ describe('Output scope resolution', () => {
     authors: [{ name: 'Author', order: 1 }],
     abstract: 'An abstract.',
     publicationDate: '2026-01-01',
-    outputType: 'ARTICLE',
+    outputType: OutputType.ARTICLE,
     keywords: [],
     topicIds: [],
     scope,

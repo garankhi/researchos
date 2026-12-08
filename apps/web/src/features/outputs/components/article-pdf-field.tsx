@@ -15,6 +15,7 @@ import {
   VisuallyHidden,
 } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
+import { CreationPanel, CreationPanelFooter } from '@/components/ui/creation';
 import type { CreateArticleDtoFileVisibility } from '@/lib/api/models/createArticleDtoFileVisibility';
 import { isValidArticlePdf } from '../hooks/article-pdf-reader';
 import type { useArticlePdfPreview } from '../hooks/use-article-pdf-preview';
@@ -57,7 +58,7 @@ export function ArticlePdfUpload({
         : t(phase);
 
   return (
-    <Box bg="bg.panel" maxW="3xl" mx="auto">
+    <CreationPanel>
       <Stack gap="6" p={{ base: '5', md: '9' }}>
         <Heading as="h2" size="xl">
           {t('addFile')}
@@ -163,13 +164,7 @@ export function ArticlePdfUpload({
           </Flex>
         )}
       </Stack>
-      <Flex
-        borderTopWidth="1px"
-        p="4"
-        direction={{ base: 'column', sm: 'row' }}
-        align={{ base: 'stretch', sm: 'center' }}
-        gap="3"
-      >
+      <CreationPanelFooter stack>
         <HStack flex="1" align="start" gap="2" color="fg.muted">
           <Box flexShrink="0" mt="0.5">
             <Info size={18} aria-hidden />
@@ -201,8 +196,8 @@ export function ArticlePdfUpload({
             )
           )}
         </Flex>
-      </Flex>
-    </Box>
+      </CreationPanelFooter>
+    </CreationPanel>
   );
 }
 

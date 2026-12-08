@@ -30,6 +30,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUserId } from '../../common/decorators/current-user-id.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { RecordLinkedResponseDto } from '../records/dto/record-linked-response.dto.js';
 import {
   ArticlePdfRevisionResponseDto,
   AttachArticlePdfDto,
@@ -283,6 +284,38 @@ export class OutputsController {
     @CurrentUserId() callerId: string,
   ): Promise<OutputFileResponseDto[]> {
     return this.outputsService.findFiles(outputId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'List the records a research output reports',
+    description:
+      'Returns the records the specified work was written from — the research records it names as its sources. Only the records the caller may read are listed: a record the caller cannot read is left out, so the list never leaks the existence of a record the caller has no access to.',
+  })
+  @ApiParam({
+    name: 'outputId',
+    description: 'Unique identifier of the research output (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The records this research output reports.',
+    type: [RecordLinkedResponseDto],
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for outputId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'Caller is not authorized to view this research output.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The requested research output was not found.',
+  })
+  @Get(':outputId/records')
+  async findLinkedRecords(
+    @Param('outputId', ParseUUIDPipe) outputId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordLinkedResponseDto[]> {
+    return this.outputsService.findLinkedRecords(outputId, callerId);
   }
 
   @Patch(':outputId/article')

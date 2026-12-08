@@ -37,21 +37,50 @@ export const Drawer: StoryObj<typeof meta> = {
       backgroundColor: 'rgba(232, 232, 232, 0.92)',
     });
 
-    for (const name of [
-      /Published research/,
-      /Preprint/,
-      /Conference paper/,
-      /Presentation/,
-      /Poster/,
-      /Data/,
-      /Other/,
-    ]) {
+    /*
+     * The top level of the drawer holds three entries: Published
+     * research (which opens a submenu), Preprint and Records.
+     *
+     * Each one is enabled, and choosing one leaves the researcher where
+     * they were: the drawer stays open and the URL does not change.
+     */
+    for (const name of [/Preprint/, /Records/]) {
       const option = within(drawer).getByRole('button', { name });
       await expect(option).toBeEnabled();
       await userEvent.click(option);
       await waitFor(() => expect(drawer).toBeVisible());
       expect(location.href).toBe(initialUrl);
     }
+
+    /*
+     * The Preprint entry has no screen behind it yet, so clicking it
+     * states that plainly instead of silently doing nothing.
+     */
+    await expect(
+      within(drawer).getByText(/Preprints are not available yet/),
+    ).toBeVisible();
+    expect(location.href).toBe(initialUrl);
+
+    /*
+     * Published research opens a submenu, so the way back is the
+     * submenu's own "Go back" button.
+     */
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: /Published research/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(drawer).getByRole('button', { name: /Go back/ }),
+      ).toBeVisible(),
+    );
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: /Go back/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(drawer).getByRole('button', { name: /Published research/ }),
+      ).toBeVisible(),
+    );
 
     /*
      * The project entry is the drawer's other creation, so it has to
@@ -96,12 +125,34 @@ export const PublishedResearch: StoryObj<typeof meta> = {
     await expect(
       publications.queryByRole('button', { name: /Preprint|Bản tiền ấn phẩm/ }),
     ).not.toBeInTheDocument();
+
+    /*
+     * The submenu lists the five kinds of work the platform creates from
+     * inside — and only those.
+     */
+    for (const name of [
+      /^(Article|Bài báo)$/,
+      /^(Dataset|Bộ dữ liệu)$/,
+      /^(Software|Phần mềm)$/,
+      /^(Report|Báo cáo)$/,
+      /^(Patent|Bằng sáng chế)$/,
+    ]) {
+      await expect(publications.getByRole('button', { name })).toBeVisible();
+    }
+
     const article = publications.getByRole('button', {
       name: /^(Article|Bài báo)$/,
     });
     // The drawer fades in, so the row is in the DOM before it shows.
     await waitFor(() => expect(article).toBeVisible());
-    await expect(article.querySelector('svg')).toBeNull();
+
+    /*
+     * Each kind of work carries its own mark, and the mark is
+     * decorative — the name of the kind is the text beside it.
+     */
+    const icon = article.querySelector('svg');
+    await expect(icon).not.toBeNull();
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
 
     /*
      * The article row closes the drawer without being the drawer's

@@ -5,12 +5,13 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
-  Equals,
+  IsEnum,
   IsIn,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
   MaxLength,
   ValidateIf,
@@ -20,6 +21,11 @@ import {
   submittedValue,
   trimText,
 } from '../../../common/dto/submitted-value.js';
+import {
+  MANUAL_OUTPUT_TYPES,
+  MANUAL_OUTPUT_TYPE_VALUES,
+  type ManualOutputType,
+} from '../output-type-vocabulary.js';
 import {
   articlePdfVisibilities,
   type ArticlePdfVisibility,
@@ -52,14 +58,18 @@ export class CreateArticleAuthorDto {
 
 export class CreateArticleDto {
   @ApiPropertyOptional({
-    enum: [OutputType.ARTICLE],
+    enum: [...MANUAL_OUTPUT_TYPE_VALUES],
     default: OutputType.ARTICLE,
-    description: 'Output type for the Article creation flow.',
+    description:
+      'The kind of work this is. A work created inside the platform is ' +
+      'one of five kinds — Paper (article), Dataset, Software, Report or ' +
+      'Patent — and the wider import vocabulary is not offered here.',
+    example: OutputType.ARTICLE,
   })
   @Transform(trimText)
   @ValidateIf((_object, value) => value !== undefined)
-  @Equals(OutputType.ARTICLE, { message: 'article_type_invalid' })
-  outputType?: typeof OutputType.ARTICLE;
+  @IsEnum(MANUAL_OUTPUT_TYPES, { message: 'output_type_invalid' })
+  outputType?: ManualOutputType;
 
   @ApiPropertyOptional({
     type: OutputScopeDto,
@@ -211,6 +221,51 @@ export class CreateArticleDto {
   )
   @IsUUID(undefined, { message: 'id_uuid' })
   uploadId?: string;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
+    nullable: true,
+    description:
+      'The research records this Article was written from — the validated ' +
+      'records the paper reports. One paper usually rests on more than ' +
+      'one record, so several may be named; each of them must be ' +
+      'readable by the caller. Omit the field for a work that has no ' +
+      'record behind it.',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray({ message: 'article_source_records_invalid' })
+  @IsUUID(undefined, { each: true, message: 'id_uuid' })
+  sourceRecordIds?: string[] | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The article this work is linked to — the artifact behind, or ' +
+      'accompanying, it. Accepted for a Dataset, a Software or a ' +
+      'Report; refused for an Article and for a Patent. The caller must ' +
+      'own the named article.',
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'id_uuid' })
+  linkedArticleId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uri',
+    maxLength: 2000,
+    nullable: true,
+    description:
+      'Where the work itself lives — the repository of a Software, for ' +
+      'example. Stored as the revision’s publisher link.',
+  })
+  @Transform(trimText)
+  @IsOptional()
+  @IsUrl({}, { message: 'external_url_invalid' })
+  @MaxLength(2000, { message: 'external_url_too_long' })
+  repositoryUrl?: string | null;
 
   @ApiPropertyOptional({
     enum: [...articlePdfVisibilities],

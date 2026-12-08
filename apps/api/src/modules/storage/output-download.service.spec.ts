@@ -7,6 +7,7 @@ import type { PrismaService } from '@researchos/database';
 import { describe, expect, it, vi } from 'vitest';
 import { ObjectStorageService } from './object-storage.service.js';
 import { OutputDownloadService } from './output-download.service.js';
+import { VerifiedObjectStagingService } from './verified-object-staging.service.js';
 
 const body = Buffer.from('ResearchOS output file');
 const file = {
@@ -30,7 +31,7 @@ function setup() {
   });
   const service = new OutputDownloadService(
     { $queryRaw: queryRaw } as unknown as PrismaService,
-    storage,
+    new VerifiedObjectStagingService(storage),
   );
   return { service, queryRaw, getObject };
 }

@@ -11,7 +11,7 @@ import type { CreateArticleDtoOutputType } from './createArticleDtoOutputType';
 import type { OutputScopeDto } from './outputScopeDto';
 
 export interface CreateArticleDto {
-  /** Output type for the Article creation flow. */
+  /** The kind of work this is. A work created inside the platform is one of five kinds — Paper (article), Dataset, Software, Report or Patent — and the wider import vocabulary is not offered here. */
   outputType?: CreateArticleDtoOutputType;
   /** Where the Article is posted. Defaults to a personal post. Posting inside a group or a project hands the post to that container: the poster keeps the right to edit the content, but the container leads decide who may read it. The scope is fixed at creation. */
   scope?: OutputScopeDto;
@@ -74,6 +74,22 @@ export interface CreateArticleDto {
   topicIds?: string[];
   /** An unclaimed, verified PDF upload. Requires fileVisibility. */
   uploadId?: string;
+  /**
+   * The research records this Article was written from — the validated records the paper reports. One paper usually rests on more than one record, so several may be named; each of them must be readable by the caller. Omit the field for a work that has no record behind it.
+   * @nullable
+   */
+  sourceRecordIds?: string[] | null;
+  /**
+   * The article this work is linked to — the artifact behind, or accompanying, it. Accepted for a Dataset, a Software or a Report; refused for an Article and for a Patent. The caller must own the named article.
+   * @nullable
+   */
+  linkedArticleId?: string | null;
+  /**
+   * Where the work itself lives — the repository of a Software, for example. Stored as the revision’s publisher link.
+   * @maxLength 2000
+   * @nullable
+   */
+  repositoryUrl?: string | null;
   /** Visibility of the attached PDF. Requires uploadId. */
   fileVisibility?: CreateArticleDtoFileVisibility;
 }

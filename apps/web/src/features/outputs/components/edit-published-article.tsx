@@ -29,6 +29,12 @@ function editableMetadata(
         ? null
         : values.peerReviewed === 'yes',
     topicIds: [...values.topicIds].sort(),
+    /*
+     * The records the article reports. The list is the whole set, and it
+     * is sorted so a comparison of two submissions does not report a
+     * change when only the order differs.
+     */
+    sourceRecordIds: [...(values.sourceRecordIds ?? [])].sort(),
   };
 }
 
@@ -65,6 +71,7 @@ export function EditPublishedArticle({
           ? 'yes'
           : 'no',
     topicIds: output.topics.map((topic) => topic.topicId),
+    sourceRecordIds: output.sourceRecordIds,
   };
 
   return (

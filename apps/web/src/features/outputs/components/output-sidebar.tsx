@@ -127,7 +127,16 @@ export function OutputSidebar({ output }: { output: OutputDetail }) {
                 textStyle="sm"
                 layerStyle="researchTextLink"
               >
-                <Text as="span">{t('detail.externalLink')}</Text>
+                <Text as="span">
+                  {/*
+                    A Software points at the repository it lives in, so
+                    the link is named after the repository. Every other
+                    kind of work points at its publisher.
+                  */}
+                  {rev.outputType === 'SOFTWARE'
+                    ? t('detail.repositoryUrl')
+                    : t('detail.externalLink')}
+                </Text>
                 <Icon
                   as={ExternalLink}
                   boxSize="3.5"

@@ -1,40 +1,34 @@
 import { Fieldset, Grid, RadioGroup, Stack } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
 import { useController } from 'react-hook-form';
-import { z } from 'zod';
 import { FormTextarea, FormTextField } from '@/components/ui/form';
+import {
+  detailFieldLimits,
+  peerReviewChoices,
+  type OutputDetailsValues,
+  type PeerReviewChoice,
+} from './article-details-schema';
 
-const fields = {
-  abstract: { limit: 20000, error: 'abstract_too_long' },
-  journal: { limit: 255, error: 'venue_too_long' },
-  volume: { limit: 50, error: 'article_volume_invalid' },
-  issue: { limit: 50, error: 'article_issue_invalid' },
-  pages: { limit: 100, error: 'article_pages_invalid' },
-} as const;
+export {
+  articleDetailsSchema,
+  type ArticleDetailsValues,
+} from './article-details-schema';
 
-const peerReviewChoices = ['yes', 'no', 'unspecified'] as const;
 const journalFields = ['volume', 'issue', 'pages'] as const;
 
-export const articleDetailsSchema = z.object({
-  abstract: z.string().trim().max(fields.abstract.limit, fields.abstract.error),
-  journal: z.string().trim().max(fields.journal.limit, fields.journal.error),
-  volume: z.string().trim().max(fields.volume.limit, fields.volume.error),
-  issue: z.string().trim().max(fields.issue.limit, fields.issue.error),
-  pages: z.string().trim().max(fields.pages.limit, fields.pages.error),
-  peerReviewed: z.enum(peerReviewChoices),
-  topicIds: z.array(z.string()),
-});
-
-export type ArticleDetailsValues = z.infer<typeof articleDetailsSchema>;
-
-export function ArticleAbstractField() {
+export function ArticleAbstractField({
+  placeholder,
+}: {
+  /** The placeholder of the field, when the screen has one of its own. */
+  placeholder?: string;
+}) {
   const t = useTranslations('articleDetails');
   return (
     <FormTextarea
       name="abstract"
       label={t('abstract')}
-      placeholder={t('abstractPlaceholder')}
-      maxLength={fields.abstract.limit}
+      placeholder={placeholder ?? t('abstractPlaceholder')}
+      maxLength={detailFieldLimits.abstract.limit}
       minH="32"
       variant="subtle"
     />
@@ -48,7 +42,7 @@ export function ArticleJournalFields() {
       <FormTextField
         name="journal"
         label={t('journal')}
-        maxLength={fields.journal.limit}
+        maxLength={detailFieldLimits.journal.limit}
         variant="subtle"
       />
       <Grid
@@ -60,7 +54,7 @@ export function ArticleJournalFields() {
             key={name}
             name={name}
             label={t(name)}
-            maxLength={fields[name].limit}
+            maxLength={detailFieldLimits[name].limit}
             variant="subtle"
           />
         ))}
@@ -71,7 +65,7 @@ export function ArticleJournalFields() {
 
 export function ArticlePeerReviewField() {
   const t = useTranslations('articleDetails');
-  const { field } = useController<ArticleDetailsValues, 'peerReviewed'>({
+  const { field } = useController<OutputDetailsValues, 'peerReviewed'>({
     name: 'peerReviewed',
   });
   return (
@@ -81,7 +75,7 @@ export function ArticlePeerReviewField() {
         colorPalette="blue"
         variant="outline"
         name={field.name}
-        value={field.value}
+        value={field.value ?? ('unspecified' satisfies PeerReviewChoice)}
         onValueChange={({ value }) => field.onChange(value)}
       >
         <Stack gap="2">
@@ -100,5 +94,24 @@ export function ArticlePeerReviewField() {
         </Stack>
       </RadioGroup.Root>
     </Fieldset.Root>
+  );
+}
+
+/**
+ * The repository a piece of software lives in.
+ *
+ * The field belongs to a Software only: the other kinds of work have
+ * no repository of their own.
+ */
+export function OutputRepositoryUrlField() {
+  const t = useTranslations('articleDetails');
+  return (
+    <FormTextField
+      name="repositoryUrl"
+      label={t('repositoryUrl')}
+      placeholder={t('repositoryUrlPlaceholder')}
+      maxLength={detailFieldLimits.repositoryUrl.limit}
+      variant="subtle"
+    />
   );
 }

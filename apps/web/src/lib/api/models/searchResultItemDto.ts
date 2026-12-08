@@ -21,7 +21,7 @@ import type { SearchResultItemDtoSubtitleEntityId } from './searchResultItemDtoS
 import type { SearchResultItemDtoSubtitleEntityType } from './searchResultItemDtoSubtitleEntityType';
 
 export interface SearchResultItemDto {
-  /** Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, or `PROJECT`). */
+  /** Entity category of the indexed record (`OUTPUT`, `RESEARCHER`, `GROUP`, `OPPORTUNITY`, `PROJECT`, or `RESEARCH_RECORD`). */
   entityType: SearchResultItemDtoEntityType;
   /** Primary key UUID of the source entity. */
   entityId: string;

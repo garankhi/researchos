@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { OutputType } from '@researchos/database';
 import {
   normalizeArticleDoi,
   parsePublicationDate,
@@ -36,6 +37,9 @@ export function normalizeArticleMetadata(dto: CreateArticleDto) {
     issue: dto.issue || null,
     pages: dto.pages || null,
     peerReviewed: dto.peerReviewed ?? null,
+    // The kind of work is part of the submission: a replay that names a
+    // different kind is a different submission, not the same one.
+    outputType: dto.outputType ?? OutputType.ARTICLE,
     authors: dto.authors.map(({ displayName, userId }, index) => ({
       name: displayName,
       order: index + 1,
@@ -43,5 +47,19 @@ export function normalizeArticleMetadata(dto: CreateArticleDto) {
       isCorresponding: false,
     })),
     topicIds: [...new Set(dto.topicIds?.map((id) => id.toLowerCase()))].sort(),
+    // The source records are part of the submission: a replay naming a
+    // different set of records is a different submission, not the same
+    // one. The list is sorted and de-duplicated, so the same set of
+    // records in a different order is the same submission.
+    sourceRecordIds: [
+      ...new Set((dto.sourceRecordIds ?? []).map((id) => id.toLowerCase())),
+    ].sort(),
+    // The linked article is part of the submission too: a dataset that
+    // names one article is not the same submission as the same dataset
+    // that names another one.
+    linkedArticleId: dto.linkedArticleId?.toLowerCase() ?? null,
+    // The repository URL is part of the submission: the same work with a
+    // different repository is a different submission.
+    repositoryUrl: dto.repositoryUrl ? dto.repositoryUrl : null,
   };
 }

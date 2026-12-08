@@ -23,7 +23,7 @@ import {
   ArticleAbstractField,
   articleDetailsSchema,
 } from './article-details-fields';
-import { ArticleIllustration } from './article-illustration';
+import { CreationIllustration } from '@/components/ui/creation-illustration';
 
 const abstractSchema = articleDetailsSchema.pick({ abstract: true });
 type SaveAbstract = (value: string) => void | Promise<void>;
@@ -127,7 +127,7 @@ function AddAbstractDialog({
             focusVisibleRing="outside"
             _hover={{ bg: 'bg.subtle' }}
           >
-            <ArticleIllustration kind="add-abstract" />
+            <CreationIllustration kind="add-abstract" />
             <Text as="span" fontWeight="semibold">
               {t('addAbstract')}
             </Text>

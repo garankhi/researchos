@@ -12,6 +12,7 @@ import {
 } from '@researchos/database';
 import { describe, expect, it, vi } from 'vitest';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { ListOutputsQueryDto } from './dto/list-outputs-query.dto.js';
 import { OutputsController } from './outputs.controller.js';
@@ -101,6 +102,7 @@ describe('OutputsController & OutputsService', () => {
   const createTxMock = () => ({
     $queryRaw: vi.fn(),
     research_outputs: { findMany: vi.fn() },
+    record_output_links: { findMany: vi.fn().mockResolvedValue([]) },
     output_revisions: { findMany: vi.fn() },
     output_topics: { findMany: vi.fn() },
     researcher_profiles: { findMany: vi.fn().mockResolvedValue([]) },
@@ -113,6 +115,9 @@ describe('OutputsController & OutputsService', () => {
     research_outputs: {
       findUnique: vi.fn(),
       findMany: tx.research_outputs.findMany,
+    },
+    record_output_links: {
+      findMany: tx.record_output_links.findMany,
     },
     output_revisions: {
       findUnique: vi.fn(),
@@ -140,6 +145,10 @@ describe('OutputsController & OutputsService', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: ProvenanceService, useValue: { confirmField: vi.fn() } },
         { provide: ArticleCreationUploadService, useValue: {} },
+        {
+          provide: RecordsService,
+          useValue: { canLinkTo: vi.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -418,6 +427,49 @@ describe('OutputsController & OutputsService', () => {
       expect(
         JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]),
       ).not.toContain('output_authors');
+    });
+
+    it('filters by the kind of the current revision of a work', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ total: 0n }])
+        .mockResolvedValueOnce([]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.findAll(callerId, {
+        page: 1,
+        limit: 20,
+        outputType: 'ARTICLE',
+      } as ListOutputsQueryDto);
+
+      const sql = JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]);
+      // The kind lives on the revision, and the work has one current
+      // revision: the released one, or the owner's own draft. The
+      // filter reads the same revision the list shows, so the two can
+      // never disagree about what kind a work is.
+      expect(sql).toContain('output_revisions r');
+      expect(sql).toContain('r.output_type');
+      expect(sql).toContain('o.current_release_id');
+      expect(sql).toContain('r2.released_at IS NULL');
+      // The visibility predicate still decides which rows are visible.
+      expect(sql).toContain('can_view_output');
+      expect(prismaMock.tx.$queryRaw.mock.calls[0][0].values).toContain(
+        'ARTICLE',
+      );
+    });
+
+    it('omits the kind condition when the filter is absent', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ total: 0n }])
+        .mockResolvedValueOnce([]);
+
+      const { controller } = await setupController(prismaMock);
+      await controller.findAll(callerId, { page: 1, limit: 20 });
+
+      expect(
+        JSON.stringify(prismaMock.tx.$queryRaw.mock.calls[0][0]),
+      ).not.toContain('output_revisions');
     });
 
     it('filters a group feed by the scope, not by the affiliation banner', async () => {

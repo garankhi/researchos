@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
 import {
   DataProvenanceType,
+  isOutputType,
   OutputAudience,
   OutputFileVisibility,
   OutputScopeType,
@@ -24,6 +25,8 @@ import {
   parseSortParam,
 } from '../../common/dto/pagination.dto.js';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import type { RecordLinkedResponseDto } from '../records/dto/record-linked-response.dto.js';
+import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
 import { resolveProjectReach } from '../projects/project-reach.js';
@@ -60,9 +63,15 @@ import {
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
 import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
 import { diffRevisions } from './output-revision-history.js';
+import {
+  isManualOutputType,
+  LINKED_ARTICLE_OUTPUT_TYPES,
+} from './output-type-vocabulary.js';
+import { LINKED_ARTICLE_LINK_TYPE } from './output-link-vocabulary.js';
 import type { OutputScopeDto } from './dto/output-scope.dto.js';
 import { OutputTopicResponseDto } from './dto/output-topic-response.dto.js';
 import { PublishOutputDto } from './dto/publish-output.dto.js';
+import { CreateOutputRecordLinkDto } from './dto/create-output-record-link.dto.js';
 import type { UpdateArticleAbstractDto } from './dto/update-article-abstract.dto.js';
 import type { UpdateArticleDto } from './dto/update-article.dto.js';
 import { UpdateOutputRevisionDto } from './dto/update-output-revision.dto.js';
@@ -179,6 +188,7 @@ export class OutputsService {
     private readonly prisma: PrismaService,
     private readonly provenance: ProvenanceService,
     private readonly articleUploads: ArticleCreationUploadService,
+    private readonly records: RecordsService,
   ) {}
 
   /**
@@ -342,6 +352,32 @@ export class OutputsService {
       );
     }
     const article = normalizeArticleMetadata(dto);
+    // The column is a plain `varchar(50)`, not a database enum, so nothing
+    // below would stop a value the platform does not know from reaching it.
+    // The DTO already narrows the field to the five creation types, but
+    // `createArticle` is a public method and the wider import vocabulary
+    // must never be creatable here — `BOOK_CHAPTER` or `RETRACTION` are
+    // legitimate output types elsewhere, and illegal in this menu.
+    if (!isManualOutputType(article.outputType)) {
+      throw new BadRequestException({
+        message: { outputType: ['output_type_invalid'] },
+      });
+    }
+    // A linked article names the article a work belongs to. Only the
+    // works that can accompany an article may name one: a Dataset, a
+    // Software or a Report. An Article is the article itself, and a
+    // Patent stands on its own, so naming one there is a mistake and is
+    // refused rather than ignored — a silent drop would leave the caller
+    // believing the link was made.
+    if (
+      article.linkedArticleId &&
+      !LINKED_ARTICLE_OUTPUT_TYPES.includes(article.outputType)
+    ) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
     const pdf =
       dto.uploadId && dto.fileVisibility
         ? {
@@ -349,8 +385,15 @@ export class OutputsService {
             fileVisibility: dto.fileVisibility,
           }
         : undefined;
+    // A submission that names a record is a different submission from the
+    // same metadata with no record behind it, so the records join the
+    // fingerprint. Submissions that name no record keep the metadata-only
+    // fingerprint, so replays of existing RES-172 submissions still match.
+    const fingerprint = article.sourceRecordIds.length
+      ? article
+      : { ...article, sourceRecordIds: undefined };
     const hash = createHash('sha256')
-      .update(JSON.stringify(pdf ? { ...article, pdf } : article))
+      .update(JSON.stringify(pdf ? { ...fingerprint, pdf } : fingerprint))
       .digest('hex');
 
     try {
@@ -399,6 +442,10 @@ export class OutputsService {
           }
 
           await this.validateArticleReferences(tx, article);
+          await this.assertSourceRecordsReadable(
+            callerId,
+            article.sourceRecordIds,
+          );
           const resolvedScope = await this.resolveOutputScope(
             tx,
             callerId,
@@ -420,6 +467,17 @@ export class OutputsService {
             },
             select: { id: true },
           });
+          // The records the work reports. One paper usually rests on
+          // several results, so the links are many to many.
+          if (article.sourceRecordIds.length > 0) {
+            await tx.record_output_links.createMany({
+              data: article.sourceRecordIds.map((recordId) => ({
+                output_id: output.id,
+                record_id: recordId,
+                created_by: callerId,
+              })),
+            });
+          }
           const byline = article.authors.map((author) => ({
             id: randomUUID(),
             ...author,
@@ -434,11 +492,15 @@ export class OutputsService {
               publication_date: article.publicationDate,
               publication_year: Number(article.publicationDate.slice(0, 4)),
               publication_status: PublicationStatusEnum.PUBLISHED,
-              output_type: OutputType.ARTICLE,
+              output_type: article.outputType,
               volume: article.volume,
               issue: article.issue,
               pages: article.pages,
               peer_reviewed: article.peerReviewed,
+              // The repository URL of the work — where the software or the
+              // dataset itself lives. It is the revision's publisher link,
+              // the column the OpenAlex import path writes to as well.
+              external_url: article.repositoryUrl,
               authors_snapshot: byline,
               created_by: callerId,
             },
@@ -464,6 +526,24 @@ export class OutputsService {
             });
           }
 
+          if (article.linkedArticleId) {
+            await this.assertLinkedArticleUsable(
+              tx,
+              callerId,
+              article.linkedArticleId,
+            );
+            // The source is the new work — the dataset, the software, the
+            // report — and the target is the article it belongs to.
+            await tx.output_links.create({
+              data: {
+                source_output_id: output.id,
+                target_output_id: article.linkedArticleId,
+                link_type: LINKED_ARTICLE_LINK_TYPE,
+                created_by: callerId,
+              },
+            });
+          }
+
           if (pdf) {
             await this.articleUploads.consumeVerifiedUpload(
               tx,
@@ -483,6 +563,10 @@ export class OutputsService {
               accessGroupId: null,
             },
           });
+          // The work is shared now, so the records it reports are
+          // published from this moment on. The state is recomputed from
+          // the links as they stand, inside this transaction.
+          await this.records.syncPublishedState(tx, article.sourceRecordIds);
           return { outputId: output.id, revisionId: revision.id };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
@@ -532,6 +616,87 @@ export class OutputsService {
           HttpStatus.BAD_REQUEST,
         );
       }
+    }
+  }
+
+  /**
+   * Refuses a source record the caller may not read.
+   *
+   * `record_output_links` names the records a work reports. Naming a
+   * record the caller may not read would leak its existence, so the
+   * caller has to be able to read every one of them. A work with no
+   * record behind it names none and is always allowed.
+   */
+  private async assertSourceRecordsReadable(
+    callerId: string,
+    sourceRecordIds: string[],
+  ): Promise<void> {
+    for (const recordId of sourceRecordIds) {
+      if (!(await this.records.canLinkTo(recordId, callerId))) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputSourceRecordInvalid,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+  }
+
+  /**
+   * Refuses a linked article the caller may not name.
+   *
+   * A linked article is an article **of the current user**: the work
+   * being created is the artifact behind it, so the person who created
+   * the article is the person who knows the relation holds. Three things
+   * are checked, in order:
+   *
+   * - the work exists — otherwise the link would point at nothing;
+   * - it is an ARTICLE — a dataset does not belong to a dataset;
+   * - the caller owns it — the relation is the caller's own claim.
+   *
+   * The kind of the work is read from the CURRENT revision, the same one
+   * `loadOutputPage` shows: the released revision when there is one, and
+   * otherwise the owner's own draft. A released work that was later
+   * retyped keeps the kind of the release the reader sees.
+   */
+  private async assertLinkedArticleUsable(
+    tx: Prisma.TransactionClient,
+    callerId: string,
+    linkedArticleId: string,
+  ): Promise<void> {
+    const article = await tx.research_outputs.findUnique({
+      where: { id: linkedArticleId },
+      select: { id: true, owner_id: true },
+    });
+    if (!article) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const [revision] = await tx.$queryRaw<{ output_type: string }[]>(
+      Prisma.sql`
+        SELECT r.output_type
+        FROM output_revisions r
+        WHERE r.output_id = ${article.id}
+          AND r.id = COALESCE(
+            (SELECT o.current_release_id FROM research_outputs o WHERE o.id = ${article.id}),
+            (SELECT r2.id FROM output_revisions r2 WHERE r2.output_id = ${article.id} AND r2.released_at IS NULL LIMIT 1)
+          )
+      `,
+    );
+    if (revision?.output_type !== OutputType.ARTICLE) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (article.owner_id !== callerId) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleAccessDenied,
+        HttpStatus.FORBIDDEN,
+      );
     }
   }
 
@@ -591,6 +756,26 @@ export class OutputsService {
         Prisma.sql`EXISTS (
           SELECT 1 FROM output_authors oa
           WHERE oa.output_id = o.id AND oa.user_id = ${query.authorId}::uuid
+        )`,
+      );
+    }
+
+    if (query.outputType) {
+      // The kind of a work lives on its revision, and the work has one
+      // current revision: the released one when the work has been
+      // released, and otherwise the owner's own draft. This is the same
+      // revision `loadOutputPage` shows, so the filter and the list can
+      // never disagree about what kind a work is.
+      conditions.push(
+        Prisma.sql`EXISTS (
+          SELECT 1 FROM output_revisions r
+          WHERE r.output_id = o.id
+            AND r.output_type = ${query.outputType}
+            AND r.id = COALESCE(
+              o.current_release_id,
+              (SELECT r2.id FROM output_revisions r2
+               WHERE r2.output_id = o.id AND r2.released_at IS NULL LIMIT 1)
+            )
         )`,
       );
     }
@@ -746,6 +931,7 @@ export class OutputsService {
       capabilityMap,
       restrictedFiles,
       groupMap,
+      sourceRecordIds,
       authorAvatars,
     ] = await Promise.all([
       pinnedRevisionIds.length > 0
@@ -789,6 +975,7 @@ export class OutputsService {
       this.findVisibilityCapabilities(tx, outputIds, callerId),
       this.findRestrictedFiles(tx, outputIds, callerId),
       this.findOutputGroups(tx, outputIds, callerId),
+      this.findSourceRecordIds(tx, outputIds),
       this.resolveAuthorAvatars(
         tx,
         orderedOutputs.flatMap((o) =>
@@ -837,6 +1024,7 @@ export class OutputsService {
         (pinnedRev && topicMap.get(pinnedRev.id)) ?? [],
         capabilityMap.get(o.id) ?? false,
         authorAvatars,
+        sourceRecordIds.get(o.id) ?? [],
       );
       const downloadablePdf = pdfs.get(o.id);
       const restricted = this.toRestrictedFileFields(
@@ -1118,6 +1306,10 @@ export class OutputsService {
       exists.output_authors.map((a) => a.user_id ?? ''),
     );
 
+    const sourceRecordIds = await this.findSourceRecordIds(this.prisma, [
+      outputId,
+    ]);
+
     const output = this.mapToOutputResponse(
       exists,
       revision,
@@ -1125,6 +1317,7 @@ export class OutputsService {
       topics,
       capability?.allowed ?? false,
       authorAvatars,
+      sourceRecordIds.get(outputId) ?? [],
     );
 
     // The research group the work is affiliated with, so the client can
@@ -1289,6 +1482,24 @@ export class OutputsService {
     };
   }
 
+  /**
+   * Lists the records a work reports.
+   *
+   * The work itself has to be readable by the caller — the same rule the
+   * detail endpoint applies — and the records behind it are read by the
+   * records module, which owns `research_records` and its visibility
+   * rules. A record the caller may not read is left out of the list
+   * rather than refused, so the endpoint never leaks the existence of a
+   * record the caller cannot read.
+   */
+  async findLinkedRecords(
+    outputId: string,
+    callerId: string,
+  ): Promise<RecordLinkedResponseDto[]> {
+    await this.assertCanViewOutput(outputId, callerId);
+    return this.records.findLinkedRecords(outputId, callerId);
+  }
+
   async updateArticle(
     outputId: string,
     callerId: string,
@@ -1297,6 +1508,7 @@ export class OutputsService {
       doi,
       authors,
       topicIds,
+      sourceRecordIds,
       ...metadata
     }: UpdateArticleDto,
   ): Promise<OutputResponseDto> {
@@ -1309,17 +1521,67 @@ export class OutputsService {
         ? undefined
         : normalizePublicationDate(metadata.publicationDate);
 
+    // Two kinds of request reach this method.
+    //
+    // A LINK-ONLY request names the records the work reports and nothing
+    // else. The link lives on the WORK row, not on the revision, so it
+    // changes no revision: burning a revision for it would put a release
+    // in the history that says nothing about the work. Such a request is
+    // accepted for any shared work, of any kind.
+    //
+    // Anything else touches the METADATA of the work, and the metadata
+    // lives on the revision — so it stays the Article path it always was:
+    // an Article only, a new revision, a new release.
+    const linkOnly =
+      sourceRecordIds !== undefined &&
+      doi === undefined &&
+      authors === undefined &&
+      topicIds === undefined &&
+      Object.values(metadata).every((value) => value === undefined);
+    const nothingChanged =
+      doi === undefined &&
+      authors === undefined &&
+      topicIds === undefined &&
+      sourceRecordIds === undefined &&
+      Object.values(metadata).every((value) => value === undefined);
+
     try {
       return await this.prisma.$transaction(async (tx) => {
+        if (linkOnly) {
+          // The generalized lock: any shared work, of any kind. The
+          // caller still has to have observed the release it names.
+          const release = await this.lockSharedWork(tx, outputId, callerId);
+          this.assertExpectedArticleRevision(release, expectedRevisionId);
+          await this.replaceSourceRecordLinks(
+            tx,
+            outputId,
+            callerId,
+            sourceRecordIds,
+          );
+          return this.loadResponse(tx, outputId);
+        }
+
+        if (nothingChanged) {
+          // Nothing to write. The body only says which release the
+          // caller had seen, and that release is still the current one,
+          // so the work is read back as it stands. This asks for no
+          // revision and releases nothing, so it is answered for any
+          // shared work, of any kind.
+          const release = await this.lockSharedWork(tx, outputId, callerId);
+          this.assertExpectedArticleRevision(release, expectedRevisionId);
+          return this.loadResponse(tx, outputId);
+        }
+
         const release = await this.lockArticleRelease(tx, outputId, callerId);
         this.assertExpectedArticleRevision(release, expectedRevisionId);
-        if (
-          doi === undefined &&
-          authors === undefined &&
-          topicIds === undefined &&
-          Object.values(metadata).every((value) => value === undefined)
-        ) {
-          return this.loadResponse(tx, outputId);
+
+        if (sourceRecordIds !== undefined) {
+          await this.replaceSourceRecordLinks(
+            tx,
+            outputId,
+            callerId,
+            sourceRecordIds,
+          );
         }
 
         const selectedTopics = topicIds?.map((id) => id.toLowerCase());
@@ -1395,6 +1657,157 @@ export class OutputsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Replaces the set of records a work reports.
+   *
+   * The list replaces the whole set: the records a work reports are
+   * stated as one list, not as a series of edits.
+   *
+   * The ids are de-duplicated and lower-cased first, so the same record
+   * named twice is one link, and the same link written twice would
+   * break the unique pair on the join table.
+   *
+   * Every named record has to be readable by the caller: naming a
+   * record the caller may not read would leak its existence.
+   *
+   * The published state of the records on both sides of the change is
+   * recomputed afterwards — the ones that were linked before and the ones
+   * that are linked now — because a record is published while a SHARED
+   * work reports it, and unlinking the last shared work takes it back
+   * to unpublished.
+   */
+  private async replaceSourceRecordLinks(
+    tx: Prisma.TransactionClient,
+    outputId: string,
+    callerId: string,
+    sourceRecordIds: string[] | null | undefined,
+  ): Promise<void> {
+    const nextRecordIds = [
+      ...new Set((sourceRecordIds ?? []).map((id) => id.toLowerCase())),
+    ];
+    await this.assertSourceRecordsReadable(callerId, nextRecordIds);
+
+    const previous = await tx.record_output_links.findMany({
+      where: { output_id: outputId },
+      select: { record_id: true },
+    });
+    const affected = [
+      ...new Set([...previous.map((link) => link.record_id), ...nextRecordIds]),
+    ];
+
+    await tx.record_output_links.deleteMany({
+      where: { output_id: outputId },
+    });
+    if (nextRecordIds.length > 0) {
+      await tx.record_output_links.createMany({
+        data: nextRecordIds.map((recordId) => ({
+          output_id: outputId,
+          record_id: recordId,
+          created_by: callerId,
+        })),
+      });
+    }
+
+    await this.records.syncPublishedState(tx, affected);
+  }
+
+  /**
+   * Adds one record to the set a work reports.
+   *
+   * The relation is many to many — a paper usually rests on several
+   * results, and one result may be reported by several works — so the
+   * link is added on its own rather than by restating the whole set.
+   * Restating the set would silently take the work's other records
+   * away, which is not what "add this one" means.
+   *
+   * The caller has to own the work: a link to a record is a claim
+   * about the work, so it is the work's owner who makes it. The record
+   * itself only has to be READABLE by the caller — the same rule the
+   * bulk path follows.
+   *
+   * The published state of the record is recomputed afterwards, because
+   * a record is published while a SHARED work reports it.
+   */
+  async addRecordLink(
+    outputId: string,
+    callerId: string,
+    dto: CreateOutputRecordLinkDto,
+  ): Promise<RecordLinkedResponseDto[]> {
+    const recordId = dto.recordId.toLowerCase();
+
+    return this.prisma.$transaction(async (tx) => {
+      const release = await this.lockSharedWork(tx, outputId, callerId);
+      this.assertExpectedArticleRevision(release, dto.expectedRevisionId);
+
+      await this.assertSourceRecordsReadable(callerId, [recordId]);
+
+      const existing = await tx.record_output_links.findUnique({
+        where: {
+          output_id_record_id: { output_id: outputId, record_id: recordId },
+        },
+      });
+      if (existing) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputRecordLinkExists,
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      await tx.record_output_links.create({
+        data: {
+          output_id: outputId,
+          record_id: recordId,
+          created_by: callerId,
+        },
+      });
+
+      await this.records.syncPublishedState(tx, [recordId]);
+
+      return this.records.findLinkedRecords(outputId, callerId);
+    });
+  }
+
+  /**
+   * Removes one record from the set a work reports.
+   *
+   * The other records the work reports are left alone: the relation is
+   * many to many, so removing one is removing that one.
+   *
+   * The published state of the record is recomputed afterwards — a
+   * record whose last SHARED work stopped reporting it is no longer
+   * published.
+   */
+  async removeRecordLink(
+    outputId: string,
+    callerId: string,
+    recordId: string,
+  ): Promise<RecordLinkedResponseDto[]> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockSharedWork(tx, outputId, callerId);
+
+      const link = await tx.record_output_links.findUnique({
+        where: {
+          output_id_record_id: {
+            output_id: outputId,
+            record_id: recordId.toLowerCase(),
+          },
+        },
+      });
+      if (!link) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputRecordLinkNotFound,
+          HttpStatus.NOT_FOUND,
+        );
+      }
+
+      await tx.record_output_links.delete({ where: { id: link.id } });
+
+      await this.records.syncPublishedState(tx, [link.record_id]);
+
+      return this.records.findLinkedRecords(outputId, callerId);
+    });
   }
 
   private async updateArticleByline(
@@ -1670,6 +2083,35 @@ export class OutputsService {
     outputId: string,
     callerId: string,
   ): Promise<ArticleRelease> {
+    const release = await this.lockSharedWork(tx, outputId, callerId);
+    if (release.output_type !== OutputType.ARTICLE) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputRevisionLocked,
+        HttpStatus.CONFLICT,
+      );
+    }
+    return release;
+  }
+
+  /**
+   * Locks a shared work of any kind and returns its current release.
+   *
+   * This is the generalized lock. It checks everything the Article lock
+   * checks — the work exists, the caller owns it, the caller is an active
+   * researcher, and the work is SHARED with a current release — and it
+   * does NOT look at the kind of the work. The product owner decided that
+   * "any shared work" is the rule for the paths that do not touch the
+   * revision, so the kind of the work is not a question this helper asks.
+   *
+   * The release it returns is the same shape the Article lock returns,
+   * so `expectedRevisionId` can still be asserted against it: the caller
+   * observed a release, and the release must not have moved underneath.
+   */
+  private async lockSharedWork(
+    tx: Prisma.TransactionClient,
+    outputId: string,
+    callerId: string,
+  ): Promise<ArticleRelease> {
     // Serialize mutations of the current release and its file policy on the
     // output row. A concurrent caller sees the winning edit's new release.
     const [output] = await tx.$queryRaw<
@@ -1724,12 +2166,6 @@ export class OutputsService {
         },
       },
     });
-    if (release.output_type !== OutputType.ARTICLE) {
-      throw new CodedHttpException(
-        domainErrorCodes.outputs.outputRevisionLocked,
-        HttpStatus.CONFLICT,
-      );
-    }
     return release;
   }
 
@@ -2034,15 +2470,19 @@ export class OutputsService {
       data['external_url'] = dto.externalUrl;
     }
     if (dto.outputType !== undefined) {
-      const type = dto.outputType.trim();
-      const normalizedType = type.toUpperCase();
-      if (normalizedType === 'PAPER') {
+      // The DTO validates the value against the `OutputType` vocabulary
+      // and normalises it to upper case. The service checks it again
+      // rather than trusting the caller: `updateRevision` is a public
+      // method, and a value outside the vocabulary must never reach the
+      // column — the column is a plain string, so nothing else would
+      // stop it.
+      const type = dto.outputType.trim().toUpperCase();
+      if (!isOutputType(type)) {
         throw new BadRequestException({
-          message: { outputType: ['article_type_invalid'] },
+          message: { outputType: ['output_type_invalid'] },
         });
       }
-      data['output_type'] =
-        normalizedType === OutputType.ARTICLE ? OutputType.ARTICLE : type;
+      data['output_type'] = type;
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -2184,6 +2624,10 @@ export class OutputsService {
         },
         authorsSnapshot,
       });
+      // The work is shared now, so the records it reports are published
+      // from this moment on. The state is recomputed from the links as
+      // they stand, inside this transaction.
+      await this.records.syncPublishedStateForOutput(tx, outputId);
       return this.loadResponse(tx, outputId);
     });
   }
@@ -2393,6 +2837,11 @@ export class OutputsService {
         },
       });
 
+      // The work left every shared surface, so it no longer reports its
+      // records to the world. A record whose last shared work was this
+      // one returns to unpublished.
+      await this.records.syncPublishedStateForOutput(tx, outputId);
+
       return this.loadResponse(tx, outputId);
     });
   }
@@ -2452,6 +2901,8 @@ export class OutputsService {
       output.output_authors.map((a) => a.user_id ?? ''),
     );
 
+    const sourceRecordIds = await this.findSourceRecordIds(tx, [outputId]);
+
     return this.mapToOutputResponse(
       output,
       revision,
@@ -2459,7 +2910,42 @@ export class OutputsService {
       topics,
       false,
       authorAvatars,
+      sourceRecordIds.get(outputId) ?? [],
     );
+  }
+
+  /**
+   * The records a set of works reports.
+   *
+   * The relation is many to many, so the answer is a list of record ids
+   * per work. The map holds the list under the work's id, and a work with
+   * no record behind it is simply absent from it.
+   *
+   * The links are read for a whole page at once, so a page of a hundred
+   * works costs one query rather than a hundred.
+   */
+  private async findSourceRecordIds(
+    tx: Prisma.TransactionClient,
+    outputIds: string[],
+  ): Promise<Map<string, string[]>> {
+    if (outputIds.length === 0) {
+      return new Map();
+    }
+
+    const rows = await tx.record_output_links.findMany({
+      where: { output_id: { in: outputIds } },
+      select: { output_id: true, record_id: true },
+      orderBy: { created_at: 'asc' },
+    });
+
+    const map = new Map<string, string[]>();
+    for (const row of rows) {
+      const list = map.get(row.output_id) ?? [];
+      list.push(row.record_id);
+      map.set(row.output_id, list);
+    }
+
+    return map;
   }
 
   /** The database's own clock, so the server and the database agree. */
@@ -2505,6 +2991,7 @@ export class OutputsService {
     topics: OutputTopicResponseDto[],
     canChangeVisibility = false,
     authorAvatars: Map<string, string | null> = new Map(),
+    sourceRecordIds: string[] = [],
   ): OutputResponseDto {
     // Older releases may have no byline snapshot. Keep their authors readable.
     const byline =
@@ -2524,6 +3011,7 @@ export class OutputsService {
       accessGroupId: output.access_group_id ?? null,
       importState: output.import_state,
       currentReleaseId: output.current_release_id ?? null,
+      sourceRecordIds,
       firstSharedAt: output.first_shared_at?.toISOString() ?? null,
       currentRevision: revision ? this.mapToRevisionResponse(revision) : null,
       authors: byline.length

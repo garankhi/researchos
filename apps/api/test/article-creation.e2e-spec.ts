@@ -2830,9 +2830,10 @@ describe('Article creation', () => {
       'SELECT create_request_hash FROM research_outputs WHERE id = $1',
       [outputId],
     );
-    // Existing RES-172 idempotency records use the metadata-only fingerprint.
+    // Pin the metadata-only fingerprint, including the default ARTICLE type
+    // and the optional linked article and repository fields.
     expect(fingerprint.rows[0].create_request_hash).toBe(
-      'ad06951e4788320eab89a31dc489c8e99ae07b29daa81c23fc498489a7c1d28c',
+      'f8816db37f93102f4dfcf67b05f2ef5c74aab54247006277a8889aefd109a9c6',
     );
     const response = await detail(outputId).expect(200);
     expect(response.body.data).toMatchObject({
@@ -2879,7 +2880,7 @@ describe('Article creation', () => {
     }
   });
 
-  it('preserves other types on draft edits and rejects the retired PAPER alias', async () => {
+  it('preserves other types on draft edits and rejects a type outside the vocabulary', async () => {
     const update = (outputType: string) =>
       http
         .request(app.getHttpServer())
@@ -2887,9 +2888,20 @@ describe('Article creation', () => {
         .set('Cookie', cookies.get('owner')!)
         .send({ outputType });
 
+    // A type the platform knows is stored in its canonical upper case,
+    // whatever the caller wrote.
     const edited = await update('Dataset').expect(200);
-    expect(edited.body.data.outputType).toBe('Dataset');
+    expect(edited.body.data.outputType).toBe('DATASET');
+
+    // The kinds the product design requires but OpenAlex does not model
+    // are settable too.
+    await update('POSTER').expect(200);
+    await update('PATENT').expect(200);
+
+    // A value outside the vocabulary is refused — the column is a plain
+    // string, so the DTO is the only guard.
     await update('PAPER').expect(400);
+    await update('SOMETHING_ELSE').expect(400);
   });
 
   it('updates draft dates at the submitted precision and protects them from year-only edits', async () => {
@@ -2963,7 +2975,7 @@ describe('Article creation', () => {
       { topicIds: [randomUUID()] },
       { topicIds: [inactiveTopic] },
       { peerReviewed: 'false' },
-      { outputType: 'DATASET' },
+      { outputType: 'BOOK_CHAPTER' },
       { outputType: 'PAPER' },
       { visibility: 'PRIVATE' },
       { uploadId: randomUUID() },
