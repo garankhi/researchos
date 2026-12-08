@@ -4,7 +4,11 @@ import { domainErrorCodes } from '@researchos/error-codes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordCreationUploadService } from './record-creation-upload.service.js';
 import { RecordsService } from './records.service.js';
-import { RecordStatus, RecordVisibility } from './record-vocabulary.js';
+import {
+  RecordStatus,
+  RecordVisibility,
+  ValidationType,
+} from './record-vocabulary.js';
 
 /**
  * The two rules a research record lives by.
@@ -81,6 +85,12 @@ describe('RecordsService', () => {
         findMany: vi.fn().mockResolvedValue([] as unknown[]),
         updateMany: vi.fn(),
       },
+      record_validations: {
+        findMany: vi.fn().mockResolvedValue([] as unknown[]),
+        findUnique: vi.fn().mockResolvedValue(null),
+        create: vi.fn(),
+        delete: vi.fn(),
+      },
     };
 
     return {
@@ -108,10 +118,55 @@ describe('RecordsService', () => {
         findMany: vi.fn().mockResolvedValue([] as unknown[]),
         updateMany: vi.fn(),
       },
+      record_validations: {
+        findMany: vi.fn().mockResolvedValue([] as unknown[]),
+        findUnique: vi.fn().mockResolvedValue(null),
+        create: vi.fn(),
+        delete: vi.fn(),
+      },
+      users: {
+        findMany: vi.fn().mockResolvedValue([] as unknown[]),
+      },
     };
   };
 
   type PrismaMock = ReturnType<typeof createPrismaMock>;
+
+  /**
+   * Answers the raw queries the service asks.
+   *
+   * The service asks the database several different questions through
+   * `$queryRaw` — whether the caller is a researcher, whether they may
+   * validate, which kinds they may validate — so a mock that answers
+   * every query the same way cannot express "the caller may read the
+   * record but holds no authority to validate it".
+   *
+   * The answer is therefore chosen by what the query asks for, and the
+   * default is "yes" for the permission questions.
+   */
+  const mockRawQueries = (
+    prismaMock: PrismaMock,
+    options: { canValidate?: boolean } = {},
+  ) => {
+    prismaMock.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
+      const sql = Array.isArray(strings) ? strings.join(' ') : String(strings);
+
+      if (sql.includes('can_validate_record')) {
+        // The per-record question asks "may I validate this one"; the
+        // per-page question asks "which kinds may I validate it as".
+        if (sql.includes('AS record_id')) {
+          return Promise.resolve(
+            options.canValidate === false
+              ? []
+              : [{ validation_type: ValidationType.PEER_REVIEW }],
+          );
+        }
+        return Promise.resolve([{ allowed: options.canValidate !== false }]);
+      }
+
+      return Promise.resolve([{ allowed: true }]);
+    });
+  };
 
   const setup = (prismaMock: PrismaMock) =>
     new RecordsService(
@@ -190,7 +245,104 @@ describe('RecordsService', () => {
       });
     });
 
-    it('validates a confirmed record that has evidence', async () => {
+    it('validates a confirmed record with a peer review', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
+        record_status: RecordStatus.RESEARCHER_CONFIRMED,
+      });
+      prismaMock.research_records.update.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
+        record_status: RecordStatus.VALIDATED,
+      });
+      mockRawQueries(prismaMock);
+
+      const service = setup(prismaMock);
+      const result = await service.validate(recordId, otherId, {
+        validationType: ValidationType.PEER_REVIEW,
+        note: 'The benchmark looks sound.',
+      });
+
+      expect(result.recordStatus).toBe(RecordStatus.VALIDATED);
+      expect(prismaMock.record_validations.create).toHaveBeenCalledWith({
+        data: {
+          record_id: recordId,
+          validator_id: otherId,
+          validation_type: ValidationType.PEER_REVIEW,
+          evidence: null,
+          note: 'The benchmark looks sound.',
+        },
+      });
+    });
+
+    it('refuses a supervisor check that carries no evidence', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
+        record_status: RecordStatus.RESEARCHER_CONFIRMED,
+      });
+      mockRawQueries(prismaMock);
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.validate(recordId, otherId, {
+          validationType: ValidationType.SUPERVISOR,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        code: domainErrorCodes.records.recordValidationEvidenceRequired,
+      });
+      expect(prismaMock.record_validations.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a replication that carries no evidence', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
+        record_status: RecordStatus.RESEARCHER_CONFIRMED,
+      });
+      mockRawQueries(prismaMock);
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.validate(recordId, otherId, {
+          validationType: ValidationType.REPLICATION,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        code: domainErrorCodes.records.recordValidationEvidenceRequired,
+      });
+    });
+
+    it('refuses a validation the caller holds no authority for', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
+        record_status: RecordStatus.RESEARCHER_CONFIRMED,
+      });
+      mockRawQueries(prismaMock, { canValidate: false });
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.validate(recordId, otherId, {
+          validationType: ValidationType.SUPERVISOR,
+          evidence: 'I supervised this work.',
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.FORBIDDEN,
+        code: domainErrorCodes.records.recordValidationNotPermitted,
+      });
+    });
+
+    it('lets the owner validate their own record where they hold the authority', async () => {
       const prismaMock = createPrismaMock();
       prismaMock.research_records.findUnique.mockResolvedValue({
         ...baseRecord,
@@ -200,36 +352,56 @@ describe('RecordsService', () => {
         ...baseRecord,
         record_status: RecordStatus.VALIDATED,
       });
+      mockRawQueries(prismaMock);
 
       const service = setup(prismaMock);
-      const result = await service.validate(recordId, ownerId);
+      const result = await service.validate(recordId, ownerId, {
+        validationType: ValidationType.SUPERVISOR,
+        evidence: 'I supervised this work.',
+      });
 
       expect(result.recordStatus).toBe(RecordStatus.VALIDATED);
     });
 
-    it('refuses to validate a record without evidence', async () => {
+    it('refuses the same person validating the same record twice in the same way', async () => {
       const prismaMock = createPrismaMock();
       prismaMock.research_records.findUnique.mockResolvedValue({
         ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
         record_status: RecordStatus.RESEARCHER_CONFIRMED,
-        evidence: null,
+      });
+      mockRawQueries(prismaMock);
+      prismaMock.record_validations.findUnique.mockResolvedValue({
+        id: '88888888-8888-4888-8888-888888888888',
       });
 
       const service = setup(prismaMock);
 
-      await expect(service.validate(recordId, ownerId)).rejects.toMatchObject({
-        status: HttpStatus.BAD_REQUEST,
-        code: domainErrorCodes.records.recordEvidenceRequired,
+      await expect(
+        service.validate(recordId, otherId, {
+          validationType: ValidationType.PEER_REVIEW,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        code: domainErrorCodes.records.recordValidationDuplicate,
       });
     });
 
     it('refuses to skip the confirmation step', async () => {
       const prismaMock = createPrismaMock();
-      prismaMock.research_records.findUnique.mockResolvedValue(baseRecord);
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.FPTU_COMMUNITY,
+      });
+      mockRawQueries(prismaMock);
 
       const service = setup(prismaMock);
 
-      await expect(service.validate(recordId, ownerId)).rejects.toMatchObject({
+      await expect(
+        service.validate(recordId, otherId, {
+          validationType: ValidationType.PEER_REVIEW,
+        }),
+      ).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         code: domainErrorCodes.records.recordInvalidState,
       });
@@ -275,7 +447,6 @@ describe('RecordsService', () => {
 
       for (const call of [
         () => service.confirm(recordId, otherId),
-        () => service.validate(recordId, otherId),
         () => service.archive(recordId, otherId),
       ]) {
         await expect(call()).rejects.toMatchObject({
@@ -284,6 +455,175 @@ describe('RecordsService', () => {
         });
       }
       expect(prismaMock.research_records.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the validations of a record', () => {
+    const validationId = '99999999-9999-4999-8999-999999999999';
+
+    /**
+     * A record somebody other than the owner may read.
+     *
+     * A validation is performed by somebody who is not necessarily the
+     * author, so the record has to be one the validator may read — a
+     * community record is the plain case.
+     */
+    const sharedRecord = {
+      ...baseRecord,
+      visibility: RecordVisibility.FPTU_COMMUNITY,
+    };
+
+    it('names the validator, and says when the check was self-attested', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue(baseRecord);
+      prismaMock.record_validations.findMany.mockResolvedValue([
+        {
+          id: validationId,
+          record_id: recordId,
+          validator_id: ownerId,
+          validation_type: ValidationType.SUPERVISOR,
+          evidence: 'I supervised this work.',
+          note: null,
+          created_at: now,
+        },
+      ]);
+      prismaMock.users.findMany.mockResolvedValue([
+        {
+          id: ownerId,
+          full_name: 'Ada Lovelace',
+          researcher_profiles: null,
+        },
+      ]);
+
+      const service = setup(prismaMock);
+      const result = await service.findValidations(recordId, ownerId);
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        validatorName: 'Ada Lovelace',
+        validationType: ValidationType.SUPERVISOR,
+        isSelfValidation: true,
+      });
+    });
+
+    it('refuses a validation of a record the caller may not read', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.PRIVATE,
+      });
+      prismaMock.$queryRaw.mockResolvedValue([{ allowed: false }]);
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.findValidations(recordId, strangerId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.FORBIDDEN,
+        code: domainErrorCodes.records.recordAccessDenied,
+      });
+    });
+
+    it('refuses a validation of a record the caller may not read, even as a peer', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...baseRecord,
+        visibility: RecordVisibility.PRIVATE,
+      });
+      mockRawQueries(prismaMock, { canValidate: false });
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.validate(recordId, strangerId, {
+          validationType: ValidationType.PEER_REVIEW,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.FORBIDDEN,
+        code: domainErrorCodes.records.recordAccessDenied,
+      });
+    });
+
+    it('lets the validator withdraw their own validation', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue(sharedRecord);
+      mockRawQueries(prismaMock);
+      prismaMock.record_validations.findUnique.mockResolvedValue({
+        id: validationId,
+        record_id: recordId,
+        validator_id: otherId,
+      });
+
+      const service = setup(prismaMock);
+
+      await service.removeValidation(recordId, validationId, otherId);
+
+      expect(prismaMock.record_validations.delete).toHaveBeenCalledWith({
+        where: { id: validationId },
+      });
+    });
+
+    it('refuses to withdraw somebody else’s validation', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue(sharedRecord);
+      mockRawQueries(prismaMock);
+      prismaMock.record_validations.findUnique.mockResolvedValue({
+        id: validationId,
+        record_id: recordId,
+        validator_id: otherId,
+      });
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.removeValidation(recordId, validationId, ownerId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.FORBIDDEN,
+        code: domainErrorCodes.records.recordValidationNotPermitted,
+      });
+    });
+
+    it('refuses to withdraw a validation of an archived record', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue({
+        ...sharedRecord,
+        record_status: RecordStatus.ARCHIVED,
+      });
+      mockRawQueries(prismaMock);
+      prismaMock.record_validations.findUnique.mockResolvedValue({
+        id: validationId,
+        record_id: recordId,
+        validator_id: otherId,
+      });
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.removeValidation(recordId, validationId, otherId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        code: domainErrorCodes.records.recordInvalidState,
+      });
+    });
+
+    it('refuses a validation that belongs to another record', async () => {
+      const prismaMock = createPrismaMock();
+      prismaMock.research_records.findUnique.mockResolvedValue(sharedRecord);
+      mockRawQueries(prismaMock);
+      prismaMock.record_validations.findUnique.mockResolvedValue({
+        id: validationId,
+        record_id: predecessorId,
+        validator_id: otherId,
+      });
+
+      const service = setup(prismaMock);
+
+      await expect(
+        service.removeValidation(recordId, validationId, otherId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        code: domainErrorCodes.records.recordValidationNotFound,
+      });
     });
   });
 

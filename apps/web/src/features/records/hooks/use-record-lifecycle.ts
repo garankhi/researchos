@@ -5,7 +5,6 @@ import {
   useRecordsControllerArchive,
   useRecordsControllerConfirm,
   useRecordsControllerUpdate,
-  useRecordsControllerValidate,
 } from '@/lib/api';
 import { apiErrorCode } from '@/lib/api-error';
 import type { UpdateRecordDto } from '@/lib/api/models/updateRecordDto';
@@ -18,8 +17,12 @@ import { recordQueryKey } from '../viewer-query-keys';
  * The lifecycle only moves forward: DRAFT → RESEARCHER_CONFIRMED →
  * VALIDATED, and ARCHIVED is reachable from anywhere. The backend
  * refuses a transition the record is not ready for — a confirm without
- * a claim and a method, a validate without evidence — and the refusal
- * arrives as a code the screen resolves against the catalog.
+ * a claim and a method — and the refusal arrives as a code the screen
+ * resolves against the catalog.
+ *
+ * Validating is not here: a validation is an act somebody performs, so
+ * it carries the kind of check and the evidence of that act. It lives
+ * in `useRecordValidationMutations`.
  *
  * Each mutation keeps its own error, so the screen can show the refusal
  * next to the action that was refused rather than in one shared place.
@@ -28,7 +31,6 @@ export function useRecordLifecycle() {
   const queryClient = useQueryClient();
   const { user } = useSession();
   const confirmMutation = useRecordsControllerConfirm();
-  const validateMutation = useRecordsControllerValidate();
   const archiveMutation = useRecordsControllerArchive();
   const updateMutation = useRecordsControllerUpdate();
 
@@ -40,12 +42,6 @@ export function useRecordLifecycle() {
 
   async function confirm(recordId: string) {
     const record = await confirmMutation.mutateAsync({ recordId });
-    await refresh(recordId);
-    return record;
-  }
-
-  async function validate(recordId: string) {
-    const record = await validateMutation.mutateAsync({ recordId });
     await refresh(recordId);
     return record;
   }
@@ -64,17 +60,13 @@ export function useRecordLifecycle() {
 
   return {
     confirm,
-    validate,
     archive,
     update,
     isConfirming: confirmMutation.isPending,
-    isValidating: validateMutation.isPending,
     isArchiving: archiveMutation.isPending,
     isUpdating: updateMutation.isPending,
     /** The code the last confirmation was refused with. */
     confirmErrorCode: apiErrorCode(confirmMutation.error),
-    /** The code the last validation was refused with. */
-    validateErrorCode: apiErrorCode(validateMutation.error),
     /** The code the last archival was refused with. */
     archiveErrorCode: apiErrorCode(archiveMutation.error),
     /** The code the last update was refused with. */

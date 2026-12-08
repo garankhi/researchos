@@ -17,6 +17,7 @@ import {
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -29,6 +30,7 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { AttachRecordFileDto } from './dto/attach-record-file.dto.js';
 import { CreateRecordLineageDto } from './dto/create-record-lineage.dto.js';
 import { CreateRecordDto } from './dto/create-record.dto.js';
+import { CreateRecordValidationDto } from './dto/create-record-validation.dto.js';
 import { ListRecordsQueryDto } from './dto/list-records-query.dto.js';
 import { RecordFileResponseDto } from './dto/record-file-response.dto.js';
 import { RecordLineageResponseDto } from './dto/record-lineage-response.dto.js';
@@ -37,6 +39,7 @@ import {
   PaginatedRecordsResponseDto,
   RecordResponseDto,
 } from './dto/record-response.dto.js';
+import { RecordValidationResponseDto } from './dto/record-validation-response.dto.js';
 import { RecordsService } from './records.service.js';
 import { UpdateRecordDto } from './dto/update-record.dto.js';
 
@@ -206,7 +209,7 @@ export class RecordsController {
   @ApiOperation({
     summary: 'Validate a research record',
     description:
-      'Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated record.',
+      'Moves a confirmed record to VALIDATED. Validation is an act somebody performs: the row it writes says who checked the record, what kind of check it was, and what the check looked at. The owner may validate their own record where they hold the authority the kind of check asks for — a supervisor who owns their own record may validate it — and the response says whether the check was self-attested.',
   })
   @ApiParam({
     name: 'recordId',
@@ -218,25 +221,113 @@ export class RecordsController {
     type: RecordResponseDto,
   })
   @ApiBadRequestResponse({
-    description: 'The record has no evidence to validate.',
+    description:
+      'The kind of check requires evidence and none was given, or the ' +
+      'body is invalid.',
   })
   @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
   @ApiForbiddenResponse({
-    description: 'The caller does not own this research record.',
+    description:
+      'The caller may not read this research record, or holds no ' +
+      'authority for the kind of check asked for.',
   })
   @ApiNotFoundResponse({
     description: 'The research record was not found.',
   })
   @ApiConflictResponse({
-    description: 'The record is not confirmed, so it cannot be validated.',
+    description:
+      'The record is not confirmed, so it cannot be validated, or the ' +
+      'caller already validated it this way.',
   })
   @Post(':recordId/validate')
   @HttpCode(HttpStatus.OK)
   async validate(
     @Param('recordId', ParseUUIDPipe) recordId: string,
     @CurrentUserId() callerId: string,
+    @Body() dto: CreateRecordValidationDto,
   ): Promise<RecordResponseDto> {
-    return this.recordsService.validate(recordId, callerId);
+    return this.recordsService.validate(recordId, callerId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'List the validations of a research record',
+    description:
+      'Returns the validations the record carries. A validation names the person who performed it, so the list names them too: a reader who is told a record was validated has to be able to see who vouched for it.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'The validations of this research record.',
+    type: [RecordValidationResponseDto],
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for recordId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description: 'The caller may not read this research record.',
+  })
+  @ApiNotFoundResponse({
+    description: 'The research record was not found.',
+  })
+  @Get(':recordId/validations')
+  async findValidations(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<RecordValidationResponseDto[]> {
+    return this.recordsService.findValidations(recordId, callerId);
+  }
+
+  @ApiOperation({
+    summary: 'Withdraw a validation',
+    description:
+      'Withdraws one of the caller’s own validations. A validation is the validator’s own assertion, so the validator may withdraw it while the record is still open. An archived record is closed: what was said about it stays said.',
+  })
+  @ApiParam({
+    name: 'recordId',
+    description: 'Unique identifier of the research record (UUID).',
+    format: 'uuid',
+  })
+  @ApiParam({
+    name: 'validationId',
+    description: 'Unique identifier of the validation (UUID).',
+    format: 'uuid',
+  })
+  @ApiNoContentResponse({
+    description: 'The validation was withdrawn.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid UUID format for recordId or validationId.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Caller is not authenticated.' })
+  @ApiForbiddenResponse({
+    description:
+      'The caller may not read this research record, or the validation ' +
+      'belongs to somebody else.',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'The research record or the validation was not found, or the ' +
+      'validation belongs to another record.',
+  })
+  @ApiConflictResponse({
+    description: 'The record is archived, so its validations are final.',
+  })
+  @Delete(':recordId/validations/:validationId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeValidation(
+    @Param('recordId', ParseUUIDPipe) recordId: string,
+    @Param('validationId', ParseUUIDPipe) validationId: string,
+    @CurrentUserId() callerId: string,
+  ): Promise<void> {
+    await this.recordsService.removeValidation(
+      recordId,
+      validationId,
+      callerId,
+    );
   }
 
   @ApiOperation({

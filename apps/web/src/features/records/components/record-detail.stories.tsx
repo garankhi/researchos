@@ -73,6 +73,20 @@ const record: RecordDetail = {
       uploadedAt: '2026-11-21T09:00:00.000Z',
     },
   ],
+  validations: [
+    {
+      id: 'validation-1',
+      validatorId: '33333333-3333-4333-8333-333333333333',
+      validatorName: 'Grace Hopper',
+      validatorAvatarUrl: null,
+      validationType: 'PEER_REVIEW',
+      evidence: 'I re-ran the benchmark on the 128k haystack.',
+      note: 'The cliff holds.',
+      isSelfValidation: false,
+      createdAt: '2026-11-22T08:00:00.000Z',
+    },
+  ],
+  canValidate: true,
   createdAt: '2026-11-21T09:00:00.000Z',
   updatedAt: '2026-11-22T10:00:00.000Z',
 };

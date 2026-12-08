@@ -13,6 +13,7 @@ import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
 import type { CreateRecordLineageDto } from './dto/create-record-lineage.dto.js';
 import type { CreateRecordDto } from './dto/create-record.dto.js';
+import type { CreateRecordValidationDto } from './dto/create-record-validation.dto.js';
 import type { ListRecordsQueryDto } from './dto/list-records-query.dto.js';
 import type { RecordFileResponseDto } from './dto/record-file-response.dto.js';
 import type { RecordLineageResponseDto } from './dto/record-lineage-response.dto.js';
@@ -22,9 +23,15 @@ import type {
   PaginatedRecordsResponseDto,
   RecordResponseDto,
 } from './dto/record-response.dto.js';
+import type { RecordValidationResponseDto } from './dto/record-validation-response.dto.js';
 import type { UpdateRecordDto } from './dto/update-record.dto.js';
 import { RecordCreationUploadService } from './record-creation-upload.service.js';
-import { RecordStatus, RecordVisibility } from './record-vocabulary.js';
+import {
+  RecordStatus,
+  RecordVisibility,
+  VALIDATION_TYPES_REQUIRING_EVIDENCE,
+  ValidationType,
+} from './record-vocabulary.js';
 
 /**
  * The row shape the service reads from `research_records`.
@@ -164,7 +171,7 @@ export class RecordsService {
     // The response carries the attachments the record was created with, so
     // a caller that attaches a document does not have to fetch the record
     // again to see what it got.
-    return this.toResponse(row, callerId, await this.filesOf(row.id));
+    return this.respond(row, callerId);
   }
 
   /**
@@ -243,10 +250,25 @@ export class RecordsService {
       }),
     ]);
     const files = await this.loadFiles(rows.map((row) => row.id));
+    const validations = await this.loadValidations(rows.map((row) => row.id));
+
+    // Whether the caller may validate each record is asked of the
+    // database per kind, so a page of records costs one query per kind
+    // rather than one per record.
+    const allowed = await this.allowedValidationTypesForRecords(
+      rows.map((row) => row.id),
+      callerId,
+    );
 
     return {
       items: rows.map((row) =>
-        this.toResponse(row, callerId, files.get(row.id) ?? []),
+        this.toResponse(
+          row,
+          callerId,
+          files.get(row.id) ?? [],
+          validations.get(row.id) ?? [],
+          allowed.get(row.id) !== undefined,
+        ),
       ),
       meta: buildPaginationMeta({ page, limit }, rows.length, total),
     };
@@ -261,7 +283,7 @@ export class RecordsService {
   ): Promise<RecordResponseDto> {
     const row = await this.load(recordId);
     await this.assertCanView(row, callerId);
-    return this.toResponse(row, callerId, await this.filesOf(row.id));
+    return this.respond(row, callerId);
   }
 
   /**
@@ -333,7 +355,7 @@ export class RecordsService {
     }
 
     if (Object.keys(data).length === 0) {
-      return this.toResponse(row, callerId, await this.filesOf(row.id));
+      return this.respond(row, callerId);
     }
 
     const updated = await this.prisma.research_records.update({
@@ -361,7 +383,7 @@ export class RecordsService {
       });
     }
 
-    return this.toResponse(updated, callerId, await this.filesOf(row.id));
+    return this.respond(updated, callerId);
   }
 
   /**
@@ -404,43 +426,184 @@ export class RecordsService {
       data: { record_status: RecordStatus.RESEARCHER_CONFIRMED },
     });
 
-    return this.toResponse(updated, callerId, await this.filesOf(row.id));
+    return this.respond(updated, callerId);
   }
 
   /**
    * Validates a confirmed record: RESEARCHER_CONFIRMED → VALIDATED.
    *
-   * Validation is the trust gate. A record with no evidence is an
-   * assertion, not a validated record, so the transition is refused
-   * until the evidence is written down.
+   * Validation is the trust gate, and the gate is an ACT somebody
+   * performs. The row it writes says who checked the record, what kind
+   * of check it was, and what the check looked at — so a record that
+   * says VALIDATED also says WHO vouched for it.
+   *
+   * The owner may validate their own record, where the owner
+   * independently holds the authority the kind of check asks for: a
+   * supervisor who owns their own record may validate it. What is
+   * refused is a validation by somebody with no standing to make it,
+   * not a validation by the author.
+   *
+   * The first validation advances the record. A later validation is
+   * added to a record that is already validated: a second opinion does
+   * not change what the record is, it strengthens it.
    */
   async validate(
     recordId: string,
     callerId: string,
+    dto: CreateRecordValidationDto,
   ): Promise<RecordResponseDto> {
     const row = await this.load(recordId);
-    this.assertOwner(row, callerId);
+    await this.assertCanView(row, callerId);
 
-    if (row.record_status !== RecordStatus.RESEARCHER_CONFIRMED) {
+    if (
+      row.record_status !== RecordStatus.RESEARCHER_CONFIRMED &&
+      row.record_status !== RecordStatus.VALIDATED
+    ) {
       throw new CodedHttpException(
         domainErrorCodes.records.recordInvalidState,
         HttpStatus.CONFLICT,
       );
     }
 
-    if (!row.evidence?.trim()) {
+    if (
+      !(await this.canValidate(recordId, row, callerId, dto.validationType))
+    ) {
       throw new CodedHttpException(
-        domainErrorCodes.records.recordEvidenceRequired,
+        domainErrorCodes.records.recordValidationNotPermitted,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    if (
+      VALIDATION_TYPES_REQUIRING_EVIDENCE.includes(dto.validationType) &&
+      !dto.evidence?.trim()
+    ) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordValidationEvidenceRequired,
         HttpStatus.BAD_REQUEST,
       );
     }
 
-    const updated = await this.prisma.research_records.update({
-      where: { id: recordId },
-      data: { record_status: RecordStatus.VALIDATED },
+    const existing = await this.prisma.record_validations.findUnique({
+      where: {
+        record_id_validator_id_validation_type: {
+          record_id: recordId,
+          validator_id: callerId,
+          validation_type: dto.validationType,
+        },
+      },
+      select: { id: true },
     });
 
-    return this.toResponse(updated, callerId, await this.filesOf(row.id));
+    if (existing) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordValidationDuplicate,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    await this.prisma.record_validations.create({
+      data: {
+        record_id: recordId,
+        validator_id: callerId,
+        validation_type: dto.validationType,
+        evidence: dto.evidence?.trim() || null,
+        note: dto.note?.trim() || null,
+      },
+    });
+
+    if (row.record_status === RecordStatus.RESEARCHER_CONFIRMED) {
+      await this.prisma.research_records.update({
+        where: { id: recordId },
+        data: { record_status: RecordStatus.VALIDATED },
+      });
+    }
+
+    return this.respond(
+      { ...row, record_status: RecordStatus.VALIDATED },
+      callerId,
+    );
+  }
+
+  /**
+   * The validations of a record, for the caller.
+   *
+   * A validation names a person, so the list names them too: a reader
+   * who is told a record was validated has to be able to see who vouched
+   * for it.
+   *
+   * The order is stable: the newest validation first, then the id, so
+   * two validations made in the same instant do not swap places.
+   */
+  async findValidations(
+    recordId: string,
+    callerId: string,
+  ): Promise<RecordValidationResponseDto[]> {
+    const row = await this.load(recordId);
+    await this.assertCanView(row, callerId);
+
+    const rows = await this.prisma.record_validations.findMany({
+      where: { record_id: recordId },
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+    });
+
+    const validators = await this.resolveValidators(
+      rows.map((entry) => entry.validator_id),
+    );
+
+    return rows.map((entry) =>
+      this.toValidationResponse(
+        entry,
+        row.owner_id,
+        validators.get(entry.validator_id),
+      ),
+    );
+  }
+
+  /**
+   * Withdraws a validation.
+   *
+   * A validation is the validator's own assertion, so the validator may
+   * withdraw it — while the record is still open. An archived record is
+   * closed: what was said about it stays said.
+   */
+  async removeValidation(
+    recordId: string,
+    validationId: string,
+    callerId: string,
+  ): Promise<void> {
+    const row = await this.load(recordId);
+    await this.assertCanView(row, callerId);
+
+    const validation = await this.prisma.record_validations.findUnique({
+      where: { id: validationId },
+      select: { id: true, record_id: true, validator_id: true },
+    });
+
+    if (!validation || validation.record_id !== recordId) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordValidationNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    if (validation.validator_id !== callerId) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordValidationNotPermitted,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    if (row.record_status === RecordStatus.ARCHIVED) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordInvalidState,
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    await this.prisma.record_validations.delete({
+      where: { id: validationId },
+    });
   }
 
   /**
@@ -470,7 +633,7 @@ export class RecordsService {
       data: { record_status: RecordStatus.ARCHIVED },
     });
 
-    return this.toResponse(updated, callerId, await this.filesOf(row.id));
+    return this.respond(updated, callerId);
   }
 
   /**
@@ -996,6 +1159,286 @@ export class RecordsService {
   }
 
   /**
+   * Whether the caller may perform a validation of the given kind.
+   *
+   * The question is not "is this your record" but "do you hold the
+   * authority this kind of check asks for". The two are separate: a
+   * supervisor who owns their own record may validate it, because they
+   * hold the authority; a peer may not validate a record they cannot
+   * read, because then they are not checking anything.
+   *
+   * The kind decides the authority:
+   *
+   * - `SUPERVISOR` — the lead of the record's group, the lead of the
+   *   record's project, or an admin.
+   * - the other four — any researcher who may read the record.
+   *
+   * The decision is the one the `can_validate_record` SQL function makes,
+   * so the database and the API agree.
+   */
+  private async canValidate(
+    recordId: string,
+    row: RecordAccessRow,
+    callerId: string,
+    validationType: ValidationType,
+  ): Promise<boolean> {
+    const [decision] =
+      (await this.prisma.$queryRaw<{ allowed: boolean }[]>`
+        SELECT can_validate_record(
+          ${callerId}::uuid,
+          ${recordId}::uuid,
+          ${validationType}::validation_type
+        ) AS allowed
+      `) ?? [];
+
+    return decision?.allowed ?? false;
+  }
+
+  /**
+   * The researchers who performed a set of validations.
+   *
+   * The validation names a person, so the list has to show a name: the
+   * account and its profile are read together, because the account
+   * carries the name and the profile carries the picture.
+   *
+   * The profile row is optional — `users.researcher_profiles` is a
+   * one-to-one relation that may be absent — so it is joined in rather
+   * than assumed, and a researcher without one simply has no picture.
+   */
+  private async resolveValidators(
+    userIds: string[],
+  ): Promise<Map<string, { name: string; avatarUrl: string | null }>> {
+    const ids = [...new Set(userIds.filter((id) => Boolean(id)))];
+    if (ids.length === 0) return new Map();
+
+    const rows = await this.prisma.users.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        full_name: true,
+        researcher_profiles: {
+          select: { avatar_storage_key: true },
+        },
+      },
+    });
+
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          name: row.full_name,
+          avatarUrl: avatarUrlFor(
+            row.id,
+            row.researcher_profiles?.avatar_storage_key,
+          ),
+        },
+      ]),
+    );
+  }
+
+  /**
+   * Maps a validation onto the public response shape.
+   *
+   * The flag says whether the validator owns the record: a record may be
+   * validated by its own owner where the owner holds the authority the
+   * kind of check asks for, and a reader deserves to see that the check
+   * was self-attested.
+   */
+  private toValidationResponse(
+    validation: {
+      id: string;
+      validator_id: string;
+      validation_type: ValidationType;
+      evidence: string | null;
+      note: string | null;
+      created_at: Date;
+    },
+    ownerId: string,
+    validator?: { name: string; avatarUrl: string | null },
+  ): RecordValidationResponseDto {
+    return {
+      id: validation.id,
+      validatorId: validation.validator_id,
+      validatorName: validator?.name ?? '',
+      validatorAvatarUrl: validator?.avatarUrl ?? null,
+      validationType: validation.validation_type,
+      evidence: validation.evidence,
+      note: validation.note,
+      isSelfValidation: validation.validator_id === ownerId,
+      createdAt: validation.created_at.toISOString(),
+    };
+  }
+
+  /**
+   * The validations of the given records, keyed by record.
+   *
+   * The validations are loaded in one query rather than one per record,
+   * so a page of records does not turn into a page of round trips.
+   */
+  private async loadValidations(
+    recordIds: string[],
+  ): Promise<Map<string, RecordValidationResponseDto[]>> {
+    const validations = new Map<string, RecordValidationResponseDto[]>();
+    if (recordIds.length === 0) return validations;
+
+    const rows = await this.prisma.record_validations.findMany({
+      where: { record_id: { in: recordIds } },
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+    });
+
+    if (rows.length === 0) return validations;
+
+    const validators = await this.resolveValidators(
+      rows.map((row) => row.validator_id),
+    );
+
+    const owners = await this.prisma.research_records.findMany({
+      where: { id: { in: [...new Set(rows.map((row) => row.record_id))] } },
+      select: { id: true, owner_id: true },
+    });
+    const ownerByRecord = new Map(owners.map((row) => [row.id, row.owner_id]));
+
+    for (const row of rows) {
+      const entry = validations.get(row.record_id) ?? [];
+      entry.push(
+        this.toValidationResponse(
+          row,
+          ownerByRecord.get(row.record_id) ?? '',
+          validators.get(row.validator_id),
+        ),
+      );
+      validations.set(row.record_id, entry);
+    }
+
+    return validations;
+  }
+
+  /**
+   * The kinds of validation the caller may perform on a record.
+   *
+   * The answer is asked of the database once per kind, because the
+   * authority depends on the kind: a group lead may perform a
+   * SUPERVISOR check but is nobody special for a PEER_REVIEW one, and an
+   * ordinary researcher may perform a peer review but not a supervisor
+   * check.
+   *
+   * An empty list means the caller may not validate the record at all.
+   */
+  private async allowedValidationTypes(
+    recordId: string,
+    callerId: string,
+  ): Promise<ValidationType[]> {
+    const rows =
+      (await this.prisma.$queryRaw<{ validation_type: ValidationType }[]>`
+        SELECT kind::text AS validation_type
+        FROM unnest(enum_range(NULL::validation_type)) AS kind
+        WHERE can_validate_record(
+          ${callerId}::uuid,
+          ${recordId}::uuid,
+          kind
+        )
+      `) ?? [];
+
+    return rows.map((row) => row.validation_type);
+  }
+
+  /**
+   * The kinds of validation the caller may perform on each of several
+   * records.
+   *
+   * The map holds only the records the caller may validate, so a record
+   * that is missing from it is one the caller may not validate. The
+   * kinds are asked of the database once per kind for the whole page,
+   * so a page of records costs a handful of queries rather than one
+   * per record.
+   */
+  private async allowedValidationTypesForRecords(
+    recordIds: string[],
+    callerId: string,
+  ): Promise<Map<string, ValidationType[]>> {
+    const allowed = new Map<string, ValidationType[]>();
+    if (recordIds.length === 0) return allowed;
+
+    const rows =
+      (await this.prisma.$queryRaw<
+        { record_id: string; validation_type: ValidationType }[]
+      >`
+        SELECT r.id AS record_id, kind::text AS validation_type
+        FROM unnest(enum_range(NULL::validation_type)) AS kind
+        CROSS JOIN unnest(${recordIds}::uuid[]) AS r(id)
+        WHERE can_validate_record(
+          ${callerId}::uuid,
+          r.id,
+          kind
+        )
+      `) ?? [];
+
+    for (const row of rows) {
+      const entry = allowed.get(row.record_id) ?? [];
+      entry.push(row.validation_type);
+      allowed.set(row.record_id, entry);
+    }
+
+    return allowed;
+  }
+
+  /**
+   * Builds the response of one record.
+   *
+   * The validations and the files are read here rather than by each
+   * caller, so no endpoint can answer with a record that quietly omits
+   * who validated it.
+   */
+  private async respond(
+    row: RecordRow,
+    callerId: string,
+  ): Promise<RecordResponseDto> {
+    const [files, validations, allowed] = await Promise.all([
+      this.filesOf(row.id),
+      this.validationsOf(row.id),
+      this.allowedValidationTypes(row.id, callerId),
+    ]);
+
+    return this.toResponse(
+      row,
+      callerId,
+      files,
+      validations,
+      allowed.length > 0,
+    );
+  }
+
+  /**
+   * The validations of one record, for the response shape.
+   */
+  private async validationsOf(
+    recordId: string,
+  ): Promise<RecordValidationResponseDto[]> {
+    const rows = await this.prisma.record_validations.findMany({
+      where: { record_id: recordId },
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+    });
+
+    if (rows.length === 0) return [];
+
+    const validators = await this.resolveValidators(
+      rows.map((row) => row.validator_id),
+    );
+    const record = await this.prisma.research_records.findUnique({
+      where: { id: recordId },
+      select: { owner_id: true },
+    });
+
+    return rows.map((row) =>
+      this.toValidationResponse(
+        row,
+        record?.owner_id ?? '',
+        validators.get(row.validator_id),
+      ),
+    );
+  }
+
+  /**
    * Only the owner may write a record.
    */
   private assertOwner(row: RecordRow, callerId: string): void {
@@ -1323,6 +1766,8 @@ export class RecordsService {
     row: RecordRow,
     callerId: string,
     files: RecordFileResponseDto[] = [],
+    validations: RecordValidationResponseDto[] = [],
+    canValidate = false,
   ): RecordResponseDto {
     return {
       id: row.id,
@@ -1346,6 +1791,8 @@ export class RecordsService {
       topicId: row.topic_id,
       isOwner: row.owner_id === callerId,
       files,
+      validations,
+      canValidate,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
     };

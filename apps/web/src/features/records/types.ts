@@ -3,6 +3,7 @@ import type {
   RecordLineageResponseDto,
   RecordOutputResponseDto,
   RecordResponseDto,
+  RecordValidationResponseDto,
 } from '@/lib/api/models';
 import type { LinkedWork } from '@/features/outputs';
 
@@ -66,6 +67,32 @@ export interface RecordLineageEdge {
 }
 
 /**
+ * One validation of a record.
+ *
+ * A validation is an act somebody performed, so it names the person who
+ * performed it. The flag says whether that person owns the record: a
+ * record may be validated by its own owner where the owner holds the
+ * authority the kind of check asks for, and a reader deserves to see the
+ * check was self-attested.
+ */
+export interface RecordValidation {
+  id: string;
+  validatorId: string;
+  validatorName: string;
+  validatorAvatarUrl: string | null;
+  validationType: RecordValidationResponseDto['validationType'];
+  evidence: string | null;
+  note: string | null;
+  isSelfValidation: boolean;
+  createdAt: string;
+}
+
+/**
+ * The kind of check a validation is.
+ */
+export type ValidationType = RecordValidationResponseDto['validationType'];
+
+/**
  * A record, as the detail screen reads it.
  */
 export interface RecordDetail {
@@ -90,6 +117,8 @@ export interface RecordDetail {
   topicId: string | null;
   isOwner: boolean;
   files: RecordFile[];
+  validations: RecordValidation[];
+  canValidate: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -132,8 +161,26 @@ export function mapRecord(dto: RecordResponseDto): RecordDetail {
     topicId: asString(dto.topicId),
     isOwner: dto.isOwner === true,
     files: (dto.files ?? []).map(mapRecordFile),
+    validations: (dto.validations ?? []).map(mapRecordValidation),
+    canValidate: dto.canValidate === true,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
+  };
+}
+
+export function mapRecordValidation(
+  dto: RecordValidationResponseDto,
+): RecordValidation {
+  return {
+    id: dto.id,
+    validatorId: dto.validatorId,
+    validatorName: dto.validatorName,
+    validatorAvatarUrl: asString(dto.validatorAvatarUrl),
+    validationType: dto.validationType,
+    evidence: asString(dto.evidence),
+    note: asString(dto.note),
+    isSelfValidation: dto.isSelfValidation === true,
+    createdAt: dto.createdAt,
   };
 }
 

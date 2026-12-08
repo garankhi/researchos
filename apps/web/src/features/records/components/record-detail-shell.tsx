@@ -12,6 +12,7 @@ import { RecordKnowledge } from './record-knowledge';
 import { RecordFiles } from './record-files';
 import { RecordWorks } from './record-works';
 import { RecordLineage } from './record-lineage';
+import { RecordValidations } from './record-validations';
 import { RecordDetailSkeleton } from './record-skeletons';
 
 /**
@@ -123,6 +124,9 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
                 <Tabs.Trigger value="lineage" height="12" px="0">
                   {t('tabLineage')}
                 </Tabs.Trigger>
+                <Tabs.Trigger value="validations" height="12" px="0">
+                  {t('tabValidations')}
+                </Tabs.Trigger>
               </Tabs.List>
 
               <Flex
@@ -161,6 +165,17 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
         <Tabs.Content value="lineage" pt="0">
           <Stack gap="4" minW="0">
             <RecordLineage recordId={record.id} isOwner={record.isOwner} />
+          </Stack>
+        </Tabs.Content>
+
+        <Tabs.Content value="validations" pt="0">
+          <Stack gap="4" minW="0">
+            <RecordValidations
+              recordId={record.id}
+              validations={record.validations}
+              canValidate={record.canValidate}
+              isOwner={record.isOwner}
+            />
           </Stack>
         </Tabs.Content>
       </Container>

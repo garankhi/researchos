@@ -41,3 +41,52 @@ export const RecordVisibility = {
 
 export type RecordVisibility =
   (typeof RecordVisibility)[keyof typeof RecordVisibility];
+
+/**
+ * The kind of check a validation is.
+ *
+ * The vocabulary is about the human ACTION, not about the record: it
+ * names who looked at what.
+ *
+ *   SUPERVISOR       the supervisor checked it — an authority claim
+ *   PEER_REVIEW      a peer researcher checked it
+ *   REPLICATION      somebody re-ran the method and got the same result
+ *   DATA_CHECK       the data behind the claim was checked
+ *   METHOD_REVIEW    the method was checked for soundness
+ *
+ * There is deliberately no AI-scored value. A machine-proposed relation
+ * is not a validation: it lives in `knowledge_graph_edges`, where it
+ * carries a confidence score and waits for a human to confirm it. Two
+ * competing ways to trust a machine would be worse than one.
+ *
+ * The values are the ones the migration
+ * `20261208150000_record_validations` installed, so they and the
+ * `validation_type` column agree.
+ */
+export const ValidationType = {
+  SUPERVISOR: 'SUPERVISOR',
+  PEER_REVIEW: 'PEER_REVIEW',
+  REPLICATION: 'REPLICATION',
+  DATA_CHECK: 'DATA_CHECK',
+  METHOD_REVIEW: 'METHOD_REVIEW',
+} as const;
+
+export type ValidationType =
+  (typeof ValidationType)[keyof typeof ValidationType];
+
+/**
+ * The kinds of check that may NOT be performed without evidence.
+ *
+ * `SUPERVISOR` and `REPLICATION` are the two that stand on the record's
+ * own claim: a supervisor attests that the work is sound, and a
+ * replication attests that the result holds. Both are claims about
+ * something that was actually done, so both need to say what.
+ *
+ * The other three are weaker attestations — a peer looked at it, the data
+ * was checked, the method was read — and may stand on the validation
+ * itself.
+ */
+export const VALIDATION_TYPES_REQUIRING_EVIDENCE: readonly ValidationType[] = [
+  ValidationType.SUPERVISOR,
+  ValidationType.REPLICATION,
+];

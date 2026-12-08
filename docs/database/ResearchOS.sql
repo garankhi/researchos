@@ -245,6 +245,30 @@ CREATE TYPE "record_status" AS ENUM (
   'ARCHIVED'
 );
 
+--- The kind of check a validation is.
+---
+--- A validation is an act somebody performs on a record, and the kind
+--- says WHAT was checked. The vocabulary is deliberately about the human
+--- action, not about the record: it names who looked at what.
+---
+---   SUPERVISOR       the supervisor checked it - an authority claim
+---   PEER_REVIEW      a peer researcher checked it
+---   REPLICATION      somebody re-ran the method and got the same result
+---   DATA_CHECK       the data behind the claim was checked
+---   METHOD_REVIEW    the method was checked for soundness
+---
+--- There is no AI-scored value. A machine-proposed relation is not a
+--- validation: it lives in knowledge_graph_edges, where it carries a
+--- confidence score and waits for a human to confirm it. Two competing
+--- ways to trust a machine would be worse than one.
+CREATE TYPE "validation_type" AS ENUM (
+  'SUPERVISOR',
+  'PEER_REVIEW',
+  'REPLICATION',
+  'DATA_CHECK',
+  'METHOD_REVIEW'
+);
+
 CREATE TYPE "publication_status" AS ENUM (
   'UNPUBLISHED',
   'PUBLISHED'
@@ -1285,6 +1309,40 @@ CREATE TABLE "record_output_links" (
   CONSTRAINT "uq_record_output_link" UNIQUE ("output_id", "record_id")
 );
 
+-- The validations a record carries.
+--
+-- A validation is an ACT somebody performs: "I looked at this record and
+-- it holds". The row says who did it, what kind of check it was, and
+-- what the check looked at. It is a separate table rather than three
+-- columns on the record because a record may be validated more than once
+-- - by a supervisor, then by a peer who re-ran the method - and each of
+-- those is its own assertion with its own evidence.
+--
+-- The evidence here is NOT the record's own `evidence` column. That
+-- column is an attribute of the record: it says what backs the claim. The
+-- evidence here proves the validation act itself: what the validator
+-- actually looked at when they checked it.
+--
+-- The validator may be the owner of the record. Whether that is allowed
+-- is not a question the table answers - it is a question of authority:
+-- a supervisor who owns their own record may validate it, because they
+-- hold the authority the kind of check asks for. The row records who
+-- validated, so a reader can see it was self-attested.
+--
+-- A validation grants no access: the record keeps its own audience.
+CREATE TABLE "record_validations" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "record_id" uuid NOT NULL,
+  "validator_id" uuid NOT NULL,
+  "validation_type" validation_type NOT NULL,
+  "evidence" text,
+  "note" text,
+  "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "uq_record_validation" UNIQUE ("record_id", "validator_id", "validation_type"),
+  CONSTRAINT "ck_record_validation_evidence" CHECK ("evidence" IS NULL OR length(btrim("evidence")) > 0),
+  CONSTRAINT "ck_record_validation_note" CHECK ("note" IS NULL OR length(btrim("note")) > 0)
+);
+
 CREATE TABLE "knowledge_graph_edges" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "source_entity_type" varchar(50) NOT NULL,
@@ -1580,6 +1638,12 @@ CREATE INDEX ON "record_files" ("record_id");
 -- The files a researcher uploaded themselves, for the owner's own view.
 CREATE INDEX ON "record_files" ("uploaded_by");
 
+-- The reader follows the validations out of the record, and the
+-- validator's own list of the records they checked is read the other way.
+CREATE INDEX ON "record_validations" ("record_id");
+
+CREATE INDEX ON "record_validations" ("validator_id");
+
 CREATE INDEX ON "knowledge_graph_edges" ("source_entity_type", "source_entity_id");
 
 CREATE INDEX ON "knowledge_graph_edges" ("target_entity_type", "target_entity_id");
@@ -1675,6 +1739,16 @@ COMMENT ON COLUMN "research_outputs"."import_state" IS 'State of the external in
 COMMENT ON TABLE "record_output_links" IS 'The records a work reports, and the works that report a record. A record is the LEARNED KNOWLEDGE and a work is an ARTIFACT; the relation is many to many, because one record may be written up in many works and one work may report several records. The link says where the work came from, not what the work says: the knowledge a work carries lives in knowledge_graph_edges. A link grants no access - both ends keep their own audience and their own owner. A work may outlive its record, so deleting the record drops the link and leaves the work readable.';
 
 COMMENT ON COLUMN "record_output_links"."created_by" IS 'Who asserted the link. Data, not proof of identity: the author of a link may be gone while the link stays.';
+
+COMMENT ON TABLE "record_validations" IS 'The validations a record carries. A validation is an ACT somebody performs: the row says who checked the record, what kind of check it was, and what the check looked at. It is a separate table rather than columns on the record because a record may be validated more than once - by a supervisor, then by a peer who re-ran the method - and each of those is its own assertion with its own evidence. The evidence here is NOT the record evidence column: that column is an attribute of the record and says what backs the claim, while this evidence proves the validation act itself. The validator may be the owner of the record - whether that is allowed is a question of authority, decided by can_validate_record, not by this table - and the row records who validated, so a reader can see the check was self-attested. A validation grants no access: the record keeps its own audience.';
+
+COMMENT ON COLUMN "record_validations"."validator_id" IS 'Who performed the validation. The validator is the session holder, never a value from the request body. The same person may not validate the same record twice in the same way: uq_record_validation makes the assertion unique.';
+
+COMMENT ON COLUMN "record_validations"."validation_type" IS 'What kind of check it was. SUPERVISOR is an authority claim and needs the group lead, the project lead or an admin; PEER_REVIEW, REPLICATION, DATA_CHECK and METHOD_REVIEW are expertise claims and any researcher who may read the record may perform them. There is no AI-scored value: a machine-proposed relation is not a validation and lives in knowledge_graph_edges instead.';
+
+COMMENT ON COLUMN "record_validations"."evidence" IS 'What the validation looked at - the proof that the check was actually performed. This is NOT the record evidence attribute, which says what backs the claim. An empty evidence is not stored.';
+
+COMMENT ON COLUMN "record_validations"."note" IS 'The validator comment, in their own words. Optional, but an empty note is not stored.';
 
 COMMENT ON TABLE "resource_handovers" IS 'Append-only owner/Leader handover ledger, not generic audit. BEFORE INSERT prepares evidence/time; AFTER INSERT locks resource, compares expected previous holder, checks declared actor is active ADMIN and recipient active researcher, and updates holder. For a group the holder is the set of GROUP_LEADER members, so a handover promotes the new user to GROUP_LEADER and demotes the previous leaders to MEMBER. Skipped ON CONFLICT inserts have no holder side effects; errors roll back history and holder together. SQL has partial history indexes for non-null output_id/group_id. Backend verifies authenticated actor/evidence; inactive previous holder requires institutional authorization. No automatic transfer or private-content bypass. Runtime must route all existing-holder changes through this table, never direct owner_id or membership-role updates.';
 
@@ -1935,6 +2009,16 @@ ALTER TABLE "record_output_links" ADD FOREIGN KEY ("record_id") REFERENCES "rese
 -- The author of a link may be gone; the link itself stays.
 ALTER TABLE "record_output_links" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
+-- The validations of a record. A record may not outlive its validations:
+-- deleting the record drops them, because a validation of a record that
+-- no longer exists is a claim about nothing.
+ALTER TABLE "record_validations" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+-- The validator may be gone; the validation itself stays. A record that
+-- was checked by somebody who has since left FPTU is still a record that
+-- was checked.
+ALTER TABLE "record_validations" ADD FOREIGN KEY ("validator_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "achievement_posts" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "achievement_posts" ADD FOREIGN KEY ("group_id") REFERENCES "research_groups" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
@@ -2156,6 +2240,76 @@ CREATE FUNCTION can_manage_group(actor uuid, target uuid) RETURNS boolean LANGUA
 $$;
 CREATE FUNCTION can_manage_output(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT is_researcher(actor) AND EXISTS (SELECT 1 FROM research_outputs WHERE id=target AND owner_id=actor);
+$$;
+-- Who may read a record.
+--
+-- The audience of a record decides its reach, and the reach is the same
+-- one the API applies: the owner alone for a private record, the members
+-- of the record's group and project for a group record, and every active
+-- researcher for a community record.
+--
+-- A validation is performed ON a record, so the validator has to be
+-- able to read it — a validation of a record nobody can read is a claim
+-- about nothing that anybody could check.
+CREATE FUNCTION can_read_record(actor uuid, target uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT EXISTS (
+   SELECT 1 FROM research_records r
+   WHERE r.id = target
+     AND (
+       r.owner_id = actor
+       OR (
+         r.visibility = 'FPTU_COMMUNITY'
+         AND is_researcher(actor)
+       )
+       OR (
+         r.visibility = 'RESEARCH_GROUP'
+         AND (
+           (r.group_id IS NOT NULL AND is_group_member(actor, r.group_id))
+           OR (r.project_id IS NOT NULL AND EXISTS (
+             SELECT 1 FROM project_members pm
+             WHERE pm.project_id = r.project_id AND pm.user_id = actor))
+         )
+       )
+     ));
+$$;
+-- Who may perform a validation of a given kind on a given record.
+--
+-- Validation is an ACT somebody performs, so the question is not "is this
+-- your record" but "do you hold the authority this kind of check asks
+-- for". The two are separate: a supervisor who owns their own record may
+-- validate it, because they hold the authority; a peer may not validate
+-- a record they cannot read, because then they are not checking
+-- anything.
+--
+-- The kind decides the authority:
+--
+--   SUPERVISOR       an authority claim - the group's lead, the project's
+--                    lead, or an admin
+--   the other four   an expertise claim - any researcher who may read the
+--                    record
+--
+-- The owner is NOT excluded. Self-validation is allowed where the owner
+-- independently holds the authority, and the row records who validated,
+-- so a reader can see the check was self-attested. What is refused is a
+-- validation by somebody with no standing to make it.
+CREATE FUNCTION can_validate_record(actor uuid, target uuid, kind validation_type) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT is_researcher(actor) AND EXISTS (
+   SELECT 1 FROM research_records r
+   WHERE r.id = target
+     AND can_read_record(actor, r.id)
+     AND (
+       kind IN ('PEER_REVIEW','REPLICATION','DATA_CHECK','METHOD_REVIEW')
+       OR (
+         kind = 'SUPERVISOR' AND (
+           is_admin(actor)
+           OR (r.group_id IS NOT NULL AND has_group_management_authority(actor, r.group_id))
+           OR (r.project_id IS NOT NULL AND EXISTS (
+             SELECT 1 FROM project_members pm
+             WHERE pm.project_id = r.project_id AND pm.user_id = actor
+               AND pm.membership_role = 'PROJECT_LEADER'))
+         )
+       )
+     ));
 $$;
 -- The container of a work, resolved once and used by every policy below.
 --

@@ -19,6 +19,7 @@ import type { RecordResponseDtoProjectId } from './recordResponseDtoProjectId';
 import type { RecordResponseDtoRecordStatus } from './recordResponseDtoRecordStatus';
 import type { RecordResponseDtoTopicId } from './recordResponseDtoTopicId';
 import type { RecordResponseDtoVisibility } from './recordResponseDtoVisibility';
+import type { RecordValidationResponseDto } from './recordValidationResponseDto';
 
 export interface RecordResponseDto {
   /** Unique identifier of the research record. */
@@ -97,6 +98,10 @@ export interface RecordResponseDto {
   topicId: RecordResponseDtoTopicId;
   /** Whether the caller owns the record. Only the owner may edit it, move it through its lifecycle or change its lineage. */
   isOwner: boolean;
+  /** The validations this record carries. A validation is an act somebody performed: the list names who checked the record and what kind of check it was. A record with no validation has not been checked by anybody. */
+  validations: RecordValidationResponseDto[];
+  /** Whether the caller may validate this record. The owner may, where the owner independently holds the authority the kind of check asks for — a supervisor who owns their own record may validate it. */
+  canValidate: boolean;
   /** The documents attached to the record. They are the evidence the claim was written from, so nothing is read out of them: the researcher writes the record themselves. */
   files: RecordFileResponseDto[];
   /** When the record was created. */

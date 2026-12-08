@@ -9,14 +9,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import {
-  Archive,
-  BadgeCheck,
-  CircleCheckBig,
-  Ellipsis,
-  Eye,
-  Pencil,
-} from 'lucide-react';
+import { Archive, BadgeCheck, Ellipsis, Eye, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { ErrorState } from '@/components/ui/feedback';
@@ -27,6 +20,7 @@ import { useRecordLifecycle } from '../hooks/use-record-lifecycle';
 import type { RecordDetail, RecordVisibility } from '../types';
 import { VISIBILITY_ORDER } from '../utils/record-visibility';
 import { RecordEditDialog } from './record-edit-dialog';
+import { RecordValidationDialog } from './record-validation-dialog';
 
 /**
  * The action menu on the record detail page.
@@ -50,6 +44,8 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
   const [editing, setEditing] = useState(false);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [validationOpen, setValidationOpen] = useState(false);
   const [selection, setSelection] = useState<RecordVisibility>(
     record.visibility,
   );
@@ -73,23 +69,13 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
    * @returns Whether the action succeeded.
    */
   async function run(
-    action: 'confirm' | 'validate' | 'archive',
+    action: 'confirm' | 'archive',
     successMessage: string,
-    /**
-     * Whether a panel is open to carry the refusal.
-     *
-     * The archive runs inside its own dialog, so the refusal is written
-     * into that panel. The confirm and the validate run from the menu
-     * with no panel open, so their refusal can only be a toast.
-     */
-    hasOpenPanel = false,
   ): Promise<boolean> {
     setInlineError(null);
     try {
       if (action === 'confirm') {
         await lifecycle.confirm(record.id);
-      } else if (action === 'validate') {
-        await lifecycle.validate(record.id);
       } else {
         await lifecycle.archive(record.id);
       }
@@ -103,16 +89,6 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
         'domain',
       );
       setInlineError(message);
-      /*
-       * The menu's own actions have no panel of their own to write the
-       * refusal into: a confirm that is refused happens with no dialog
-       * open, so the only place the reader can be told is the toast.
-       * The refusal names what is missing — "write the claim before
-       * confirming the record" — so the reader knows what to do next.
-       */
-      if (!hasOpenPanel) {
-        showSnackbar({ severity: 'error', message });
-      }
       return false;
     }
   }
@@ -184,25 +160,27 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
                 {t('audienceAction')}
               </Menu.Item>
 
-              {record.recordStatus === 'DRAFT' ? (
+              {!isArchived ? (
                 <Menu.Item
-                  value="confirm"
+                  value="change-status"
                   layerStyle="interactiveRow"
-                  onSelect={() => void run('confirm', tLifecycle('confirmed'))}
+                  disabled={
+                    record.recordStatus === 'RESEARCHER_CONFIRMED' &&
+                    !record.canValidate
+                  }
+                  onSelect={() => {
+                    setInlineError(null);
+                    if (record.recordStatus === 'DRAFT') {
+                      setConfirmOpen(true);
+                    } else if (record.recordStatus === 'RESEARCHER_CONFIRMED') {
+                      setValidationOpen(true);
+                    } else {
+                      setArchiveOpen(true);
+                    }
+                  }}
                 >
                   <BadgeCheck />
-                  {tLifecycle('confirm')}
-                </Menu.Item>
-              ) : null}
-
-              {record.recordStatus === 'RESEARCHER_CONFIRMED' ? (
-                <Menu.Item
-                  value="validate"
-                  layerStyle="interactiveRow"
-                  onSelect={() => void run('validate', tLifecycle('validated'))}
-                >
-                  <CircleCheckBig />
-                  {tLifecycle('validate')}
+                  {tLifecycle('changeStatus')}
                 </Menu.Item>
               ) : null}
 
@@ -225,6 +203,32 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
         open={editing}
         record={record}
         onClose={() => setEditing(false)}
+      />
+
+      <ConfirmationModal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title={tLifecycle('changeStatus')}
+        description={tLifecycle('confirmDescription')}
+        body={
+          inlineError ? (
+            <ErrorState title={tLifecycle('refused')} message={inlineError} />
+          ) : null
+        }
+        confirmLabel={tLifecycle('advanceToConfirmed')}
+        colorPalette="blue"
+        isConfirming={lifecycle.isConfirming}
+        onConfirm={async () => {
+          if (await run('confirm', tLifecycle('confirmed'))) {
+            setConfirmOpen(false);
+          }
+        }}
+      />
+
+      <RecordValidationDialog
+        open={validationOpen}
+        onClose={() => setValidationOpen(false)}
+        recordId={record.id}
       />
 
       <ConfirmationModal
@@ -292,7 +296,7 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
            * closes it — and the reader does not have to guess whether
            * the archive happened.
            */
-          const archived = await run('archive', tLifecycle('archived'), true);
+          const archived = await run('archive', tLifecycle('archived'));
           if (archived) {
             setArchiveOpen(false);
           }

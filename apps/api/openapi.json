@@ -11036,7 +11036,7 @@
     },
     "/records/{recordId}/validate": {
       "post": {
-        "description": "Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated record.",
+        "description": "Moves a confirmed record to VALIDATED. Validation is an act somebody performs: the row it writes says who checked the record, what kind of check it was, and what the check looked at. The owner may validate their own record where they hold the authority the kind of check asks for — a supervisor who owns their own record may validate it — and the response says whether the check was self-attested.",
         "operationId": "RecordsController_validate",
         "parameters": [
           {
@@ -11050,6 +11050,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecordValidationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The validated research record.",
@@ -11062,7 +11072,7 @@
             }
           },
           "400": {
-            "description": "The record has no evidence to validate.",
+            "description": "The kind of check requires evidence and none was given, or the body is invalid.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11082,7 +11092,7 @@
             }
           },
           "403": {
-            "description": "The caller does not own this research record.",
+            "description": "The caller may not read this research record, or holds no authority for the kind of check asked for.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11102,7 +11112,7 @@
             }
           },
           "409": {
-            "description": "The record is not confirmed, so it cannot be validated.",
+            "description": "The record is not confirmed, so it cannot be validated, or the caller already validated it this way.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11118,6 +11128,177 @@
           }
         ],
         "summary": "Validate a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/validations": {
+      "get": {
+        "description": "Returns the validations the record carries. A validation names the person who performed it, so the list names them too: a reader who is told a record was validated has to be able to see who vouched for it.",
+        "operationId": "RecordsController_findValidations",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The validations of this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsControllerFindValidationsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not read this research record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the validations of a research record",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/records/{recordId}/validations/{validationId}": {
+      "delete": {
+        "description": "Withdraws one of the caller’s own validations. A validation is the validator’s own assertion, so the validator may withdraw it while the record is still open. An archived record is closed: what was said about it stays said.",
+        "operationId": "RecordsController_removeValidation",
+        "parameters": [
+          {
+            "name": "recordId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the research record (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "validationId",
+            "required": true,
+            "in": "path",
+            "description": "Unique identifier of the validation (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The validation was withdrawn."
+          },
+          "400": {
+            "description": "Invalid UUID format for recordId or validationId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authenticated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not read this research record, or the validation belongs to somebody else.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The research record or the validation was not found, or the validation belongs to another record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record is archived, so its validations are final.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Withdraw a validation",
         "tags": [
           "records"
         ]
@@ -21965,6 +22146,70 @@
           "title"
         ]
       },
+      "RecordValidationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the validation.",
+            "format": "uuid"
+          },
+          "validatorId": {
+            "type": "string",
+            "description": "The researcher who performed the validation.",
+            "format": "uuid"
+          },
+          "validatorName": {
+            "type": "string",
+            "description": "The name of the validator, as the platform knows it."
+          },
+          "validatorAvatarUrl": {
+            "type": "object",
+            "description": "The avatar of the validator, or null.",
+            "nullable": true
+          },
+          "validationType": {
+            "type": "string",
+            "description": "What kind of check it was.",
+            "enum": [
+              "SUPERVISOR",
+              "PEER_REVIEW",
+              "REPLICATION",
+              "DATA_CHECK",
+              "METHOD_REVIEW"
+            ]
+          },
+          "evidence": {
+            "type": "object",
+            "description": "What the validation looked at, or null. This is the proof that the check was performed, not the record’s own evidence.",
+            "nullable": true
+          },
+          "note": {
+            "type": "object",
+            "description": "The validator’s comment, or null.",
+            "nullable": true
+          },
+          "isSelfValidation": {
+            "type": "boolean",
+            "description": "Whether the validator is the owner of the record. A record may be validated by its own owner where the owner independently holds the authority the kind of check asks for, and this flag says the check was self-attested."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the validation was performed."
+          }
+        },
+        "required": [
+          "id",
+          "validatorId",
+          "validatorName",
+          "validatorAvatarUrl",
+          "validationType",
+          "evidence",
+          "note",
+          "isSelfValidation",
+          "createdAt"
+        ]
+      },
       "RecordFileResponseDto": {
         "type": "object",
         "properties": {
@@ -22123,6 +22368,17 @@
             "type": "boolean",
             "description": "Whether the caller owns the record. Only the owner may edit it, move it through its lifecycle or change its lineage."
           },
+          "validations": {
+            "description": "The validations this record carries. A validation is an act somebody performed: the list names who checked the record and what kind of check it was. A record with no validation has not been checked by anybody.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordValidationResponseDto"
+            }
+          },
+          "canValidate": {
+            "type": "boolean",
+            "description": "Whether the caller may validate this record. The owner may, where the owner independently holds the authority the kind of check asks for — a supervisor who owns their own record may validate it."
+          },
           "files": {
             "description": "The documents attached to the record. They are the evidence the claim was written from, so nothing is read out of them: the researcher writes the record themselves.",
             "type": "array",
@@ -22160,6 +22416,8 @@
           "projectId",
           "topicId",
           "isOwner",
+          "validations",
+          "canValidate",
           "files",
           "createdAt",
           "updatedAt"
@@ -22265,6 +22523,37 @@
         },
         "required": [
           "visibility"
+        ]
+      },
+      "CreateRecordValidationDto": {
+        "type": "object",
+        "properties": {
+          "validationType": {
+            "type": "string",
+            "enum": [
+              "SUPERVISOR",
+              "PEER_REVIEW",
+              "REPLICATION",
+              "DATA_CHECK",
+              "METHOD_REVIEW"
+            ],
+            "description": "What kind of check it was. SUPERVISOR is an authority claim and needs the group lead, the project lead or an admin; PEER_REVIEW, REPLICATION, DATA_CHECK and METHOD_REVIEW are expertise claims, and any researcher who may read the record may perform them."
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true,
+            "description": "What the validation looked at — the proof that the check was actually performed. This is NOT the record’s own evidence attribute, which says what backs the claim; this says what the validator looked at. Required for SUPERVISOR and REPLICATION."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true,
+            "description": "The validator’s comment, in their own words. Optional, but an empty comment is not stored."
+          }
+        },
+        "required": [
+          "validationType"
         ]
       },
       "RecordOutputResponseDto": {
@@ -26779,6 +27068,33 @@
           },
           "data": {
             "$ref": "#/components/schemas/RecordResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "RecordsControllerFindValidationsEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordValidationResponseDto"
+            }
           },
           "message": {
             "type": "string",

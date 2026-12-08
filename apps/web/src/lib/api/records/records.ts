@@ -27,6 +27,7 @@ import type {
   CreateRecordDto,
   CreateRecordLineageDto,
   CreateRecordUploadDto,
+  CreateRecordValidationDto,
   PaginatedRecordsResponseDtoEnvelope,
   RecordFileResponseDtoEnvelope,
   RecordLineageResponseDtoEnvelope,
@@ -36,6 +37,7 @@ import type {
   RecordsControllerFindAllParams,
   RecordsControllerFindLineageEnvelope,
   RecordsControllerFindOutputsEnvelope,
+  RecordsControllerFindValidationsEnvelope,
   UpdateRecordDto,
 } from '../models';
 
@@ -688,16 +690,23 @@ export const useRecordsControllerConfirm = <
   );
 };
 /**
- * Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated record.
+ * Moves a confirmed record to VALIDATED. Validation is an act somebody performs: the row it writes says who checked the record, what kind of check it was, and what the check looked at. The owner may validate their own record where they hold the authority the kind of check asks for — a supervisor who owns their own record may validate it — and the response says whether the check was self-attested.
  * @summary Validate a research record
  */
 export const recordsControllerValidate = (
   recordId: string,
+  createRecordValidationDto: CreateRecordValidationDto,
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
 ) => {
   return axiosInstance<RecordResponseDtoEnvelope>(
-    { url: `/records/${recordId}/validate`, method: 'POST', signal },
+    {
+      url: `/records/${recordId}/validate`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createRecordValidationDto,
+      signal,
+    },
     options,
   );
 };
@@ -735,9 +744,9 @@ export const getRecordsControllerValidateMutationOptions = <
     Awaited<ReturnType<typeof recordsControllerValidate>>,
     RecordsControllerValidateMutationVariables
   > = (props) => {
-    const { recordId } = props ?? {};
+    const { recordId, data } = props ?? {};
 
-    return recordsControllerValidate(recordId, requestOptions);
+    return recordsControllerValidate(recordId, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -746,9 +755,12 @@ export const getRecordsControllerValidateMutationOptions = <
 export type RecordsControllerValidateMutationResult = NonNullable<
   Awaited<ReturnType<typeof recordsControllerValidate>>
 >;
-
+export type RecordsControllerValidateMutationBody = CreateRecordValidationDto;
 export type RecordsControllerValidateMutationError = ApiErrorResponseDto;
-export type RecordsControllerValidateMutationVariables = { recordId: string };
+export type RecordsControllerValidateMutationVariables = {
+  recordId: string;
+  data: CreateRecordValidationDto;
+};
 
 /**
  * @summary Validate a research record
@@ -775,6 +787,284 @@ export const useRecordsControllerValidate = <
 > => {
   return useMutation(
     getRecordsControllerValidateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Returns the validations the record carries. A validation names the person who performed it, so the list names them too: a reader who is told a record was validated has to be able to see who vouched for it.
+ * @summary List the validations of a research record
+ */
+export const recordsControllerFindValidations = (
+  recordId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<RecordsControllerFindValidationsEnvelope>(
+    { url: `/records/${recordId}/validations`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getRecordsControllerFindValidationsQueryKey = (
+  recordId: string,
+) => {
+  return [`/records/${recordId}/validations`] as const;
+};
+
+export const getRecordsControllerFindValidationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getRecordsControllerFindValidationsQueryKey(recordId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof recordsControllerFindValidations>>
+  > = ({ signal }) =>
+    recordsControllerFindValidations(recordId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: recordId !== null && recordId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RecordsControllerFindValidationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof recordsControllerFindValidations>>
+>;
+export type RecordsControllerFindValidationsQueryError = ApiErrorResponseDto;
+
+export function useRecordsControllerFindValidations<
+  TData = Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+          TError,
+          Awaited<ReturnType<typeof recordsControllerFindValidations>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useRecordsControllerFindValidations<
+  TData = Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+          TError,
+          Awaited<ReturnType<typeof recordsControllerFindValidations>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useRecordsControllerFindValidations<
+  TData = Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the validations of a research record
+ */
+
+export function useRecordsControllerFindValidations<
+  TData = Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordsControllerFindValidations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getRecordsControllerFindValidationsQueryOptions(
+    recordId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Withdraws one of the caller’s own validations. A validation is the validator’s own assertion, so the validator may withdraw it while the record is still open. An archived record is closed: what was said about it stays said.
+ * @summary Withdraw a validation
+ */
+export const recordsControllerRemoveValidation = (
+  recordId: string,
+  validationId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<void>(
+    {
+      url: `/records/${recordId}/validations/${validationId}`,
+      method: 'DELETE',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRecordsControllerRemoveValidationMutationKey = () =>
+  ['recordsControllerRemoveValidation'] as const;
+
+export const getRecordsControllerRemoveValidationMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordsControllerRemoveValidation>>,
+    TError,
+    RecordsControllerRemoveValidationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordsControllerRemoveValidation>>,
+  TError,
+  RecordsControllerRemoveValidationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordsControllerRemoveValidationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordsControllerRemoveValidation>>,
+    RecordsControllerRemoveValidationMutationVariables
+  > = (props) => {
+    const { recordId, validationId } = props ?? {};
+
+    return recordsControllerRemoveValidation(
+      recordId,
+      validationId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordsControllerRemoveValidationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordsControllerRemoveValidation>>
+>;
+
+export type RecordsControllerRemoveValidationMutationError =
+  ApiErrorResponseDto;
+export type RecordsControllerRemoveValidationMutationVariables = {
+  recordId: string;
+  validationId: string;
+};
+
+/**
+ * @summary Withdraw a validation
+ */
+export const useRecordsControllerRemoveValidation = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordsControllerRemoveValidation>>,
+      TError,
+      RecordsControllerRemoveValidationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordsControllerRemoveValidation>>,
+  TError,
+  RecordsControllerRemoveValidationMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecordsControllerRemoveValidationMutationOptions(options),
     queryClient,
   );
 };

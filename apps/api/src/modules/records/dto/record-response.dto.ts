@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
 import { RecordFileResponseDto } from './record-file-response.dto.js';
+import { RecordValidationResponseDto } from './record-validation-response.dto.js';
 import { RecordStatus, RecordVisibility } from '../record-vocabulary.js';
 
 /**
@@ -142,6 +143,24 @@ export class RecordResponseDto {
       'move it through its lifecycle or change its lineage.',
   })
   isOwner: boolean;
+
+  @ApiProperty({
+    description:
+      'The validations this record carries. A validation is an act ' +
+      'somebody performed: the list names who checked the record and ' +
+      'what kind of check it was. A record with no validation has not ' +
+      'been checked by anybody.',
+    type: [RecordValidationResponseDto],
+  })
+  validations: RecordValidationResponseDto[];
+
+  @ApiProperty({
+    description:
+      'Whether the caller may validate this record. The owner may, where ' +
+      'the owner independently holds the authority the kind of check ' +
+      'asks for — a supervisor who owns their own record may validate it.',
+  })
+  canValidate: boolean;
 
   @ApiProperty({
     description:

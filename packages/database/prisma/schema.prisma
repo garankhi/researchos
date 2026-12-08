@@ -823,6 +823,43 @@ model record_output_links {
   @@index([record_id])
 }
 
+/// The validations a record carries.
+///
+/// A validation is an ACT somebody performs: the row says who checked the
+/// record, what kind of check it was, and what the check looked at. It is
+/// a separate table rather than columns on the record because a record may
+/// be validated more than once — by a supervisor, then by a peer who
+/// re-ran the method — and each of those is its own assertion with its own
+/// evidence.
+///
+/// The evidence here is NOT the record's own `evidence` column: that
+/// column is an attribute of the record and says what backs the claim,
+/// while this evidence proves the validation act itself.
+///
+/// The validator may be the owner of the record. Whether that is allowed
+/// is a question of authority, decided by `can_validate_record`, not by
+/// this table — the row records who validated, so a reader can see the
+/// check was self-attested.
+///
+/// A validation grants no access: the record keeps its own audience.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model record_validations {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  record_id        String           @db.Uuid
+  validator_id     String           @db.Uuid
+  validation_type  validation_type
+  evidence         String?
+  note             String?
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  research_records research_records @relation(fields: [record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users            users            @relation(fields: [validator_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([record_id, validator_id, validation_type], map: "uq_record_validation")
+  @@index([record_id])
+  @@index([validator_id])
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model research_fields {
@@ -1055,6 +1092,7 @@ model research_records {
   record_lineage_record_lineage_predecessor_record_idToresearch_records record_lineage[]      @relation("record_lineage_predecessor_record_idToresearch_records")
   record_lineage_record_lineage_successor_record_idToresearch_records   record_lineage[]      @relation("record_lineage_successor_record_idToresearch_records")
   record_output_links                                                   record_output_links[]
+  record_validations                                                    record_validations[]
   record_files                                                          record_files[]
   research_groups                                                       research_groups?      @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   project_milestones                                                    project_milestones?   @relation(fields: [milestone_id, project_id], references: [id, project_id], onDelete: Restrict, onUpdate: NoAction)
@@ -1534,6 +1572,7 @@ model users {
   record_creation_uploads                                               record_creation_uploads[]
   record_files                                                          record_files[]
   record_output_links                                                   record_output_links[]
+  record_validations                                                    record_validations[]
   research_interests                                                    research_interests[]
   research_opportunities                                                research_opportunities[]
   research_outputs_research_outputs_created_byTousers                   research_outputs[]               @relation("research_outputs_created_byTousers")
@@ -1936,6 +1975,21 @@ enum record_status {
   RESEARCHER_CONFIRMED
   VALIDATED
   ARCHIVED
+}
+
+/// The kind of check a validation is.
+///
+/// The vocabulary is about the human action, not about the record: it
+/// names who looked at what. There is no AI-scored value — a machine
+/// proposed relation is not a validation and lives in
+/// `knowledge_graph_edges`, where it carries a confidence score and waits
+/// for a human to confirm it.
+enum validation_type {
+  SUPERVISOR
+  PEER_REVIEW
+  REPLICATION
+  DATA_CHECK
+  METHOD_REVIEW
 }
 
 enum research_update_type {
