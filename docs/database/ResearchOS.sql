@@ -808,9 +808,9 @@ CREATE TABLE "research_outputs" (
   "access_group_id" uuid,
   "provenance_tag" data_provenance_type NOT NULL DEFAULT 'PAPER',
   "import_state" output_import_state NOT NULL DEFAULT 'NONE',
-  -- The findings this work reports live in `record_output_links`, a join
-  -- table: one finding may be written up in many works, and one work may
-  -- report many findings. A work imported from OpenAlex has no finding
+  -- The records this work reports live in `record_output_links`, a join
+  -- table: one record may be written up in many works, and one work may
+  -- report many records. A work imported from OpenAlex has no record
   -- behind it, so the join table may be empty.
   "last_synced_at" timestamptz,
   "first_shared_at" timestamptz,
@@ -1261,13 +1261,13 @@ CREATE TABLE "record_lineage" (
   CONSTRAINT "ck_lineage_not_self" CHECK (successor_record_id <> predecessor_record_id)
 );
 
--- The findings a work reports.
+-- The records a work reports.
 --
--- A record is a FINDING and a work is an ARTIFACT, and the two are joined
--- many to many: one validated finding may be written up in many works - a
--- conference paper, a preprint, a poster, a dataset - and one work may
--- report several findings, because a paper usually rests on more than one
--- result.
+-- A record is the LEARNED KNOWLEDGE and a work is an ARTIFACT, and the
+-- two are joined many to many: one validated record may be written up in
+-- many works - a conference paper, a preprint, a poster, a dataset - and
+-- one work may report several records, because a paper usually rests on
+-- more than one result.
 --
 -- The link says where the work came from, not what the work says: the
 -- knowledge a work carries lives in knowledge_graph_edges. A link grants
@@ -1511,7 +1511,7 @@ CREATE INDEX ON "output_links" ("source_output_id", "link_type");
 
 CREATE INDEX ON "output_links" ("target_output_id", "link_type");
 
--- The works that report a given record, and the findings a given work
+-- The works that report a given record, and the records a given work
 -- reports. The reader follows the relation out of either end, so both
 -- ends are indexed.
 CREATE INDEX ON "record_output_links" ("output_id");
@@ -1573,7 +1573,7 @@ CREATE INDEX "idx_research_projects_active" ON "research_projects" ("created_at"
 
 CREATE INDEX ON "research_records" ("owner_id");
 
--- The attachments of one finding: the reader opens a record and lists the
+-- The attachments of one record: the reader opens a record and lists the
 -- documents that stand behind it.
 CREATE INDEX ON "record_files" ("record_id");
 
@@ -1672,7 +1672,7 @@ COMMENT ON COLUMN "research_outputs"."owner_id" IS 'MVP researcher explicitly ad
 
 COMMENT ON COLUMN "research_outputs"."import_state" IS 'State of the external ingest for this work. NONE: not from an external pull. CANDIDATE: pulled from OpenAlex, still waiting for a researcher to review it. ACCEPTED: a researcher confirmed the work is theirs; owner_id is set. This is a property of the work, not of a reviewer: rejecting a candidate is recorded per researcher in publication_claims.status = REJECTED and never changes this column, because one researcher rejecting a work says nothing about whether a co-author may still claim it. There is no global REJECTED or DISMISSED state - a rejected candidate is still stored, it is just never suggested again to the researcher who rejected it.';
 
-COMMENT ON TABLE "record_output_links" IS 'The findings a work reports, and the works that report a finding. A record is a FINDING and a work is an ARTIFACT; the relation is many to many, because one finding may be written up in many works and one work may report several findings. The link says where the work came from, not what the work says: the knowledge a work carries lives in knowledge_graph_edges. A link grants no access - both ends keep their own audience and their own owner. A work may outlive its record, so deleting the record drops the link and leaves the work readable.';
+COMMENT ON TABLE "record_output_links" IS 'The records a work reports, and the works that report a record. A record is the LEARNED KNOWLEDGE and a work is an ARTIFACT; the relation is many to many, because one record may be written up in many works and one work may report several records. The link says where the work came from, not what the work says: the knowledge a work carries lives in knowledge_graph_edges. A link grants no access - both ends keep their own audience and their own owner. A work may outlive its record, so deleting the record drops the link and leaves the work readable.';
 
 COMMENT ON COLUMN "record_output_links"."created_by" IS 'Who asserted the link. Data, not proof of identity: the author of a link may be gone while the link stays.';
 
@@ -1742,15 +1742,15 @@ COMMENT ON COLUMN "research_projects"."archived_at" IS 'An archived project is r
 
 COMMENT ON COLUMN "research_projects"."description" IS 'Free text that says what the project is about. Nullable: a project may be created without one, and it is the body of the project row in the search index.';
 
-COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history. A record is a FINDING - what was learned - while research_outputs is an ARTIFACT - what was produced from it; the two are joined many to many by record_output_links, so a record may have many works, a work may report many records, and either may stand alone.';
+COMMENT ON TABLE "research_records" IS 'Retained advanced-phase module; not the publication table. API enforces validation transitions, group/project access and audit history. A record is the LEARNED KNOWLEDGE - what was learned - while research_outputs is an ARTIFACT - what was produced from it; the two are joined many to many by record_output_links, so a record may have many works, a work may report many records, and either may stand alone.';
 
-COMMENT ON COLUMN "research_records"."visibility" IS 'Who may read the finding. PRIVATE is the owner working copy, RESEARCH_GROUP is the group the record belongs to, and FPTU_COMMUNITY is the top tier - the whole university. There is no level beyond it: ResearchOS is an FPTU-internal platform, so "visible on the public internet" is not a visibility this product models.';
+COMMENT ON COLUMN "research_records"."visibility" IS 'Who may read the record. PRIVATE is the owner working copy, RESEARCH_GROUP is the group the record belongs to, and FPTU_COMMUNITY is the top tier - the whole university. There is no level beyond it: ResearchOS is an FPTU-internal platform, so "visible on the public internet" is not a visibility this product models.';
 
 COMMENT ON COLUMN "research_records"."group_id" IS 'Explicit access scope for RESEARCH_GROUP visibility, even without a project.';
 
 COMMENT ON COLUMN "research_records"."topic_id" IS 'Subfield and Field are derived from this Topic.';
 
-COMMENT ON TABLE "record_files" IS 'Immutable payload metadata of the documents attached to a finding. A record is a FINDING, so its files are the evidence behind it: the uploaded object is written once, and only its visibility and availability may change afterwards. An attachment is not an Article PDF - it is whatever document backs the claim, so nothing is extracted from it and no title, author or date is ever read out of it. The visibility of a file may never be broader than the visibility of the record that carries it, and the API enforces that rule because the database cannot compare two columns of two rows.';
+COMMENT ON TABLE "record_files" IS 'Immutable payload metadata of the documents attached to a record. A record is the LEARNED KNOWLEDGE, so its files are the evidence behind it: the uploaded object is written once, and only its visibility and availability may change afterwards. An attachment is not an Article PDF - it is whatever document backs the claim, so nothing is extracted from it and no title, author or date is ever read out of it. The visibility of a file may never be broader than the visibility of the record that carries it, and the API enforces that rule because the database cannot compare two columns of two rows.';
 
 COMMENT ON TABLE "record_creation_uploads" IS 'Owner-scoped temporary evidence document. The session only verifies that the object landed and matches the declared digest; nothing is extracted from it and no job is submitted. Consumption links the verified object to its durable record_files row. Cleanup deletes only expired unconsumed objects.';
 
@@ -1925,7 +1925,7 @@ ALTER TABLE "output_links" ADD FOREIGN KEY ("target_output_id") REFERENCES "rese
 -- The author of a link may be gone; the link itself stays.
 ALTER TABLE "output_links" ADD FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE;
 
--- The findings a work reports. A work may outlive its record, so
+-- The records a work reports. A work may outlive its record, so
 -- deleting the record does not delete the work: the link is dropped
 -- instead, and the work stays readable.
 ALTER TABLE "record_output_links" ADD FOREIGN KEY ("output_id") REFERENCES "research_outputs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
@@ -1999,7 +1999,7 @@ ALTER TABLE "record_lineage" ADD FOREIGN KEY ("successor_record_id") REFERENCES 
 
 ALTER TABLE "record_lineage" ADD FOREIGN KEY ("predecessor_record_id") REFERENCES "research_records" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
--- The attachments of a finding. A record outlives nothing here: the file
+-- The attachments of a record. A record outlives nothing here: the file
 -- belongs to the record, so deleting the record takes its evidence with it.
 ALTER TABLE "record_files" ADD FOREIGN KEY ("record_id") REFERENCES "research_records" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -2832,7 +2832,7 @@ $$;
 -- row reuses that branch rather than inventing a rule of its own.
 --
 -- A RESEARCH_RECORD row is scoped work like an OUTPUT row: a record has a
--- group or a project, and a group-scoped finding is not readable by the
+-- group or a project, and a group-scoped record is not readable by the
 -- whole community. Its audience is copied from the record's visibility.
 -- The active-user requirement of can_view_output applies to every branch here:
 -- an unknown, NULL or inactive actor sees nothing at all, and an inactive
@@ -3413,7 +3413,7 @@ CREATE TRIGGER guard_digest_delivery BEFORE INSERT OR UPDATE ON digest_deliverie
 --
 --   RESEARCH_RECORD indexed when the record is not archived. Its audience is
 --                 copied from the record's own visibility, so a group-scoped
---                 finding stays inside the group and a private one stays with
+--                 record stays inside the group and a private one stays with
 --                 its owner. The owner is the researcher the record belongs to.
 --
 -- Drafts (accepted but not published), unconfirmed profiles, archived groups,
@@ -3659,7 +3659,7 @@ BEGIN
     authors_text=EXCLUDED.authors_text, doc=EXCLUDED.doc, updated_at=clock_timestamp();
 END $$;
 
--- Recomputes the RESEARCH_RECORD row of the index for one finding.
+-- Recomputes the RESEARCH_RECORD row of the index for one record.
 --
 -- A record is not a work: it carries its own visibility column, so the
 -- rule for indexing it is derived from the record itself rather than
@@ -3696,7 +3696,7 @@ BEGIN
     WHEN 'RESEARCH_GROUP' THEN eaud:='CONTAINER';
     ELSE eaud:='FPTU_COMMUNITY';
   END CASE;
-  -- The scope says where the finding lives, the same way it does for a
+  -- The scope says where the record lives, the same way it does for a
   -- work: the group it belongs to, or the project it was produced in.
   IF rec.project_id IS NOT NULL THEN
     escope:='PROJECT'; eproject:=rec.project_id; egroup:=rec.group_id;

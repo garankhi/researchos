@@ -530,11 +530,11 @@ niệm "kết quả nghiên cứu", nhưng chúng là hai thứ khác nhau:
 
 | | `research_outputs` | `research_records` |
 | --- | --- | --- |
-| Là gì | **Tác phẩm**: bài báo, dataset, phần mềm, poster | **Phát hiện**: điều đã học được |
+| Là gì | **Tác phẩm**: bài báo, dataset, phần mềm, poster | **Bản ghi**: điều đã học được |
 | Cột đặc trưng | DOI, venue, năm, file | `problem_statement`, `research_questions`, `methodology`, `claim`, `evidence`, `finding`, khai báo AI, trạng thái kiểm chứng |
 
-Một phát hiện đã kiểm chứng có thể sinh ra **nhiều** tác phẩm. Và một tác phẩm
-thường viết ra **nhiều** phát hiện — một bài báo thường dựa trên nhiều kết quả.
+Một bản ghi đã kiểm chứng có thể sinh ra **nhiều** tác phẩm. Và một tác phẩm
+thường viết ra **nhiều** bản ghi — một bài báo thường dựa trên nhiều kết quả.
 Quan hệ vì vậy là **nhiều-nhiều**, qua bảng nối `record_output_links`.
 
 **FK `ON DELETE CASCADE` ở cả hai đầu.** Cả hai chiều "thiếu" đều bình thường:
@@ -581,11 +581,11 @@ giá trị enum mới trong đúng transaction thêm nó (`unsafe use of new val
 mà các ràng buộc CHECK bên dưới lại phải nêu tên giá trị mới, nên giá trị phải
 được commit trước rồi mới tạo bảng, cột, ràng buộc và trigger.
 
-### 5.6.2 Một phát hiện có thể mang theo tài liệu
+### 5.6.2 Một bản ghi có thể mang theo tài liệu
 
 Trước đây chỉ **tác phẩm** mới mang được file: `output_files` đòi `output_id`,
 và luồng upload PDF của bài báo kết thúc ở `output_files`. Một record là
-**phát hiện**, và bằng chứng của một phát hiện rất có thể là một tài liệu, nên
+**bản ghi**, và bằng chứng của một bản ghi rất có thể là một tài liệu, nên
 hai bảng mới được thêm vào:
 
 | Bảng | Vai trò |
@@ -595,8 +595,8 @@ hai bảng mới được thêm vào:
 
 `record_files` sao chép cột của `output_files` và đổi chủ sở hữu từ `output_id`
 sang `record_id`. FK tới `research_records(id)` là `ON DELETE CASCADE` — xoá
-phát hiện thì tài liệu của nó đi theo, vì tài liệu chỉ có nghĩa là bằng chứng
-**của phát hiện đó**. FK tới `users(id)` và `research_groups(id)` là
+bản ghi thì tài liệu của nó đi theo, vì tài liệu chỉ có nghĩa là bằng chứng
+**của bản ghi đó**. FK tới `users(id)` và `research_groups(id)` là
 `ON DELETE RESTRICT`, đúng như `output_files`.
 
 **Luật quan trọng nhất nằm ở API, không nằm ở database.** File không được rộng
@@ -678,7 +678,7 @@ nhưng thiếu `OPPORTUNITY`), vì tập giá trị của hai bảng khác nhau.
 | `OPPORTUNITY` | `research_opportunities` | `status = 'OPEN'` và chưa `archived_at` | `FPTU_COMMUNITY` (luôn) | `creator_id` |
 | `RESEARCH_RECORD` | `research_records` | `record_status <> 'ARCHIVED'` | theo `research_records.visibility` | `research_records.owner_id` |
 
-> **`RESEARCH_RECORD` là loại thứ sáu, thêm vào 05/12/2026.** Một phát hiện
+> **`RESEARCH_RECORD` là loại thứ sáu, thêm vào 05/12/2026.** Một bản ghi
 > chỉ tới được qua tác phẩm báo cáo nó thì thực chất là không tới được, nên
 > record cũng phải là một tab của Search. `entity_types` (enum follow) cũng học
 > thêm `RESEARCH_RECORD` cho cùng lý do.
@@ -875,7 +875,7 @@ hàm mà trigger gọi:
 | `sync_researcher_search_index(target uuid)` | một tài khoản (`RESEARCHER`) |
 | `sync_group_search_index(target uuid)` | một group (`GROUP`) |
 | `sync_opportunity_search_index(target uuid)` | một cơ hội (`OPPORTUNITY`) |
-| `sync_research_record_search_index(target uuid)` | một phát hiện (`RESEARCH_RECORD`) |
+| `sync_research_record_search_index(target uuid)` | một bản ghi (`RESEARCH_RECORD`) |
 
 Trigger `sync_search_index()` chỉ còn làm việc rẽ nhánh theo bảng và gọi
 đúng hàm tương ứng. Luật "dòng này có được index hay không" nằm trong **một**

@@ -1014,6 +1014,16 @@ model research_projects {
   @@index([group_id, archived_at], map: "idx_research_projects_group")
 }
 
+/// The record: the LEARNED KNOWLEDGE of a piece of research.
+///
+/// A record is not a publication. It is what was learned — the problem,
+/// the claim, the method, the evidence and the finding — and a work is an
+/// ARTIFACT produced from it. The two are joined many to many by
+/// record_output_links, so a record may have many works, a work may report
+/// many records, and either may stand alone.
+///
+/// The column `finding` holds what was learned, in prose. It is an
+/// attribute of the record, not a second name for the record itself.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
@@ -1055,6 +1065,16 @@ model research_records {
   @@index([owner_id])
 }
 
+/// The evidence behind a record.
+///
+/// The files of a record are the documents that stand behind it: the
+/// uploaded object is written once, and only its visibility and
+/// availability may change afterwards. An attachment is not an Article PDF
+/// — it is whatever document backs the claim.
+///
+/// The visibility of a file may never be broader than the visibility of
+/// the record that carries it. The API enforces that rule, because the
+/// database cannot compare two columns of two rows.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.

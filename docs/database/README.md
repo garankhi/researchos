@@ -466,7 +466,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Taxonomy | `research_subfields` | Subfield thuộc một Field |
 | Taxonomy | `research_topics` | Topic thuộc một Subfield; LOCAL/OPENALEX |
 | Taxonomy | `research_interests` | Quan tâm của user, nguồn khai báo/suy luận và phản hồi |
-| Publications | `research_outputs` | Một danh tính công trình, owner, visibility, current release; các phát hiện nó viết ra nằm ở `record_output_links` |
+| Publications | `research_outputs` | Một danh tính công trình, owner, visibility, current release; các bản ghi nó viết ra nằm ở `record_output_links` |
 | Publications | `output_revisions` | Nội dung phiên bản, authors snapshot, mốc phát hành |
 | Publications | `output_external_ids` | ID metadata công trình tại các nguồn ngoài |
 | Publications | `output_authors` | Tác giả nội/ngoại bộ và mapping tài khoản hiện tại |
@@ -495,7 +495,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Phase sau | `mentoring_records` | Hướng dẫn sinh viên/đề tài |
 | Phase sau | `interest_circles` | Nhóm quan tâm sơ khởi, có thể nâng thành group |
 | Phase sau | `interest_circle_members` | Thành viên circle |
-| Phase sau | `research_records` | Ghi chép nghiên cứu có cấu trúc, không phải publication; **phát hiện**, không phải công trình |
+| Phase sau | `research_records` | Ghi chép nghiên cứu có cấu trúc, không phải publication; **bản ghi**, không phải công trình |
 | Phase sau | `record_files` | File bằng chứng đính kèm của một record; visibility không được rộng hơn record |
 | Phase sau | `record_creation_uploads` | Phiên upload tạm cho file bằng chứng của record, owner-scoped, hết hạn 24 giờ |
 | Phase sau | `record_lineage` | Liên hệ kế thừa giữa record |
@@ -612,16 +612,16 @@ Migration `20261109090000_per_researcher_rejection` dựng lại kiểu enum (Po
 
 | Thành phần | Loại | Ghi chú |
 |---|---|---|
-| `record_output_links` | bảng | Quan hệ **nhiều-nhiều** giữa phát hiện và công trình: một phát hiện sinh ra nhiều tác phẩm, một tác phẩm viết ra nhiều phát hiện |
+| `record_output_links` | bảng | Quan hệ **nhiều-nhiều** giữa bản ghi và công trình: một bản ghi sinh ra nhiều tác phẩm, một tác phẩm viết ra nhiều bản ghi |
 | `output_links` | bảng | Quan hệ **giữa hai tác phẩm**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |
 | `output_link_type` | enum | PREPRINT_OF / PUBLISHED_VERSION_OF / SUPPLEMENTS / SUPPLEMENTED_BY / DERIVED_FROM / CONCURRENT_WITH |
 | `search_entity_type` | enum | Thêm `RESEARCH_RECORD` — record cũng tìm kiếm được |
 | `entity_types` | enum | Thêm `RESEARCH_RECORD` — record cũng theo dõi được |
 
-**Vì sao liên kết nằm ở bảng riêng.** Quan hệ nhiều-nhiều không vừa trong một cột FK, nên nó nằm ở `record_output_links`: một hàng là **một khẳng định** "tác phẩm này viết ra phát hiện này", và cặp `(output_id, record_id)` là duy nhất nên cùng một khẳng định không thể nói hai lần. Cả hai chiều "thiếu" đều bình thường:
+**Vì sao liên kết nằm ở bảng riêng.** Quan hệ nhiều-nhiều không vừa trong một cột FK, nên nó nằm ở `record_output_links`: một hàng là **một khẳng định** "tác phẩm này viết ra bản ghi này", và cặp `(output_id, record_id)` là duy nhất nên cùng một khẳng định không thể nói hai lần. Cả hai chiều "thiếu" đều bình thường:
 
 - Tác phẩm import từ OpenAlex không có record nào đứng sau: không có gì được học bên trong ResearchOS, bài báo chỉ đơn giản là tồn tại.
-- Record được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một phát hiện đang được viết thành công trình có record và chưa có tác phẩm.
+- Record được kiểm chứng **trước khi** có bài báo nào viết ra nó. Một bản ghi đang được viết thành công trình có record và chưa có tác phẩm.
 
 Vì vậy FK là `ON DELETE CASCADE` ở cả hai đầu: tác phẩm sống lâu hơn record của nó. Xoá record thì mất liên kết, còn bài bài vẫn còn và vẫn đọc được — một bài đã xuất bản không biến mất chỉ vì ghi chú nội bộ phía sau nó bị xoá. Liên kết **không cấp quyền gì**: cả hai đầu giữ audience, owner và luật truy cập riêng.
 
@@ -640,7 +640,7 @@ Hướng của một dòng nói lên điều người khai đã khẳng định:
 
 `ck_output_link_not_self` chặn tự liên kết, `uq_output_link` chặn lặp cùng một cặp và cùng loại, `ck_output_link_note` chặn ghi chú rỗng. Cả hai đầu FK tới `research_outputs` với `ON DELETE CASCADE` — xoá một tác phẩm thì các quan hệ nhắc tới nó cũng đi, vì liên kết tới một tác phẩm đã xoá mô tả không còn gì.
 
-**Vì sao record cũng tìm kiếm được.** Một phát hiện chỉ tới được qua tác phẩm báo cáo nó thì thực chất là không tới được. `search_entity_type` và `entity_types` vì vậy cùng học thêm `RESEARCH_RECORD`. Search index có thêm một loại entity thứ năm:
+**Vì sao record cũng tìm kiếm được.** Một bản ghi chỉ tới được qua tác phẩm báo cáo nó thì thực chất là không tới được. `search_entity_type` và `entity_types` vì vậy cùng học thêm `RESEARCH_RECORD`. Search index có thêm một loại entity thứ năm:
 
 - `sync_research_record_search_index` giữ luật index của record: record đã archive thì rời index; record private vẫn ở lại với audience `PRIVATE`, nên chính owner tìm thấy bản nháp của mình — y như owner tìm thấy bài private của mình.
 - `audience` được chép từ `visibility` của record, nên phần lọc quyền không cần join ngược về `research_records`. `FPTU_COMMUNITY` là tầng trên cùng của trục visibility: sản phẩm nội bộ FPTU, nên không có tầng nào cao hơn.
@@ -649,16 +649,16 @@ Hướng của một dòng nói lên điều người khai đã khẳng định:
 
 Migration `20261205000000_research_record_output_link` thêm hai giá trị enum trong **một transaction riêng**, trước phần còn lại. PostgreSQL không cho dùng giá trị enum mới trong đúng transaction thêm nó ("unsafe use of new value"), mà các ràng buộc CHECK bên dưới lại phải nêu tên giá trị mới, nên giá trị phải được commit trước rồi mới tạo bảng, cột, ràng buộc và trigger.
 
-## Một phát hiện có thể mang theo tài liệu — 05/12/2026
+## Một bản ghi có thể mang theo tài liệu — 05/12/2026
 
-Trước đây chỉ **tác phẩm** mới mang được file: `output_files` đòi `output_id`, và luồng upload PDF của bài báo kết thúc ở `output_files`. Nhưng một record là **phát hiện**, và bằng chứng của một phát hiện rất có thể là một tài liệu. Vì vậy có hai bảng mới:
+Trước đây chỉ **tác phẩm** mới mang được file: `output_files` đòi `output_id`, và luồng upload PDF của bài báo kết thúc ở `output_files`. Nhưng một record là **bản ghi**, và bằng chứng của một bản ghi rất có thể là một tài liệu. Vì vậy có hai bảng mới:
 
 | Bảng | Vai trò |
 |---|---|
 | `record_files` | Dòng bền vững của tài liệu đính kèm: payload viết một lần, sau đó chỉ `visibility` và `is_available` được đổi |
 | `record_creation_uploads` | Phiên upload tạm, owner-scoped, hết hạn sau 24 giờ; khi được xác minh và tiêu thụ thì sinh ra một dòng `record_files` |
 
-`record_files` sao chép cột của `output_files` (`storage_key` unique, `file_name`, `mime_type`, `size_bytes`, `sha256`, `visibility`, `access_group_id`, `is_available`, `uploaded_at`) và đổi chủ sở hữu từ `output_id` sang `record_id`. FK tới `research_records(id)` là `ON DELETE CASCADE` — xoá phát hiện thì tài liệu của nó đi theo, vì tài liệu chỉ có nghĩa là bằng chứng **của phát hiện đó**. FK tới `users(id)` và `research_groups(id)` là `ON DELETE RESTRICT`, đúng như `output_files`.
+`record_files` sao chép cột của `output_files` (`storage_key` unique, `file_name`, `mime_type`, `size_bytes`, `sha256`, `visibility`, `access_group_id`, `is_available`, `uploaded_at`) và đổi chủ sở hữu từ `output_id` sang `record_id`. FK tới `research_records(id)` là `ON DELETE CASCADE` — xoá bản ghi thì tài liệu của nó đi theo, vì tài liệu chỉ có nghĩa là bằng chứng **của bản ghi đó**. FK tới `users(id)` và `research_groups(id)` là `ON DELETE RESTRICT`, đúng như `output_files`.
 
 `ck_record_file_access_scope` chép lại luật của `ck_file_access_scope`: `RESEARCH_GROUP` thì phải có `access_group_id`, `PRIVATE` thì không được có. Nhưng **luật quan trọng nhất không nằm trong database**: file không được rộng hơn record mang nó. `PRIVATE` chỉ mang được file `PRIVATE`; record `RESEARCH_GROUP` mang được file `RESEARCH_GROUP` hoặc `PRIVATE`; record `FPTU_COMMUNITY` mang được file ở cả ba tầng. Database không so được hai cột của hai dòng khác nhau, nên API kiểm tra luật này trong service.
 
