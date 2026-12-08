@@ -2830,9 +2830,10 @@ describe('Article creation', () => {
       'SELECT create_request_hash FROM research_outputs WHERE id = $1',
       [outputId],
     );
-    // Existing RES-172 idempotency records use the metadata-only fingerprint.
+    // Pin the metadata-only fingerprint, including the default ARTICLE type
+    // and the optional linked article and repository fields.
     expect(fingerprint.rows[0].create_request_hash).toBe(
-      'ad06951e4788320eab89a31dc489c8e99ae07b29daa81c23fc498489a7c1d28c',
+      'f8816db37f93102f4dfcf67b05f2ef5c74aab54247006277a8889aefd109a9c6',
     );
     const response = await detail(outputId).expect(200);
     expect(response.body.data).toMatchObject({
@@ -2974,7 +2975,7 @@ describe('Article creation', () => {
       { topicIds: [randomUUID()] },
       { topicIds: [inactiveTopic] },
       { peerReviewed: 'false' },
-      { outputType: 'DATASET' },
+      { outputType: 'BOOK_CHAPTER' },
       { outputType: 'PAPER' },
       { visibility: 'PRIVATE' },
       { uploadId: randomUUID() },
