@@ -13,7 +13,7 @@ import { useSession } from '@/features/identity';
 import { recordQueryKey } from '../viewer-query-keys';
 
 /**
- * The mutations that move a finding through its lifecycle.
+ * The mutations that move a record through its lifecycle.
  *
  * The lifecycle only moves forward: DRAFT → RESEARCHER_CONFIRMED →
  * VALIDATED, and ARCHIVED is reachable from anywhere. The backend

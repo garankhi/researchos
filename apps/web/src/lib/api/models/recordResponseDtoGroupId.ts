@@ -7,7 +7,7 @@
  */
 
 /**
- * The research group the finding belongs to, or null.
+ * The research group the record belongs to, or null.
  * @nullable
  */
 export type RecordResponseDtoGroupId = { [key: string]: unknown } | null;

@@ -791,13 +791,13 @@ model record_lineage {
   research_records_record_lineage_successor_record_idToresearch_records   research_records  @relation("record_lineage_successor_record_idToresearch_records", fields: [successor_record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
-/// The findings a work reports, and the works that report a finding.
+/// The records a work reports, and the works that report a record.
 ///
-/// A record is a FINDING and a work is an ARTIFACT, and the relation is
-/// many to many: one validated finding may be written up in many works —
-/// a conference paper, a preprint, a poster, a dataset — and one work may
-/// report several findings, because a paper usually rests on more than one
-/// result.
+/// A record is the LEARNED KNOWLEDGE and a work is an ARTIFACT, and the
+/// relation is many to many: one validated record may be written up in
+/// many works — a conference paper, a preprint, a poster, a dataset — and
+/// one work may report several records, because a paper usually rests on
+/// more than one result.
 ///
 /// The link says where the work came from, not what the work says: the
 /// knowledge a work carries lives in knowledge_graph_edges. A link grants

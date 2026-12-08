@@ -35,7 +35,7 @@ export function useRecord({ recordId }: { recordId?: string }) {
    * The request succeeded but carried no record.
    *
    * A failure is never rendered as "not found": a transient API error
-   * must not read as a fact about the finding.
+   * must not read as a fact about the record.
    */
   const isEmpty = !isFailed && !isLoading && data === undefined;
 

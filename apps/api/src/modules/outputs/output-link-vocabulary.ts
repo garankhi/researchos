@@ -9,7 +9,7 @@
  *   DERIVED_FROM                         a work built on an earlier one
  *   CONCURRENT_WITH                      two works that appeared at once
  *
- * A finding that stands on another finding is NOT a link — that lives in
+ * A record that stands on another record is NOT a link — that lives in
  * `record_lineage`. A work that cites another work is not a link either —
  * that lives in `knowledge_graph_edges`. Mixing them would make "is the
  * preprint of" indistinguishable from "is cited by".

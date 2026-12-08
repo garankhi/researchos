@@ -11,7 +11,7 @@ import {
 } from '@/lib/api';
 
 /**
- * The container a finding is filed into.
+ * The container a record is filed into.
  *
  * A record may belong to a research group, to a research project and to
  * a research topic. The container decides who may read the record once
@@ -19,7 +19,7 @@ import {
  * never changed afterwards.
  *
  * The picker offers only the containers the caller can reach: their own
- * groups and the projects they reach. A finding may also stand on its
+ * groups and the projects they reach. A record may also stand on its
  * own, with no container at all.
  *
  * The kind of container comes first and the container itself second:

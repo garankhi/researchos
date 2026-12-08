@@ -23,10 +23,12 @@ import type {
 
 import type {
   ApiErrorResponseDto,
+  AttachRecordFileDto,
   CreateRecordDto,
   CreateRecordLineageDto,
   CreateRecordUploadDto,
   PaginatedRecordsResponseDtoEnvelope,
+  RecordFileResponseDtoEnvelope,
   RecordLineageResponseDtoEnvelope,
   RecordResponseDtoEnvelope,
   RecordUploadResponseDtoEnvelope,
@@ -60,7 +62,7 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * Creates a finding owned by the caller. The record starts as a DRAFT that only the owner can read, and it may be filed into a group, a project and a topic the caller reaches.
+ * Creates a record owned by the caller. The record starts as a DRAFT that only the owner can read, and it may be filed into a group, a project and a topic the caller reaches.
  * @summary Create a research record
  */
 export const recordsControllerCreate = (
@@ -159,7 +161,7 @@ export const useRecordsControllerCreate = <
   );
 };
 /**
- * Returns a paginated list of the findings the caller may read: their own, the findings of a group or a project they belong to, and the community findings when they hold an active researcher account.
+ * Returns a paginated list of the records the caller may read: their own, the records of a group or a project they belong to, and the community records when they hold an active researcher account.
  * @summary List visible research records
  */
 export const recordsControllerFindAll = (
@@ -323,7 +325,7 @@ export function useRecordsControllerFindAll<
 }
 
 /**
- * Returns one finding the caller may read.
+ * Returns one record the caller may read.
  * @summary Get a research record
  */
 export const recordsControllerFindOne = (
@@ -494,7 +496,7 @@ export function useRecordsControllerFindOne<
 }
 
 /**
- * Updates the knowledge of a record the caller owns. The container is fixed at creation; the audience may change at any time, because the lifecycle of a finding and who may read it are independent questions.
+ * Updates the knowledge of a record the caller owns. The container is fixed at creation; the audience may change at any time, because the lifecycle of a record and who may read it are independent questions.
  * @summary Update a research record
  */
 export const recordsControllerUpdate = (
@@ -595,7 +597,7 @@ export const useRecordsControllerUpdate = <
   );
 };
 /**
- * Moves a draft to RESEARCHER_CONFIRMED. The record needs a claim and a methodology: a finding with nothing to confirm cannot be confirmed.
+ * Moves a draft to RESEARCHER_CONFIRMED. The record needs a claim and a methodology: a record with nothing to confirm cannot be confirmed.
  * @summary Confirm a research record
  */
 export const recordsControllerConfirm = (
@@ -686,7 +688,7 @@ export const useRecordsControllerConfirm = <
   );
 };
 /**
- * Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated finding.
+ * Moves a confirmed record to VALIDATED. The record needs evidence: validation is the trust gate, and an assertion is not a validated record.
  * @summary Validate a research record
  */
 export const recordsControllerValidate = (
@@ -868,7 +870,7 @@ export const useRecordsControllerArchive = <
   );
 };
 /**
- * Returns the research outputs written from this finding — the works that name it as their source record. Only the works the caller may read are listed; the link grants no access.
+ * Returns the research outputs written from this record — the works that name it as their source record. Only the works the caller may read are listed; the link grants no access.
  * @summary List the works that report a research record
  */
 export const recordsControllerFindOutputs = (
@@ -1039,7 +1041,7 @@ export function useRecordsControllerFindOutputs<
 }
 
 /**
- * Records that this finding stands on another one. The record in the path is the successor; the body names the predecessor, or omits it to declare the record a root of the lineage.
+ * Records that this record stands on another one. The record in the path is the successor; the body names the predecessor, or omits it to declare the record a root of the lineage.
  * @summary Create a lineage edge on a research record
  */
 export const recordsControllerCreateLineage = (
@@ -1140,7 +1142,7 @@ export const useRecordsControllerCreateLineage = <
   );
 };
 /**
- * Returns the lineage edges of a finding in both directions. An edge whose other end is invisible to the caller is left out.
+ * Returns the lineage edges of a record in both directions. An edge whose other end is invisible to the caller is left out.
  * @summary List the lineage of a research record
  */
 export const recordsControllerFindLineage = (
@@ -1400,6 +1402,202 @@ export const useRecordsControllerRemoveLineage = <
 > => {
   return useMutation(
     getRecordsControllerRemoveLineageMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Attaches an uploaded document to a record. The bytes are already in the storage: the caller prepared an upload session, sent the file there and confirmed it, and this request consumes that session. The document inherits the audience of the record, because a file may never be more widely visible than the record that carries it.
+ * @summary Attach a document to a research record
+ */
+export const recordsControllerAttachFile = (
+  recordId: string,
+  attachRecordFileDto: AttachRecordFileDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<RecordFileResponseDtoEnvelope>(
+    {
+      url: `/records/${recordId}/files`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: attachRecordFileDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRecordsControllerAttachFileMutationKey = () =>
+  ['recordsControllerAttachFile'] as const;
+
+export const getRecordsControllerAttachFileMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordsControllerAttachFile>>,
+    TError,
+    RecordsControllerAttachFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordsControllerAttachFile>>,
+  TError,
+  RecordsControllerAttachFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordsControllerAttachFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordsControllerAttachFile>>,
+    RecordsControllerAttachFileMutationVariables
+  > = (props) => {
+    const { recordId, data } = props ?? {};
+
+    return recordsControllerAttachFile(recordId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordsControllerAttachFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordsControllerAttachFile>>
+>;
+export type RecordsControllerAttachFileMutationBody = AttachRecordFileDto;
+export type RecordsControllerAttachFileMutationError = ApiErrorResponseDto;
+export type RecordsControllerAttachFileMutationVariables = {
+  recordId: string;
+  data: AttachRecordFileDto;
+};
+
+/**
+ * @summary Attach a document to a research record
+ */
+export const useRecordsControllerAttachFile = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordsControllerAttachFile>>,
+      TError,
+      RecordsControllerAttachFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordsControllerAttachFile>>,
+  TError,
+  RecordsControllerAttachFileMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecordsControllerAttachFileMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Detaches a document from a record. The payload stays in the storage and is marked unavailable rather than deleted, so a reader who already downloaded it is not left with a broken reference.
+ * @summary Detach a document from a research record
+ */
+export const recordsControllerRemoveFile = (
+  recordId: string,
+  fileId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<RecordFileResponseDtoEnvelope>(
+    { url: `/records/${recordId}/files/${fileId}`, method: 'DELETE', signal },
+    options,
+  );
+};
+
+export const getRecordsControllerRemoveFileMutationKey = () =>
+  ['recordsControllerRemoveFile'] as const;
+
+export const getRecordsControllerRemoveFileMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordsControllerRemoveFile>>,
+    TError,
+    RecordsControllerRemoveFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordsControllerRemoveFile>>,
+  TError,
+  RecordsControllerRemoveFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordsControllerRemoveFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordsControllerRemoveFile>>,
+    RecordsControllerRemoveFileMutationVariables
+  > = (props) => {
+    const { recordId, fileId } = props ?? {};
+
+    return recordsControllerRemoveFile(recordId, fileId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordsControllerRemoveFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordsControllerRemoveFile>>
+>;
+
+export type RecordsControllerRemoveFileMutationError = ApiErrorResponseDto;
+export type RecordsControllerRemoveFileMutationVariables = {
+  recordId: string;
+  fileId: string;
+};
+
+/**
+ * @summary Detach a document from a research record
+ */
+export const useRecordsControllerRemoveFile = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordsControllerRemoveFile>>,
+      TError,
+      RecordsControllerRemoveFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordsControllerRemoveFile>>,
+  TError,
+  RecordsControllerRemoveFileMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecordsControllerRemoveFileMutationOptions(options),
     queryClient,
   );
 };
@@ -1784,3 +1982,199 @@ export const useRecordCreationUploadControllerConfirmUpload = <
     queryClient,
   );
 };
+/**
+ * Checks the reach of the record that carries the document and verifies the stored file before sending it. The document is never more widely visible than the record itself.
+ * @summary Download a document attached to a research record
+ */
+export const recordFileDownloadControllerDownloadFile = (
+  recordId: string,
+  fileId: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<Blob>(
+    {
+      url: `/records/${recordId}/files/${fileId}/download`,
+      method: 'GET',
+      responseType: 'blob',
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRecordFileDownloadControllerDownloadFileQueryKey = (
+  recordId: string,
+  fileId: string,
+) => {
+  return [`/records/${recordId}/files/${fileId}/download`] as const;
+};
+
+export const getRecordFileDownloadControllerDownloadFileQueryOptions = <
+  TData = Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getRecordFileDownloadControllerDownloadFileQueryKey(recordId, fileId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>
+  > = ({ signal }) =>
+    recordFileDownloadControllerDownloadFile(
+      recordId,
+      fileId,
+      requestOptions,
+      signal,
+    );
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      recordId !== null &&
+      recordId !== undefined &&
+      fileId !== null &&
+      fileId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RecordFileDownloadControllerDownloadFileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>
+>;
+export type RecordFileDownloadControllerDownloadFileQueryError =
+  ApiErrorResponseDto;
+
+export function useRecordFileDownloadControllerDownloadFile<
+  TData = Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  fileId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+          TError,
+          Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useRecordFileDownloadControllerDownloadFile<
+  TData = Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+          TError,
+          Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useRecordFileDownloadControllerDownloadFile<
+  TData = Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Download a document attached to a research record
+ */
+
+export function useRecordFileDownloadControllerDownloadFile<
+  TData = Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+  TError = ApiErrorResponseDto,
+>(
+  recordId: string,
+  fileId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof recordFileDownloadControllerDownloadFile>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getRecordFileDownloadControllerDownloadFileQueryOptions(
+    recordId,
+    fileId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

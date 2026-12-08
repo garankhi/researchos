@@ -7,7 +7,7 @@
  */
 
 /**
- * The claim the finding makes, or null.
+ * The claim the record makes, or null.
  * @nullable
  */
 export type RecordResponseDtoClaim = { [key: string]: unknown } | null;

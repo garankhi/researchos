@@ -1,18 +1,22 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   GroupMemberRole,
+  OutputSharingStatus,
   Prisma,
   PrismaService,
   ProjectMemberRole,
+  PublicationStatusEnum,
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { buildPaginationMeta } from '../../common/dto/pagination.dto.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { avatarUrlFor } from '../profiles/avatar-url.js';
 import type { CreateRecordLineageDto } from './dto/create-record-lineage.dto.js';
 import type { CreateRecordDto } from './dto/create-record.dto.js';
 import type { ListRecordsQueryDto } from './dto/list-records-query.dto.js';
 import type { RecordFileResponseDto } from './dto/record-file-response.dto.js';
 import type { RecordLineageResponseDto } from './dto/record-lineage-response.dto.js';
+import type { RecordLinkedResponseDto } from './dto/record-linked-response.dto.js';
 import type { RecordOutputResponseDto } from './dto/record-output-response.dto.js';
 import type {
   PaginatedRecordsResponseDto,
@@ -42,7 +46,7 @@ export interface RecordAccessRow {
 }
 
 /**
- * The research records: the FINDINGS of the platform.
+ * The research records: the learned knowledge of the platform.
  *
  * A record is not a work. `research_outputs` holds the artifacts — papers,
  * datasets, software — and `research_records` holds what was learned. The
@@ -51,11 +55,11 @@ export interface RecordAccessRow {
  *
  * ## The two axes
  *
- * `record_status` is the lifecycle of a finding, and it only moves
+ * `record_status` is the lifecycle of a record, and it only moves
  * forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, with ARCHIVED
  * reachable from anywhere. `visibility` is the audience, and it may change
  * at any time. A draft can be shared with the community; a validated
- * finding can be made private again. The two are independent, and this
+ * record can be made private again. The two are independent, and this
  * service never lets one imply the other.
  *
  * ## Who may read a record
@@ -95,8 +99,8 @@ export class RecordsService {
    * than implied by a schema default.
    *
    * A file may be attached in the same request. The file is EVIDENCE the
-   * finding was written from — the researcher writes the claim, the
-   * method and the finding themselves, and the upload only attaches a
+   * record was written from — the researcher writes the claim, the
+   * method and the record themselves, and the upload only attaches a
    * document. Nothing is read out of the file and no field of the record
    * is filled in from it.
    *
@@ -207,6 +211,26 @@ export class RecordsService {
       conditions.push({ owner_id: query.ownerId });
     }
 
+    /*
+     * The term matches the headline of the record and the short
+     * statement of what it says — the two texts a reader recalls a
+     * record by.
+     *
+     * The match is case-insensitive and partial, and it is a NARROWING
+     * of the set the caller may already read: it is one more condition
+     * in the same `AND`, so a record the caller may not read stays
+     * out whether the term matches it or not.
+     */
+    const term = query.search?.trim();
+    if (term) {
+      conditions.push({
+        OR: [
+          { title: { contains: term, mode: 'insensitive' } },
+          { claim: { contains: term, mode: 'insensitive' } },
+        ],
+      });
+    }
+
     const where: Prisma.research_recordsWhereInput = { AND: conditions };
 
     const [total, rows] = await Promise.all([
@@ -244,11 +268,11 @@ export class RecordsService {
    * Updates the knowledge of a record the caller owns.
    *
    * The container is fixed at creation — the group, the project and the
-   * topic are not editable — because moving a finding into another
+   * topic are not editable — because moving a record into another
    * container would silently change who may read it.
    *
    * The audience IS editable, at any lifecycle stage: how far along a
-   * finding is and who may read it are two different questions.
+   * record is and who may read it are two different questions.
    */
   async update(
     recordId: string,
@@ -317,6 +341,26 @@ export class RecordsService {
       data,
     });
 
+    /*
+     * A document may never be more widely visible than the record that
+     * carries it, so widening the record widens its documents with it.
+     * The rule is not enforced by the database here — the reach of the
+     * file is read from the record's audience, and the file's own
+     * visibility column follows it.
+     */
+    if (dto.visibility !== undefined) {
+      await this.prisma.record_files.updateMany({
+        where: { record_id: recordId, is_available: true },
+        data: {
+          visibility: dto.visibility,
+          access_group_id:
+            dto.visibility === RecordVisibility.RESEARCH_GROUP
+              ? updated.group_id
+              : null,
+        },
+      });
+    }
+
     return this.toResponse(updated, callerId, await this.filesOf(row.id));
   }
 
@@ -367,7 +411,7 @@ export class RecordsService {
    * Validates a confirmed record: RESEARCHER_CONFIRMED → VALIDATED.
    *
    * Validation is the trust gate. A record with no evidence is an
-   * assertion, not a validated finding, so the transition is refused
+   * assertion, not a validated record, so the transition is refused
    * until the evidence is written down.
    */
   async validate(
@@ -433,7 +477,7 @@ export class RecordsService {
    * Lists the works that report a record.
    *
    * This is the payoff endpoint: it answers "what was produced from this
-   * finding?". Only the works the caller may read are listed — a link
+   * record?". Only the works the caller may read are listed — a link
    * between a record and a work grants no access, so a private work of
    * somebody else stays private even when it reports a readable record.
    */
@@ -492,6 +536,120 @@ export class RecordsService {
   }
 
   /**
+   * Attaches an uploaded document to a record.
+   *
+   * The bytes are already in the storage: the caller prepared an upload
+   * session, PUT the file there and confirmed it. This consumes that
+   * session into the record, so the document and the record it belongs
+   * to appear together.
+   *
+   * The file's audience follows the record's own. A file may never be
+   * more widely visible than the record that carries it — the owner
+   * widens the record, and the file follows it — so there is no audience
+   * to choose here.
+   *
+   * Only the owner may attach: the attachment is the evidence behind the
+   * claim, and the person who wrote the claim owns that evidence.
+   */
+  async attachFile(
+    recordId: string,
+    callerId: string,
+    uploadId: string,
+  ): Promise<RecordFileResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    const file = await this.prisma.$transaction(async (tx) => {
+      await this.uploads.consumeVerifiedUpload(
+        tx,
+        callerId,
+        uploadId.toLowerCase(),
+        row.id,
+        row.visibility as RecordVisibility,
+        row.visibility as RecordVisibility,
+      );
+
+      const created = await tx.record_files.findFirst({
+        where: { record_id: row.id },
+        orderBy: [{ uploaded_at: 'desc' }, { id: 'desc' }],
+      });
+
+      /*
+       * A document that is only as wide as the group also names that
+       * group, so the reach of the file is the reach of the record
+       * without a second lookup.
+       */
+      if (created && row.visibility === RecordVisibility.RESEARCH_GROUP) {
+        return tx.record_files.update({
+          where: { id: created.id },
+          data: { access_group_id: row.group_id },
+        });
+      }
+
+      return created;
+    });
+
+    return this.toFileResponse(file!);
+  }
+
+  /**
+   * Detaches a document from a record.
+   *
+   * The payload stays in the storage — the file is marked unavailable
+   * rather than deleted — so a reader who already downloaded it is not
+   * left with a broken reference, and a mistake is recoverable.
+   *
+   * Only the owner may detach.
+   */
+  async removeFile(
+    recordId: string,
+    callerId: string,
+    fileId: string,
+  ): Promise<RecordFileResponseDto> {
+    const row = await this.load(recordId);
+    this.assertOwner(row, callerId);
+
+    const file = await this.prisma.record_files.findFirst({
+      where: { id: fileId.toLowerCase(), record_id: row.id },
+    });
+
+    if (!file) {
+      throw new CodedHttpException(
+        domainErrorCodes.records.recordFileNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const removed = await this.prisma.record_files.update({
+      where: { id: file.id },
+      data: { is_available: false },
+    });
+
+    return this.toFileResponse(removed);
+  }
+
+  /**
+   * One attached file, in the public shape.
+   */
+  private toFileResponse(row: {
+    id: string;
+    file_name: string;
+    mime_type: string;
+    size_bytes: bigint;
+    visibility: string;
+    uploaded_at: Date;
+  }): RecordFileResponseDto {
+    return {
+      id: row.id,
+      fileName: row.file_name,
+      mimeType: row.mime_type,
+      sizeBytes: Number(row.size_bytes),
+      visibility: row.visibility as RecordFileResponseDto['visibility'],
+      uploadedAt: row.uploaded_at.toISOString(),
+    };
+  }
+
+  /**
    * Creates a lineage edge on a record.
    *
    * The record in the path is the SUCCESSOR — it stands on the other
@@ -499,7 +657,7 @@ export class RecordsService {
    * root of the lineage.
    *
    * Only the owner may write the lineage: a lineage edge is a claim about
-   * how two findings relate, and the person who wrote the finding owns
+   * how two records relate, and the person who wrote the record owns
    * that claim.
    */
   async createLineage(
@@ -522,7 +680,7 @@ export class RecordsService {
     if (predecessorId) {
       const predecessor = await this.load(predecessorId);
       // The predecessor must be readable by the caller: a lineage edge
-      // names another finding, and naming a finding the caller cannot
+      // names another record, and naming a record the caller cannot
       // read would leak its existence.
       await this.assertCanView(predecessor, callerId);
     }
@@ -623,7 +781,7 @@ export class RecordsService {
   /**
    * Whether the caller may link a work to a record.
    *
-   * A work names the finding it was written from, and naming a finding
+   * A work names the record it was written from, and naming a record
    * the caller may not read would leak its existence. The caller has to
    * be able to READ the record — linking to it is not an authority over
    * it: the owner of the record keeps the right to change it.
@@ -644,6 +802,179 @@ export class RecordsService {
     }
 
     return this.canView(row, callerId);
+  }
+
+  /**
+   * The records a work reports, for the caller.
+   *
+   * The list is read through `record_output_links`: the work names the
+   * records it was written from, and the relation is many to many.
+   *
+   * A record the caller may not read is LEFT OUT rather than refused.
+   * The work is readable, so the endpoint answers — but naming a record
+   * the caller cannot read would leak its existence. This mirrors how
+   * `findLineage` leaves out an edge whose other end is invisible.
+   *
+   * The order is stable: the newest link first, then the id of the
+   * record, so two links made in the same instant do not swap places
+   * between two reads.
+   */
+  async findLinkedRecords(
+    outputId: string,
+    callerId: string,
+  ): Promise<RecordLinkedResponseDto[]> {
+    const links = await this.prisma.record_output_links.findMany({
+      where: { output_id: outputId },
+      orderBy: [{ created_at: 'desc' }, { record_id: 'asc' }],
+      select: { record_id: true },
+    });
+
+    const recordIds = [...new Set(links.map((link) => link.record_id))];
+    if (recordIds.length === 0) {
+      return [];
+    }
+
+    const visible = await this.visibleRecordIds(recordIds, callerId);
+    if (visible.size === 0) {
+      return [];
+    }
+
+    const rows = await this.prisma.research_records.findMany({
+      where: { id: { in: [...visible] } },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+
+    // The owner of each record is named on the card, so the account and
+    // its profile are read once for the whole list rather than once per
+    // record.
+    const owners = await this.resolveOwners(rows.map((row) => row.owner_id));
+
+    return recordIds
+      .filter((recordId) => visible.has(recordId))
+      .map((recordId) => byId.get(recordId))
+      .filter((row): row is RecordRow => row !== undefined)
+      .map((row) => this.toLinkedResponse(row, owners.get(row.owner_id)));
+  }
+
+  /**
+   * The researchers who own a set of records.
+   *
+   * The card names the owner, and a name is only useful with a face
+   * beside it, so the account and its profile are read together: the
+   * account carries the name and the profile carries the picture.
+   *
+   * The profile row is optional — `users.researcher_profiles` is a
+   * one-to-one relation that may be absent — so it is joined in rather
+   * than assumed, and a researcher without one simply has no picture.
+   *
+   * The key of the map is the user id; the value is what the card needs
+   * about them.
+   */
+  private async resolveOwners(
+    userIds: string[],
+  ): Promise<Map<string, { name: string; avatarUrl: string | null }>> {
+    const ids = [...new Set(userIds.filter((id) => Boolean(id)))];
+    if (ids.length === 0) return new Map();
+
+    const rows = await this.prisma.users.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        full_name: true,
+        researcher_profiles: { select: { avatar_storage_key: true } },
+      },
+    });
+
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          name: row.full_name,
+          avatarUrl: avatarUrlFor(
+            row.id,
+            row.researcher_profiles?.avatar_storage_key,
+          ),
+        },
+      ]),
+    );
+  }
+
+  /**
+   * Recomputes the published state of the given records.
+   *
+   * A record is PUBLISHED when at least one SHARED work reports it: the
+   * work is the artifact the world can read, so the record behind it
+   * has been reported. A work that is still a DRAFT, or that has been
+   * ARCHIVED — taken out of every shared surface — does not report
+   * anything to the world, so it does not publish the record either.
+   *
+   * The state is computed from the LINKS, never from a flag: the answer
+   * is read from the rows that exist now, so a link that was removed
+   * cannot leave a record behind that says it was published.
+   *
+   * The writes happen inside the caller's transaction, so a record is
+   * never seen published before the work that publishes it is visible.
+   */
+  async syncPublishedState(
+    tx: Prisma.TransactionClient,
+    recordIds: string[],
+  ): Promise<void> {
+    const ids = [...new Set(recordIds)];
+    if (ids.length === 0) {
+      return;
+    }
+
+    const shared = await tx.record_output_links.findMany({
+      where: {
+        record_id: { in: ids },
+        research_outputs: { sharing_status: OutputSharingStatus.SHARED },
+      },
+      select: { record_id: true },
+    });
+    const published = new Set(shared.map((row) => row.record_id));
+
+    for (const recordId of ids) {
+      await tx.research_records.update({
+        where: { id: recordId },
+        data: {
+          pub_status: published.has(recordId)
+            ? PublicationStatusEnum.PUBLISHED
+            : PublicationStatusEnum.UNPUBLISHED,
+        },
+      });
+    }
+  }
+
+  /**
+   * The records a work reports, as ids.
+   *
+   * The outputs module asks for this when the sharing state of a work
+   * changes — publishing it or archiving it — because the published
+   * state of the records behind it follows the work.
+   */
+  async linkedRecordIds(
+    tx: Prisma.TransactionClient,
+    outputId: string,
+  ): Promise<string[]> {
+    const links = await tx.record_output_links.findMany({
+      where: { output_id: outputId },
+      select: { record_id: true },
+    });
+    return [...new Set(links.map((link) => link.record_id))];
+  }
+
+  /**
+   * Recomputes the published state of the records a work reports.
+   *
+   * The same rule as `syncPublishedState`, with the records taken from
+   * the links of the work rather than from the caller. It is what the
+   * outputs module calls when the sharing state of a work changes.
+   */
+  async syncPublishedStateForOutput(
+    tx: Prisma.TransactionClient,
+    outputId: string,
+  ): Promise<void> {
+    await this.syncPublishedState(tx, await this.linkedRecordIds(tx, outputId));
   }
 
   /**
@@ -688,6 +1019,18 @@ export class RecordsService {
       domainErrorCodes.records.recordAccessDenied,
       HttpStatus.FORBIDDEN,
     );
+  }
+
+  /**
+   * Whether the caller may read a record.
+   *
+   * It is the same question `assertCanView` asks, with the answer rather
+   * than the refusal — the download of an attached document needs it,
+   * because the document's reach is the record's reach.
+   */
+  async assertCanViewRecord(recordId: string, callerId: string): Promise<void> {
+    const row = await this.load(recordId);
+    await this.assertCanView(row, callerId);
   }
 
   /**
@@ -1009,6 +1352,35 @@ export class RecordsService {
   }
 
   /**
+   * Maps a record onto the card shape the linked-records list uses.
+   *
+   * It is the small sibling of `toResponse`: the same two axes — the
+   * lifecycle and the audience — and the published flag that says whether
+   * a shared work reports the record to the world.
+   *
+   * The owner is named and pictured, because a card that says "Owner" and
+   * gives no name is a card the reader has to open to understand.
+   */
+  private toLinkedResponse(
+    row: RecordRow,
+    owner?: { name: string; avatarUrl: string | null },
+  ): RecordLinkedResponseDto {
+    return {
+      id: row.id,
+      title: row.title,
+      claim: row.claim,
+      recordStatus: row.record_status,
+      visibility: row.visibility,
+      ownerId: row.owner_id,
+      ownerName: owner?.name ?? '',
+      ownerAvatarUrl: owner?.avatarUrl ?? null,
+      published: row.pub_status === 'PUBLISHED',
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
+    };
+  }
+
+  /**
    * The attachments of one record.
    *
    * The single-record shape of `loadFiles`, for the endpoints that answer
@@ -1032,7 +1404,7 @@ export class RecordsService {
     if (recordIds.length === 0) return files;
 
     const rows = await this.prisma.record_files.findMany({
-      where: { record_id: { in: recordIds } },
+      where: { record_id: { in: recordIds }, is_available: true },
       orderBy: [{ uploaded_at: 'asc' }, { id: 'asc' }],
     });
 

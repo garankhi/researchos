@@ -26,14 +26,14 @@ describe('CreateRecordDto', () => {
   ) => errors.some((error) => error.property === property);
 
   it('accepts a record with no attachment at all', async () => {
-    const errors = await check({ title: 'A finding' });
+    const errors = await check({ title: 'A record' });
 
     expect(errors).toEqual([]);
   });
 
   it('accepts an upload and its visibility together', async () => {
     const errors = await check({
-      title: 'A finding',
+      title: 'A record',
       uploadId,
       fileVisibility: RecordVisibility.PRIVATE,
     });
@@ -44,7 +44,7 @@ describe('CreateRecordDto', () => {
   it('refuses an upload with no visibility', async () => {
     // The file would have to be attached at some audience the caller
     // never named.
-    const errors = await check({ title: 'A finding', uploadId });
+    const errors = await check({ title: 'A record', uploadId });
 
     expect(hasError(errors, 'fileVisibility')).toBe(true);
   });
@@ -52,7 +52,7 @@ describe('CreateRecordDto', () => {
   it('refuses a visibility with no upload', async () => {
     // An audience for a file that was never named.
     const errors = await check({
-      title: 'A finding',
+      title: 'A record',
       fileVisibility: RecordVisibility.PRIVATE,
     });
 
@@ -61,7 +61,7 @@ describe('CreateRecordDto', () => {
 
   it('refuses an upload that is not a UUID', async () => {
     const errors = await check({
-      title: 'A finding',
+      title: 'A record',
       uploadId: 'not-a-uuid',
       fileVisibility: RecordVisibility.PRIVATE,
     });
@@ -73,7 +73,7 @@ describe('CreateRecordDto', () => {
     // There is no level beyond the community, and `PUBLIC` was never one
     // of them.
     const errors = await check({
-      title: 'A finding',
+      title: 'A record',
       uploadId,
       fileVisibility: 'PUBLIC',
     });

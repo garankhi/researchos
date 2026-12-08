@@ -9,7 +9,7 @@ import { RecordStatus, RecordVisibility } from './record-vocabulary.js';
 /**
  * The two rules a research record lives by.
  *
- * A record is a FINDING, and it has two independent axes:
+ * A record is what was learned, and it has two independent axes:
  *
  * - `record_status` is the lifecycle, and it only moves forward.
  * - `visibility` is the audience, and it may change at any time.
@@ -79,6 +79,7 @@ describe('RecordsService', () => {
         // `never[]`, and a later `mockResolvedValue` with a real row would
         // not type-check against it.
         findMany: vi.fn().mockResolvedValue([] as unknown[]),
+        updateMany: vi.fn(),
       },
     };
 
@@ -105,6 +106,7 @@ describe('RecordsService', () => {
       record_files: {
         create: vi.fn(),
         findMany: vi.fn().mockResolvedValue([] as unknown[]),
+        updateMany: vi.fn(),
       },
     };
   };
@@ -616,7 +618,7 @@ describe('RecordsService', () => {
       );
 
       await service.create(ownerId, {
-        title: 'A finding',
+        title: 'A record',
         uploadId: '88888888-8888-4888-8888-888888888888',
         fileVisibility: RecordVisibility.PRIVATE,
       });
@@ -640,7 +642,7 @@ describe('RecordsService', () => {
         { consumeVerifiedUpload } as unknown as RecordCreationUploadService,
       );
 
-      await service.create(ownerId, { title: 'A finding' });
+      await service.create(ownerId, { title: 'A record' });
 
       expect(consumeVerifiedUpload).not.toHaveBeenCalled();
     });
@@ -656,7 +658,7 @@ describe('RecordsService', () => {
       );
 
       await service.create(ownerId, {
-        title: 'A finding',
+        title: 'A record',
         uploadId: '88888888-8888-4888-8888-888888888888',
         fileVisibility: RecordVisibility.PRIVATE,
       });
@@ -664,7 +666,7 @@ describe('RecordsService', () => {
       // The record's knowledge is the researcher's own writing: the upload
       // attaches a document and nothing else.
       const created = prismaMock.tx.research_records.create.mock.calls[0][0];
-      expect(created.data.title).toBe('A finding');
+      expect(created.data.title).toBe('A record');
       expect(created.data.claim).toBeNull();
       expect(created.data.finding).toBeNull();
     });
@@ -723,7 +725,7 @@ describe('RecordsService', () => {
 
       const service = setup(prismaMock);
       const result = await service.create(ownerId, {
-        title: 'A finding',
+        title: 'A record',
         uploadId: '99999999-9999-4999-8999-999999999999',
         fileVisibility: RecordVisibility.PRIVATE,
       });

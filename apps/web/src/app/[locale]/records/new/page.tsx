@@ -11,7 +11,7 @@ import { RecordCreationFlow } from '@/features/records';
 /**
  * The record creation route.
  *
- * Only a researcher may write a finding, so the gate is the same one
+ * Only a researcher may write a record, so the gate is the same one
  * the Article flow uses.
  */
 function NewRecordScreen() {

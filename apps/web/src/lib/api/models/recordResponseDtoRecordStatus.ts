@@ -7,7 +7,7 @@
  */
 
 /**
- * Where the finding is in its lifecycle. It only moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED from anywhere.
+ * Where the record is in its lifecycle. It only moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED from anywhere.
  */
 export type RecordResponseDtoRecordStatus =
   (typeof RecordResponseDtoRecordStatus)[keyof typeof RecordResponseDtoRecordStatus];

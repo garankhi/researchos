@@ -10,15 +10,14 @@ import { RecordHeader } from './record-header';
 import { RecordDetailActionsMenu } from './record-detail-actions-menu';
 import { RecordKnowledge } from './record-knowledge';
 import { RecordFiles } from './record-files';
-import { RecordMetadata } from './record-metadata';
 import { RecordWorks } from './record-works';
 import { RecordLineage } from './record-lineage';
 import { RecordDetailSkeleton } from './record-skeletons';
 
 /**
- * The detail screen of a finding.
+ * The detail screen of a record.
  *
- * The screen is read in three passes: what the finding says, what was
+ * The screen is read in three passes: what the record says, what was
  * made from it, and what it stands on. Each pass is a tab, so a reader
  * opens only the one they came for.
  */
@@ -150,19 +149,18 @@ export function RecordDetailShell({ recordId }: { recordId?: string }) {
           <Stack gap="4" minW="0">
             <RecordKnowledge record={record} />
             <RecordFiles record={record} />
-            <RecordMetadata record={record} />
           </Stack>
         </Tabs.Content>
 
         <Tabs.Content value="works" pt="0">
           <Stack gap="4" minW="0">
-            <RecordWorks recordId={record.id} />
+            <RecordWorks recordId={record.id} isOwner={record.isOwner} />
           </Stack>
         </Tabs.Content>
 
         <Tabs.Content value="lineage" pt="0">
           <Stack gap="4" minW="0">
-            <RecordLineage recordId={record.id} />
+            <RecordLineage recordId={record.id} isOwner={record.isOwner} />
           </Stack>
         </Tabs.Content>
       </Container>

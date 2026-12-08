@@ -7,9 +7,9 @@ import { mapRecordLineageEdge, type RecordLineageEdge } from '../types';
 import { recordLineageQueryKey } from '../viewer-query-keys';
 
 /**
- * The lineage of a finding.
+ * The lineage of a record.
  *
- * The lineage says which finding this one stands on, and which ones
+ * The lineage says which record this one stands on, and which ones
  * stand on it. It is what makes a chain of reasoning visible.
  */
 export function useRecordLineage({ recordId }: { recordId?: string }) {

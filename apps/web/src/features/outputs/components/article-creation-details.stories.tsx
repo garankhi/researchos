@@ -328,9 +328,14 @@ export const SuggestionsUnavailable: Story = {
   args: { suggestions: [], suggestionsUnavailable: true },
   globals: { locale: 'vi', viewport: { value: 'mobile1' } },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByRole('status')).toHaveTextContent(
-      'Hiện chưa lấy được gợi ý',
-    );
+    /*
+     * Two fields report their state with a live region: the topic
+     * suggestions and the records the work may report. So the
+     * suggestion is named rather than taken as the only one.
+     */
+    const suggestion = canvas.getByText(/Hiện chưa lấy được gợi ý/);
+    await expect(suggestion).toBeVisible();
+    await expect(suggestion).toHaveAttribute('role', 'status');
     // The picker floats over the page, so its list is outside the canvas.
     const page = within(canvasElement.ownerDocument.body);
     const search = canvas.getByRole('combobox', { name: 'Chủ đề' });

@@ -148,6 +148,7 @@ export const domainErrorCodes = {
     recordUploadExpired: 'record_upload_expired',
     recordUploadNotVerified: 'record_upload_not_verified',
     recordUploadConsumed: 'record_upload_consumed',
+    recordFileNotFound: 'record_file_not_found',
   },
   outputs: {
     outputNotFound: 'output_not_found',
@@ -176,6 +177,8 @@ export const domainErrorCodes = {
     outputLinkedArticleNotFound: 'output_linked_article_not_found',
     outputLinkedArticleInvalid: 'output_linked_article_invalid',
     outputLinkedArticleAccessDenied: 'output_linked_article_access_denied',
+    outputRecordLinkNotFound: 'output_record_link_not_found',
+    outputRecordLinkExists: 'output_record_link_exists',
   },
   storage: {
     fileNotFound: 'output_file_not_found',

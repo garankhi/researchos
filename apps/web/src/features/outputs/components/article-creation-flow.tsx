@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import {
+  OUTPUT_TYPE_PARAM,
+  RECORD_SOURCE_PARAM,
+} from '@/utils/work-route-params';
 import { apiErrorCode, apiFieldErrorCodes } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import {
@@ -35,12 +39,14 @@ type Success = {
 /**
  * The query parameter that carries the kind of work being created.
  *
- * The drawer offers five kinds, and the chosen one travels in the URL so
- * the creation screen can name it in its header and put it on the
- * payload. Without the parameter the flow is an Article, which is what
- * `/outputs/new/article` has always meant.
+ * The name lives in `src/utils/work-route-params.ts` — beside the
+ * parameter that carries the record — because the creation screen of a
+ * work and the record's screen are two features, and a constant in
+ * either one would make the other import it.
+ *
+ * @see {@link RECORD_SOURCE_PARAM} in `src/utils/work-route-params.ts`
  */
-export const OUTPUT_TYPE_PARAM = 'type';
+export { OUTPUT_TYPE_PARAM } from '@/utils/work-route-params';
 
 export function ArticleCreationFlow({ userId }: { userId: string }) {
   const t = useTranslations('articleDetails');
@@ -50,6 +56,14 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
   const outputType = normalizeOnPlatformOutputType(
     searchParams.get(OUTPUT_TYPE_PARAM),
   ) as OnPlatformOutputType;
+  /*
+   * The record the work is written from.
+   *
+   * A researcher who arrives here FROM a record already knows the answer,
+   * so the record travels in the URL: the details step opens with it
+   * already selected, and the researcher may add more or remove it.
+   */
+  const sourceRecordId = searchParams.get(RECORD_SOURCE_PARAM) ?? undefined;
   const [step, setStep] = useState<'basics' | 'details' | 'success'>('basics');
   const [draft, setDraft] = useState<Omit<ArticleDraft, 'suggestedAbstract'>>();
   const [scope, setScope] = useState<OutputScopeSelection>({
@@ -206,6 +220,7 @@ export function ArticleCreationFlow({ userId }: { userId: string }) {
               <ArticleCreationDetails
                 outputType={outputType}
                 userId={userId}
+                sourceRecordId={sourceRecordId}
                 suggestedAbstract={abstract}
                 suggestions={topicSuggestions.items}
                 suggestionsLoading={topicSuggestions.loading}

@@ -12,13 +12,13 @@
  *   PDF pipeline over arbitrary research documents would be wrong.
  * - A record attachment is whatever document backs the claim — an
  *   experiment log, a dataset dump, an annotated transcript, the paper
- *   the finding was read out of. So the allowed set is a set of
+ *   the record was read out of. So the allowed set is a set of
  *   DOCUMENT types rather than the single PDF type the Article flow
  *   insists on.
  *
  * The set below is the one the platform already accepts for arbitrary
  * document uploads — the chat attachment list in `@researchos/chat`,
- * minus the image types (a picture is not evidence a finding is written
+ * minus the image types (a picture is not evidence a record is written
  * from) and minus the archive type (a zip is a bundle, not a document).
  * Reusing the platform's own list rather than inventing one keeps the
  * two arbitrary-file stores in step.

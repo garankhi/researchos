@@ -53,6 +53,7 @@ export type ArticleDetails = OutputDetailsPayload;
 export function ArticleCreationDetails({
   outputType,
   userId,
+  sourceRecordId,
   suggestedAbstract,
   suggestions = [],
   suggestionsLoading = false,
@@ -67,6 +68,11 @@ export function ArticleCreationDetails({
   outputType: OnPlatformOutputType;
   /** The caller, whose own articles may be linked. */
   userId?: string;
+  /**
+   * The record the work is written from, when the researcher came here
+   * from a record.
+   */
+  sourceRecordId?: string;
   suggestedAbstract?: string;
   suggestions?: ArticleTopic[];
   suggestionsLoading?: boolean;
@@ -90,6 +96,19 @@ export function ArticleCreationDetails({
     resolver: zodResolver(schema),
     defaultValues: {
       abstract: suggestedAbstract ?? '',
+      /*
+       * The record the work is written from.
+       *
+       * A researcher who arrived here from a record already knows the
+       * answer, so the field opens with that record selected. The seed
+       * is a default value and not an effect: the researcher owns the
+       * selection from the first render, and can remove the record or
+       * add another one.
+       *
+       * Without the parameter the list is empty — the field shows
+       * nothing selected, exactly as it always has.
+       */
+      sourceRecordIds: sourceRecordId ? [sourceRecordId] : [],
       /*
        * The Article carries the journal fields and the peer-review
        * answer, and its schema requires them: an untouched field is

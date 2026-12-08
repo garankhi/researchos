@@ -7,7 +7,7 @@
  */
 
 /**
- * The research project the finding belongs to, or null.
+ * The research project the record belongs to, or null.
  * @nullable
  */
 export type RecordResponseDtoProjectId = { [key: string]: unknown } | null;

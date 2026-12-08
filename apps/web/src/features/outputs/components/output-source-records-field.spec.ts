@@ -11,14 +11,14 @@ function record(id: string, title: string): RecordResponseDto {
 }
 
 /**
- * The picker offers the findings the caller may read.
+ * The picker offers the records the caller may read.
  *
- * The backend refuses a link to a finding the caller may not read, so a
- * finding of somebody else must never be offered: a choice the backend
+ * The backend refuses a link to a record the caller may not read, so a
+ * record of somebody else must never be offered: a choice the backend
  * will refuse is a choice the researcher cannot keep.
  */
-describe('the findings the picker offers', () => {
-  it('keeps every finding the caller may read', () => {
+describe('the records the picker offers', () => {
+  it('keeps every record the caller may read', () => {
     const options = toSourceRecordOptions([
       record('a', 'Salinity rises fastest in the dry season'),
       record('b', 'Seasonal flooding records'),
@@ -38,11 +38,11 @@ describe('the findings the picker offers', () => {
     ]);
   });
 
-  it('reads no findings as no options', () => {
+  it('reads no records as no options', () => {
     expect(toSourceRecordOptions([])).toEqual([]);
   });
 
-  it('names a finding without a title as an empty one', () => {
+  it('names a record without a title as an empty one', () => {
     const options = toSourceRecordOptions([
       { id: 'a', title: null } as unknown as RecordResponseDto,
     ]);

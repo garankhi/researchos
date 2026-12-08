@@ -7,7 +7,7 @@
  */
 
 /**
- * The research topic the finding is filed under, or null.
+ * The research topic the record is filed under, or null.
  * @nullable
  */
 export type RecordResponseDtoTopicId = { [key: string]: unknown } | null;

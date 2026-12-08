@@ -1,28 +1,67 @@
 'use client';
 
 import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EmptyState } from '@/components/ui/feedback';
+import { useSnackbar } from '@/components/providers/snackbar-provider';
+import { apiErrorCode } from '@/lib/api-error';
+import { resolveErrorCode } from '@/utils/error-messages';
 import { useRecordLineage } from '../hooks/use-record-lineage';
+import { useRecordLineageMutations } from '../hooks/use-record-lineage-mutations';
 import { RecordSection } from './record-section';
+import { RecordLineageMenu } from './record-lineage-menu';
 
 /**
- * The lineage of a finding.
+ * The lineage of a record.
  *
- * The lineage says which finding this one stands on, and which ones
+ * The lineage says which record this one stands on, and which ones
  * stand on it. Each edge names the other end, so the chain of reasoning
  * can be followed.
+ *
+ * Only the owner may write the lineage, so the edge the owner owns is
+ * the one the owner may remove: an edge whose successor is another
+ * researcher's record is that researcher's claim, not this one's.
  */
-export function RecordLineage({ recordId }: { recordId: string }) {
+export function RecordLineage({
+  recordId,
+  isOwner,
+}: {
+  recordId: string;
+  /** Whether the viewer owns the record. */
+  isOwner?: boolean;
+}) {
   const t = useTranslations('records.detail');
+  const tErrors = useTranslations('errors');
+  const { showSnackbar } = useSnackbar();
   const { edges, isLoading, isFailed, isEmpty, refetch } = useRecordLineage({
     recordId,
   });
+  const { remove, isRemoving } = useRecordLineageMutations({ recordId });
+
+  async function removeEdge(lineageId: string) {
+    try {
+      await remove(lineageId);
+      showSnackbar({ severity: 'success', message: t('lineageRemoved') });
+    } catch (error) {
+      showSnackbar({
+        severity: 'error',
+        message: resolveErrorCode(
+          tErrors,
+          apiErrorCode(error),
+          t('lineageRemoveFailed'),
+          'domain',
+        ),
+      });
+    }
+  }
 
   return (
-    <RecordSection title={t('lineageTitle')}>
+    <RecordSection
+      title={t('lineageTitle')}
+      action={isOwner ? <RecordLineageMenu recordId={recordId} /> : null}
+    >
       {isLoading ? (
         <Text textStyle="sm" color="fg.muted">
           {t('lineageLoading')}
@@ -62,6 +101,11 @@ export function RecordLineage({ recordId }: { recordId: string }) {
                 ? edge.predecessorRecordId
                 : edge.successorRecordId;
 
+            // Only the owner of the SUCCESSOR may remove the edge, so the
+            // remove control appears on the edges this record owns.
+            const canRemove =
+              isOwner === true && edge.successorRecordId === recordId;
+
             return (
               <Flex
                 key={edge.id}
@@ -92,6 +136,18 @@ export function RecordLineage({ recordId }: { recordId: string }) {
                 <Text textStyle="xs" color="fg.muted">
                   {edge.inheritanceType}
                 </Text>
+                {canRemove ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-label={t('lineageRemoveAction')}
+                    loading={isRemoving}
+                    onClick={() => void removeEdge(edge.id)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                ) : null}
               </Flex>
             );
           })}

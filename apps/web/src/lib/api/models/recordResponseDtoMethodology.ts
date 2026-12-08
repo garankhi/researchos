@@ -7,7 +7,7 @@
  */
 
 /**
- * How the finding was produced, or null.
+ * How the record was produced, or null.
  * @nullable
  */
 export type RecordResponseDtoMethodology = { [key: string]: unknown } | null;

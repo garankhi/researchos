@@ -23,7 +23,7 @@ import {
 } from './record-details-fields';
 
 /**
- * The dialog that edits the knowledge of a finding.
+ * The dialog that edits the knowledge of a record.
  *
  * The container is not in the dialog: the group, the project and the
  * topic are fixed at creation, so there is nothing to change here. The

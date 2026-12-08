@@ -25,27 +25,31 @@ export type RecordsControllerFindAllParams = {
    */
   sort?: string;
   /**
-   * Filter by the lifecycle stage of the finding, without widening visibility.
+   * Filter by the lifecycle stage of the record, without widening visibility.
    */
   recordStatus?: RecordsControllerFindAllRecordStatus;
   /**
-   * Filter by the audience of the finding, without widening visibility.
+   * Filter by the audience of the record, without widening visibility.
    */
   visibility?: RecordsControllerFindAllVisibility;
   /**
-   * Filter by the research group the finding belongs to.
+   * Filter by the research group the record belongs to.
    */
   groupId?: string;
   /**
-   * Filter by the research project the finding belongs to.
+   * Filter by the research project the record belongs to.
    */
   projectId?: string;
   /**
-   * Filter by the research topic the finding is filed under.
+   * Filter by the research topic the record is filed under.
    */
   topicId?: string;
   /**
-   * Filter by the researcher who owns the finding.
+   * Filter by the researcher who owns the record.
    */
   ownerId?: string;
+  /**
+   * Search the records by their headline or by their claim. The term narrows the records the caller may read; it never widens them.
+   */
+  search?: string;
 };

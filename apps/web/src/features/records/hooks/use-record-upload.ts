@@ -35,8 +35,14 @@ export type RecordUpload = {
    *
    * The session is created, the bytes are PUT to the signed URL and the
    * session is confirmed. Nothing is read out of the file.
+   *
+   * It resolves with the verified upload id, or `undefined` when the
+   * upload did not reach that state. The id is returned rather than read
+   * off the hook's state because a caller that awaits the upload cannot
+   * see a state update that has not been rendered yet — and the caller
+   * needs the id right away, to attach the file.
    */
-  upload: (file: File) => Promise<void>;
+  upload: (file: File) => Promise<string | undefined>;
 };
 
 /**
@@ -63,7 +69,7 @@ export function useRecordUpload(): RecordUpload {
     setProgress(0);
   }
 
-  async function upload(next: File) {
+  async function upload(next: File): Promise<string | undefined> {
     active.current?.abort();
     const request = new AbortController();
     active.current = request;
@@ -78,7 +84,7 @@ export function useRecordUpload(): RecordUpload {
     if (!mimeType) {
       setPhase('failed');
       active.current = null;
-      return;
+      return undefined;
     }
 
     try {
@@ -112,22 +118,24 @@ export function useRecordUpload(): RecordUpload {
         signal,
       );
 
-      if (signal.aborted) return;
+      if (signal.aborted) return undefined;
 
       if (verified.status !== 'VERIFIED') {
         setPhase('failed');
         active.current = null;
-        return;
+        return undefined;
       }
 
       setUploadId(verified.uploadId);
       setPhase('ready');
       active.current = null;
+      return verified.uploadId;
     } catch {
       if (!signal.aborted) {
         setPhase('failed');
         active.current = null;
       }
+      return undefined;
     }
   }
 

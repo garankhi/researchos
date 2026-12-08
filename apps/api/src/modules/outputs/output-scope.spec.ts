@@ -109,7 +109,16 @@ describe('Output scope resolution', () => {
         { provide: ArticleCreationUploadService, useValue: {} },
         {
           provide: RecordsService,
-          useValue: { canLinkTo: vi.fn().mockResolvedValue(true) },
+          useValue: {
+            canLinkTo: vi.fn().mockResolvedValue(true),
+            // The published state of a record follows the works that
+            // report it, so every write path asks the records module to
+            // recompute it.
+            syncPublishedState: vi.fn().mockResolvedValue(undefined),
+            syncPublishedStateForOutput: vi.fn().mockResolvedValue(undefined),
+            linkedRecordIds: vi.fn().mockResolvedValue([]),
+            findLinkedRecords: vi.fn().mockResolvedValue([]),
+          },
         },
       ],
     }).compile();

@@ -32,7 +32,7 @@ export class CreateRecordDto {
   @ApiProperty({
     type: String,
     maxLength: 500,
-    description: 'Title of the finding, in the words of the researcher.',
+    description: 'Title of the record, in the words of the researcher.',
     example: 'Attention degrades sharply beyond 30k tokens of context',
   })
   @Transform(trimText)
@@ -44,7 +44,7 @@ export class CreateRecordDto {
   @ApiPropertyOptional({
     type: String,
     nullable: true,
-    description: 'The problem the finding answers.',
+    description: 'The problem the record answers.',
   })
   @Transform(trimText)
   @IsOptional()
@@ -54,7 +54,7 @@ export class CreateRecordDto {
 
   @ApiPropertyOptional({
     type: [String],
-    description: 'The research questions the finding answers.',
+    description: 'The research questions the record answers.',
     example: ['Does the degradation start at 30k tokens?'],
   })
   @IsOptional()
@@ -71,7 +71,7 @@ export class CreateRecordDto {
     type: String,
     nullable: true,
     description:
-      'The claim the finding makes. Required before the record can be confirmed.',
+      'The claim the record makes. Required before the record can be confirmed.',
   })
   @Transform(trimText)
   @IsOptional()
@@ -95,7 +95,7 @@ export class CreateRecordDto {
     type: String,
     nullable: true,
     description:
-      'How the finding was produced. Required before the record can be confirmed.',
+      'How the record was produced. Required before the record can be confirmed.',
   })
   @Transform(trimText)
   @IsOptional()
@@ -116,7 +116,7 @@ export class CreateRecordDto {
 
   @ApiPropertyOptional({
     type: Boolean,
-    description: 'Whether AI was used in producing the finding.',
+    description: 'Whether AI was used in producing the record.',
     example: false,
   })
   @Transform(({ value }) => value)
@@ -161,7 +161,7 @@ export class CreateRecordDto {
     type: String,
     format: 'uuid',
     description:
-      'The research group the finding belongs to. The caller must be a ' +
+      'The research group the record belongs to. The caller must be a ' +
       'member of it.',
   })
   @IsOptional()
@@ -172,7 +172,7 @@ export class CreateRecordDto {
     type: String,
     format: 'uuid',
     description:
-      'The research project the finding belongs to. The caller must reach ' +
+      'The research project the record belongs to. The caller must reach ' +
       'the project.',
   })
   @IsOptional()
@@ -182,7 +182,7 @@ export class CreateRecordDto {
   @ApiPropertyOptional({
     type: String,
     format: 'uuid',
-    description: 'The research topic the finding is filed under.',
+    description: 'The research topic the record is filed under.',
   })
   @IsOptional()
   @IsUUID(undefined, { message: 'id_uuid' })
@@ -193,7 +193,7 @@ export class CreateRecordDto {
     format: 'uuid',
     description:
       'An unclaimed, verified file upload to attach to the record. The ' +
-      'file is evidence the finding was written from; nothing is read ' +
+      'file is evidence the record was written from; nothing is read ' +
       'out of it. Requires fileVisibility.',
   })
   @Transform(submittedValue)

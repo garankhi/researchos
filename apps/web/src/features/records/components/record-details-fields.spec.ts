@@ -36,7 +36,7 @@ describe('recordDetailsSchema', () => {
   it('refuses a claim over the API limit', () => {
     const result = recordDetailsSchema.safeParse({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
       claim: 'x'.repeat(20_001),
     });
     expect(result.success).toBe(false);
@@ -45,7 +45,7 @@ describe('recordDetailsSchema', () => {
   it('refuses more research questions than the API accepts', () => {
     const result = recordDetailsSchema.safeParse({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
       researchQuestions: Array.from({ length: 21 }, (_, index) => `Q${index}`),
     });
     expect(result.success).toBe(false);
@@ -54,7 +54,7 @@ describe('recordDetailsSchema', () => {
   it('refuses a research question over the API limit', () => {
     const result = recordDetailsSchema.safeParse({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
       researchQuestions: ['x'.repeat(1_001)],
     });
     expect(result.success).toBe(false);
@@ -65,16 +65,16 @@ describe('toRecordPayload', () => {
   it('keeps the title and the AI flag', () => {
     const payload = toRecordPayload({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
     });
-    expect(payload.title).toBe('A finding');
+    expect(payload.title).toBe('A record');
     expect(payload.evidenceOfAiUse).toBe(false);
   });
 
   it('drops the fields the researcher left empty', () => {
     const payload = toRecordPayload({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
       problemStatement: '   ',
       researchQuestions: [],
     });
@@ -87,7 +87,7 @@ describe('toRecordPayload', () => {
   it('keeps the fields the researcher wrote', () => {
     const payload = toRecordPayload({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
       claim: 'The claim',
       methodology: 'The method',
       researchQuestions: ['Does it?'],
@@ -104,7 +104,7 @@ describe('toRecordPayload', () => {
   it('drops the AI disclosure fields when the tick is not given', () => {
     const payload = toRecordPayload({
       ...emptyRecordDetails,
-      title: 'A finding',
+      title: 'A record',
       aiTaskDescription: 'Summarised the logs',
       aiContributionSummary: 'The summary',
       humanDecisionPoints: 'I chose the method',

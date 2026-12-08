@@ -40,8 +40,11 @@ export const Drawer: StoryObj<typeof meta> = {
     /*
      * The top level of the drawer holds three entries: Published
      * research (which opens a submenu), Preprint and Records.
+     *
+     * Each one is enabled, and choosing one leaves the researcher where
+     * they were: the drawer stays open and the URL does not change.
      */
-    for (const name of [/Published research/, /Preprint/, /Records/]) {
+    for (const name of [/Preprint/, /Records/]) {
       const option = within(drawer).getByRole('button', { name });
       await expect(option).toBeEnabled();
       await userEvent.click(option);
@@ -53,13 +56,31 @@ export const Drawer: StoryObj<typeof meta> = {
      * The Preprint entry has no screen behind it yet, so clicking it
      * states that plainly instead of silently doing nothing.
      */
-    await userEvent.click(
-      within(drawer).getByRole('button', { name: /Preprint/ }),
-    );
     await expect(
       within(drawer).getByText(/Preprints are not available yet/),
     ).toBeVisible();
     expect(location.href).toBe(initialUrl);
+
+    /*
+     * Published research opens a submenu, so the way back is the
+     * submenu's own "Go back" button.
+     */
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: /Published research/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(drawer).getByRole('button', { name: /Go back/ }),
+      ).toBeVisible(),
+    );
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: /Go back/ }),
+    );
+    await waitFor(() =>
+      expect(
+        within(drawer).getByRole('button', { name: /Published research/ }),
+      ).toBeVisible(),
+    );
 
     /*
      * The project entry is the drawer's other creation, so it has to

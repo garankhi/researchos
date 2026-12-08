@@ -90,11 +90,11 @@ export const articleDetailsSchema = z.object({
   peerReviewed: z.enum(peerReviewChoices),
   topicIds: z.array(z.string()),
   /*
-   * The findings the work reports.
+   * The records the work reports.
    *
    * The edit dialog edits the whole set, so the list is the value and not
    * an addition to it. It is optional here because the creation step of
-   * an Article starts with no finding named, and an absent list is that
+   * an Article starts with no record named, and an absent list is that
    * state.
    */
   sourceRecordIds: z.array(z.string()).optional(),
@@ -175,9 +175,9 @@ export function articleDetailsSchemaFor(
   }
 
   /*
-   * The findings a work reports are named for every kind of work: a
+   * The records a work reports are named for every kind of work: a
    * paper usually rests on several results whatever it is, and a dataset
-   * may report the finding it was collected for.
+   * may report the record it was collected for.
    */
   shape.sourceRecordIds = z.array(z.string().trim()).optional();
 
@@ -252,19 +252,19 @@ export function buildOutputDetailsPayload(
   }
 
   /*
-   * The findings the work reports.
+   * The records the work reports.
    *
    * The list is the whole set, not an addition: the request states which
-   * findings the work reports, and the backend replaces the links with
+   * records the work reports, and the backend replaces the links with
    * them. An empty selection is not sent at all, so a submission that
-   * names no finding keeps the metadata-only fingerprint.
+   * names no record keeps the metadata-only fingerprint.
    */
   const sourceRecordIds = (values.sourceRecordIds ?? [])
     .map((id) => id.trim())
     .filter((id) => id.length > 0);
   if (sourceRecordIds.length > 0) {
     /*
-     * The list is sorted, so the same set of findings in a different order
+     * The list is sorted, so the same set of records in a different order
      * is the same submission — the idempotency key is derived from the
      * payload, and a reordered list would otherwise be a second
      * submission of the same work.

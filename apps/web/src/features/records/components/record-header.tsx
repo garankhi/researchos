@@ -6,10 +6,10 @@ import { EntityLink } from '@/features/discovery';
 import type { RecordDetail } from '../types';
 
 /**
- * The pill that names where a finding is in its lifecycle.
+ * The pill that names where a record is in its lifecycle.
  *
  * The lifecycle only moves forward, so the colour moves with it: a draft
- * is a draft, a confirmed finding is one the researcher stands behind,
+ * is a draft, a confirmed record is one the researcher stands behind,
  * a validated one is one the platform trusts, and an archived one is
  * out of the way.
  */
@@ -33,7 +33,7 @@ export function RecordStatusBadge({ status }: { status: string }) {
 }
 
 /**
- * The pill that names who may read a finding.
+ * The pill that names who may read a record.
  */
 export function RecordVisibilityBadge({ visibility }: { visibility: string }) {
   const t = useTranslations('records.badges');
@@ -45,7 +45,7 @@ export function RecordVisibilityBadge({ visibility }: { visibility: string }) {
 }
 
 /**
- * The header of a finding.
+ * The header of a record.
  *
  * It follows the work detail header: the badges first, then the title,
  * then the owner and the dates.

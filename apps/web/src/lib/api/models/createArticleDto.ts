@@ -75,7 +75,7 @@ export interface CreateArticleDto {
   /** An unclaimed, verified PDF upload. Requires fileVisibility. */
   uploadId?: string;
   /**
-   * The research records this Article was written from — the validated findings the paper reports. One paper usually rests on more than one finding, so several may be named; each of them must be readable by the caller. Omit the field for a work that has no finding behind it.
+   * The research records this Article was written from — the validated records the paper reports. One paper usually rests on more than one record, so several may be named; each of them must be readable by the caller. Omit the field for a work that has no record behind it.
    * @nullable
    */
   sourceRecordIds?: string[] | null;

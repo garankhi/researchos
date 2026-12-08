@@ -6,6 +6,7 @@ import type { CreateOutputLinkDto } from './dto/output-link.dto.js';
 import type { OutputLinkResponseDto } from './dto/output-link-response.dto.js';
 import {
   inverseOutputLinkType,
+  LINKED_ARTICLE_LINK_TYPE,
   type OutputLinkResponseType,
 } from './output-link-vocabulary.js';
 
@@ -19,8 +20,8 @@ type LinkRow = Prisma.output_linksGetPayload<Record<string, never>>;
  *
  * A link is a fact about the physical life of a work: this paper is the
  * published version of that preprint, this dataset ships with that paper.
- * It is NOT a claim about knowledge — a finding that stands on another
- * finding lives in `record_lineage`, and a work that cites another work
+ * It is NOT a claim about knowledge — a record that stands on another
+ * record lives in `record_lineage`, and a work that cites another work
  * lives in `knowledge_graph_edges`.
  *
  * ## The rules this service enforces
@@ -153,6 +154,21 @@ export class OutputLinksService {
       );
     }
 
+    /*
+     * The linked article carries rules the generic link does not.
+     *
+     * A work that names the article it belongs to may name ONE, it must
+     * name an ARTICLE, and that article must be the caller's own — the
+     * person who created the article is the person who knows the
+     * relation holds. The creation flow enforces all three
+     * (`assertLinkedArticleUsable`); a hand-made link has to be held to
+     * the same rules, or the same relation could be asserted two ways
+     * with two different sets of conditions.
+     */
+    if (dto.linkType === LINKED_ARTICLE_LINK_TYPE) {
+      await this.assertLinkedArticleUsable(outputId, callerId, target.id);
+    }
+
     const existing = await this.prisma.output_links.findUnique({
       where: {
         source_output_id_target_output_id_link_type: {
@@ -242,6 +258,79 @@ export class OutputLinksService {
       where: { id: outputId },
       select: { id: true, owner_id: true },
     });
+  }
+
+  /**
+   * Refuses a linked article the caller may not name.
+   *
+   * The same three rules the creation flow enforces
+   * (`OutputsService.assertLinkedArticleUsable`), in the same order:
+   *
+   * - the target is an ARTICLE — a dataset does not belong to a dataset;
+   * - the caller owns it — the relation is the caller's own claim;
+   * - the source names no other article — the row is the only assertion
+   *   of the kind, so a work cannot name two articles.
+   *
+   * The kind of the work is read from the CURRENT revision, the same one
+   * the reader sees: the released revision when there is one, and
+   * otherwise the owner's own draft.
+   */
+  private async assertLinkedArticleUsable(
+    sourceOutputId: string,
+    callerId: string,
+    targetOutputId: string,
+  ): Promise<void> {
+    const target = await this.prisma.research_outputs.findUnique({
+      where: { id: targetOutputId },
+      select: { id: true, owner_id: true },
+    });
+    if (!target) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleNotFound,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const [revision] = await this.prisma.$queryRaw<{ output_type: string }[]>(
+      Prisma.sql`
+        SELECT r.output_type
+        FROM output_revisions r
+        WHERE r.output_id = ${target.id}
+          AND r.id = COALESCE(
+            (SELECT o.current_release_id FROM research_outputs o WHERE o.id = ${target.id}),
+            (SELECT r2.id FROM output_revisions r2 WHERE r2.output_id = ${target.id} AND r2.released_at IS NULL LIMIT 1)
+          )
+      `,
+    );
+    if (revision?.output_type !== 'ARTICLE') {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleInvalid,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (target.owner_id !== callerId) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkedArticleAccessDenied,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    // At most one article per source work: the row is the only assertion.
+    const other = await this.prisma.output_links.findFirst({
+      where: {
+        source_output_id: sourceOutputId,
+        link_type: LINKED_ARTICLE_LINK_TYPE,
+        target_output_id: { not: targetOutputId },
+      },
+      select: { id: true },
+    });
+    if (other) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputLinkExists,
+        HttpStatus.CONFLICT,
+      );
+    }
   }
 
   /**

@@ -24,21 +24,21 @@ export interface RecordResponseDto {
   /** Unique identifier of the research record. */
   id: string;
   /**
-   * Title of the finding.
+   * Title of the record.
    * @maxLength 500
    */
   title: string;
   /** The researcher who owns the record. */
   ownerId: string;
   /**
-   * The problem the finding answers, or null.
+   * The problem the record answers, or null.
    * @nullable
    */
   problemStatement: RecordResponseDtoProblemStatement;
-  /** The research questions the finding answers. */
+  /** The research questions the record answers. */
   researchQuestions: string[];
   /**
-   * The claim the finding makes, or null.
+   * The claim the record makes, or null.
    * @nullable
    */
   claim: RecordResponseDtoClaim;
@@ -48,7 +48,7 @@ export interface RecordResponseDto {
    */
   evidence: RecordResponseDtoEvidence;
   /**
-   * How the finding was produced, or null.
+   * How the record was produced, or null.
    * @nullable
    */
   methodology: RecordResponseDtoMethodology;
@@ -57,7 +57,7 @@ export interface RecordResponseDto {
    * @nullable
    */
   finding: RecordResponseDtoFinding;
-  /** Whether AI was used in producing the finding. */
+  /** Whether AI was used in producing the record. */
   evidenceOfAiUse: boolean;
   /**
    * What the AI was asked to do, or null.
@@ -74,30 +74,30 @@ export interface RecordResponseDto {
    * @nullable
    */
   humanDecisionPoints: RecordResponseDtoHumanDecisionPoints;
-  /** Where the finding is in its lifecycle. It only moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED from anywhere. */
+  /** Where the record is in its lifecycle. It only moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED from anywhere. */
   recordStatus: RecordResponseDtoRecordStatus;
-  /** Who may read the finding. PRIVATE is the owner alone, RESEARCH_GROUP is the members of the record group, and FPTU_COMMUNITY is every signed-in researcher. There is no level beyond the community. */
+  /** Who may read the record. PRIVATE is the owner alone, RESEARCH_GROUP is the members of the record group, and FPTU_COMMUNITY is every signed-in researcher. There is no level beyond the community. */
   visibility: RecordResponseDtoVisibility;
-  /** Whether the finding has been published outside ResearchOS. A record is internal until a work reports it. */
+  /** Whether the record has been published outside ResearchOS. A record is internal until a work reports it. */
   published: boolean;
   /**
-   * The research group the finding belongs to, or null.
+   * The research group the record belongs to, or null.
    * @nullable
    */
   groupId: RecordResponseDtoGroupId;
   /**
-   * The research project the finding belongs to, or null.
+   * The research project the record belongs to, or null.
    * @nullable
    */
   projectId: RecordResponseDtoProjectId;
   /**
-   * The research topic the finding is filed under, or null.
+   * The research topic the record is filed under, or null.
    * @nullable
    */
   topicId: RecordResponseDtoTopicId;
   /** Whether the caller owns the record. Only the owner may edit it, move it through its lifecycle or change its lineage. */
   isOwner: boolean;
-  /** The documents attached to the finding. They are the evidence the claim was written from, so nothing is read out of them: the researcher writes the finding themselves. */
+  /** The documents attached to the record. They are the evidence the claim was written from, so nothing is read out of them: the researcher writes the record themselves. */
   files: RecordFileResponseDto[];
   /** When the record was created. */
   createdAt: string;

@@ -10,12 +10,19 @@ export { useOutputFiles } from './hooks/use-output-files';
 export { useOutputRevisionHistory } from './hooks/use-output-revision-history';
 export { useOutputVisibility } from './hooks/use-output-visibility';
 export { ArticleCreationFlow } from './components/article-creation-flow';
+export { OUTPUT_TYPE_PARAM } from '@/utils/work-route-params';
 export { OutputDetailActionsMenu } from './components/output-detail-actions-menu';
 export { OutputDetailShell } from './components/output-detail-shell';
 export { OutputHeader } from './components/output-header';
 export { OutputAbstract } from './components/output-abstract';
 export { OutputHistory } from './components/output-history';
 export { OutputLinkedWorks } from './components/output-linked-works';
+export { OutputLinkedRecords } from './components/output-linked-records';
+export { OutputLinkedWorkCard } from './components/output-linked-work-card';
+export {
+  OutputLinkedWorkCardSkeleton,
+  OutputLinkedWorksSkeleton,
+} from './components/output-skeletons';
 export {
   OutputCard,
   toOutputCardData,
@@ -27,6 +34,7 @@ export {
   type OutputCardRequest,
 } from './components/output-card';
 export { toOutputGroup, type OutputGroup } from './utils/output-group';
+export type { LinkedWork } from './utils/output-linked-works';
 export {
   OutputDownloadPrimaryButton,
   OutputFiles,

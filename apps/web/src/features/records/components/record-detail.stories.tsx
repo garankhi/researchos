@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { Box, Stack, Tabs } from '@chakra-ui/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SnackbarProvider } from '@/components/providers/snackbar-provider';
 import type { RecordDetail } from '../types';
 import { RecordHeader } from './record-header';
-import { RecordMetadata } from './record-metadata';
 import { RecordFiles } from './record-files';
 import { RecordKnowledge } from './record-knowledge';
 
@@ -11,6 +12,24 @@ const meta = {
   title: 'Records/Detail',
   component: RecordHeader,
   parameters: { layout: 'fullscreen' },
+  /*
+   * The file panel writes the record's documents, so it needs the query
+   * client and the snackbar it reports through. The queries are
+   * disabled, so they resolve empty and nothing leaves the browser.
+   */
+  decorators: [
+    (Story) => (
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { enabled: false } } })
+        }
+      >
+        <SnackbarProvider>
+          <Story />
+        </SnackbarProvider>
+      </QueryClientProvider>
+    ),
+  ],
   args: { record: {} as RecordDetail },
   globals: { locale: 'en' },
 } satisfies Meta<typeof RecordHeader>;
@@ -59,7 +78,7 @@ const record: RecordDetail = {
 };
 
 /**
- * The panels of the finding tab, so a story can show the whole shape of
+ * The panels of the record tab, so a story can show the whole shape of
  * the screen without the network the shell needs.
  */
 function Detail({ value }: { value: RecordDetail }) {
@@ -78,7 +97,6 @@ function Detail({ value }: { value: RecordDetail }) {
         <Stack gap="4" maxW="64rem">
           <RecordKnowledge record={value} />
           <RecordFiles record={value} />
-          <RecordMetadata record={value} />
         </Stack>
       </Box>
     </Box>
@@ -87,13 +105,17 @@ function Detail({ value }: { value: RecordDetail }) {
 
 /**
  * The tab bar of the detail screen.
+ *
+ * Each tab points at its panel with `aria-controls`, so the panels are
+ * here too: a trigger that names a panel which is not in the document
+ * is an invalid ARIA reference, and the accessibility check says so.
  */
 function TabsBar() {
   return (
     <Tabs.Root defaultValue="finding" variant="line" colorPalette="blue">
       <Tabs.List gap="7" borderBottomWidth="0">
         <Tabs.Trigger value="finding" height="12" px="0">
-          The finding
+          The record
         </Tabs.Trigger>
         <Tabs.Trigger value="works" height="12" px="0">
           Works
@@ -102,6 +124,9 @@ function TabsBar() {
           Lineage
         </Tabs.Trigger>
       </Tabs.List>
+      <Tabs.Content value="finding" pt="0" />
+      <Tabs.Content value="works" pt="0" />
+      <Tabs.Content value="lineage" pt="0" />
     </Tabs.Root>
   );
 }
@@ -121,20 +146,22 @@ export const ADraft: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    // The status appears twice — as a badge in the header and as a row
-    // in the metadata panel — so the query asks for both.
-    await expect(canvas.getAllByText('Draft')).toHaveLength(2);
-    await expect(canvas.getAllByText('Private')).toHaveLength(2);
-    await expect(
-      canvas.getByText(/No document is attached to this record/),
-    ).toBeVisible();
+    // The status appears once, as a badge in the header — the record
+    // details panel that used to repeat it is gone.
+    await expect(canvas.getAllByText('Draft')).toHaveLength(1);
+    // The audience appears once, as the header's badge. A draft carries
+    // no document here, so there is no second badge to match it.
+    await expect(canvas.getAllByText('Private')).toHaveLength(1);
+    // The owner is offered the place to add the first document, so the
+    // empty state is the invitation rather than a bare line of text.
+    await expect(canvas.getByText('Add a document')).toBeVisible();
   },
 };
 
 export const AConfirmedRecord: Story = {
   render: () => <Detail value={record} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByText('Researcher confirmed')).toHaveLength(2);
+    await expect(canvas.getAllByText('Researcher confirmed')).toHaveLength(1);
     await expect(canvas.getByText(/Attention degrades beyond/)).toBeVisible();
     await expect(canvas.getByText(/needle-haystack-results.csv/)).toBeVisible();
     await expect(canvas.getByText('AI disclosure')).toBeVisible();
@@ -148,9 +175,7 @@ export const ATabs: Story = {
     </Box>
   ),
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole('tab', { name: 'The finding' }),
-    ).toBeVisible();
+    await expect(canvas.getByRole('tab', { name: 'The record' })).toBeVisible();
     await expect(canvas.getByRole('tab', { name: 'Works' })).toBeVisible();
     await expect(canvas.getByRole('tab', { name: 'Lineage' })).toBeVisible();
   },
@@ -162,7 +187,9 @@ export const Vietnamese: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getAllByText('Đã do nhà nghiên cứu xác nhận'),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
+    // The audience appears twice: as the header's badge and as the
+    // document's own badge, because a document inherits it.
     await expect(canvas.getAllByText('Riêng tư')).toHaveLength(2);
   },
 };

@@ -6,9 +6,9 @@ import { RecordStatus, RecordVisibility } from '../record-vocabulary.js';
 /**
  * A research record as the API returns it.
  *
- * A record is a FINDING — what was learned. The artifacts made from it
+ * A record is what was learned. The artifacts made from it
  * are not inlined here; the `/records/:recordId/outputs` endpoint answers
- * "what was produced from this finding?" separately, because a record may
+ * "what was produced from this record?" separately, because a record may
  * have many works and the list has its own paging.
  */
 export class RecordResponseDto {
@@ -19,7 +19,7 @@ export class RecordResponseDto {
   id: string;
 
   @ApiProperty({
-    description: 'Title of the finding.',
+    description: 'Title of the record.',
     maxLength: 500,
   })
   title: string;
@@ -31,19 +31,19 @@ export class RecordResponseDto {
   ownerId: string;
 
   @ApiProperty({
-    description: 'The problem the finding answers, or null.',
+    description: 'The problem the record answers, or null.',
     nullable: true,
   })
   problemStatement: string | null;
 
   @ApiProperty({
-    description: 'The research questions the finding answers.',
+    description: 'The research questions the record answers.',
     type: [String],
   })
   researchQuestions: string[];
 
   @ApiProperty({
-    description: 'The claim the finding makes, or null.',
+    description: 'The claim the record makes, or null.',
     nullable: true,
   })
   claim: string | null;
@@ -55,7 +55,7 @@ export class RecordResponseDto {
   evidence: string | null;
 
   @ApiProperty({
-    description: 'How the finding was produced, or null.',
+    description: 'How the record was produced, or null.',
     nullable: true,
   })
   methodology: string | null;
@@ -67,7 +67,7 @@ export class RecordResponseDto {
   finding: string | null;
 
   @ApiProperty({
-    description: 'Whether AI was used in producing the finding.',
+    description: 'Whether AI was used in producing the record.',
   })
   evidenceOfAiUse: boolean;
 
@@ -91,7 +91,7 @@ export class RecordResponseDto {
 
   @ApiProperty({
     description:
-      'Where the finding is in its lifecycle. It only moves forward: ' +
+      'Where the record is in its lifecycle. It only moves forward: ' +
       'DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED from ' +
       'anywhere.',
     enum: RecordStatus,
@@ -100,7 +100,7 @@ export class RecordResponseDto {
 
   @ApiProperty({
     description:
-      'Who may read the finding. PRIVATE is the owner alone, ' +
+      'Who may read the record. PRIVATE is the owner alone, ' +
       'RESEARCH_GROUP is the members of the record group, and ' +
       'FPTU_COMMUNITY is every signed-in researcher. There is no level ' +
       'beyond the community.',
@@ -110,27 +110,27 @@ export class RecordResponseDto {
 
   @ApiProperty({
     description:
-      'Whether the finding has been published outside ResearchOS. A ' +
+      'Whether the record has been published outside ResearchOS. A ' +
       'record is internal until a work reports it.',
   })
   published: boolean;
 
   @ApiProperty({
-    description: 'The research group the finding belongs to, or null.',
+    description: 'The research group the record belongs to, or null.',
     format: 'uuid',
     nullable: true,
   })
   groupId: string | null;
 
   @ApiProperty({
-    description: 'The research project the finding belongs to, or null.',
+    description: 'The research project the record belongs to, or null.',
     format: 'uuid',
     nullable: true,
   })
   projectId: string | null;
 
   @ApiProperty({
-    description: 'The research topic the finding is filed under, or null.',
+    description: 'The research topic the record is filed under, or null.',
     format: 'uuid',
     nullable: true,
   })
@@ -145,9 +145,9 @@ export class RecordResponseDto {
 
   @ApiProperty({
     description:
-      'The documents attached to the finding. They are the evidence the ' +
+      'The documents attached to the record. They are the evidence the ' +
       'claim was written from, so nothing is read out of them: the ' +
-      'researcher writes the finding themselves.',
+      'researcher writes the record themselves.',
     type: [RecordFileResponseDto],
   })
   files: RecordFileResponseDto[];

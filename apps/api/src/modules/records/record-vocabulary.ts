@@ -1,10 +1,9 @@
 /**
  * The vocabulary of a research record.
  *
- * A record is a FINDING — what was learned — and it has two independent
- * axes:
+ * A record is what was learned — and it has two independent axes:
  *
- * - `record_status` says where the finding is in its lifecycle. It only
+ * - `record_status` says where the record is in its lifecycle. It only
  *   moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED, and ARCHIVED
  *   from anywhere.
  * - `visibility` says who may read it. It may change at any time, because
@@ -18,7 +17,7 @@
  * literals below and the database agree.
  */
 
-/** The lifecycle of a finding. */
+/** The lifecycle of a record. */
 export const RecordStatus = {
   DRAFT: 'DRAFT',
   RESEARCHER_CONFIRMED: 'RESEARCHER_CONFIRMED',
@@ -29,7 +28,7 @@ export const RecordStatus = {
 export type RecordStatus = (typeof RecordStatus)[keyof typeof RecordStatus];
 
 /**
- * Who may read a finding.
+ * Who may read a record.
  *
  * There is no `PUBLIC` level: ResearchOS is an FPTU-internal platform, and
  * `FPTU_COMMUNITY` is the top tier.

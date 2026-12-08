@@ -19,7 +19,7 @@ import {
 function record(overrides: Record<string, unknown> = {}): RecordResponseDto {
   return {
     id: '11111111-1111-4111-8111-111111111111',
-    title: 'A finding',
+    title: 'A record',
     ownerId: '22222222-2222-4222-8222-222222222222',
     problemStatement: null,
     researchQuestions: [],
@@ -54,18 +54,18 @@ describe('mapRecord', () => {
         claim: 'The claim',
         evidence: 'The evidence',
         methodology: 'The method',
-        finding: 'The finding',
+        finding: 'The record',
         isOwner: true,
       }),
     );
 
-    expect(mapped.title).toBe('A finding');
+    expect(mapped.title).toBe('A record');
     expect(mapped.problemStatement).toBe('The problem');
     expect(mapped.researchQuestions).toEqual(['Does it?']);
     expect(mapped.claim).toBe('The claim');
     expect(mapped.evidence).toBe('The evidence');
     expect(mapped.methodology).toBe('The method');
-    expect(mapped.finding).toBe('The finding');
+    expect(mapped.finding).toBe('The record');
     expect(mapped.isOwner).toBe(true);
     expect(mapped.recordStatus).toBe('DRAFT');
     expect(mapped.visibility).toBe('PRIVATE');

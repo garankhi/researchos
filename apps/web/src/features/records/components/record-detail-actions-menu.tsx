@@ -36,7 +36,7 @@ import { RecordEditDialog } from './record-edit-dialog';
  * permission: a reader sees nothing, and the owner sees the operations
  * their record's state allows.
  *
- * The lifecycle entries are the ones that move the finding forward or
+ * The lifecycle entries are the ones that move the record forward or
  * out of the way. They live in the menu rather than beside the title
  * because they are rare, deliberate acts, not the reader's next click.
  */
@@ -63,10 +63,27 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
     (visibility) => visibility !== 'RESEARCH_GROUP' || Boolean(record.groupId),
   );
 
+  /**
+   * Runs a lifecycle action and reports the outcome.
+   *
+   * The action either moves the record forward or is refused. A refusal
+   * is not a crash: the backend answers with a code that names what is
+   * missing, and the screen shows it.
+   *
+   * @returns Whether the action succeeded.
+   */
   async function run(
     action: 'confirm' | 'validate' | 'archive',
     successMessage: string,
-  ) {
+    /**
+     * Whether a panel is open to carry the refusal.
+     *
+     * The archive runs inside its own dialog, so the refusal is written
+     * into that panel. The confirm and the validate run from the menu
+     * with no panel open, so their refusal can only be a toast.
+     */
+    hasOpenPanel = false,
+  ): Promise<boolean> {
     setInlineError(null);
     try {
       if (action === 'confirm') {
@@ -77,15 +94,26 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
         await lifecycle.archive(record.id);
       }
       showSnackbar({ severity: 'success', message: successMessage });
+      return true;
     } catch (error) {
-      setInlineError(
-        resolveErrorCode(
-          tErrors,
-          apiErrorCode(error),
-          tLifecycle('refused'),
-          'domain',
-        ),
+      const message = resolveErrorCode(
+        tErrors,
+        apiErrorCode(error),
+        tLifecycle('refused'),
+        'domain',
       );
+      setInlineError(message);
+      /*
+       * The menu's own actions have no panel of their own to write the
+       * refusal into: a confirm that is refused happens with no dialog
+       * open, so the only place the reader can be told is the toast.
+       * The refusal names what is missing — "write the claim before
+       * confirming the record" — so the reader knows what to do next.
+       */
+      if (!hasOpenPanel) {
+        showSnackbar({ severity: 'error', message });
+      }
+      return false;
     }
   }
 
@@ -258,8 +286,16 @@ export function RecordDetailActionsMenu({ record }: { record: RecordDetail }) {
         confirmLabel={tLifecycle('archive')}
         isConfirming={lifecycle.isArchiving}
         onConfirm={async () => {
-          await run('archive', tLifecycle('archived'));
-          setArchiveOpen(false);
+          /*
+           * The dialog stays open when the archive is refused, so the
+           * reason the backend gave is still on screen when the reader
+           * closes it — and the reader does not have to guess whether
+           * the archive happened.
+           */
+          const archived = await run('archive', tLifecycle('archived'), true);
+          if (archived) {
+            setArchiveOpen(false);
+          }
         }}
       />
     </>

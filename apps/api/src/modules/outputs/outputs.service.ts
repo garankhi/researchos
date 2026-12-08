@@ -25,6 +25,7 @@ import {
   parseSortParam,
 } from '../../common/dto/pagination.dto.js';
 import { ProvenanceService } from '../provenance/provenance.service.js';
+import type { RecordLinkedResponseDto } from '../records/dto/record-linked-response.dto.js';
 import { RecordsService } from '../records/records.service.js';
 import { ArticleCreationUploadService } from '../storage/article-creation-upload.service.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
@@ -70,6 +71,7 @@ import { LINKED_ARTICLE_LINK_TYPE } from './output-link-vocabulary.js';
 import type { OutputScopeDto } from './dto/output-scope.dto.js';
 import { OutputTopicResponseDto } from './dto/output-topic-response.dto.js';
 import { PublishOutputDto } from './dto/publish-output.dto.js';
+import { CreateOutputRecordLinkDto } from './dto/create-output-record-link.dto.js';
 import type { UpdateArticleAbstractDto } from './dto/update-article-abstract.dto.js';
 import type { UpdateArticleDto } from './dto/update-article.dto.js';
 import { UpdateOutputRevisionDto } from './dto/update-output-revision.dto.js';
@@ -383,9 +385,9 @@ export class OutputsService {
             fileVisibility: dto.fileVisibility,
           }
         : undefined;
-    // A submission that names a finding is a different submission from the
-    // same metadata with no finding behind it, so the findings join the
-    // fingerprint. Submissions that name no finding keep the metadata-only
+    // A submission that names a record is a different submission from the
+    // same metadata with no record behind it, so the records join the
+    // fingerprint. Submissions that name no record keep the metadata-only
     // fingerprint, so replays of existing RES-172 submissions still match.
     const fingerprint = article.sourceRecordIds.length
       ? article
@@ -465,7 +467,7 @@ export class OutputsService {
             },
             select: { id: true },
           });
-          // The findings the work reports. One paper usually rests on
+          // The records the work reports. One paper usually rests on
           // several results, so the links are many to many.
           if (article.sourceRecordIds.length > 0) {
             await tx.record_output_links.createMany({
@@ -561,6 +563,10 @@ export class OutputsService {
               accessGroupId: null,
             },
           });
+          // The work is shared now, so the records it reports are
+          // published from this moment on. The state is recomputed from
+          // the links as they stand, inside this transaction.
+          await this.records.syncPublishedState(tx, article.sourceRecordIds);
           return { outputId: output.id, revisionId: revision.id };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
@@ -616,10 +622,10 @@ export class OutputsService {
   /**
    * Refuses a source record the caller may not read.
    *
-   * `record_output_links` names the findings a work reports. Naming a
-   * finding the caller may not read would leak its existence, so the
+   * `record_output_links` names the records a work reports. Naming a
+   * record the caller may not read would leak its existence, so the
    * caller has to be able to read every one of them. A work with no
-   * finding behind it names none and is always allowed.
+   * record behind it names none and is always allowed.
    */
   private async assertSourceRecordsReadable(
     callerId: string,
@@ -1476,6 +1482,24 @@ export class OutputsService {
     };
   }
 
+  /**
+   * Lists the records a work reports.
+   *
+   * The work itself has to be readable by the caller — the same rule the
+   * detail endpoint applies — and the records behind it are read by the
+   * records module, which owns `research_records` and its visibility
+   * rules. A record the caller may not read is left out of the list
+   * rather than refused, so the endpoint never leaks the existence of a
+   * record the caller cannot read.
+   */
+  async findLinkedRecords(
+    outputId: string,
+    callerId: string,
+  ): Promise<RecordLinkedResponseDto[]> {
+    await this.assertCanViewOutput(outputId, callerId);
+    return this.records.findLinkedRecords(outputId, callerId);
+  }
+
   async updateArticle(
     outputId: string,
     callerId: string,
@@ -1497,39 +1521,67 @@ export class OutputsService {
         ? undefined
         : normalizePublicationDate(metadata.publicationDate);
 
+    // Two kinds of request reach this method.
+    //
+    // A LINK-ONLY request names the records the work reports and nothing
+    // else. The link lives on the WORK row, not on the revision, so it
+    // changes no revision: burning a revision for it would put a release
+    // in the history that says nothing about the work. Such a request is
+    // accepted for any shared work, of any kind.
+    //
+    // Anything else touches the METADATA of the work, and the metadata
+    // lives on the revision — so it stays the Article path it always was:
+    // an Article only, a new revision, a new release.
+    const linkOnly =
+      sourceRecordIds !== undefined &&
+      doi === undefined &&
+      authors === undefined &&
+      topicIds === undefined &&
+      Object.values(metadata).every((value) => value === undefined);
+    const nothingChanged =
+      doi === undefined &&
+      authors === undefined &&
+      topicIds === undefined &&
+      sourceRecordIds === undefined &&
+      Object.values(metadata).every((value) => value === undefined);
+
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const release = await this.lockArticleRelease(tx, outputId, callerId);
-        this.assertExpectedArticleRevision(release, expectedRevisionId);
-        if (
-          doi === undefined &&
-          authors === undefined &&
-          topicIds === undefined &&
-          sourceRecordIds === undefined &&
-          Object.values(metadata).every((value) => value === undefined)
-        ) {
+        if (linkOnly) {
+          // The generalized lock: any shared work, of any kind. The
+          // caller still has to have observed the release it names.
+          const release = await this.lockSharedWork(tx, outputId, callerId);
+          this.assertExpectedArticleRevision(release, expectedRevisionId);
+          await this.replaceSourceRecordLinks(
+            tx,
+            outputId,
+            callerId,
+            sourceRecordIds,
+          );
           return this.loadResponse(tx, outputId);
         }
 
+        if (nothingChanged) {
+          // Nothing to write. The body only says which release the
+          // caller had seen, and that release is still the current one,
+          // so the work is read back as it stands. This asks for no
+          // revision and releases nothing, so it is answered for any
+          // shared work, of any kind.
+          const release = await this.lockSharedWork(tx, outputId, callerId);
+          this.assertExpectedArticleRevision(release, expectedRevisionId);
+          return this.loadResponse(tx, outputId);
+        }
+
+        const release = await this.lockArticleRelease(tx, outputId, callerId);
+        this.assertExpectedArticleRevision(release, expectedRevisionId);
+
         if (sourceRecordIds !== undefined) {
-          // The list replaces the whole set: the findings a work reports
-          // are stated as one list, not as a series of edits.
-          const nextRecordIds = [
-            ...new Set((sourceRecordIds ?? []).map((id) => id.toLowerCase())),
-          ];
-          await this.assertSourceRecordsReadable(callerId, nextRecordIds);
-          await tx.record_output_links.deleteMany({
-            where: { output_id: outputId },
-          });
-          if (nextRecordIds.length > 0) {
-            await tx.record_output_links.createMany({
-              data: nextRecordIds.map((recordId) => ({
-                output_id: outputId,
-                record_id: recordId,
-                created_by: callerId,
-              })),
-            });
-          }
+          await this.replaceSourceRecordLinks(
+            tx,
+            outputId,
+            callerId,
+            sourceRecordIds,
+          );
         }
 
         const selectedTopics = topicIds?.map((id) => id.toLowerCase());
@@ -1605,6 +1657,157 @@ export class OutputsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Replaces the set of records a work reports.
+   *
+   * The list replaces the whole set: the records a work reports are
+   * stated as one list, not as a series of edits.
+   *
+   * The ids are de-duplicated and lower-cased first, so the same record
+   * named twice is one link, and the same link written twice would
+   * break the unique pair on the join table.
+   *
+   * Every named record has to be readable by the caller: naming a
+   * record the caller may not read would leak its existence.
+   *
+   * The published state of the records on both sides of the change is
+   * recomputed afterwards — the ones that were linked before and the ones
+   * that are linked now — because a record is published while a SHARED
+   * work reports it, and unlinking the last shared work takes it back
+   * to unpublished.
+   */
+  private async replaceSourceRecordLinks(
+    tx: Prisma.TransactionClient,
+    outputId: string,
+    callerId: string,
+    sourceRecordIds: string[] | null | undefined,
+  ): Promise<void> {
+    const nextRecordIds = [
+      ...new Set((sourceRecordIds ?? []).map((id) => id.toLowerCase())),
+    ];
+    await this.assertSourceRecordsReadable(callerId, nextRecordIds);
+
+    const previous = await tx.record_output_links.findMany({
+      where: { output_id: outputId },
+      select: { record_id: true },
+    });
+    const affected = [
+      ...new Set([...previous.map((link) => link.record_id), ...nextRecordIds]),
+    ];
+
+    await tx.record_output_links.deleteMany({
+      where: { output_id: outputId },
+    });
+    if (nextRecordIds.length > 0) {
+      await tx.record_output_links.createMany({
+        data: nextRecordIds.map((recordId) => ({
+          output_id: outputId,
+          record_id: recordId,
+          created_by: callerId,
+        })),
+      });
+    }
+
+    await this.records.syncPublishedState(tx, affected);
+  }
+
+  /**
+   * Adds one record to the set a work reports.
+   *
+   * The relation is many to many — a paper usually rests on several
+   * results, and one result may be reported by several works — so the
+   * link is added on its own rather than by restating the whole set.
+   * Restating the set would silently take the work's other records
+   * away, which is not what "add this one" means.
+   *
+   * The caller has to own the work: a link to a record is a claim
+   * about the work, so it is the work's owner who makes it. The record
+   * itself only has to be READABLE by the caller — the same rule the
+   * bulk path follows.
+   *
+   * The published state of the record is recomputed afterwards, because
+   * a record is published while a SHARED work reports it.
+   */
+  async addRecordLink(
+    outputId: string,
+    callerId: string,
+    dto: CreateOutputRecordLinkDto,
+  ): Promise<RecordLinkedResponseDto[]> {
+    const recordId = dto.recordId.toLowerCase();
+
+    return this.prisma.$transaction(async (tx) => {
+      const release = await this.lockSharedWork(tx, outputId, callerId);
+      this.assertExpectedArticleRevision(release, dto.expectedRevisionId);
+
+      await this.assertSourceRecordsReadable(callerId, [recordId]);
+
+      const existing = await tx.record_output_links.findUnique({
+        where: {
+          output_id_record_id: { output_id: outputId, record_id: recordId },
+        },
+      });
+      if (existing) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputRecordLinkExists,
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      await tx.record_output_links.create({
+        data: {
+          output_id: outputId,
+          record_id: recordId,
+          created_by: callerId,
+        },
+      });
+
+      await this.records.syncPublishedState(tx, [recordId]);
+
+      return this.records.findLinkedRecords(outputId, callerId);
+    });
+  }
+
+  /**
+   * Removes one record from the set a work reports.
+   *
+   * The other records the work reports are left alone: the relation is
+   * many to many, so removing one is removing that one.
+   *
+   * The published state of the record is recomputed afterwards — a
+   * record whose last SHARED work stopped reporting it is no longer
+   * published.
+   */
+  async removeRecordLink(
+    outputId: string,
+    callerId: string,
+    recordId: string,
+  ): Promise<RecordLinkedResponseDto[]> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockSharedWork(tx, outputId, callerId);
+
+      const link = await tx.record_output_links.findUnique({
+        where: {
+          output_id_record_id: {
+            output_id: outputId,
+            record_id: recordId.toLowerCase(),
+          },
+        },
+      });
+      if (!link) {
+        throw new CodedHttpException(
+          domainErrorCodes.outputs.outputRecordLinkNotFound,
+          HttpStatus.NOT_FOUND,
+        );
+      }
+
+      await tx.record_output_links.delete({ where: { id: link.id } });
+
+      await this.records.syncPublishedState(tx, [link.record_id]);
+
+      return this.records.findLinkedRecords(outputId, callerId);
+    });
   }
 
   private async updateArticleByline(
@@ -1880,6 +2083,35 @@ export class OutputsService {
     outputId: string,
     callerId: string,
   ): Promise<ArticleRelease> {
+    const release = await this.lockSharedWork(tx, outputId, callerId);
+    if (release.output_type !== OutputType.ARTICLE) {
+      throw new CodedHttpException(
+        domainErrorCodes.outputs.outputRevisionLocked,
+        HttpStatus.CONFLICT,
+      );
+    }
+    return release;
+  }
+
+  /**
+   * Locks a shared work of any kind and returns its current release.
+   *
+   * This is the generalized lock. It checks everything the Article lock
+   * checks — the work exists, the caller owns it, the caller is an active
+   * researcher, and the work is SHARED with a current release — and it
+   * does NOT look at the kind of the work. The product owner decided that
+   * "any shared work" is the rule for the paths that do not touch the
+   * revision, so the kind of the work is not a question this helper asks.
+   *
+   * The release it returns is the same shape the Article lock returns,
+   * so `expectedRevisionId` can still be asserted against it: the caller
+   * observed a release, and the release must not have moved underneath.
+   */
+  private async lockSharedWork(
+    tx: Prisma.TransactionClient,
+    outputId: string,
+    callerId: string,
+  ): Promise<ArticleRelease> {
     // Serialize mutations of the current release and its file policy on the
     // output row. A concurrent caller sees the winning edit's new release.
     const [output] = await tx.$queryRaw<
@@ -1934,12 +2166,6 @@ export class OutputsService {
         },
       },
     });
-    if (release.output_type !== OutputType.ARTICLE) {
-      throw new CodedHttpException(
-        domainErrorCodes.outputs.outputRevisionLocked,
-        HttpStatus.CONFLICT,
-      );
-    }
     return release;
   }
 
@@ -2398,6 +2624,10 @@ export class OutputsService {
         },
         authorsSnapshot,
       });
+      // The work is shared now, so the records it reports are published
+      // from this moment on. The state is recomputed from the links as
+      // they stand, inside this transaction.
+      await this.records.syncPublishedStateForOutput(tx, outputId);
       return this.loadResponse(tx, outputId);
     });
   }
@@ -2607,6 +2837,11 @@ export class OutputsService {
         },
       });
 
+      // The work left every shared surface, so it no longer reports its
+      // records to the world. A record whose last shared work was this
+      // one returns to unpublished.
+      await this.records.syncPublishedStateForOutput(tx, outputId);
+
       return this.loadResponse(tx, outputId);
     });
   }
@@ -2680,11 +2915,11 @@ export class OutputsService {
   }
 
   /**
-   * The findings a set of works reports.
+   * The records a set of works reports.
    *
    * The relation is many to many, so the answer is a list of record ids
    * per work. The map holds the list under the work's id, and a work with
-   * no finding behind it is simply absent from it.
+   * no record behind it is simply absent from it.
    *
    * The links are read for a whole page at once, so a page of a hundred
    * works costs one query rather than a hundred.

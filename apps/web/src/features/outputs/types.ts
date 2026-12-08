@@ -105,12 +105,19 @@ export interface OutputDetail {
   authors: OutputAuthor[];
   topics: OutputTopic[];
   /**
-   * The findings this work reports.
+   * The records this work reports.
    *
    * The relation is many to many: one paper usually rests on more than
-   * one finding, and one finding may be written up in many works.
+   * one record, and one record may be written up in many works.
    */
   sourceRecordIds: string[];
+  /**
+   * The release the work currently publishes.
+   *
+   * A link to a record is written against this release, so a screen
+   * that offers the link has to name the release it observed.
+   */
+  currentReleaseId: string | null;
 }
 
 export interface OutputFile {
@@ -223,6 +230,7 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
       .map(mapAuthor),
     topics: (dto.topics ?? []).map(mapTopic),
     sourceRecordIds: [...(dto.sourceRecordIds ?? [])],
+    currentReleaseId: asString(dto.currentReleaseId),
   };
 }
 

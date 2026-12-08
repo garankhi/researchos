@@ -9,6 +9,16 @@ export { useCreateRecord } from './hooks/use-create-record';
 export { useRecordLifecycle } from './hooks/use-record-lifecycle';
 export { useRecordOutputs } from './hooks/use-record-outputs';
 export { useRecordLineage } from './hooks/use-record-lineage';
+export { useRecordLineageMutations } from './hooks/use-record-lineage-mutations';
+export { useRecordFileMutations } from './hooks/use-record-file-mutations';
+export { useRecordWorkLinks } from './hooks/use-record-work-links';
+export { useOutputLinkedRecords } from './hooks/use-output-linked-records';
+export { useOutputRecordLinkMutations } from './hooks/use-output-record-link-mutations';
+export {
+  useRecordSearch,
+  type RecordSearchOption,
+} from './hooks/use-record-search';
+export { RecordPickerCombobox } from './components/record-picker-combobox';
 export {
   useRecordUpload,
   type RecordUpload,
@@ -22,13 +32,29 @@ export {
   RecordStatusBadge,
   RecordVisibilityBadge,
 } from './components/record-header';
-export { RecordMetadata } from './components/record-metadata';
 export { RecordFiles } from './components/record-files';
 export { RecordDetailActionsMenu } from './components/record-detail-actions-menu';
 export { RecordEditDialog } from './components/record-edit-dialog';
 export { RecordKnowledge } from './components/record-knowledge';
 export { RecordWorks } from './components/record-works';
+export { RecordWorksMenu } from './components/record-works-menu';
+export { RecordLinkWorkDialog } from './components/record-link-work-dialog';
 export { RecordLineage } from './components/record-lineage';
+export { RecordLineageMenu } from './components/record-lineage-menu';
+export { RecordLineageDialog } from './components/record-lineage-dialog';
+export {
+  INHERITANCE_TYPE_SUGGESTIONS,
+  CUSTOM_INHERITANCE_TYPE,
+  recordLineageSchema,
+  toRecordLineagePayload,
+  emptyRecordLineage,
+  type RecordLineageValues,
+} from './components/record-lineage-schema';
+export {
+  RecordsCard,
+  toRecordsCardData,
+  type RecordsCardData,
+} from './components/records-card';
 export { RecordDetailSkeleton } from './components/record-skeletons';
 export {
   RecordContainerPicker,

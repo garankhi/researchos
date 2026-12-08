@@ -6,7 +6,7 @@ import type { RecordDetail } from '../types';
 import { RecordField, RecordFieldLabel, RecordSection } from './record-section';
 
 /**
- * The knowledge a finding carries.
+ * The knowledge a record carries.
  *
  * The fields appear only when they are written: an empty field is not
  * a gap the reader should see, it is a thing the researcher has not

@@ -7,10 +7,10 @@ import { mapRecordWork, type RecordWork } from '../types';
 import { recordOutputsQueryKey } from '../viewer-query-keys';
 
 /**
- * The works that report a finding.
+ * The works that report a record.
  *
  * A record is internal until a work reports it, so this list is how the
- * researcher sees the finding reach the world.
+ * researcher sees the record reach the world.
  */
 export function useRecordOutputs({ recordId }: { recordId?: string }) {
   const { user, isChecking } = useSession();

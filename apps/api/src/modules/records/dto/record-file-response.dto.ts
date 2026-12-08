@@ -4,7 +4,7 @@ import { RecordVisibility } from '../record-vocabulary.js';
 /**
  * One document attached to a research record.
  *
- * The shape is the file, not the finding: the attachment stands behind
+ * The shape is the file, not the record: the attachment stands behind
  * the claim, and the researcher wrote the claim themselves. Nothing is
  * read out of the file, so there is no extracted title, author or date
  * here — only what the file IS.

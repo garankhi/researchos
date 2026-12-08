@@ -27,9 +27,11 @@ describe('the linked works of a work', () => {
 
     expect(toLinkedWorks(links)).toEqual([
       {
+        linkId: 'link-1',
         outputId: 'output-1',
         title: 'Water quality in the Mekong Delta',
         doi: '10.1234/mekong',
+        direction: 'SOURCE',
       },
     ]);
   });
@@ -68,7 +70,13 @@ describe('the linked works of a work', () => {
     ] as unknown as OutputLinkResponseDto[];
 
     expect(toLinkedWorks(links)).toEqual([
-      { outputId: 'output-1', title: null, doi: null },
+      {
+        linkId: 'link-1',
+        outputId: 'output-1',
+        title: null,
+        doi: null,
+        direction: 'SOURCE',
+      },
     ]);
   });
 

@@ -20,10 +20,19 @@ import { OutputLinkedWorkCardSkeleton } from './output-skeletons';
 export function OutputLinkedWorkCard({
   work,
   showBottomBorder = true,
+  flush = false,
+  headerSlot,
 }: {
   work: LinkedWork;
   /** Whether the card draws the rule that separates it from the next one. */
   showBottomBorder?: boolean;
+  /**
+   * Drops the card's own horizontal padding, for use inside a panel that
+   * already provides it.
+   */
+  flush?: boolean;
+  /** Rendered at the top-right of the card, next to the badges. */
+  headerSlot?: React.ReactNode;
 }) {
   const t = useTranslations('outputs');
   const query = useOutputsControllerFindOne(work.outputId, {
@@ -37,7 +46,7 @@ export function OutputLinkedWorkCard({
   if (query.isError || !query.data) {
     return (
       <ErrorState
-        title={t('detail.linkedWorksLoadError')}
+        title={t('detail.linkedOutputsLoadError')}
         onRetry={() => void query.refetch()}
       />
     );
@@ -52,7 +61,8 @@ export function OutputLinkedWorkCard({
         id: output.id,
         // The link row carries a title of its own, so a work without a
         // released revision is still recognisable.
-        title: revision?.title ?? work.title ?? t('detail.linkedWorksUntitled'),
+        title:
+          revision?.title ?? work.title ?? t('detail.linkedOutputsUntitled'),
         outputType: revision?.outputType ?? 'ARTICLE',
         abstract: revision?.abstract,
         venue: revision?.venue,
@@ -70,8 +80,9 @@ export function OutputLinkedWorkCard({
         requestablePdf: toRequestablePdf(output.requestableFiles),
         group: output.group,
       })}
-      flush
+      flush={flush}
       showBottomBorder={showBottomBorder}
+      headerSlot={headerSlot}
     />
   );
 }

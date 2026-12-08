@@ -209,10 +209,10 @@ export function RecordCreationDetails({
 }
 
 /**
- * The research questions the finding answers.
+ * The research questions the record answers.
  *
  * The questions are a list, and the form grows one line at a time — a
- * finding answers a handful of questions, not twenty.
+ * record answers a handful of questions, not twenty.
  *
  * The list is read with `useWatch` rather than `watch`. `watch` only
  * reads the value at the moment the component renders; it does not

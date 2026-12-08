@@ -147,7 +147,7 @@ export const Vietnamese: Story = {
   globals: { locale: 'vi' },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('heading', { name: /Ghi lại phát hiện/ }),
+      canvas.getByRole('heading', { name: /Ghi lại bản ghi/ }),
     ).toBeVisible();
     await expect(
       canvas.getByRole('textbox', { name: /Tiêu đề/ }),

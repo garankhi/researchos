@@ -7,7 +7,7 @@
  */
 
 /**
- * The problem the finding answers, or null.
+ * The problem the record answers, or null.
  * @nullable
  */
 export type RecordResponseDtoProblemStatement = {

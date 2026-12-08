@@ -30,7 +30,7 @@ function editableMetadata(
         : values.peerReviewed === 'yes',
     topicIds: [...values.topicIds].sort(),
     /*
-     * The findings the article reports. The list is the whole set, and it
+     * The records the article reports. The list is the whole set, and it
      * is sorted so a comparison of two submissions does not report a
      * change when only the order differs.
      */

@@ -5,7 +5,7 @@ import { OutputImportState, OutputSharingStatus } from '@researchos/database';
  * A work that reports a record.
  *
  * It is a summary rather than the full output response: the record screen
- * answers "what was produced from this finding?", and a title, a type and
+ * answers "what was produced from this record?", and a title, a type and
  * a sharing state are what a reader needs to recognise the work.
  */
 export class RecordOutputResponseDto {

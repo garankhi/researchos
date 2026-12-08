@@ -14,12 +14,29 @@ export const LINKED_ARTICLE_LINK_TYPE = 'LINKED_ARTICLE';
  * One linked work, as the tab shows it.
  */
 export type LinkedWork = {
+  /**
+   * The id of the link itself — the row that holds the relation.
+   *
+   * It is absent on the record side: the list of the works behind a
+   * record names them by their own id, and the relation there is
+   * addressed by the two ends rather than by the row.
+   */
+  linkId?: string;
   /** The id of the other work. */
   outputId: string;
   /** The title of the other work, when it has one. */
   title: string | null;
   /** The DOI of the other work, when it has one. */
   doi: string | null;
+  /**
+   * Which end of the relation the work in the path is.
+   *
+   * `SOURCE` means this work names the other one; `TARGET` means the
+   * other work names this one. The relation is asserted by the owner of
+   * the SOURCE, so the removal is written against whichever end is the
+   * source — and that end is not always the work on the screen.
+   */
+  direction?: 'SOURCE' | 'TARGET';
 };
 
 /**
@@ -42,8 +59,10 @@ export function toLinkedWorks(links: OutputLinkResponseDto[]): LinkedWork[] {
   return links
     .filter((link) => link.linkType === LINKED_ARTICLE_LINK_TYPE)
     .map((link) => ({
+      linkId: link.id,
       outputId: link.otherOutputId,
       title: asText(link.otherTitle),
       doi: asText(link.otherDoi),
+      direction: link.direction === 'TARGET' ? 'TARGET' : 'SOURCE',
     }));
 }

@@ -142,6 +142,31 @@ export function OutputLinkedWorksSkeleton() {
   return <DelayedSkeleton layout={linkedWorksLayout} announce={false} />;
 }
 
+const linkedRecordCardLayout: SkeletonResult = {
+  name: 'output-linked-records',
+  viewportWidth: 768,
+  width: 640,
+  height: 176,
+  bones: [
+    [0, 0, 18, 14, 0],
+    [22, 0, 14, 14, 0],
+    [0, 26, 72, 20, 0],
+    [0, 60, 96, 14, 0],
+    [0, 84, 84, 14, 0],
+    [0, 112, 40, 14, 0],
+  ],
+};
+
+/**
+ * The skeleton shown while the records a work reports are loading.
+ *
+ * It mirrors the card the category draws: a badge row, a title, the
+ * claim, the owner and the dates.
+ */
+export function OutputLinkedRecordsSkeleton() {
+  return <DelayedSkeleton layout={linkedRecordCardLayout} announce={false} />;
+}
+
 const linkedWorkCardLayout: SkeletonResult = {
   ...linkedWorksLayout,
   name: 'output-linked-work-card',

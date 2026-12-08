@@ -48,9 +48,9 @@ export function normalizeArticleMetadata(dto: CreateArticleDto) {
     })),
     topicIds: [...new Set(dto.topicIds?.map((id) => id.toLowerCase()))].sort(),
     // The source records are part of the submission: a replay naming a
-    // different set of findings is a different submission, not the same
+    // different set of records is a different submission, not the same
     // one. The list is sorted and de-duplicated, so the same set of
-    // findings in a different order is the same submission.
+    // records in a different order is the same submission.
     sourceRecordIds: [
       ...new Set((dto.sourceRecordIds ?? []).map((id) => id.toLowerCase())),
     ].sort(),

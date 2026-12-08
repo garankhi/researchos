@@ -205,7 +205,18 @@ export function AddResearchDrawer({
                 <Stack as="ul" gap="0" listStyleType="none" py="2">
                   {ON_PLATFORM_OUTPUT_TYPES.map((outputType) => (
                     <Box as="li" key={outputType}>
-                      <Drawer.CloseTrigger asChild>
+                      {/*
+                       * An action trigger, not a close trigger.
+                       *
+                       * A close trigger stamps its own id and its own
+                       * absolute positioning onto whatever it wraps,
+                       * which belongs to the header's close button. A
+                       * row carrying them lands on top of the header
+                       * and turns invisible — and every row would
+                       * carry the same id, so the reference would
+                       * name the last one.
+                       */}
+                      <Drawer.ActionTrigger asChild>
                         <Button
                           position="static"
                           type="button"
@@ -227,7 +238,7 @@ export function AddResearchDrawer({
                           />
                           {types(outputType)}
                         </Button>
-                      </Drawer.CloseTrigger>
+                      </Drawer.ActionTrigger>
                     </Box>
                   ))}
                 </Stack>

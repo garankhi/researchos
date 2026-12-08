@@ -101,7 +101,7 @@ export class RecordUploadResponseDto extends PickType(OutputUploadResponseDto, [
  * The endpoint reports the FILE and nothing else. There is no metadata
  * to report: nothing is extracted from a record attachment, so there is
  * no title, no author list and no date to report back — the researcher
- * writes the finding themselves.
+ * writes the record themselves.
  */
 export class RecordUploadStatusDto {
   @ApiProperty({

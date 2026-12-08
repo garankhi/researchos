@@ -9,19 +9,19 @@ import type { UpdateRecordDtoVisibility } from './updateRecordDtoVisibility';
 
 export interface UpdateRecordDto {
   /**
-   * Title of the finding, in the words of the researcher.
+   * Title of the record, in the words of the researcher.
    * @maxLength 500
    */
   title?: string;
   /**
-   * The problem the finding answers.
+   * The problem the record answers.
    * @nullable
    */
   problemStatement?: string | null;
-  /** The research questions the finding answers. */
+  /** The research questions the record answers. */
   researchQuestions?: string[];
   /**
-   * The claim the finding makes. Required before the record can be confirmed.
+   * The claim the record makes. Required before the record can be confirmed.
    * @nullable
    */
   claim?: string | null;
@@ -31,7 +31,7 @@ export interface UpdateRecordDto {
    */
   evidence?: string | null;
   /**
-   * How the finding was produced. Required before the record can be confirmed.
+   * How the record was produced. Required before the record can be confirmed.
    * @nullable
    */
   methodology?: string | null;
@@ -40,7 +40,7 @@ export interface UpdateRecordDto {
    * @nullable
    */
   finding?: string | null;
-  /** Whether AI was used in producing the finding. */
+  /** Whether AI was used in producing the record. */
   evidenceOfAiUse?: boolean;
   /**
    * What the AI was asked to do.

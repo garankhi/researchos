@@ -144,7 +144,7 @@ export class RecordCreationUploadService {
    * record and its attachment appear together or not at all.
    *
    * The file's visibility may never be broader than the record's own
-   * audience: a finding that only its owner may read cannot carry a
+   * audience: a record that only its owner may read cannot carry a
    * file the whole community may read.
    */
   async consumeVerifiedUpload(

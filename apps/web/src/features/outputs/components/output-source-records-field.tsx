@@ -20,14 +20,14 @@ import { useRecordsControllerFindAll } from '@/lib/api';
 import type { RecordResponseDto } from '@/lib/api/models';
 
 /**
- * One finding the picker offers.
+ * One record the picker offers.
  */
 export type SourceRecordOption = {
-  /** The id of the finding. */
+  /** The id of the record. */
   id: string;
-  /** The title of the finding. */
+  /** The title of the record. */
   title: string;
-  /** The lifecycle stage of the finding. */
+  /** The lifecycle stage of the record. */
   status: string;
 };
 
@@ -42,11 +42,11 @@ function asText(value: unknown): string | null {
 }
 
 /**
- * The findings the caller may read, as the picker offers them.
+ * The records the caller may read, as the picker offers them.
  *
- * The list is the findings visible to the caller: their own, the ones of a
- * group or a project they belong to, and the community findings. The
- * backend refuses a link to a finding the caller may not read, so offering
+ * The list is the records visible to the caller: their own, the ones of a
+ * group or a project they belong to, and the community records. The
+ * backend refuses a link to a record the caller may not read, so offering
  * one would be offering something that cannot be submitted.
  */
 export function useSourceRecordOptions({
@@ -81,18 +81,18 @@ export function useSourceRecordOptions({
 }
 
 /**
- * The picker that names the findings a work reports.
+ * The picker that names the records a work reports.
  *
  * A paper usually rests on more than one result, so the picker adds to the
- * selection rather than replacing it: each finding is a chip, and each
+ * selection rather than replacing it: each record is a chip, and each
  * chip can be removed on its own.
  *
  * The picker is the combobox the byline uses: a text field with a
- * floating list of findings. The list is portalled so it floats over the
+ * floating list of records. The list is portalled so it floats over the
  * panel instead of being clipped by it.
  *
- * The states that are not a list of findings — the list is on its way, the
- * request failed, the researcher has no findings yet — are said in the
+ * The states that are not a list of records — the list is on its way, the
+ * request failed, the researcher has no records yet — are said in the
  * field itself rather than in the popup. A listbox that holds no option is
  * not a listbox, so the popup is only drawn when there is something to
  * choose.
@@ -109,7 +109,7 @@ export function OutputSourceRecordsField({
   value,
   onChange,
 }: {
-  /** The ids of the selected findings. */
+  /** The ids of the selected records. */
   value?: string[];
   /** Called with the next selection. */
   onChange: (recordIds: string[]) => void;
@@ -119,11 +119,11 @@ export function OutputSourceRecordsField({
   const { records, isLoading, isFailed, refetch } = useSourceRecordOptions();
 
   /*
-   * The names of the selected findings.
+   * The names of the selected records.
    *
    * A selection made before a refetch may fall out of the results, and
-   * the name of a picked finding has to survive that — the chip of a
-   * picked finding would otherwise show its id.
+   * the name of a picked record has to survive that — the chip of a
+   * picked record would otherwise show its id.
    */
   const [pickedNames, setPickedNames] = useState<Record<string, string>>({});
 
@@ -184,7 +184,7 @@ export function OutputSourceRecordsField({
    * A listbox with no option in it is not a list of choices, and an
    * input that points at a listbox that is not there is a broken
    * reference for a screen reader. So the field stays closed until the
-   * findings have arrived.
+   * records have arrived.
    */
   const canOffer = records.length > 0;
 
@@ -303,7 +303,7 @@ export function OutputSourceRecordsField({
  * The record rows the picker offers.
  *
  * Exported for the tests: the mapping from the API's rows to the
- * picker's options is the part that decides which findings are offered.
+ * picker's options is the part that decides which records are offered.
  *
  * The generated model types a nullable field as a record, so the values
  * are read through `asText`: a title that is not a string is no title.

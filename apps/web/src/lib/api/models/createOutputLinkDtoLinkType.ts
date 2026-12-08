@@ -7,7 +7,7 @@
  */
 
 /**
- * The relation between the two works. PREPRINT_OF and PUBLISHED_VERSION_OF are the two ends of one version chain; SUPPLEMENTS and SUPPLEMENTED_BY are its two ends as well; DERIVED_FROM points at the work this one was derived from; CONCURRENT_WITH says the two appeared at the same time.
+ * The relation between the two works. PREPRINT_OF and PUBLISHED_VERSION_OF are the two ends of one version chain; SUPPLEMENTS and SUPPLEMENTED_BY are its two ends as well; DERIVED_FROM points at the work this one was derived from; CONCURRENT_WITH says the two appeared at the same time; LINKED_ARTICLE names the article a work belongs to.
  */
 export type CreateOutputLinkDtoLinkType =
   (typeof CreateOutputLinkDtoLinkType)[keyof typeof CreateOutputLinkDtoLinkType];
@@ -19,4 +19,5 @@ export const CreateOutputLinkDtoLinkType = {
   SUPPLEMENTED_BY: 'SUPPLEMENTED_BY',
   DERIVED_FROM: 'DERIVED_FROM',
   CONCURRENT_WITH: 'CONCURRENT_WITH',
+  LINKED_ARTICLE: 'LINKED_ARTICLE',
 } as const;

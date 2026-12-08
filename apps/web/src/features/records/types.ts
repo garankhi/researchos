@@ -4,9 +4,10 @@ import type {
   RecordOutputResponseDto,
   RecordResponseDto,
 } from '@/lib/api/models';
+import type { LinkedWork } from '@/features/outputs';
 
 /**
- * The lifecycle of a finding.
+ * The lifecycle of a record.
  *
  * A record only moves forward: DRAFT → RESEARCHER_CONFIRMED → VALIDATED,
  * and ARCHIVED is reachable from anywhere. The type mirrors the API's
@@ -15,7 +16,7 @@ import type {
 export type RecordStatus = RecordResponseDto['recordStatus'];
 
 /**
- * Who may read a finding.
+ * Who may read a record.
  *
  * PRIVATE is the owner alone, RESEARCH_GROUP is the members of the
  * record's group and project, and FPTU_COMMUNITY is every signed-in
@@ -24,7 +25,7 @@ export type RecordStatus = RecordResponseDto['recordStatus'];
 export type RecordVisibility = RecordResponseDto['visibility'];
 
 /**
- * One document attached to a finding.
+ * One document attached to a record.
  *
  * The attachment is evidence the claim was written from, so nothing is
  * read out of it — the screen only names it and says how big it is.
@@ -39,7 +40,7 @@ export interface RecordFile {
 }
 
 /**
- * One work that reports a finding.
+ * One work that reports a record.
  */
 export interface RecordWork {
   id: string;
@@ -65,7 +66,7 @@ export interface RecordLineageEdge {
 }
 
 /**
- * A finding, as the detail screen reads it.
+ * A record, as the detail screen reads it.
  */
 export interface RecordDetail {
   id: string;
@@ -145,6 +146,23 @@ export function mapRecordWork(dto: RecordOutputResponseDto): RecordWork {
     sharingStatus: dto.sharingStatus,
     ownerId: asString(dto.ownerId),
     createdAt: dto.createdAt,
+  };
+}
+
+/**
+ * A work that reports a record, in the shape the work card reads.
+ *
+ * The list of the works behind a record names them by id, and the card
+ * reads the work itself from the detail endpoint — the same way the
+ * linked works of a work do it. The id is what the card needs; the title
+ * and the DOI are the fallback for a work whose revision has not landed
+ * yet.
+ */
+export function toLinkedWork(work: RecordWork): LinkedWork {
+  return {
+    outputId: work.id,
+    title: work.title,
+    doi: work.doi,
   };
 }
 

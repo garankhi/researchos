@@ -169,7 +169,7 @@ function EditTopics({ savedTopics }: { savedTopics?: ArticleTopic[] }) {
 }
 
 /**
- * The findings the article reports.
+ * The records the article reports.
  *
  * The field binds to the form of the dialog, so the controller lives
  * here rather than in the dialog itself — the dialog renders outside

@@ -7,7 +7,7 @@
  */
 
 /**
- * Who may read the finding. PRIVATE is the owner alone, RESEARCH_GROUP is the members of the record group, and FPTU_COMMUNITY is every signed-in researcher. There is no level beyond the community.
+ * Who may read the record. PRIVATE is the owner alone, RESEARCH_GROUP is the members of the record group, and FPTU_COMMUNITY is every signed-in researcher. There is no level beyond the community.
  */
 export type RecordResponseDtoVisibility =
   (typeof RecordResponseDtoVisibility)[keyof typeof RecordResponseDtoVisibility];

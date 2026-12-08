@@ -9,19 +9,19 @@ import type { CreateRecordDtoFileVisibility } from './createRecordDtoFileVisibil
 
 export interface CreateRecordDto {
   /**
-   * Title of the finding, in the words of the researcher.
+   * Title of the record, in the words of the researcher.
    * @maxLength 500
    */
   title: string;
   /**
-   * The problem the finding answers.
+   * The problem the record answers.
    * @nullable
    */
   problemStatement?: string | null;
-  /** The research questions the finding answers. */
+  /** The research questions the record answers. */
   researchQuestions?: string[];
   /**
-   * The claim the finding makes. Required before the record can be confirmed.
+   * The claim the record makes. Required before the record can be confirmed.
    * @nullable
    */
   claim?: string | null;
@@ -31,7 +31,7 @@ export interface CreateRecordDto {
    */
   evidence?: string | null;
   /**
-   * How the finding was produced. Required before the record can be confirmed.
+   * How the record was produced. Required before the record can be confirmed.
    * @nullable
    */
   methodology?: string | null;
@@ -40,7 +40,7 @@ export interface CreateRecordDto {
    * @nullable
    */
   finding?: string | null;
-  /** Whether AI was used in producing the finding. */
+  /** Whether AI was used in producing the record. */
   evidenceOfAiUse?: boolean;
   /**
    * What the AI was asked to do.
@@ -57,13 +57,13 @@ export interface CreateRecordDto {
    * @nullable
    */
   humanDecisionPoints?: string | null;
-  /** The research group the finding belongs to. The caller must be a member of it. */
+  /** The research group the record belongs to. The caller must be a member of it. */
   groupId?: string;
-  /** The research project the finding belongs to. The caller must reach the project. */
+  /** The research project the record belongs to. The caller must reach the project. */
   projectId?: string;
-  /** The research topic the finding is filed under. */
+  /** The research topic the record is filed under. */
   topicId?: string;
-  /** An unclaimed, verified file upload to attach to the record. The file is evidence the finding was written from; nothing is read out of it. Requires fileVisibility. */
+  /** An unclaimed, verified file upload to attach to the record. The file is evidence the record was written from; nothing is read out of it. Requires fileVisibility. */
   uploadId?: string;
   /** Visibility of the attached file. Requires uploadId. The file may never be more widely visible than the record itself. */
   fileVisibility?: CreateRecordDtoFileVisibility;
