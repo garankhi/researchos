@@ -64,9 +64,7 @@ export function RecordValidations({
   return (
     <RecordSection
       title={t('validationTitle')}
-      action={
-        canValidate ? <RecordValidationMenu recordId={recordId} /> : null
-      }
+      action={canValidate ? <RecordValidationMenu recordId={recordId} /> : null}
     >
       {validations.length === 0 ? (
         <EmptyState
@@ -160,9 +158,7 @@ function ValidationRow({
         </Text>
       ) : null}
 
-      {validation.note ? (
-        <Text textStyle="sm">{validation.note}</Text>
-      ) : null}
+      {validation.note ? <Text textStyle="sm">{validation.note}</Text> : null}
     </Stack>
   );
 }

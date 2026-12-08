@@ -36,9 +36,7 @@ export const VALIDATION_TYPES_REQUIRING_EVIDENCE: readonly ValidationTypeChoice[
 /**
  * Whether a kind of check needs the evidence field.
  */
-export function requiresValidationEvidence(
-  validationType: string,
-): boolean {
+export function requiresValidationEvidence(validationType: string): boolean {
   return VALIDATION_TYPES_REQUIRING_EVIDENCE.includes(
     validationType as ValidationTypeChoice,
   );
