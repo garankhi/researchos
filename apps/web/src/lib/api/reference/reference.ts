@@ -389,6 +389,180 @@ export function useReferenceControllerFindInstitution<
 }
 
 /**
+ * @summary Lấy ảnh logo đã lưu của một cơ quan
+ */
+export const referenceControllerReadInstitutionLogo = (
+  id: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<void>(
+    { url: `/reference/institutions/${id}/logo`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getReferenceControllerReadInstitutionLogoQueryKey = (
+  id: string,
+) => {
+  return [`/reference/institutions/${id}/logo`] as const;
+};
+
+export const getReferenceControllerReadInstitutionLogoQueryOptions = <
+  TData = Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+  TError = ApiErrorResponseDto,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getReferenceControllerReadInstitutionLogoQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>
+  > = ({ signal }) =>
+    referenceControllerReadInstitutionLogo(id, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ReferenceControllerReadInstitutionLogoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>
+>;
+export type ReferenceControllerReadInstitutionLogoQueryError =
+  ApiErrorResponseDto;
+
+export function useReferenceControllerReadInstitutionLogo<
+  TData = Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+  TError = ApiErrorResponseDto,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+          TError,
+          Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useReferenceControllerReadInstitutionLogo<
+  TData = Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+  TError = ApiErrorResponseDto,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+          TError,
+          Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useReferenceControllerReadInstitutionLogo<
+  TData = Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+  TError = ApiErrorResponseDto,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Lấy ảnh logo đã lưu của một cơ quan
+ */
+
+export function useReferenceControllerReadInstitutionLogo<
+  TData = Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+  TError = ApiErrorResponseDto,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof referenceControllerReadInstitutionLogo>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getReferenceControllerReadInstitutionLogoQueryOptions(
+    id,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
  * @summary Lấy danh sách các khoa / đơn vị (departments)
  */
 export const referenceControllerFindDepartments = (

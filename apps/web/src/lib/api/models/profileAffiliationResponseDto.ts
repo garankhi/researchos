@@ -27,6 +27,11 @@ export interface ProfileAffiliationResponseDto {
   /** The display name of the institution. */
   name: string;
   /**
+   * API path serving the cached logo of the institution, or null when none is stored.
+   * @nullable
+   */
+  logoUrl: string | null;
+  /**
    * The ISO 3166-1 alpha-2 country code of the institution.
    * @nullable
    */

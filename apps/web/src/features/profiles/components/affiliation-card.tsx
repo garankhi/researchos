@@ -171,6 +171,7 @@ function AffiliationCardRow({
 }) {
   const fields: AffiliationEntryProps = {
     name: entry.name,
+    logoUrl: entry.logoUrl,
     city: entry.city,
     countryCode: entry.countryCode,
     startMonth: entry.startMonth,

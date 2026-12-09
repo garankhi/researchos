@@ -1,10 +1,19 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator.js';
@@ -69,6 +78,35 @@ export class ReferenceController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<InstitutionResponseDto> {
     return this.referenceService.findInstitution(id);
+  }
+
+  @ApiOperation({
+    summary: 'Lấy ảnh logo đã lưu của một cơ quan',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'Định danh nội bộ của cơ quan (UUID).',
+    format: 'uuid',
+  })
+  @ApiOkResponse({
+    description: 'Ảnh logo của cơ quan.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Định danh cơ quan không đúng định dạng UUID',
+  })
+  @ApiNotFoundResponse({
+    description: 'Không tìm thấy logo của cơ quan yêu cầu',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Dịch vụ lưu trữ ảnh tạm thời không khả dụng',
+  })
+  @Get('institutions/:id/logo')
+  async readInstitutionLogo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const logo = await this.referenceService.openInstitutionLogo(id);
+    await this.referenceService.streamInstitutionLogo(logo, response);
   }
 
   @ApiOperation({

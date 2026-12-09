@@ -6,6 +6,7 @@ import {
   affiliationKey,
   primaryAffiliationKey,
 } from '../openalex/affiliation-primary.js';
+import { institutionLogoUrlFor } from '../reference/institution-logo-url.js';
 import { AffiliationLookups } from './affiliation-lookups.js';
 import {
   CreateAffiliationDto,
@@ -66,7 +67,7 @@ export class AffiliationsService {
         is_current: true,
         is_primary: true,
         description: true,
-        institutions: { select: { city: true } },
+        institutions: { select: { city: true, logo_storage_key: true } },
         departments: { select: { name: true } },
         positions: { select: { name: true } },
       },
@@ -356,7 +357,7 @@ export class AffiliationsService {
       is_current: true,
       is_primary: true,
       description: true,
-      institutions: { select: { city: true } },
+      institutions: { select: { city: true, logo_storage_key: true } },
       departments: { select: { name: true } },
       positions: { select: { name: true } },
     } as const;
@@ -379,7 +380,10 @@ export class AffiliationsService {
     is_current: boolean;
     is_primary: boolean;
     description: string | null;
-    institutions: { city: string | null } | null;
+    institutions: {
+      city: string | null;
+      logo_storage_key: string | null;
+    } | null;
     departments: { name: string } | null;
     positions: { name: string } | null;
   }): ProfileAffiliationResponseDto {
@@ -389,6 +393,10 @@ export class AffiliationsService {
       ror: row.ror,
       openalexInstitutionId: row.openalex_institution_id,
       name: row.name,
+      logoUrl: institutionLogoUrlFor(
+        row.institution_ref_id,
+        row.institutions?.logo_storage_key,
+      ),
       countryCode: row.country_code,
       city: row.institutions?.city ?? null,
       institutionType: row.institution_type,

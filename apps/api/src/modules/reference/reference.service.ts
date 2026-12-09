@@ -1,12 +1,23 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { pipeline } from 'node:stream/promises';
+import {
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
+import { StorageObjectNotFoundError } from '@researchos/storage';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { ObjectStorageService } from '../storage/object-storage.service.js';
 import { DepartmentResponseDto } from './dto/department-response.dto.js';
 import { InstitutionResponseDto } from './dto/institution-response.dto.js';
 import { ListDepartmentsQueryDto } from './dto/list-departments.query.dto.js';
 import { ListInstitutionsQueryDto } from './dto/list-institutions.query.dto.js';
 import { PositionResponseDto } from './dto/position-response.dto.js';
+import { institutionLogoUrlFor } from './institution-logo-url.js';
 
 /**
  * The number of institutions one page holds.
@@ -36,7 +47,12 @@ const SIMILARITY_THRESHOLD = 0.3;
  */
 @Injectable()
 export class ReferenceService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(ReferenceService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: ObjectStorageService,
+  ) {}
 
   /**
    * Searches the institutions.
@@ -94,6 +110,7 @@ export class ReferenceService {
         country_subdivision_code: string | null;
         city: string | null;
         types: string[];
+        logo_storage_key: string | null;
         rank: number;
       }>
     >`
@@ -105,6 +122,7 @@ export class ReferenceService {
              i.country_subdivision_code,
              i.city,
              i.types,
+             i.logo_storage_key,
              similarity(s.search_text, ${folded}) AS rank
         FROM institutions i
         JOIN institution_search s ON s.institution_id = i.id
@@ -128,6 +146,7 @@ export class ReferenceService {
       countrySubdivisionCode: row.country_subdivision_code ?? null,
       city: row.city ?? null,
       types: row.types ?? [],
+      logoUrl: institutionLogoUrlFor(row.id, row.logo_storage_key),
     }));
   }
 
@@ -203,6 +222,49 @@ export class ReferenceService {
     }));
   }
 
+  async openInstitutionLogo(
+    id: string,
+  ): Promise<{ key: string; mimeType: string }> {
+    const institution = await this.prisma.institutions.findFirst({
+      where: { id, is_active: true },
+      select: { logo_storage_key: true, logo_mime_type: true },
+    });
+
+    if (!institution?.logo_storage_key) {
+      throw new NotFoundException('Institution logo not found.');
+    }
+
+    return {
+      key: institution.logo_storage_key,
+      mimeType: institution.logo_mime_type ?? 'image/png',
+    };
+  }
+
+  async streamInstitutionLogo(
+    logo: { key: string; mimeType: string },
+    response: Response,
+  ): Promise<void> {
+    response.set({
+      'Content-Type': logo.mimeType,
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+    });
+
+    try {
+      const source = await this.storage.adapter.getObject(logo.key);
+      await pipeline(source, response);
+    } catch (error) {
+      if (error instanceof StorageObjectNotFoundError) {
+        throw new NotFoundException('Institution logo not found.');
+      }
+      this.logger.warn(
+        `Could not stream institution logo object: ${error instanceof Error ? error.name : 'unknown error'}`,
+      );
+      throw new ServiceUnavailableException();
+    }
+  }
+
   private toInstitution(institution: {
     id: string;
     ror: string;
@@ -212,6 +274,7 @@ export class ReferenceService {
     country_subdivision_code: string | null;
     city: string | null;
     types: string[];
+    logo_storage_key: string | null;
   }): InstitutionResponseDto {
     return {
       id: institution.id,
@@ -222,6 +285,10 @@ export class ReferenceService {
       countrySubdivisionCode: institution.country_subdivision_code ?? null,
       city: institution.city ?? null,
       types: institution.types ?? [],
+      logoUrl: institutionLogoUrlFor(
+        institution.id,
+        institution.logo_storage_key,
+      ),
     };
   }
 }

@@ -748,6 +748,8 @@ CREATE TABLE "institutions" (
   "country_subdivision_code" varchar(10),
   "city" varchar(255),
   "types" text[] NOT NULL DEFAULT ('{}'),
+  "logo_storage_key" varchar(255),
+  "logo_mime_type" varchar(100),
   "is_active" boolean NOT NULL DEFAULT true,
   "source_updated_at" timestamptz,
   "last_synced_at" timestamptz,

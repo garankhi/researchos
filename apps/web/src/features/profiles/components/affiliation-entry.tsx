@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
-import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Box, Flex, Heading, Image, Stack, Text } from '@chakra-ui/react';
 import { Landmark } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { resolveApiUrl } from '@/lib/api-url';
 
 /**
  * One stint of the affiliation history.
@@ -15,6 +16,8 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 export interface AffiliationEntryProps {
   /** The name of the institution. */
   name: string;
+  /** The API path serving the institution's cached logo. */
+  logoUrl?: string | null;
   /** The city of the institution. */
   city?: string | null;
   /** The ISO 3166-1 alpha-2 country code of the institution. */
@@ -47,6 +50,7 @@ export interface AffiliationEntryProps {
  */
 export function AffiliationEntry({
   name,
+  logoUrl,
   city,
   countryCode,
   startMonth,
@@ -62,6 +66,11 @@ export function AffiliationEntry({
   const format = useFormatter();
   const locale = useLocale();
   const t = useTranslations('profile.affiliationsTab');
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const resolvedLogoUrl = logoUrl ? resolveApiUrl(logoUrl) : null;
+  const showLogo = Boolean(
+    resolvedLogoUrl && failedLogoUrl !== resolvedLogoUrl,
+  );
 
   const location = useMemo(
     () => formatLocation(city, countryCode, locale),
@@ -86,33 +95,65 @@ export function AffiliationEntry({
     .join(' · ');
 
   return (
-    <Flex gap="3" align="flex-start" justify="space-between">
+    <Flex
+      gap="3"
+      align="flex-start"
+      justify="space-between"
+      w="full"
+      flex="1"
+      minW="0"
+    >
       {/*
        * The institution's mark.
        *
        * A square of light gray with a white classical building on it:
        * the building reads as an institution rather than as a workplace.
        */}
-      <Box
-        bg="bg.muted"
-        color="white"
-        w="10"
-        h="10"
-        flexShrink={0}
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <Landmark size={20} aria-hidden="true" />
-      </Box>
+      {showLogo && resolvedLogoUrl ? (
+        <Box
+          bg="white"
+          borderWidth="1px"
+          borderColor="border"
+          w="10"
+          h="10"
+          p="1"
+          flexShrink={0}
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
+          overflow="hidden"
+        >
+          <Image
+            src={resolvedLogoUrl}
+            alt={name}
+            maxW="full"
+            maxH="full"
+            objectFit="contain"
+            onError={() => setFailedLogoUrl(resolvedLogoUrl)}
+          />
+        </Box>
+      ) : (
+        <Box
+          bg="bg.muted"
+          color="white"
+          w="10"
+          h="10"
+          flexShrink={0}
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
+        >
+          <Landmark size={20} aria-hidden="true" />
+        </Box>
+      )}
 
       <Stack gap="1" minW="0" flex="1">
-        <Heading as="h3" size="md" truncate>
+        <Heading as="h3" size="md">
           {name}
         </Heading>
 
         {location ? (
-          <Text textStyle="xs" color="fg.muted" truncate>
+          <Text textStyle="xs" color="fg.muted">
             {location}
           </Text>
         ) : null}
@@ -124,7 +165,7 @@ export function AffiliationEntry({
         ) : null}
 
         {role ? (
-          <Text textStyle="sm" color="fg" truncate>
+          <Text textStyle="sm" color="fg">
             {role}
           </Text>
         ) : null}

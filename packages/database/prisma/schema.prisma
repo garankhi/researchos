@@ -1435,6 +1435,8 @@ model institutions {
   country_subdivision_code String?                   @db.VarChar(10)
   city                     String?                   @db.VarChar(255)
   types                    String[]                  @default([])
+  logo_storage_key         String?                   @db.VarChar(255)
+  logo_mime_type           String?                   @db.VarChar(100)
   is_active                Boolean                   @default(true)
   source_updated_at        DateTime?                 @db.Timestamptz(6)
   last_synced_at           DateTime?                 @db.Timestamptz(6)

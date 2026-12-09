@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { StorageServicesModule } from '../storage/storage-services.module.js';
 import { ReferenceController } from './reference.controller.js';
 import { ReferenceService } from './reference.service.js';
 
@@ -7,6 +8,7 @@ import { ReferenceService } from './reference.service.js';
  * institutions, the departments and the positions.
  */
 @Module({
+  imports: [StorageServicesModule],
   controllers: [ReferenceController],
   providers: [ReferenceService],
   exports: [ReferenceService],

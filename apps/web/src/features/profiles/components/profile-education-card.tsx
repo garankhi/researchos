@@ -102,6 +102,7 @@ export function ProfileEducationCard() {
         entries={entries.map((entry) => ({
           key: entry.id,
           name: entry.institutionName,
+          logoUrl: entry.logoUrl,
           countryCode: entry.countryCode,
           city: entry.cityCode,
           startMonth: entry.startMonth,

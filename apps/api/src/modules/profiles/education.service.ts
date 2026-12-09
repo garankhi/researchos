@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
+import { institutionLogoUrlFor } from '../reference/institution-logo-url.js';
 import {
   educationCountries,
   type EducationLocationsDto,
@@ -11,7 +12,9 @@ import {
   type SaveEducationDto,
 } from './dto/education.dto.js';
 
-const include = { institutions: { select: { name: true } } } as const;
+const include = {
+  institutions: { select: { name: true, logo_storage_key: true } },
+} as const;
 type Education = Prisma.researcher_educationGetPayload<{
   include: typeof include;
 }>;
@@ -149,6 +152,10 @@ function toResponse(record: Education): EducationResponseDto {
     id: record.id,
     institutionId: record.institution_id,
     institutionName: record.institutions.name,
+    logoUrl: institutionLogoUrlFor(
+      record.institution_id,
+      record.institutions.logo_storage_key,
+    ),
     startMonth: record.start_month,
     startYear: record.start_year,
     endMonth: record.end_month,

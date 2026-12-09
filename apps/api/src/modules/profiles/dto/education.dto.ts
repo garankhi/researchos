@@ -175,4 +175,12 @@ export class EducationResponseDto extends SaveEducationDto {
     description: 'Display name of the selected institution.',
   })
   institutionName!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'API path serving the cached logo of the selected institution, or null when none is stored.',
+  })
+  logoUrl!: string | null;
 }

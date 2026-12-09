@@ -4,6 +4,7 @@ import { PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { ObjectStorageService } from '../storage/object-storage.service.js';
 import { ReferenceController } from './reference.controller.js';
 import { ReferenceService } from './reference.service.js';
 
@@ -17,6 +18,7 @@ describe('ReferenceController', () => {
     country_subdivision_code: 'HN',
     city: 'Hanoi',
     types: ['education'],
+    logo_storage_key: null,
   };
 
   const mockDepartment = {
@@ -56,6 +58,10 @@ describe('ReferenceController', () => {
       providers: [
         ReferenceService,
         { provide: PrismaService, useValue: prismaMock },
+        {
+          provide: ObjectStorageService,
+          useValue: { adapter: { getObject: vi.fn() } },
+        },
       ],
     }).compile();
 
@@ -86,6 +92,7 @@ describe('ReferenceController', () => {
           countrySubdivisionCode: mockInstitution.country_subdivision_code,
           city: mockInstitution.city,
           types: mockInstitution.types,
+          logoUrl: null,
         },
       ]);
     });

@@ -15481,6 +15481,62 @@
         ]
       }
     },
+    "/reference/institutions/{id}/logo": {
+      "get": {
+        "operationId": "ReferenceController_readInstitutionLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Định danh nội bộ của cơ quan (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ảnh logo của cơ quan."
+          },
+          "400": {
+            "description": "Định danh cơ quan không đúng định dạng UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy logo của cơ quan yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ lưu trữ ảnh tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy ảnh logo đã lưu của một cơ quan",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
     "/reference/departments": {
       "get": {
         "operationId": "ReferenceController_findDepartments",
@@ -25196,6 +25252,12 @@
             "description": "The display name of the institution.",
             "example": "FPT University"
           },
+          "logoUrl": {
+            "type": "string",
+            "description": "API path serving the cached logo of the institution, or null when none is stored.",
+            "example": "/reference/institutions/11bd9e99-7c25-4711-bcc7-b28f0a9c500d/logo",
+            "nullable": true
+          },
           "countryCode": {
             "type": "string",
             "description": "The ISO 3166-1 alpha-2 country code of the institution.",
@@ -25283,6 +25345,7 @@
           "ror",
           "openalexInstitutionId",
           "name",
+          "logoUrl",
           "countryCode",
           "city",
           "institutionType",
@@ -25630,6 +25693,11 @@
           "institutionName": {
             "type": "string",
             "description": "Display name of the selected institution."
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "API path serving the cached logo of the selected institution, or null when none is stored."
           }
         },
         "required": [
@@ -25640,7 +25708,8 @@
           "degreeLevel",
           "studyMode",
           "id",
-          "institutionName"
+          "institutionName",
+          "logoUrl"
         ]
       },
       "EducationLocationsDto": {
@@ -25904,6 +25973,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "logoUrl": {
+            "type": "string",
+            "description": "API path serving the cached logo of the institution, or null when none is stored.",
+            "example": "/reference/institutions/11bd9e99-7c25-4711-bcc7-b28f0a9c500d/logo",
+            "nullable": true
           }
         },
         "required": [
@@ -25914,7 +25989,8 @@
           "countryCode",
           "countrySubdivisionCode",
           "city",
-          "types"
+          "types",
+          "logoUrl"
         ]
       },
       "DepartmentResponseDto": {

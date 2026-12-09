@@ -64,4 +64,9 @@ export interface EducationResponseDto {
   id: string;
   /** Display name of the selected institution. */
   institutionName: string;
+  /**
+   * API path serving the cached logo of the selected institution, or null when none is stored.
+   * @nullable
+   */
+  logoUrl: string | null;
 }
