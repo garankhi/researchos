@@ -37,6 +37,7 @@
     "db:seed:online": "pnpm run build && node scripts/seed-online.mjs",
     "db:seed:institutions": "pnpm run build && node scripts/seed-institutions.mjs",
     "db:seed:institutions:online": "pnpm run build && node scripts/seed-institutions-online.mjs",
+    "db:sync:institution-logos": "node scripts/sync-institution-logos.mjs",
     "db:institutions:export": "node scripts/export-institutions.mjs",
     "db:taxonomy:export": "node scripts/export-taxonomy.mjs",
     "format": "prisma format",

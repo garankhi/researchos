@@ -35,4 +35,9 @@ export interface InstitutionResponseDto {
   city: string | null;
   /** The kinds of organisation the institution is, as the registry types them. */
   types: string[];
+  /**
+   * API path serving the cached logo of the institution, or null when none is stored.
+   * @nullable
+   */
+  logoUrl: string | null;
 }

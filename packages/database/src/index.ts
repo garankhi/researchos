@@ -42,6 +42,7 @@ export {
   interest_status,
   academic_rank as AcademicRank,
   academic_degree as AcademicDegree,
+  study_mode as StudyMode,
   opportunity_application_status as OpportunityApplicationStatus,
   entity_types as FollowEntityType,
   delivery_status as DigestDeliveryStatus,

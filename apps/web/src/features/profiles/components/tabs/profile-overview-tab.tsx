@@ -20,6 +20,7 @@ import type {
   ProfileTab,
 } from '../../types';
 import { ProfileAffiliationCard } from '../profile-affiliation-card';
+import { ProfileEducationCard } from '../profile-education-card';
 import { ProfileOutputItem } from '../profile-output-item';
 import { ProfileOutputsSkeleton } from '../profile-skeletons';
 
@@ -248,6 +249,7 @@ export function ProfileOverviewTab({
        * owner's own list, so a visitor does not see it.
        */}
       {isOwner ? <ProfileAffiliationCard /> : null}
+      {isOwner ? <ProfileEducationCard /> : null}
     </Stack>
   );
 }

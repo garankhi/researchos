@@ -45,6 +45,16 @@ export class ProfileAffiliationResponseDto {
   name: string;
 
   @ApiProperty({
+    description:
+      'API path serving the cached logo of the institution, or null when none is stored.',
+    example:
+      '/reference/institutions/11bd9e99-7c25-4711-bcc7-b28f0a9c500d/logo',
+    type: 'string',
+    nullable: true,
+  })
+  logoUrl: string | null;
+
+  @ApiProperty({
     description: 'The ISO 3166-1 alpha-2 country code of the institution.',
     example: 'VN',
     type: 'string',

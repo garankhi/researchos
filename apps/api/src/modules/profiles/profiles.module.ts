@@ -4,6 +4,8 @@ import { OpenAlexModule } from '../openalex/openalex.module.js';
 import { AffiliationsService } from './affiliations.service.js';
 import { AvatarsController } from './avatars.controller.js';
 import { AvatarsService } from './avatars.service.js';
+import { EducationController } from './education.controller.js';
+import { EducationService } from './education.service.js';
 import { OnboardingFinalizeService } from './onboarding-finalize.service.js';
 import { ProfilesController } from './profiles.controller.js';
 import { ProfilesService } from './profiles.service.js';
@@ -23,12 +25,13 @@ import { ProfilesService } from './profiles.service.js';
  */
 @Module({
   imports: [OpenAlexModule, StorageServicesModule],
-  controllers: [ProfilesController, AvatarsController],
+  controllers: [ProfilesController, AvatarsController, EducationController],
   providers: [
     ProfilesService,
     OnboardingFinalizeService,
     AvatarsService,
     AffiliationsService,
+    EducationService,
   ],
   exports: [ProfilesService],
 })

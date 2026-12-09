@@ -14784,6 +14784,292 @@
         ]
       }
     },
+    "/profiles/me/education": {
+      "get": {
+        "operationId": "EducationController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Education entries, most recent first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EducationControllerListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the current researcher’s education history",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "post": {
+        "operationId": "EducationController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveEducationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saved education entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EducationResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid education period, institution, or location.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an education entry to the current profile",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/profiles/me/education/locations": {
+      "get": {
+        "operationId": "EducationController_locations",
+        "parameters": [
+          {
+            "name": "countryCode",
+            "required": false,
+            "in": "query",
+            "description": "ISO 3166-1 alpha-2 country code.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Countries and cities for the education form.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EducationLocationsDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid country code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List ISO countries and the seeded cities for a selected country",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/profiles/me/education/{id}": {
+      "patch": {
+        "operationId": "EducationController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Education entry ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveEducationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated education entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EducationResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid education period, institution, or location.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No education entry with this ID belongs to the current user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit an education entry on the current profile",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "delete": {
+        "operationId": "EducationController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Education entry ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The entry was removed."
+          },
+          "400": {
+            "description": "Invalid education entry ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No education entry with this ID belongs to the current user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an education entry from the current profile",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
     "/interests": {
       "get": {
         "operationId": "InterestsController_list",
@@ -15200,6 +15486,62 @@
           }
         },
         "summary": "Lấy chi tiết một cơ quan theo định danh nội bộ",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/reference/institutions/{id}/logo": {
+      "get": {
+        "operationId": "ReferenceController_readInstitutionLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Định danh nội bộ của cơ quan (UUID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ảnh logo của cơ quan."
+          },
+          "400": {
+            "description": "Định danh cơ quan không đúng định dạng UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy logo của cơ quan yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ lưu trữ ảnh tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy ảnh logo đã lưu của một cơ quan",
         "tags": [
           "reference"
         ]
@@ -24934,6 +25276,12 @@
             "description": "The display name of the institution.",
             "example": "FPT University"
           },
+          "logoUrl": {
+            "type": "string",
+            "description": "API path serving the cached logo of the institution, or null when none is stored.",
+            "example": "/reference/institutions/11bd9e99-7c25-4711-bcc7-b28f0a9c500d/logo",
+            "nullable": true
+          },
           "countryCode": {
             "type": "string",
             "description": "The ISO 3166-1 alpha-2 country code of the institution.",
@@ -25021,6 +25369,7 @@
           "ror",
           "openalexInstitutionId",
           "name",
+          "logoUrl",
           "countryCode",
           "city",
           "institutionType",
@@ -25268,6 +25617,229 @@
           "uploadToken"
         ]
       },
+      "EducationDegreeLevel": {
+        "type": "string",
+        "enum": [
+          "BACHELOR",
+          "MASTER",
+          "PHD",
+          "DSC"
+        ],
+        "description": "Degree level of the programme."
+      },
+      "EducationStudyMode": {
+        "type": "string",
+        "enum": [
+          "CHINH_QUY",
+          "TAI_CHUC",
+          "LIEN_THONG",
+          "TU_XA",
+          "KHAC"
+        ],
+        "description": "Mode in which the programme is or was taught."
+      },
+      "EducationResponseDto": {
+        "type": "object",
+        "properties": {
+          "institutionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Institution selected from the reference catalogue."
+          },
+          "startMonth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Month the programme started."
+          },
+          "startYear": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "Year the programme started."
+          },
+          "endMonth": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Required for completed programmes."
+          },
+          "endYear": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "Graduation year for completed programmes."
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the researcher is currently enrolled."
+          },
+          "fieldOfStudy": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "Field of study or specialisation."
+          },
+          "degreeLevel": {
+            "description": "Degree level of the programme.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EducationDegreeLevel"
+              }
+            ]
+          },
+          "studyMode": {
+            "description": "Mode in which the programme is or was taught.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EducationStudyMode"
+              }
+            ]
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2 country code."
+          },
+          "cityCode": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "City reference value for the selected country."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Education entry ID."
+          },
+          "institutionName": {
+            "type": "string",
+            "description": "Display name of the selected institution."
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "API path serving the cached logo of the selected institution, or null when none is stored."
+          }
+        },
+        "required": [
+          "institutionId",
+          "startMonth",
+          "startYear",
+          "isCurrent",
+          "degreeLevel",
+          "studyMode",
+          "id",
+          "institutionName",
+          "logoUrl"
+        ]
+      },
+      "EducationLocationsDto": {
+        "type": "object",
+        "properties": {
+          "countries": {
+            "description": "ISO 3166-1 alpha-2 country codes.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cities": {
+            "description": "Cities in the requested country, from the institution catalogue.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "countries",
+          "cities"
+        ]
+      },
+      "SaveEducationDto": {
+        "type": "object",
+        "properties": {
+          "institutionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Institution selected from the reference catalogue."
+          },
+          "startMonth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Month the programme started."
+          },
+          "startYear": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "Year the programme started."
+          },
+          "endMonth": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Required for completed programmes."
+          },
+          "endYear": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "Graduation year for completed programmes."
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the researcher is currently enrolled."
+          },
+          "fieldOfStudy": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "Field of study or specialisation."
+          },
+          "degreeLevel": {
+            "description": "Degree level of the programme.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EducationDegreeLevel"
+              }
+            ]
+          },
+          "studyMode": {
+            "description": "Mode in which the programme is or was taught.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EducationStudyMode"
+              }
+            ]
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2 country code."
+          },
+          "cityCode": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "City reference value for the selected country."
+          }
+        },
+        "required": [
+          "institutionId",
+          "startMonth",
+          "startYear",
+          "isCurrent",
+          "degreeLevel",
+          "studyMode"
+        ]
+      },
       "InterestResponseDto": {
         "type": "object",
         "properties": {
@@ -25425,6 +25997,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "logoUrl": {
+            "type": "string",
+            "description": "API path serving the cached logo of the institution, or null when none is stored.",
+            "example": "/reference/institutions/11bd9e99-7c25-4711-bcc7-b28f0a9c500d/logo",
+            "nullable": true
           }
         },
         "required": [
@@ -25435,7 +26013,8 @@
           "countryCode",
           "countrySubdivisionCode",
           "city",
-          "types"
+          "types",
+          "logoUrl"
         ]
       },
       "DepartmentResponseDto": {
@@ -28497,6 +29076,81 @@
           },
           "data": {
             "$ref": "#/components/schemas/AvatarUploadPreparedResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "EducationControllerListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EducationResponseDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "EducationResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/EducationResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "EducationLocationsDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/EducationLocationsDto"
           },
           "message": {
             "type": "string",

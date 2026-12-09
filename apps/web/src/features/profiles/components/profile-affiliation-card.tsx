@@ -115,6 +115,7 @@ export function ProfileAffiliationCard() {
   const entries: AffiliationCardEntry[] = affiliations.map((affiliation) => ({
     key: affiliation.id,
     name: affiliation.name,
+    logoUrl: affiliation.logoUrl,
     city: affiliation.city,
     countryCode: affiliation.countryCode,
     startMonth: affiliation.startMonth,
