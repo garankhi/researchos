@@ -14,7 +14,7 @@ import {
   useChatControllerListConversations,
 } from '@/lib/api';
 import { useChatSocket } from '../hooks/use-chat-socket';
-import type { ChatMessagePayload } from '../types';
+import type { ChatConversationSummaryPayload } from '../types';
 
 const TOAST_THROTTLE_MS = 4000;
 
@@ -28,6 +28,7 @@ export function ChatHeaderLink() {
   const { user } = useSession();
   const userId = user?.id;
   const lastToastAtRef = useRef(0);
+  const lastToastedMsgIdRef = useRef<string | null>(null);
 
   const listKey = getChatControllerListConversationsQueryKey({
     includeArchived: false,
@@ -54,18 +55,26 @@ export function ChatHeaderLink() {
 
   const handlers = useMemo(
     () => ({
-      onConversationUpdated: () => {
+      onConversationUpdated: (conv: ChatConversationSummaryPayload) => {
         void queryClient.invalidateQueries({ queryKey: listKey });
-      },
-      onMessageCreated: (msg: ChatMessagePayload) => {
-        void queryClient.invalidateQueries({ queryKey: listKey });
-        if (!userId || msg.senderId === userId) return;
-        if (pathname === `/chat/${msg.conversationId}`) return;
+        const last = conv.lastMessage;
+        if (!userId || !last || last.deletedAt) return;
+        if (last.senderId === userId) return;
+        if (conv.unreadCount <= 0) return;
+        if (pathname === `/chat/${conv.id}`) return;
+        if (lastToastedMsgIdRef.current === last.id) return;
+
         const now = Date.now();
         if (now - lastToastAtRef.current < TOAST_THROTTLE_MS) return;
         lastToastAtRef.current = now;
-        const sender = msg.sender?.fullName ?? tChat('title');
-        const preview = msg.body
+        lastToastedMsgIdRef.current = last.id;
+
+        const sender =
+          conv.participants.find((p) => p.userId === last.senderId)?.user
+            .fullName ??
+          conv.title ??
+          tChat('title');
+        const preview = last.body
           .replace(/@\[([^\]]+)\](?:\([0-9a-f-]{36}\))?/gi, '@$1')
           .trim();
         const text = preview
@@ -75,7 +84,7 @@ export function ChatHeaderLink() {
           severity: 'info',
           message: text,
           actionLabel: tChat('viewAction'),
-          onAction: () => router.push(`/chat/${msg.conversationId}`),
+          onAction: () => router.push(`/chat/${conv.id}`),
         });
       },
     }),
