@@ -81,7 +81,7 @@ export const Desktop: Story = {
     ).toHaveAttribute('href', '/groups');
     await expect(
       navigation.getByRole('link', { name: 'Opportunities' }),
-    ).toHaveAttribute('href', '/en/opportunities');
+    ).toHaveAttribute('href', '/opportunities');
     await expect(
       canvas.getByRole('link', { name: 'Messages' }),
     ).toHaveAttribute('href', '/chat');
@@ -164,7 +164,7 @@ export const Mobile: Story = {
     const menu = within(await body.findByRole('menu', { name: 'Thêm' }));
     await expect(
       menu.getByRole('menuitem', { name: 'Cơ hội' }),
-    ).toHaveAttribute('href', '/vi/opportunities');
+    ).toHaveAttribute('href', '/opportunities');
     await userEvent.click(menu.getByRole('menuitem', { name: 'Thêm mới' }));
     const drawer = await body.findByRole('dialog', {
       name: 'Thêm công trình của bạn',

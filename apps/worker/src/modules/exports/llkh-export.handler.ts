@@ -3,13 +3,49 @@ import {
   academicDegreeLabelVi,
   academicRankLabelVi,
 } from '@researchos/academic';
-import type { Prisma } from '@researchos/database';
+import type { Prisma, StudyMode } from '@researchos/database';
 import { LLKH_CONTENT_TYPES, type LlkhFormat } from '@researchos/queue';
 import { createS3Storage, type StorageAdapter } from '@researchos/storage';
 import { renderLlkh, type LlkhData } from './llkh-template.js';
 
 const logger = new Logger('LlkhExport');
 let storage: StorageAdapter | undefined;
+
+const studyModeLabels: Record<StudyMode, string> = {
+  CHINH_QUY: 'Chính quy',
+  TAI_CHUC: 'Tại chức',
+  LIEN_THONG: 'Liên thông',
+  TU_XA: 'Từ xa',
+  KHAC: 'Khác',
+};
+const regionNames = new Intl.DisplayNames('vi', {
+  type: 'region',
+  fallback: 'none',
+});
+
+function monthYear(month: number | null, year: number | null): string {
+  if (year === null) return '';
+  return month === null
+    ? String(year)
+    : `${String(month).padStart(2, '0')}/${year}`;
+}
+
+function period(
+  entry: {
+    start_month: number | null;
+    end_month: number | null;
+    is_current: boolean;
+  },
+  startYear: number | null,
+  endYear: number | null,
+): string {
+  return [
+    monthYear(entry.start_month, startYear),
+    entry.is_current ? 'Hiện nay' : monthYear(entry.end_month, endYear),
+  ]
+    .filter(Boolean)
+    .join(' – ');
+}
 
 function authorNames(snapshot: Prisma.JsonValue): string {
   if (!Array.isArray(snapshot)) return '';
@@ -42,6 +78,24 @@ async function fetchData(
       department_unit: true,
       researcher_profiles: {
         select: { orcid_id: true, scopus_author_id: true, bio: true },
+      },
+      researcher_education: {
+        include: { institutions: { select: { name: true, name_vi: true } } },
+        orderBy: [{ start_year: 'asc' }, { start_month: 'asc' }, { id: 'asc' }],
+      },
+      researcher_affiliations: {
+        select: {
+          name: true,
+          year_start: true,
+          year_end: true,
+          start_month: true,
+          end_month: true,
+          is_current: true,
+          description: true,
+          departments: { select: { name: true } },
+          positions: { select: { name: true } },
+        },
+        orderBy: [{ year_start: 'asc' }, { start_month: 'asc' }, { id: 'asc' }],
       },
       researcher_profile_majors: {
         select: {
@@ -128,6 +182,28 @@ async function fetchData(
       ],
       ['Giới thiệu', user.researcher_profiles?.bio ?? ''],
     ],
+    education: user.researcher_education.map((entry) => {
+      const country = entry.country_code
+        ? (regionNames.of(entry.country_code) ?? entry.country_code)
+        : '';
+      const location = [entry.city_code, country].filter(Boolean).join(', ');
+      const institution = entry.institutions.name_vi || entry.institutions.name;
+      return [
+        academicDegreeLabelVi(entry.degree_level),
+        studyModeLabels[entry.study_mode],
+        location ? `${institution}\n${location}` : institution,
+        entry.field_of_study ?? '',
+        period(entry, entry.start_year, entry.end_year),
+        entry.end_year === null ? '' : String(entry.end_year),
+      ];
+    }),
+    affiliations: user.researcher_affiliations.map((entry) => [
+      period(entry, entry.year_start, entry.year_end),
+      entry.name,
+      entry.departments?.name ?? '',
+      entry.positions?.name ?? '',
+      entry.description ?? '',
+    ]),
     outputs: outputs.flatMap((output) => {
       const draft = output.sharing_status === 'DRAFT';
       const revision = draft

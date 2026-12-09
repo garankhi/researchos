@@ -6666,6 +6666,87 @@
       }
     },
     "/exports/llkh": {
+      "get": {
+        "operationId": "LlkhExportsController_history",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Page number, 1-based.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "How many records one page holds.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort key, e.g. `createdAt` or `-createdAt` for descending. The fields a resource accepts are the ones its service allows.",
+            "schema": {
+              "example": "-createdAt",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of previously generated CVs without signed links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlkhHistoryPageDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination or sort direction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Lists the current user’s completed scientific CV exports",
+        "tags": [
+          "exports"
+        ]
+      },
       "post": {
         "operationId": "LlkhExportsController_create",
         "parameters": [
@@ -19856,6 +19937,67 @@
           "statusUrl"
         ]
       },
+      "LlkhHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the completed export job."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "docx",
+              "xlsx"
+            ],
+            "description": "File format of the completed export."
+          },
+          "exportLevel": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ],
+            "description": "1 for the fallback summary and 2 for the formatted CV."
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the export completed."
+          }
+        },
+        "required": [
+          "jobId",
+          "format",
+          "exportLevel",
+          "exportedAt"
+        ]
+      },
+      "LlkhHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Completed exports owned by the current user.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LlkhHistoryEntryDto"
+            }
+          },
+          "meta": {
+            "description": "The pagination metadata of this page.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMetaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ]
+      },
       "CreateLlkhDto": {
         "type": "object",
         "properties": {
@@ -27807,6 +27949,30 @@
           },
           "data": {
             "$ref": "#/components/schemas/JobDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "LlkhHistoryPageDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/LlkhHistoryPageDto"
           },
           "message": {
             "type": "string",
