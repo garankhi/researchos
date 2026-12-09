@@ -112,9 +112,9 @@ export function NotificationBell() {
             : latest.title;
         showSnackbar({
           severity: 'info',
+          placement: 'bottom-end',
           message: text,
-          actionLabel: t('viewAction'),
-          onAction: () => {
+          onClick: () => {
             if (!latest.readAt) {
               void notificationsControllerRead(latest.id).then(refresh);
             }

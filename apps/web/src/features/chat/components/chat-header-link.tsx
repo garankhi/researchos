@@ -82,9 +82,9 @@ export function ChatHeaderLink() {
           : tChat('newMessageToast', { sender });
         showSnackbar({
           severity: 'info',
+          placement: 'bottom-end',
           message: text,
-          actionLabel: tChat('viewAction'),
-          onAction: () => router.push(`/chat/${conv.id}`),
+          onClick: () => router.push(`/chat/${conv.id}`),
         });
       },
     }),
