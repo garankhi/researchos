@@ -1,24 +1,27 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Flex } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { ErrorState } from '@/components/ui/feedback';
 import { FormCheckbox, FormSelect, FormTextField } from '@/components/ui/form';
 import { FormModal } from '@/components/ui/form-modal';
-import { useEducationControllerLocations } from '@/lib/api';
 import {
   EducationDegreeLevel,
   EducationStudyMode,
   type EducationResponseDto,
+  type InstitutionResponseDto,
   type SaveEducationDto,
 } from '@/lib/api/models';
 import { useInstitutionSearch } from '../hooks/use-reference-data';
 import { MONTHS } from '../schemas/affiliation-form.schema';
-import { ReferencePickerField } from './affiliation-picker-field';
+import {
+  ReadOnlyField,
+  ReferencePickerField,
+} from './affiliation-picker-field';
 
 const month = z
   .string()
@@ -135,34 +138,32 @@ export function EducationDialog({
 function EducationFields({ entry }: { entry: EducationResponseDto | null }) {
   const t = useTranslations('profile.education');
   const tDegree = useTranslations('academic.degree');
-  const locale = useLocale();
   const { control, setValue } = useFormContext<FormValues>();
-  const [institutionId, countryCode, isCurrent] = useWatch({
+  const [institutionId, countryCode, cityCode, isCurrent] = useWatch({
     control,
-    name: ['institutionId', 'countryCode', 'isCurrent'],
+    name: ['institutionId', 'countryCode', 'cityCode', 'isCurrent'],
   });
   const [search, setSearch] = useState('');
   const [pickedName, setPickedName] = useState(entry?.institutionName);
+  /*
+   * The chosen institution, so the country and the city can be shown.
+   *
+   * The picker's results are narrowed by the term the researcher typed,
+   * so the chosen one may have fallen out of them. It is therefore kept
+   * here, where it survives the narrowing.
+   */
+  const [pickedInstitution, setPickedInstitution] =
+    useState<InstitutionResponseDto | null>(null);
   const { institutions, isLoading, isFailed } = useInstitutionSearch(search);
-  const locations = useEducationControllerLocations();
-  const cities = useEducationControllerLocations(
-    { countryCode },
-    { query: { enabled: Boolean(countryCode) } },
-  );
-  const countries = useMemo(() => {
-    const names = new Intl.DisplayNames(locale, { type: 'region' });
-    return (locations.data?.countries ?? [])
-      .map((code) => ({ code, label: names.of(code) ?? code }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale));
-  }, [locale, locations.data]);
   const dateWidth = { flex: '1', minW: '0' };
 
   function populateLocation(id: string | null) {
     if (id === institutionId) return;
     const institution = institutions.find((item) => item.id === id);
     setPickedName(institution?.name);
+    setPickedInstitution(institution ?? null);
     setValue('countryCode', institution?.countryCode ?? '');
-    setValue('cityCode', '');
+    setValue('cityCode', institution?.city ?? '');
   }
 
   return (
@@ -174,10 +175,10 @@ function EducationFields({ entry }: { entry: EducationResponseDto | null }) {
         placeholder={t('institutionPlaceholder')}
         allowCustomValue={false}
         required
-        options={institutions.map(({ id, name, city }) => ({
+        options={institutions.map(({ id, name, city, countryCode: code }) => ({
           id,
           name,
-          detail: city,
+          detail: [city, code].filter(Boolean).join(', '),
         }))}
         selectedId={institutionId}
         selectedLabel={pickedName}
@@ -190,36 +191,21 @@ function EducationFields({ entry }: { entry: EducationResponseDto | null }) {
         isLoading={isLoading}
         isFailed={isFailed}
       />
-      <Flex gap="3" direction={{ base: 'column', sm: 'row' }}>
-        <FormSelect
-          name="countryCode"
-          control={control}
+      <Flex gap="4" direction={{ base: 'column', sm: 'row' }}>
+        <ReadOnlyField
           label={t('country')}
+          value={countryCode || null}
           wrapperProps={dateWidth}
-          onChangeCapture={() => setValue('cityCode', '')}
-        >
-          <option value="">{t('noSelection')}</option>
-          {countries.map(({ code, label }) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
-        </FormSelect>
-        <FormSelect
-          name="cityCode"
-          control={control}
+        />
+        <ReadOnlyField
           label={t('city')}
+          value={cityCode || null}
           wrapperProps={dateWidth}
-          disabled={!countryCode || cities.isPending}
-        >
-          <option value="">{t('noSelection')}</option>
-          {cities.data?.cities.map((city) => (
-            <option key={city} value={city}>
-              {city}
-            </option>
-          ))}
-        </FormSelect>
+        />
       </Flex>
+      <Text textStyle="xs" color="fg.muted">
+        {t('countryFromInstitution')}
+      </Text>
       <FormTextField
         name="fieldOfStudy"
         control={control}
