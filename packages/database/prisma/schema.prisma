@@ -1444,9 +1444,31 @@ model institutions {
   institution_search       institution_search?
   departments              departments[]
   researcher_affiliations  researcher_affiliations[]
+  researcher_education     researcher_education[]
 
   @@index([country_code], map: "idx_institutions_country", where: raw("is_active"))
   @@index([name(ops: raw("gin_trgm_ops"))], map: "idx_institutions_name_trgm", type: Gin)
+}
+
+model researcher_education {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String          @db.Uuid
+  institution_id String          @db.Uuid
+  start_month    Int
+  start_year     Int
+  end_month      Int?
+  end_year       Int?
+  is_current     Boolean         @default(false)
+  field_of_study String?         @db.VarChar(255)
+  degree_level   academic_degree
+  study_mode     study_mode
+  country_code   String?         @db.VarChar(2)
+  city_code      String?         @db.VarChar(255)
+  users          users           @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  institutions   institutions    @relation(fields: [institution_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_researcher_education_user")
+  @@index([institution_id], map: "idx_researcher_education_institution")
 }
 
 /// The alternative names of an institution.
@@ -1687,6 +1709,7 @@ model users {
   research_updates                                                      research_updates[]
   researcher_profiles                                                   researcher_profiles?
   researcher_affiliations                                               researcher_affiliations[]
+  researcher_education                                                  researcher_education[]
   researcher_author_names                                               researcher_author_names[]
   researcher_profile_majors                                             researcher_profile_majors[]
   researcher_openalex_snapshots                                         researcher_openalex_snapshots?
@@ -1839,6 +1862,14 @@ enum academic_rank {
 ///
 /// A degree is what the researcher earned; a rank is what they were
 /// appointed to. The two are independent.
+enum study_mode {
+  CHINH_QUY
+  TAI_CHUC
+  LIEN_THONG
+  TU_XA
+  KHAC
+}
+
 enum academic_degree {
   /// The researcher holds no academic degree.
   NONE

@@ -58,6 +58,8 @@ export function ReferencePickerField<
   isLoading = false,
   isFailed = false,
   disabled = false,
+  allowCustomValue = true,
+  required = false,
   control,
 }: {
   /** The form field the picked id lives in. */
@@ -86,6 +88,8 @@ export function ReferencePickerField<
   isFailed?: boolean;
   /** Whether the field is read only. */
   disabled?: boolean;
+  allowCustomValue?: boolean;
+  required?: boolean;
   /** The form's control. */
   control: Control<TValues>;
 }) {
@@ -160,13 +164,20 @@ export function ReferencePickerField<
   );
 
   return (
-    <Field.Root invalid={Boolean(errorMessage)} disabled={disabled}>
-      <Field.Label>{label}</Field.Label>
+    <Field.Root
+      invalid={Boolean(errorMessage)}
+      disabled={disabled}
+      required={required}
+    >
+      <Field.Label>
+        {label}
+        <Field.RequiredIndicator />
+      </Field.Label>
       <Combobox.Root
         collection={collection}
         value={selectedId ? [selectedId] : []}
         inputValue={shownName}
-        allowCustomValue
+        allowCustomValue={allowCustomValue}
         disabled={disabled}
         open={open}
         openOnClick
@@ -192,7 +203,11 @@ export function ReferencePickerField<
         }}
       >
         <Combobox.Control>
-          <Combobox.Input placeholder={placeholder} />
+          <Combobox.Input
+            aria-label={label}
+            aria-required={required || undefined}
+            placeholder={placeholder}
+          />
           <Combobox.IndicatorGroup>
             <Combobox.ClearTrigger
               onClick={() => {

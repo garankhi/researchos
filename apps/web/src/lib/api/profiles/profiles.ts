@@ -28,6 +28,10 @@ import type {
   ConfirmAvatarUploadDto,
   CreateAffiliationDto,
   CreateAvatarUploadDto,
+  EducationControllerListEnvelope,
+  EducationControllerLocationsParams,
+  EducationLocationsDtoEnvelope,
+  EducationResponseDtoEnvelope,
   FinalizeOnboardingDto,
   OpenAlexAuthorRecordResponseDtoEnvelope,
   ProfileAffiliationResponseDtoEnvelope,
@@ -35,6 +39,7 @@ import type {
   ProfileResponseDtoEnvelope,
   ProfilesControllerGetInterestsByUserIdEnvelope,
   ProfilesControllerGetMyAffiliationsEnvelope,
+  SaveEducationDto,
   UpdateAffiliationDto,
   UpdateProfileDto,
 } from '../models';
@@ -2116,3 +2121,615 @@ export function useAvatarsControllerReadAvatar<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * @summary List the current researcher’s education history
+ */
+export const educationControllerList = (
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<EducationControllerListEnvelope>(
+    { url: `/profiles/me/education`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getEducationControllerListQueryKey = () => {
+  return [`/profiles/me/education`] as const;
+};
+
+export const getEducationControllerListQueryOptions = <
+  TData = Awaited<ReturnType<typeof educationControllerList>>,
+  TError = ApiErrorResponseDto,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof educationControllerList>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getEducationControllerListQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof educationControllerList>>
+  > = ({ signal }) => educationControllerList(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof educationControllerList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type EducationControllerListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof educationControllerList>>
+>;
+export type EducationControllerListQueryError = ApiErrorResponseDto;
+
+export function useEducationControllerList<
+  TData = Awaited<ReturnType<typeof educationControllerList>>,
+  TError = ApiErrorResponseDto,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerList>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof educationControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof educationControllerList>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useEducationControllerList<
+  TData = Awaited<ReturnType<typeof educationControllerList>>,
+  TError = ApiErrorResponseDto,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerList>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof educationControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof educationControllerList>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useEducationControllerList<
+  TData = Awaited<ReturnType<typeof educationControllerList>>,
+  TError = ApiErrorResponseDto,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerList>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List the current researcher’s education history
+ */
+
+export function useEducationControllerList<
+  TData = Awaited<ReturnType<typeof educationControllerList>>,
+  TError = ApiErrorResponseDto,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerList>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getEducationControllerListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Add an education entry to the current profile
+ */
+export const educationControllerCreate = (
+  saveEducationDto: SaveEducationDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<EducationResponseDtoEnvelope>(
+    {
+      url: `/profiles/me/education`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: saveEducationDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getEducationControllerCreateMutationKey = () =>
+  ['educationControllerCreate'] as const;
+
+export const getEducationControllerCreateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof educationControllerCreate>>,
+    TError,
+    EducationControllerCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof educationControllerCreate>>,
+  TError,
+  EducationControllerCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEducationControllerCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof educationControllerCreate>>,
+    EducationControllerCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return educationControllerCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EducationControllerCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof educationControllerCreate>>
+>;
+export type EducationControllerCreateMutationBody = SaveEducationDto;
+export type EducationControllerCreateMutationError = ApiErrorResponseDto;
+export type EducationControllerCreateMutationVariables = {
+  data: SaveEducationDto;
+};
+
+/**
+ * @summary Add an education entry to the current profile
+ */
+export const useEducationControllerCreate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof educationControllerCreate>>,
+      TError,
+      EducationControllerCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof educationControllerCreate>>,
+  TError,
+  EducationControllerCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getEducationControllerCreateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * @summary List ISO countries and the seeded cities for a selected country
+ */
+export const educationControllerLocations = (
+  params?: EducationControllerLocationsParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<EducationLocationsDtoEnvelope>(
+    { url: `/profiles/me/education/locations`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getEducationControllerLocationsQueryKey = (
+  params?: EducationControllerLocationsParams,
+) => {
+  return [
+    `/profiles/me/education/locations`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getEducationControllerLocationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof educationControllerLocations>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: EducationControllerLocationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerLocations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getEducationControllerLocationsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof educationControllerLocations>>
+  > = ({ signal }) =>
+    educationControllerLocations(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof educationControllerLocations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type EducationControllerLocationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof educationControllerLocations>>
+>;
+export type EducationControllerLocationsQueryError = ApiErrorResponseDto;
+
+export function useEducationControllerLocations<
+  TData = Awaited<ReturnType<typeof educationControllerLocations>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: undefined | EducationControllerLocationsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerLocations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof educationControllerLocations>>,
+          TError,
+          Awaited<ReturnType<typeof educationControllerLocations>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useEducationControllerLocations<
+  TData = Awaited<ReturnType<typeof educationControllerLocations>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: EducationControllerLocationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerLocations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof educationControllerLocations>>,
+          TError,
+          Awaited<ReturnType<typeof educationControllerLocations>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useEducationControllerLocations<
+  TData = Awaited<ReturnType<typeof educationControllerLocations>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: EducationControllerLocationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerLocations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List ISO countries and the seeded cities for a selected country
+ */
+
+export function useEducationControllerLocations<
+  TData = Awaited<ReturnType<typeof educationControllerLocations>>,
+  TError = ApiErrorResponseDto,
+>(
+  params?: EducationControllerLocationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof educationControllerLocations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getEducationControllerLocationsQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Edit an education entry on the current profile
+ */
+export const educationControllerUpdate = (
+  id: string,
+  saveEducationDto: SaveEducationDto,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<EducationResponseDtoEnvelope>(
+    {
+      url: `/profiles/me/education/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: saveEducationDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getEducationControllerUpdateMutationKey = () =>
+  ['educationControllerUpdate'] as const;
+
+export const getEducationControllerUpdateMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof educationControllerUpdate>>,
+    TError,
+    EducationControllerUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof educationControllerUpdate>>,
+  TError,
+  EducationControllerUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEducationControllerUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof educationControllerUpdate>>,
+    EducationControllerUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return educationControllerUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EducationControllerUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof educationControllerUpdate>>
+>;
+export type EducationControllerUpdateMutationBody = SaveEducationDto;
+export type EducationControllerUpdateMutationError = ApiErrorResponseDto;
+export type EducationControllerUpdateMutationVariables = {
+  id: string;
+  data: SaveEducationDto;
+};
+
+/**
+ * @summary Edit an education entry on the current profile
+ */
+export const useEducationControllerUpdate = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof educationControllerUpdate>>,
+      TError,
+      EducationControllerUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof educationControllerUpdate>>,
+  TError,
+  EducationControllerUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getEducationControllerUpdateMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * @summary Remove an education entry from the current profile
+ */
+export const educationControllerRemove = (
+  id: string,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<void>(
+    { url: `/profiles/me/education/${id}`, method: 'DELETE', signal },
+    options,
+  );
+};
+
+export const getEducationControllerRemoveMutationKey = () =>
+  ['educationControllerRemove'] as const;
+
+export const getEducationControllerRemoveMutationOptions = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof educationControllerRemove>>,
+    TError,
+    EducationControllerRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof educationControllerRemove>>,
+  TError,
+  EducationControllerRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEducationControllerRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof educationControllerRemove>>,
+    EducationControllerRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return educationControllerRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EducationControllerRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof educationControllerRemove>>
+>;
+
+export type EducationControllerRemoveMutationError = ApiErrorResponseDto;
+export type EducationControllerRemoveMutationVariables = { id: string };
+
+/**
+ * @summary Remove an education entry from the current profile
+ */
+export const useEducationControllerRemove = <
+  TError = ApiErrorResponseDto,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof educationControllerRemove>>,
+      TError,
+      EducationControllerRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof educationControllerRemove>>,
+  TError,
+  EducationControllerRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getEducationControllerRemoveMutationOptions(options),
+    queryClient,
+  );
+};
