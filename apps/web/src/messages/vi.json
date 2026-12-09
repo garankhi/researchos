@@ -800,6 +800,15 @@
   },
   "profile": {
     "llkh": {
+      "history": "Lịch sử xuất LLKH",
+      "historyError": "Không tải được các bản đã xuất.",
+      "emptyHistory": "Chưa có bản LLKH nào được xuất.",
+      "newExport": "Tạo bản xuất mới",
+      "exportError": "Không tạo được tài liệu. Vui lòng thử lại.",
+      "retry": "Thử lại",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {page}/{total}",
       "title": "Xuất Lý lịch khoa học",
       "description": "Hệ thống tự động định dạng tài liệu và phân loại công trình dựa trên thông tin hiện có.",
       "format": "Định dạng",

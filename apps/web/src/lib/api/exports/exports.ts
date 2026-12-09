@@ -27,6 +27,8 @@ import type {
   LlkhAcceptedDtoEnvelope,
   LlkhDownloadDtoEnvelope,
   LlkhExportsControllerCreateHeaders,
+  LlkhExportsControllerHistoryParams,
+  LlkhHistoryPageDtoEnvelope,
 } from '../models';
 
 import { axiosInstance } from '../../axios-instance';
@@ -50,6 +52,173 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+/**
+ * @summary Lists the current user’s completed scientific CV exports
+ */
+export const llkhExportsControllerHistory = (
+  params: LlkhExportsControllerHistoryParams,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<LlkhHistoryPageDtoEnvelope>(
+    { url: `/exports/llkh`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getLlkhExportsControllerHistoryQueryKey = (
+  params?: LlkhExportsControllerHistoryParams,
+) => {
+  return [`/exports/llkh`, ...(params ? [params] : [])] as const;
+};
+
+export const getLlkhExportsControllerHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: LlkhExportsControllerHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getLlkhExportsControllerHistoryQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof llkhExportsControllerHistory>>
+  > = ({ signal }) =>
+    llkhExportsControllerHistory(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type LlkhExportsControllerHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof llkhExportsControllerHistory>>
+>;
+export type LlkhExportsControllerHistoryQueryError = ApiErrorResponseDto;
+
+export function useLlkhExportsControllerHistory<
+  TData = Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: LlkhExportsControllerHistoryParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+          TError,
+          Awaited<ReturnType<typeof llkhExportsControllerHistory>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useLlkhExportsControllerHistory<
+  TData = Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: LlkhExportsControllerHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+          TError,
+          Awaited<ReturnType<typeof llkhExportsControllerHistory>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useLlkhExportsControllerHistory<
+  TData = Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: LlkhExportsControllerHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Lists the current user’s completed scientific CV exports
+ */
+
+export function useLlkhExportsControllerHistory<
+  TData = Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+  TError = ApiErrorResponseDto,
+>(
+  params: LlkhExportsControllerHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof llkhExportsControllerHistory>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getLlkhExportsControllerHistoryQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 /**
  * @summary Queues a scientific CV export for the current user

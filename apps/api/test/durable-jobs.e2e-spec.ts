@@ -658,6 +658,7 @@ describe('durable jobs: HTTP → PostgreSQL outbox → Redis → standalone work
       });
       await startWorker();
       try {
+        const exportIds: string[] = [];
         for (const format of ['docx', 'xlsx']) {
           const key = randomUUID();
           const submitExport = () =>
@@ -671,6 +672,7 @@ describe('durable jobs: HTTP → PostgreSQL outbox → Redis → standalone work
           const id = body.data.jobId as string;
           expect((await submitExport()).body.data.jobId).toBe(id);
           const completed = await waitStatus(id, 'COMPLETED');
+          exportIds.push(id);
           const { fileKey } = completed.result as { fileKey: string };
           try {
             const status = await client
@@ -699,6 +701,29 @@ describe('durable jobs: HTTP → PostgreSQL outbox → Redis → standalone work
             await storage.deleteObject(fileKey);
           }
         }
+        const history = await client
+          .get('/exports/llkh?limit=1')
+          .set('Cookie', cookie())
+          .expect(200);
+        expect(history.body.data.items).toMatchObject([
+          { jobId: exportIds[1], format: 'xlsx', exportLevel: 2 },
+        ]);
+        expect(history.body.data.meta).toMatchObject({
+          total: 2,
+          hasNextPage: true,
+        });
+        const previous = await client
+          .get('/exports/llkh?limit=1&page=2')
+          .set('Cookie', cookie())
+          .expect(200);
+        expect(previous.body.data.items).toMatchObject([
+          { jobId: exportIds[0], format: 'docx', exportLevel: 2 },
+        ]);
+        const otherUser = await client
+          .get('/exports/llkh')
+          .set('Cookie', cookie(1))
+          .expect(200);
+        expect(otherUser.body.data.items).toEqual([]);
         const profile = await prisma.researcher_profiles.findUniqueOrThrow({
           where: { user_id: owners[0]! },
         });

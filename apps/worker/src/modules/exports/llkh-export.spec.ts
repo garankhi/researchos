@@ -19,6 +19,19 @@ const article: PublicationEvidence = {
 const data: LlkhData = {
   profile: [['Họ và tên', 'Nguyễn Văn An']],
   academic: [['Hướng nghiên cứu', 'Phần mềm']],
+  education: [
+    [
+      'Thạc sĩ',
+      'Chính quy',
+      'Đại học FPT',
+      'Phần mềm',
+      '09/2022 – 06/2024',
+      '2024',
+    ],
+  ],
+  affiliations: [
+    ['2024 – Hiện nay', 'Đại học FPT', 'Công nghệ', 'Giảng viên', 'Giảng dạy'],
+  ],
   outputs: [
     {
       ...article,
@@ -41,16 +54,20 @@ describe('LLKH export', () => {
     sheet.eachRow((row) => {
       rows.push(row);
     });
-    const title = rows.find(
-      (row) => row.getCell(1).text === `1. ${data.outputs[0].title}`,
+    const title = rows.find((row) =>
+      row.getCell(2).text.startsWith(data.outputs[0].title),
     )!;
-    const authors = rows.find((row) =>
-      row.getCell(1).text.includes('Trần Thị Bích'),
+    expect(title.getCell(2).font).toMatchObject({ name: 'Times New Roman' });
+    expect(title.getCell(2).text).toContain('Trần Thị Bích');
+    expect(title.getCell(2).alignment.wrapText).toBe(true);
+    expect(title.getCell(5).hyperlink).toBe('https://doi.org/10.1234/example');
+    const education = rows.find((row) => row.getCell(1).text === 'Thạc sĩ')!;
+    expect(education.getCell(3).text).toBe('Đại học FPT');
+    expect(education.getCell(6).text).toBe('2024');
+    const affiliation = rows.find(
+      (row) => row.getCell(1).text === '2024 – Hiện nay',
     )!;
-    const doi = rows.find((row) => row.getCell(1).text.startsWith('DOI:'))!;
-    expect(title.font).toMatchObject({ name: 'Arial', bold: true });
-    expect(authors.alignment.wrapText).toBe(true);
-    expect(doi.getCell(1).hyperlink).toBe('https://doi.org/10.1234/example');
+    expect(affiliation.getCell(4).text).toBe('Giảng viên');
   });
 
   it.each([true, false])(
@@ -76,8 +93,12 @@ describe('LLKH export', () => {
       );
       const titles: string[] = [];
       workbook.getWorksheet('LLKH')!.eachRow((row) => {
-        if (/^\d+\. /.test(row.getCell(1).text))
-          titles.push(row.getCell(1).text);
+        const first = row.getCell(1).text;
+        if (formatted && /^\d+$/.test(first)) {
+          titles.push(`${first}. ${row.getCell(2).text.split('\n')[0]}`);
+        } else if (!formatted && /^\d+\. /.test(first)) {
+          titles.push(first);
+        }
       });
       expect(titles).toEqual(
         formatted
