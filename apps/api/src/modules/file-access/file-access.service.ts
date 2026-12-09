@@ -154,7 +154,7 @@ export class FileAccessService {
           subjectId: file.output_id,
           payload: {
             recipientId: file.owner_id,
-            link: `/outputs/${file.output_id}`,
+            link: '/requests',
             requestId: created.id,
             fileId,
           },

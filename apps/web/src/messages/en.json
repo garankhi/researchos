@@ -423,6 +423,7 @@
     "close": "Close",
     "add": "Add",
     "notifications": "Notifications",
+    "liveActivity": "Live activity",
     "backToHome": "Back to home",
     "back": "Back",
     "next": "Next"
@@ -433,6 +434,7 @@
     "groups": "Groups",
     "updates": "Update notifications",
     "messages": "Messages",
+    "messagesUnread": "Messages ({count} unread)",
     "requests": "Requests",
     "primary": "Main navigation",
     "profile": "Profile",
@@ -1669,6 +1671,12 @@
   "notifications": {
     "title": "Notifications",
     "bell": "Notifications ({count} unread)",
+    "all": "All",
+    "unreadTab": "Unread",
+    "seeAll": "See all",
+    "markRead": "Mark as read",
+    "viewAction": "View",
+    "emptyUnread": "You have no unread notifications.",
     "preferences": "Preferences",
     "readAll": "Mark all as read",
     "actionFailed": "Could not complete the action. Try again.",
@@ -1714,6 +1722,8 @@
   "chat": {
     "title": "Messages",
     "subtitle": "Real-time conversations with researchers",
+    "newMessageToast": "New message from {sender}",
+    "viewAction": "View",
     "createGroup": "Create group",
     "jumpToLatest": "Jump to new messages",
     "sidebarSearch": {

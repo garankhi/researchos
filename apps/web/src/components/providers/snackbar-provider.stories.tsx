@@ -1,13 +1,34 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Button } from '@chakra-ui/react';
-import { expect, waitFor, within } from 'storybook/test';
-import { SnackbarProvider, useSnackbar } from './snackbar-provider';
+import { expect, fn, waitFor, within } from 'storybook/test';
+import {
+  SnackbarProvider,
+  useSnackbar,
+  type SnackbarPlacement,
+} from './snackbar-provider';
 
-function ToastExample({ message }: { message: string }) {
+function ToastExample({
+  message,
+  placement,
+  onClick,
+}: {
+  message: string;
+  placement?: SnackbarPlacement;
+  onClick?: () => void;
+}) {
   const { showSnackbar } = useSnackbar();
 
   return (
-    <Button onClick={() => showSnackbar({ message, autoHideDuration: null })}>
+    <Button
+      onClick={() =>
+        showSnackbar({
+          message,
+          placement,
+          onClick,
+          autoHideDuration: null,
+        })
+      }
+    >
       Show notification
     </Button>
   );
@@ -62,5 +83,33 @@ export const MobileLongMessage: Story = {
     expect(description.scrollWidth).toBe(description.clientWidth);
     const close = within(toast).getByRole('button', { name: 'Close' });
     await waitFor(() => expect(close).toBeVisible());
+  },
+};
+
+export const BottomCornerClickable: Story = {
+  args: {
+    message: 'Tran Quang: "Hey Do Quan, testing the bottom-right toast!"',
+    placement: 'bottom-end',
+    onClick: fn(),
+  },
+  globals: { locale: 'en' },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Show notification' }),
+    );
+    const page = within(canvasElement.ownerDocument.body);
+    const toast = await page.findByRole('status');
+    const viewportWidth =
+      canvasElement.ownerDocument.documentElement.clientWidth;
+    const viewportHeight =
+      canvasElement.ownerDocument.documentElement.clientHeight;
+    const rect = toast.getBoundingClientRect();
+    expect(rect.width).toBeGreaterThanOrEqual(240);
+    expect(rect.right).toBeLessThanOrEqual(viewportWidth - 8);
+    expect(rect.bottom).toBeGreaterThan(viewportHeight / 2);
+    const description = within(toast).getByText(args.message);
+    expect(description.scrollWidth).toBe(description.clientWidth);
+    await userEvent.click(description);
+    await expect(args.onClick).toHaveBeenCalledOnce();
   },
 };

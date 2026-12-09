@@ -10,9 +10,10 @@ import {
   Menu,
   Portal,
 } from '@chakra-ui/react';
-import { ChevronDown, ListChecks, Mail } from 'lucide-react';
+import { ChevronDown, ListChecks } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
+import { ChatHeaderLink } from '@/features/chat';
 import { NotificationBell } from '@/features/notifications';
 import { BrandLink } from './brand-link';
 import NextLink from './link';
@@ -29,7 +30,6 @@ const morePages = ['opportunities', 'groups'] as const;
 const linkedPages = ['groups'] as const;
 
 const activityActions = [
-  { label: 'messages', icon: Mail, href: '/chat' },
   { label: 'requests', icon: ListChecks, href: '/requests' },
 ] as const;
 
@@ -185,6 +185,7 @@ function HeaderActions({
     >
       {mobileSearch}
       <NotificationBell />
+      <ChatHeaderLink />
       {activityActions.map(({ label, icon: Icon, href }) => (
         <IconButton
           key={label}

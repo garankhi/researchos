@@ -289,6 +289,316 @@ async function eligibleUsers(tx: Prisma.TransactionClient, event: Event) {
   `;
 }
 
+type NotificationContext = {
+  actorName: string | null;
+  fileName?: string;
+  outputTitle?: string;
+  groupName?: string;
+  opportunityTitle?: string;
+  seminarTitle?: string;
+  messageSnippet?: string;
+  conversationTitle?: string;
+};
+
+async function loadNotificationContext(
+  tx: Prisma.TransactionClient,
+  event: Event,
+  actorName: string | null,
+): Promise<NotificationContext> {
+  const ctx: NotificationContext = { actorName };
+  const fileId = stringValue(event.payload, 'fileId');
+  const groupId = stringValue(event.payload, 'groupId');
+
+  try {
+    if (isJobUuid(fileId) && tx.output_files?.findUnique) {
+      const file = await tx.output_files.findUnique({
+        where: { id: fileId },
+        select: { file_name: true },
+      });
+      if (file?.file_name) ctx.fileName = file.file_name;
+    }
+
+    if (event.subject_type === 'OUTPUT' && tx.research_outputs?.findUnique) {
+      const output = await tx.research_outputs.findUnique({
+        where: { id: event.subject_id },
+        select: {
+          output_revisions_research_outputs_id_current_release_idTooutput_revisions:
+            {
+              select: { title: true },
+            },
+          output_revisions_output_revisions_output_idToresearch_outputs: {
+            orderBy: { revision_no: 'desc' },
+            take: 1,
+            select: { title: true },
+          },
+        },
+      });
+      ctx.outputTitle =
+        output
+          ?.output_revisions_research_outputs_id_current_release_idTooutput_revisions
+          ?.title ??
+        output
+          ?.output_revisions_output_revisions_output_idToresearch_outputs?.[0]
+          ?.title;
+    }
+
+    const targetGroupId =
+      event.subject_type === 'GROUP' ? event.subject_id : groupId;
+    if (isJobUuid(targetGroupId) && tx.research_groups?.findUnique) {
+      const group = await tx.research_groups.findUnique({
+        where: { id: targetGroupId },
+        select: { name: true },
+      });
+      if (group?.name) ctx.groupName = group.name;
+    }
+
+    if (
+      event.subject_type === 'OPPORTUNITY' &&
+      tx.research_opportunities?.findUnique
+    ) {
+      const opp = await tx.research_opportunities.findUnique({
+        where: { id: event.subject_id },
+        select: { title: true },
+      });
+      if (opp?.title) ctx.opportunityTitle = opp.title;
+    }
+
+    if (
+      event.subject_type === 'APPLICATION' &&
+      tx.opportunity_applications?.findUnique
+    ) {
+      const app = await tx.opportunity_applications.findUnique({
+        where: { id: event.subject_id },
+        select: { research_opportunities: { select: { title: true } } },
+      });
+      if (app?.research_opportunities?.title) {
+        ctx.opportunityTitle = app.research_opportunities.title;
+      }
+    }
+
+    if (event.subject_type === 'SEMINAR' && tx.research_seminars?.findUnique) {
+      const seminar = await tx.research_seminars.findUnique({
+        where: { id: event.subject_id },
+        select: { title: true },
+      });
+      if (seminar?.title) ctx.seminarTitle = seminar.title;
+    }
+
+    if (event.subject_type === 'MESSAGE' && tx.chat_messages?.findUnique) {
+      const msg = await tx.chat_messages.findUnique({
+        where: { id: event.subject_id },
+        select: {
+          body: true,
+          chat_conversations: { select: { title: true } },
+        },
+      });
+      if (msg?.body) {
+        const clean = msg.body
+          .replace(/@\[([^\]]+)\](?:\([0-9a-f-]{36}\))?/gi, '@$1')
+          .trim();
+        ctx.messageSnippet =
+          clean.length > 90 ? `${clean.slice(0, 87)}...` : clean;
+      }
+      if (msg?.chat_conversations?.title) {
+        ctx.conversationTitle = msg.chat_conversations.title;
+      }
+    }
+
+    if (
+      event.subject_type === 'CONVERSATION' &&
+      tx.chat_conversations?.findUnique
+    ) {
+      const conv = await tx.chat_conversations.findUnique({
+        where: { id: event.subject_id },
+        select: { title: true },
+      });
+      if (conv?.title) ctx.conversationTitle = conv.title;
+    }
+  } catch {
+    // Fall back to base label copy when optional context lookups fail.
+  }
+
+  return ctx;
+}
+
+function formatNotificationBody(
+  eventType: Event['event_type'],
+  locale: NotificationLocale,
+  ctx: NotificationContext,
+  fallbackTitle: string,
+): string {
+  const isEn = locale === 'en';
+  const actor = ctx.actorName ?? (isEn ? 'Someone' : 'Một người dùng');
+  const file = ctx.fileName ? `"${ctx.fileName}"` : null;
+  const output = ctx.outputTitle ? `"${ctx.outputTitle}"` : null;
+  const group = ctx.groupName ? `"${ctx.groupName}"` : null;
+  const opp = ctx.opportunityTitle ? `"${ctx.opportunityTitle}"` : null;
+  const seminar = ctx.seminarTitle ? `"${ctx.seminarTitle}"` : null;
+
+  switch (eventType) {
+    case 'FILE_ACCESS_REQUESTED':
+      if (file && output)
+        return isEn
+          ? `${actor} requested access to ${file} in ${output}`
+          : `${actor} đã yêu cầu truy cập tệp ${file} trong công trình ${output}`;
+      if (file)
+        return isEn
+          ? `${actor} requested access to ${file}`
+          : `${actor} đã yêu cầu truy cập tệp ${file}`;
+      if (output)
+        return isEn
+          ? `${actor} requested access to a file in ${output}`
+          : `${actor} đã yêu cầu truy cập một tệp trong công trình ${output}`;
+      break;
+    case 'FILE_ACCESS_APPROVED':
+      if (file && output)
+        return isEn
+          ? `${actor} approved your access to ${file} in ${output}`
+          : `${actor} đã chấp nhận quyền truy cập tệp ${file} trong công trình ${output}`;
+      if (file)
+        return isEn
+          ? `${actor} approved your access to ${file}`
+          : `${actor} đã chấp nhận quyền truy cập tệp ${file}`;
+      break;
+    case 'FILE_ACCESS_DECLINED':
+      if (file && output)
+        return isEn
+          ? `${actor} declined your access request for ${file} in ${output}`
+          : `${actor} đã từ chối yêu cầu truy cập tệp ${file} trong công trình ${output}`;
+      if (file)
+        return isEn
+          ? `${actor} declined your access request for ${file}`
+          : `${actor} đã từ chối yêu cầu truy cập tệp ${file}`;
+      break;
+    case 'FILE_ACCESS_REVOKED':
+      if (file && output)
+        return isEn
+          ? `${actor} revoked your access to ${file} in ${output}`
+          : `${actor} đã thu hồi quyền truy cập tệp ${file} trong công trình ${output}`;
+      if (file)
+        return isEn
+          ? `${actor} revoked your access to ${file}`
+          : `${actor} đã thu hồi quyền truy cập tệp ${file}`;
+      break;
+    case 'OUTPUT_SHARED':
+      if (output)
+        return isEn
+          ? `${actor} shared the research work ${output}`
+          : `${actor} đã chia sẻ công trình ${output}`;
+      break;
+    case 'REVISION_RELEASED':
+      if (output)
+        return isEn
+          ? `${actor} released a new revision of ${output}`
+          : `${actor} đã phát hành phiên bản mới của công trình ${output}`;
+      break;
+    case 'OUTPUT_LINKED':
+      if (output && group)
+        return isEn
+          ? `${actor} linked ${output} to ${group}`
+          : `${actor} đã liên kết công trình ${output} vào nhóm ${group}`;
+      break;
+    case 'GROUP_OUTPUT_REQUESTED':
+      if (output && group)
+        return isEn
+          ? `${actor} requested to link ${output} to ${group}`
+          : `${actor} đã yêu cầu liên kết công trình ${output} vào nhóm ${group}`;
+      break;
+    case 'GROUP_OUTPUT_ACCEPTED':
+      if (output && group)
+        return isEn
+          ? `${actor} accepted linking ${output} to ${group}`
+          : `${actor} đã chấp nhận liên kết công trình ${output} vào nhóm ${group}`;
+      break;
+    case 'GROUP_OUTPUT_REJECTED':
+      if (output && group)
+        return isEn
+          ? `${actor} rejected linking ${output} to ${group}`
+          : `${actor} đã từ chối liên kết công trình ${output} vào nhóm ${group}`;
+      break;
+    case 'GROUP_MEMBER_ADDED':
+      if (group)
+        return isEn
+          ? `${actor} added you to ${group}`
+          : `${actor} đã thêm bạn vào nhóm ${group}`;
+      break;
+    case 'GROUP_MEMBER_REMOVED':
+      if (group)
+        return isEn
+          ? `${actor} removed you from ${group}`
+          : `${actor} đã gỡ bạn khỏi nhóm ${group}`;
+      break;
+    case 'OPPORTUNITY_OPENED':
+      if (opp)
+        return isEn
+          ? `${actor} opened a new opportunity: ${opp}`
+          : `${actor} đã mở cơ hội mới: ${opp}`;
+      break;
+    case 'OPPORTUNITY_EXPIRED':
+      if (opp)
+        return isEn
+          ? `Opportunity ${opp} has expired`
+          : `Cơ hội nghiên cứu ${opp} đã hết hạn`;
+      break;
+    case 'APPLICATION_RECEIVED':
+      if (opp)
+        return isEn
+          ? `${actor} applied to ${opp}`
+          : `${actor} đã nộp đơn ứng tuyển vào ${opp}`;
+      break;
+    case 'APPLICATION_ACCEPTED':
+      if (opp)
+        return isEn
+          ? `Your application to ${opp} was accepted`
+          : `Đơn ứng tuyển của bạn vào ${opp} đã được chấp nhận`;
+      break;
+    case 'APPLICATION_DECLINED':
+      if (opp)
+        return isEn
+          ? `Your application to ${opp} was declined`
+          : `Đơn ứng tuyển của bạn vào ${opp} đã bị từ chối`;
+      break;
+    case 'APPLICATION_WITHDRAWN':
+      if (opp)
+        return isEn
+          ? `${actor} withdrew their application to ${opp}`
+          : `${actor} đã rút đơn ứng tuyển khỏi ${opp}`;
+      break;
+    case 'SEMINAR_PUBLISHED':
+      if (seminar)
+        return isEn
+          ? `${actor} published seminar ${seminar}`
+          : `${actor} đã công bố hội thảo ${seminar}`;
+      break;
+    case 'CHAT_MENTION':
+      if (ctx.messageSnippet)
+        return isEn
+          ? `${actor} mentioned you: "${ctx.messageSnippet}"`
+          : `${actor} đã nhắc đến bạn: "${ctx.messageSnippet}"`;
+      break;
+    case 'DIRECT_MESSAGE':
+      if (ctx.messageSnippet)
+        return isEn
+          ? `${actor}: "${ctx.messageSnippet}"`
+          : `${actor}: "${ctx.messageSnippet}"`;
+      break;
+    case 'CONVERSATION_PARTICIPANT_ADDED':
+      if (ctx.conversationTitle)
+        return isEn
+          ? `${actor} added you to "${ctx.conversationTitle}"`
+          : `${actor} đã thêm bạn vào cuộc trò chuyện "${ctx.conversationTitle}"`;
+      break;
+    case 'FOLLOW':
+      return isEn
+        ? `${actor} started following you`
+        : `${actor} đã bắt đầu theo dõi bạn`;
+    default:
+      break;
+  }
+
+  return ctx.actorName ?? fallbackTitle;
+}
+
 export async function fanOutNotification(
   tx: Prisma.TransactionClient,
   payload: Prisma.JsonValue,
@@ -337,12 +647,18 @@ export async function fanOutNotification(
         select: { full_name: true },
       })
     : null;
+  const ctx = await loadNotificationContext(
+    tx,
+    event,
+    actor?.full_name ?? null,
+  );
   const rendered = recipients.map(({ id }) => {
     const locale = resolveLocale({
       device: devicesByUser.get(id)?.[0]?.locale,
       preference: preferenceById.get(id)?.locale,
     });
     const title = labels[locale === 'en' ? 1 : 0];
+    const body = formatNotificationBody(event.event_type, locale, ctx, title);
     return {
       recipient_id: id,
       event_key: event.event_key,
@@ -351,10 +667,10 @@ export async function fanOutNotification(
       subject_type: event.subject_type,
       subject_id: event.subject_id,
       title,
-      body: actor?.full_name ?? title,
+      body,
       link,
       locale,
-      content_snapshot: { actorName: actor?.full_name ?? null },
+      content_snapshot: ctx,
     };
   });
   const created = await tx.notifications.createManyAndReturn({

@@ -422,6 +422,7 @@
     "save": "Lưu",
     "close": "Đóng",
     "notifications": "Thông báo",
+    "liveActivity": "Hoạt động trực tiếp",
     "backToHome": "Về trang chủ",
     "add": "Thêm",
     "back": "Quay lại",
@@ -433,6 +434,7 @@
     "groups": "Nhóm nghiên cứu",
     "updates": "Thông báo cập nhật",
     "messages": "Tin nhắn",
+    "messagesUnread": "Tin nhắn ({count} chưa đọc)",
     "requests": "Yêu cầu",
     "primary": "Điều hướng chính",
     "profile": "Hồ sơ",
@@ -1669,6 +1671,12 @@
   "notifications": {
     "title": "Thông báo",
     "bell": "Thông báo ({count} chưa đọc)",
+    "all": "Tất cả",
+    "unreadTab": "Chưa đọc",
+    "seeAll": "Xem tất cả",
+    "markRead": "Đánh dấu đã đọc",
+    "viewAction": "Xem",
+    "emptyUnread": "Bạn không có thông báo chưa đọc nào.",
     "preferences": "Tùy chọn",
     "readAll": "Đánh dấu tất cả đã đọc",
     "actionFailed": "Không thể thực hiện thao tác. Vui lòng thử lại.",
@@ -1714,6 +1722,8 @@
   "chat": {
     "title": "Tin nhắn",
     "subtitle": "Trò chuyện thời gian thực cùng các nghiên cứu viên",
+    "newMessageToast": "Tin nhắn mới từ {sender}",
+    "viewAction": "Xem",
     "createGroup": "Tạo nhóm",
     "jumpToLatest": "Đến tin nhắn mới",
     "sidebarSearch": {
