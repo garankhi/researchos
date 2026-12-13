@@ -150,8 +150,12 @@ describe('Project membership notifications', () => {
       (await notify('PROJECT_MEMBER_ADDED', { recipientId: actor }))
         .recipients,
     ).toEqual([]);
+    // An inactive user is skipped, but only once the actor is not the reason.
     db.prepare('UPDATE users SET is_active = 0 WHERE id = ?').run(recipient);
-    expect((await notify('PROJECT_MEMBER_ADDED')).recipients).toEqual([]);
+    expect(
+      (await notify('PROJECT_MEMBER_ADDED', { recipientId: recipient }))
+        .recipients,
+    ).toEqual([]);
     db.prepare('UPDATE users SET is_active = 1 WHERE id = ?').run(recipient);
     // An archived project sends nothing even to an active member.
     db.prepare('INSERT INTO project_members VALUES (?, ?)').run(

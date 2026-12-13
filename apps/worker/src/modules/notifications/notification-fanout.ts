@@ -227,22 +227,31 @@ async function eligibleUsers(tx: Prisma.TransactionClient, event: Event) {
     // Membership is read now, at fan-out time: an ADDED event reaches the
     // recipient only while the row exists, a REMOVED event only once it is
     // gone. That keeps a stale event from notifying the wrong side.
-    const membership = added
-      ? Prisma.sql`EXISTS (
-          SELECT 1 FROM project_members pm
-          WHERE pm.project_id = p.id AND pm.user_id = u.id
-        )`
-      : Prisma.sql`NOT EXISTS (
-          SELECT 1 FROM project_members pm
-          WHERE pm.project_id = p.id AND pm.user_id = u.id
-        )`;
-    return tx.$queryRaw<{ id: string }[]>`
-      SELECT u.id FROM users u
-      JOIN research_projects p ON p.id = ${subject}::uuid
-      WHERE u.id = ${recipientId}::uuid AND u.is_active AND p.archived_at IS NULL
-        AND u.id IS DISTINCT FROM ${actor}::uuid
-        AND ${membership}
-    `;
+    //
+    // The two predicates are separate statements rather than one interpolated
+    // fragment: a fragment binds as an opaque object, which the driver cannot
+    // send, while each statement below binds plain uuid/text values only.
+    return added
+      ? tx.$queryRaw<{ id: string }[]>`
+          SELECT u.id FROM users u
+          JOIN research_projects p ON p.id = ${subject}::uuid
+          WHERE u.id = ${recipientId}::uuid AND u.is_active AND p.archived_at IS NULL
+            AND u.id IS DISTINCT FROM ${actor}::uuid
+            AND EXISTS (
+              SELECT 1 FROM project_members pm
+              WHERE pm.project_id = p.id AND pm.user_id = u.id
+            )
+        `
+      : tx.$queryRaw<{ id: string }[]>`
+          SELECT u.id FROM users u
+          JOIN research_projects p ON p.id = ${subject}::uuid
+          WHERE u.id = ${recipientId}::uuid AND u.is_active AND p.archived_at IS NULL
+            AND u.id IS DISTINCT FROM ${actor}::uuid
+            AND NOT EXISTS (
+              SELECT 1 FROM project_members pm
+              WHERE pm.project_id = p.id AND pm.user_id = u.id
+            )
+        `;
   }
   if (
     event.event_type === 'GROUP_OUTPUT_REQUESTED' ||
