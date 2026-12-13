@@ -557,6 +557,200 @@ const DIRECTIONS = [
 ];
 
 /**
+ * The demo projects.
+ *
+ * A project may belong to a group or stand alone. Its leader is a
+ * membership row carrying `PROJECT_LEADER`, not a column, because the
+ * authority lives in `project_members` (the migration
+ * `20261206130100_lead_in_member_tables` moved it there). The leader has to
+ * be an active researcher, which the trigger
+ * `guard_project_leader_eligibility` enforces.
+ *
+ * The dates are fixed rather than relative. A project has a real start and
+ * end, and a seed that moved them on every run would rewrite every row.
+ */
+const PROJECTS = [
+  {
+    code: 'PRJ-AILAB-EXPLAIN',
+    title: 'Trustworthy explanations for industrial decision support',
+    description:
+      'When an explanation of a model can be trusted enough for a human to act on it, studied on the factory floor.',
+    project_type: 'UNIVERSITY_GRANT',
+    group_code: 'FPTU-AILAB',
+    leader_email: 'quang.tran@researchos.local',
+    members: [
+      { email: 'lan.pham@researchos.local', role: 'METHODOLOGY_LEAD' },
+      { email: 'minh.nguyen@researchos.local', role: 'CO_AUTHOR' },
+      { email: 'anh.vo@researchos.local', role: 'STUDENT_RESEARCHER' },
+      { email: 'hung.pham@researchos.local', role: 'DATA_ENGINEER' },
+    ],
+    funding_source: 'FPTU Internal Grant',
+    budget_amount: 250000000,
+    start_date: '2025-01-15',
+    end_date: '2027-01-14',
+    status: 'IN_PROGRESS',
+  },
+  {
+    code: 'PRJ-AILAB-SENSOR',
+    title: 'Robust learning under sensor drift',
+    description:
+      'Keeping a deployed classifier accurate when the distribution of its sensor input moves underneath it.',
+    project_type: 'INDUSTRY_LAB',
+    group_code: 'FPTU-AILAB',
+    leader_email: 'lan.pham@researchos.local',
+    members: [
+      { email: 'dung.tran@researchos.local', role: 'DOMAIN_EXPERT' },
+      { email: 'linh.tran@researchos.local', role: 'STUDENT_RESEARCHER' },
+    ],
+    funding_source: 'Partner factory consortium',
+    budget_amount: 420000000,
+    start_date: '2025-06-01',
+    end_date: '2026-12-31',
+    status: 'IN_PROGRESS',
+  },
+  {
+    code: 'PRJ-VLPR-RETRIEVAL',
+    title: 'A retrieval benchmark for Vietnamese academic corpora',
+    description:
+      'An annotated corpus and an evaluation harness for passage-level retrieval over Vietnamese scientific text.',
+    project_type: 'COLLABORATIVE_RESEARCH',
+    group_code: 'FPTU-VLPR',
+    leader_email: 'minh.nguyen@researchos.local',
+    members: [
+      { email: 'linh.tran@researchos.local', role: 'STUDENT_RESEARCHER' },
+      { email: 'hung.pham@researchos.local', role: 'DATA_ENGINEER' },
+    ],
+    funding_source: 'FPTU Internal Grant',
+    budget_amount: 120000000,
+    start_date: '2025-09-01',
+    end_date: '2026-08-31',
+    status: 'APPROVED',
+  },
+  {
+    code: 'PRJ-CVLAB-DEFECT',
+    title: 'Recall-aware visual inspection of surface defects',
+    description:
+      'Choosing the operating point of a defect detector from the recall a safety case needs, rather than from an average score.',
+    project_type: 'INDUSTRY_LAB',
+    group_code: 'FPTU-CVLAB',
+    leader_email: 'dung.tran@researchos.local',
+    members: [
+      { email: 'son.nguyen@researchos.local', role: 'STUDENT_RESEARCHER' },
+      { email: 'anh.vo@researchos.local', role: 'CO_AUTHOR' },
+    ],
+    funding_source: 'Partner manufacturer',
+    budget_amount: 380000000,
+    start_date: '2025-03-10',
+    end_date: '2026-09-30',
+    status: 'IN_PROGRESS',
+  },
+  {
+    code: 'PRJ-SUSTAIN-EMISSIONS',
+    title: 'A monthly emissions accounting method for mid-sized firms',
+    description:
+      'Deriving a carbon accounting method from measurements a manufacturer already takes every month.',
+    project_type: 'MINISTRY_GRANT',
+    group_code: 'FPTU-SUSTAIN',
+    leader_email: 'thao.le@researchos.local',
+    members: [
+      { email: 'hoa.bui@researchos.local', role: 'CO_PI' },
+      { email: 'khanh.ly@researchos.local', role: 'STUDENT_RESEARCHER' },
+      { email: 'nam.do@researchos.local', role: 'METHODOLOGY_LEAD' },
+    ],
+    funding_source: 'Ministry of Science and Technology',
+    budget_amount: 900000000,
+    start_date: '2025-04-01',
+    end_date: '2027-03-31',
+    status: 'IN_PROGRESS',
+  },
+  {
+    code: 'PRJ-GREENFIN-DISCLOSURE',
+    title: 'What climate disclosure changes about corporate decisions',
+    description:
+      'A panel study of firms before and after a disclosure mandate, and of the governance that mediates it.',
+    project_type: 'UNIVERSITY_GRANT',
+    group_code: 'FPTU-GREENFIN',
+    leader_email: 'hoa.bui@researchos.local',
+    members: [{ email: 'khanh.ly@researchos.local', role: 'DATA_ENGINEER' }],
+    funding_source: 'FPTU Internal Grant',
+    budget_amount: 80000000,
+    start_date: '2024-02-01',
+    end_date: '2025-12-31',
+    status: 'COMPLETED',
+  },
+  {
+    code: 'PRJ-FORECAST-ENERGY',
+    title: 'Probabilistic forecasting of factory energy load',
+    description:
+      'Interval forecasts for a mid-sized manufacturer, evaluated by the scheduling decisions they change.',
+    project_type: 'STATE_GRANT',
+    group_code: 'FPTU-FORECAST',
+    leader_email: 'lan.pham@researchos.local',
+    members: [
+      { email: 'nam.do@researchos.local', role: 'METHODOLOGY_LEAD' },
+      { email: 'son.nguyen@researchos.local', role: 'STUDENT_RESEARCHER' },
+    ],
+    funding_source: 'State science fund',
+    budget_amount: 600000000,
+    start_date: '2025-01-01',
+    end_date: '2026-12-31',
+    status: 'ON_HOLD',
+  },
+  {
+    code: 'PRJ-INDEP-GRAPH',
+    title: 'A citation graph over the faculty publication record',
+    description:
+      'Building and evaluating a graph representation of the faculty record against a text-only baseline.',
+    project_type: 'UNIVERSITY_GRANT',
+    group_code: null,
+    leader_email: 'quang.tran@researchos.local',
+    members: [
+      { email: 'linh.tran@researchos.local', role: 'STUDENT_RESEARCHER' },
+      { email: 'minh.nguyen@researchos.local', role: 'CO_AUTHOR' },
+    ],
+    funding_source: null,
+    budget_amount: null,
+    start_date: '2026-01-10',
+    end_date: '2026-12-31',
+    status: 'PROPOSAL_DRAFT',
+  },
+  {
+    code: 'PRJ-INDEP-LOGISTICS',
+    title: 'Mining logistics records for inventory and route decisions',
+    description:
+      'What a year of delivery records says about stock-out risk, and which signal is worth acting on.',
+    project_type: 'INDUSTRY_LAB',
+    group_code: null,
+    leader_email: 'hung.pham@researchos.local',
+    members: [{ email: 'nam.do@researchos.local', role: 'DOMAIN_EXPERT' }],
+    funding_source: 'Logistics partner',
+    budget_amount: 150000000,
+    start_date: '2025-05-20',
+    end_date: '2026-05-19',
+    status: 'IN_PROGRESS',
+  },
+  {
+    code: 'PRJ-INDEP-GREENFIN-JOINT',
+    title: 'Joint study on the instruments that fund the green transition',
+    description:
+      'Which financial instruments actually move an investment decision, compared across two partner universities.',
+    project_type: 'INTERNATIONAL_JOINT',
+    group_code: null,
+    leader_email: 'hoa.bui@researchos.local',
+    members: [
+      { email: 'thao.le@researchos.local', role: 'CO_PI' },
+      { email: 'nam.do@researchos.local', role: 'CO_AUTHOR' },
+      { email: 'khanh.ly@researchos.local', role: 'STUDENT_RESEARCHER' },
+    ],
+    funding_source: 'International joint fund',
+    budget_amount: 1200000000,
+    start_date: '2026-02-01',
+    end_date: '2028-01-31',
+    status: 'APPROVED',
+  },
+];
+
+/**
  * The demo research majors.
  *
  * A major (lĩnh vực chuyên môn) is the research **subfield** — the
@@ -1194,6 +1388,799 @@ const OUTPUTS = [
       { email: 'hung.pham@researchos.local', name: 'Pham Hung', order: 1, corresponding: true },
       { email: 'nam.do@researchos.local', name: 'Do Nam', order: 2, corresponding: false },
     ],
+  },
+  // ---------------------------------------------------------------------
+  // The extended demo shelf
+  //
+  // The ten works below exercise what the work model can carry: several
+  // work types, a scope that is personal, group or project, a work with
+  // no external url, a work with no topic, and the artifact-to-artifact
+  // links in `output_links` that the `links` field writes after the works
+  // exist.
+  // ---------------------------------------------------------------------
+  {
+    doi: '10.5555/researchos.demo.0013',
+    owner_email: 'quang.tran@researchos.local',
+    title: 'An explainability protocol for operators on the line',
+    abstract:
+      'A study protocol for evaluating model explanations with the operators who act on them, and the disagreements it surfaces.',
+    venue: 'Proceedings of the Conference on Human Factors in Computing',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.CONFERENCE_PAPER,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0013',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-AILAB-EXPLAIN',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-AILAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T12026'],
+    authors: [
+      { email: 'quang.tran@researchos.local', name: 'Tran Quang', order: 1, corresponding: true },
+      { email: 'anh.vo@researchos.local', name: 'Vo Anh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0014',
+    owner_email: 'lan.pham@researchos.local',
+    title: 'A drift benchmark for industrial sensor streams',
+    abstract:
+      'A released dataset of labelled sensor streams with controlled distribution shifts, and the baseline scores of four repair strategies.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DATASET,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0014',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-AILAB-SENSOR',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-AILAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11689'],
+    authors: [
+      { email: 'lan.pham@researchos.local', name: 'Pham Lan', order: 1, corresponding: true },
+      { email: 'linh.tran@researchos.local', name: 'Tran Linh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0015',
+    owner_email: 'lan.pham@researchos.local',
+    title: 'driftbench: the reference implementation',
+    abstract:
+      'The code that builds and evaluates the drift benchmark, released so the scores can be reproduced.',
+    venue: 'Software Heritage',
+    publisher: null,
+    publication_year: 2026,
+    output_type: OutputType.SOFTWARE,
+    external_url: null,
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-AILAB-SENSOR',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-AILAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: [],
+    authors: [
+      { email: 'lan.pham@researchos.local', name: 'Pham Lan', order: 1, corresponding: true },
+      { email: 'hung.pham@researchos.local', name: 'Pham Hung', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0016',
+    owner_email: 'minh.nguyen@researchos.local',
+    title: 'Retrieval evaluation harness for Vietnamese corpora',
+    abstract:
+      'The harness behind the benchmark paper: corpus loaders, retrieval metrics and the annotation format.',
+    venue: 'Software Heritage',
+    publisher: null,
+    publication_year: 2026,
+    output_type: OutputType.SOFTWARE,
+    external_url: 'https://example.org/researchos/vn-retrieval-harness',
+    scope_type: 'GROUP',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-VLPR',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10286'],
+    authors: [
+      { email: 'minh.nguyen@researchos.local', name: 'Nguyen Minh', order: 1, corresponding: true },
+      { email: 'linh.tran@researchos.local', name: 'Tran Linh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0017',
+    owner_email: 'dung.tran@researchos.local',
+    title: 'A surface-defect dataset from two production lines',
+    abstract:
+      'Images and labels from two lines, released with the operating points that were used in the inspection study.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DATASET,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0017',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-CVLAB-DEFECT',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-CVLAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11714'],
+    authors: [
+      { email: 'dung.tran@researchos.local', name: 'Tran Dung', order: 1, corresponding: true },
+      { email: 'son.nguyen@researchos.local', name: 'Nguyen Son', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0018',
+    owner_email: 'thao.le@researchos.local',
+    title: 'Technical report: monthly carbon accounting for four partner firms',
+    abstract:
+      'The measurement set, the derivation of the monthly figures, and the first-year results for four manufacturers.',
+    venue: 'FPTU Technical Report Series',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.REPORT,
+    external_url: null,
+    scope_type: 'GROUP',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-SUSTAIN',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10539', 'https://openalex.org/T11821'],
+    authors: [
+      { email: 'thao.le@researchos.local', name: 'Le Thao', order: 1, corresponding: true },
+      { email: 'khanh.ly@researchos.local', name: 'Ly Khanh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0019',
+    owner_email: 'hoa.bui@researchos.local',
+    title: 'Conference poster: disclosure, boards and climate decisions',
+    abstract:
+      'A one-page summary of the panel study, for the poster session of the finance conference.',
+    venue: 'Annual Finance Conference (poster)',
+    publisher: 'FPTU Press',
+    publication_year: 2025,
+    output_type: OutputType.POSTER,
+    external_url: null,
+    scope_type: 'GROUP',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-GREENFIN',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10019'],
+    authors: [
+      { email: 'hoa.bui@researchos.local', name: 'Bui Hoa', order: 1, corresponding: true },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0020',
+    owner_email: 'nam.do@researchos.local',
+    title: 'A preprint on inventory visibility under uncertain demand',
+    abstract:
+      'The preprint of the supply chain study: visibility below the second tier changes replenishment more than any forecast improvement.',
+    venue: 'arXiv',
+    publisher: 'arXiv',
+    publication_year: 2025,
+    output_type: OutputType.PREPRINT,
+    external_url: 'https://arxiv.org/abs/2501.00020',
+    scope_type: 'PERSONAL',
+    audience: 'FPTU_COMMUNITY',
+    group_code: null,
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10328'],
+    authors: [
+      { email: 'nam.do@researchos.local', name: 'Do Nam', order: 1, corresponding: true },
+      { email: 'lan.pham@researchos.local', name: 'Pham Lan', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0021',
+    owner_email: 'anh.vo@researchos.local',
+    title: 'Anomaly detection in industrial telemetry: a master’s thesis',
+    abstract:
+      'Unsupervised and supervised early-warning signals compared on a year of sensor telemetry, with the lead time each one delivers.',
+    venue: 'FPT University Library',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DISSERTATION,
+    external_url: null,
+    scope_type: 'PERSONAL',
+    audience: 'FPTU_COMMUNITY',
+    group_code: null,
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11512'],
+    authors: [
+      { email: 'anh.vo@researchos.local', name: 'Vo Anh', order: 1, corresponding: true },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0022',
+    owner_email: 'son.nguyen@researchos.local',
+    title: 'Grasping policy checkpoints for a robot near people',
+    abstract:
+      'The trained policy weights and the simulation scenes behind the grasping study, kept for reproduction.',
+    venue: 'Software Heritage',
+    publisher: null,
+    publication_year: 2026,
+    output_type: OutputType.SOFTWARE,
+    external_url: 'https://example.org/researchos/grasp-checkpoints',
+    scope_type: 'PERSONAL',
+    audience: 'FPTU_COMMUNITY',
+    group_code: null,
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10462'],
+    authors: [
+      { email: 'son.nguyen@researchos.local', name: 'Nguyen Son', order: 1, corresponding: true },
+      { email: 'dung.tran@researchos.local', name: 'Tran Dung', order: 2, corresponding: false },
+    ],
+  },
+  // ---------------------------------------------------------------------
+  // The works posted inside a project
+  //
+  // One more work per project, so every project has at least one output of
+  // its own and the project scope is exercised across the whole shelf. A
+  // project work names its parent group when the project has one, because
+  // `access_group_id` is the group the work is reachable through, and a
+  // standalone project names none.
+  // ---------------------------------------------------------------------
+  {
+    doi: '10.5555/researchos.demo.0023',
+    owner_email: 'quang.tran@researchos.local',
+    title: 'The explainability protocol: a field guide',
+    abstract:
+      'A short guide for running the operator interviews, with the question set and the coding scheme.',
+    venue: 'FPTU Technical Report Series',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.REPORT,
+    external_url: null,
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-AILAB-EXPLAIN',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-AILAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T12026'],
+    authors: [
+      { email: 'quang.tran@researchos.local', name: 'Tran Quang', order: 1, corresponding: true },
+      { email: 'anh.vo@researchos.local', name: 'Vo Anh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0024',
+    owner_email: 'lan.pham@researchos.local',
+    title: 'Drift benchmark leaderboard',
+    abstract:
+      'The running scores of the repair strategies on the benchmark, kept up to date as new runs land.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DATASET,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0024',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-AILAB-SENSOR',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-AILAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11689'],
+    authors: [
+      { email: 'lan.pham@researchos.local', name: 'Pham Lan', order: 1, corresponding: true },
+      { email: 'hung.pham@researchos.local', name: 'Pham Hung', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0025',
+    owner_email: 'minh.nguyen@researchos.local',
+    title: 'Annotation guidelines for the Vietnamese retrieval corpus',
+    abstract:
+      'The guidelines the annotators followed, with the edge cases that came up and how they were decided.',
+    venue: 'FPTU Technical Report Series',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.REPORT,
+    external_url: null,
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-VLPR-RETRIEVAL',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-VLPR',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10286'],
+    authors: [
+      { email: 'minh.nguyen@researchos.local', name: 'Nguyen Minh', order: 1, corresponding: true },
+      { email: 'linh.tran@researchos.local', name: 'Tran Linh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0026',
+    owner_email: 'dung.tran@researchos.local',
+    title: 'Inspection operating points for the two lines',
+    abstract:
+      'The operating-point table the inspection study reports, with the recall floor of the safety case for each line.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DATASET,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0026',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-CVLAB-DEFECT',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-CVLAB',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11714'],
+    authors: [
+      { email: 'dung.tran@researchos.local', name: 'Tran Dung', order: 1, corresponding: true },
+      { email: 'son.nguyen@researchos.local', name: 'Nguyen Son', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0027',
+    owner_email: 'thao.le@researchos.local',
+    title: 'The monthly measurement set, as a checklist',
+    abstract:
+      'A one-page checklist of the measurements a factory already takes, with where each one enters the accounting.',
+    venue: 'FPTU Technical Report Series',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.REPORT,
+    external_url: null,
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-SUSTAIN-EMISSIONS',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-SUSTAIN',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10539'],
+    authors: [
+      { email: 'thao.le@researchos.local', name: 'Le Thao', order: 1, corresponding: true },
+      { email: 'khanh.ly@researchos.local', name: 'Ly Khanh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0028',
+    owner_email: 'hoa.bui@researchos.local',
+    title: 'Disclosure panel: the deposed dataset',
+    abstract:
+      'The firm-level panel behind the disclosure study, with the board-quality index and the code that builds it.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2025,
+    output_type: OutputType.DATASET,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0028',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-GREENFIN-DISCLOSURE',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-GREENFIN',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10019'],
+    authors: [
+      { email: 'hoa.bui@researchos.local', name: 'Bui Hoa', order: 1, corresponding: true },
+      { email: 'khanh.ly@researchos.local', name: 'Ly Khanh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0029',
+    owner_email: 'lan.pham@researchos.local',
+    title: 'Energy load curves for the forecasting study',
+    abstract:
+      'Hourly load curves from the manufacturer, anonymised, with the dispatch rules the scheduling cost was replayed on.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DATASET,
+    external_url: 'https://doi.org/10.5555/researchos.demo.0029',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-FORECAST-ENERGY',
+    audience: 'CONTAINER',
+    group_code: 'FPTU-FORECAST',
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T12205'],
+    authors: [
+      { email: 'lan.pham@researchos.local', name: 'Pham Lan', order: 1, corresponding: true },
+      { email: 'nam.do@researchos.local', name: 'Do Nam', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0030',
+    owner_email: 'quang.tran@researchos.local',
+    title: 'citation-graph: the pipeline',
+    abstract:
+      'The pipeline that turns the faculty publication export into a citation graph and embeds it.',
+    venue: 'Software Heritage',
+    publisher: null,
+    publication_year: 2026,
+    output_type: OutputType.SOFTWARE,
+    external_url: 'https://example.org/researchos/citation-graph',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-INDEP-GRAPH',
+    audience: 'CONTAINER',
+    group_code: null,
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11273'],
+    authors: [
+      { email: 'quang.tran@researchos.local', name: 'Tran Quang', order: 1, corresponding: true },
+      { email: 'linh.tran@researchos.local', name: 'Tran Linh', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0031',
+    owner_email: 'hung.pham@researchos.local',
+    title: 'Anonymised delivery records, two suppliers',
+    abstract:
+      'The delivery and stock records the logistics study mined, anonymised and with the stock-outs labelled.',
+    venue: 'ResearchOS Data Repository',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.DATASET,
+    external_url: null,
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-INDEP-LOGISTICS',
+    audience: 'CONTAINER',
+    group_code: null,
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T11912'],
+    authors: [
+      { email: 'hung.pham@researchos.local', name: 'Pham Hung', order: 1, corresponding: true },
+      { email: 'nam.do@researchos.local', name: 'Do Nam', order: 2, corresponding: false },
+    ],
+  },
+  {
+    doi: '10.5555/researchos.demo.0032',
+    owner_email: 'hoa.bui@researchos.local',
+    title: 'Joint working paper: instruments that move an investment decision',
+    abstract:
+      'The working paper of the joint study, comparing which instruments changed a firm decision across the two partners.',
+    venue: 'FPTU Working Paper Series',
+    publisher: 'FPTU Press',
+    publication_year: 2026,
+    output_type: OutputType.PREPRINT,
+    external_url: 'https://example.org/researchos/joint-greenfin-working-paper',
+    scope_type: 'PROJECT',
+    project_code: 'PRJ-INDEP-GREENFIN-JOINT',
+    audience: 'CONTAINER',
+    group_code: null,
+    provenance_tag: 'PAPER',
+    topic_external_ids: ['https://openalex.org/T10047'],
+    authors: [
+      { email: 'hoa.bui@researchos.local', name: 'Bui Hoa', order: 1, corresponding: true },
+      { email: 'thao.le@researchos.local', name: 'Le Thao', order: 2, corresponding: false },
+      { email: 'nam.do@researchos.local', name: 'Do Nam', order: 3, corresponding: false },
+    ],
+  },
+];
+
+/**
+ * The artifact-to-artifact links of the demo shelf.
+ *
+ * A link lives in `output_links` and joins two works by their DOI. The
+ * direction is what the author asserted: the source is the later or the
+ * containing work, the target the earlier or the contained one. The
+ * inverse of a relation is a separate row with its own word, so a
+ * preprint and its published version are two rows.
+ *
+ * `LINKED_ARTICLE` is the one relation the creation flow writes by
+ * itself: the source is the artifact - a dataset, a software, a report -
+ * and the target is the article it belongs to. It has no inverse.
+ */
+const OUTPUT_LINKS = [
+  {
+    source_doi: '10.5555/researchos.demo.0014',
+    target_doi: '10.5555/researchos.demo.0001',
+    link_type: 'LINKED_ARTICLE',
+    created_by_email: 'lan.pham@researchos.local',
+    note: 'The drift benchmark is the dataset behind the robustness study.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0015',
+    target_doi: '10.5555/researchos.demo.0014',
+    link_type: 'SUPPLEMENTS',
+    created_by_email: 'lan.pham@researchos.local',
+    note: 'The reference implementation ships with the benchmark.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0013',
+    target_doi: '10.5555/researchos.demo.0001',
+    link_type: 'DERIVED_FROM',
+    created_by_email: 'quang.tran@researchos.local',
+    note: 'The protocol extends the evaluation the earlier study ran.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0017',
+    target_doi: '10.5555/researchos.demo.0005',
+    link_type: 'LINKED_ARTICLE',
+    created_by_email: 'dung.tran@researchos.local',
+    note: 'The defect dataset is the data behind the inspection paper.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0007',
+    target_doi: '10.5555/researchos.demo.0020',
+    link_type: 'PUBLISHED_VERSION_OF',
+    created_by_email: 'nam.do@researchos.local',
+    note: 'The journal article is the published version of the preprint.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0020',
+    target_doi: '10.5555/researchos.demo.0007',
+    link_type: 'PREPRINT_OF',
+    created_by_email: 'nam.do@researchos.local',
+    note: 'The preprint is the earlier version of the journal article.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0022',
+    target_doi: '10.5555/researchos.demo.0009',
+    link_type: 'LINKED_ARTICLE',
+    created_by_email: 'son.nguyen@researchos.local',
+    note: 'The policy checkpoints are the artifact behind the robotics paper.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0021',
+    target_doi: '10.5555/researchos.demo.0010',
+    link_type: 'DERIVED_FROM',
+    created_by_email: 'anh.vo@researchos.local',
+    note: 'The thesis expands the journal paper into a full study.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0018',
+    target_doi: '10.5555/researchos.demo.0011',
+    link_type: 'LINKED_ARTICLE',
+    created_by_email: 'thao.le@researchos.local',
+    note: 'The technical report is the method behind the accounting paper.',
+  },
+  {
+    source_doi: '10.5555/researchos.demo.0019',
+    target_doi: '10.5555/researchos.demo.0006',
+    link_type: 'LINKED_ARTICLE',
+    created_by_email: 'hoa.bui@researchos.local',
+    note: 'The poster summarises the governance paper.',
+  },
+];
+
+/**
+ * The demo records: the learned knowledge behind the works.
+ *
+ * A record is not a work. It holds the problem, the claim, the method and
+ * the finding, and `record_output_links` joins it to the artifacts that
+ * report it - many to many, because one finding is written up in several
+ * works and one work rests on several findings. Either end may stand
+ * alone.
+ *
+ * The lifecycle is the one `RecordsService` enforces: a record starts as
+ * `DRAFT`, is confirmed once it has a claim and a method, and is validated
+ * by an act somebody performs. `visibility` is a separate axis and is set
+ * here to cover the three levels.
+ *
+ * `lineage_predecessor` names another record by its title; the edge is
+ * written after both records exist, and the successor stands on the
+ * predecessor. A record with no predecessor is a root of the lineage.
+ */
+const RECORDS = [
+  {
+    title: 'Drift repair keeps more accuracy than retraining on the shifted stream',
+    owner_email: 'lan.pham@researchos.local',
+    group_code: 'FPTU-AILAB',
+    project_code: 'PRJ-AILAB-SENSOR',
+    topic_external_id: 'https://openalex.org/T11689',
+    problem_statement:
+      'A deployed classifier loses accuracy when the sensor distribution moves, and retraining needs labels a factory rarely has.',
+    research_questions: [
+      'How much accuracy does a repair strategy recover without new labels?',
+      'Which strategy holds when the shift is gradual rather than abrupt?',
+    ],
+    claim:
+      'A repair strategy recovers most of the lost accuracy without labels, and it holds better under a gradual shift than retraining on the shifted stream.',
+    evidence:
+      'Four strategies compared on the released drift benchmark, with three shift magnitudes and five repetitions each.',
+    methodology:
+      'Controlled distribution shifts on a labelled sensor benchmark; accuracy and calibration measured before and after each repair.',
+    finding:
+      'Repair recovered between 70% and 85% of the lost accuracy without labels, while retraining on the shifted stream overfit the abrupt shift and did worse on the gradual one.',
+    record_status: 'VALIDATED',
+    visibility: 'RESEARCH_GROUP',
+    validation: {
+      validator_email: 'quang.tran@researchos.local',
+      validation_type: 'SUPERVISOR',
+      evidence: 'Read the benchmark protocol and the result tables.',
+    },
+    output_dois: ['10.5555/researchos.demo.0014', '10.5555/researchos.demo.0001'],
+  },
+  {
+    title: 'Interval forecasts change scheduling decisions more than point accuracy does',
+    owner_email: 'lan.pham@researchos.local',
+    group_code: 'FPTU-FORECAST',
+    project_code: 'PRJ-FORECAST-ENERGY',
+    topic_external_id: 'https://openalex.org/T12205',
+    problem_statement:
+      'Schedulers act on the uncertainty of a forecast, not on its point value, so a point-accuracy metric may measure the wrong thing.',
+    research_questions: [
+      'Does interval quality predict the scheduling cost better than point accuracy?',
+    ],
+    claim:
+      'The quality of an interval forecast explains the scheduling cost better than the point accuracy of the same model.',
+    evidence:
+      'Hourly load data from a mid-sized factory, with the scheduling cost replayed for each forecast.',
+    methodology:
+      'Point and interval forecasts of the same models, with the resulting schedule cost computed by the factory dispatch rule.',
+    finding:
+      'Two models with the same point error differed by 12% in scheduling cost, and the difference tracked the interval width rather than the point error.',
+    record_status: 'RESEARCHER_CONFIRMED',
+    visibility: 'FPTU_COMMUNITY',
+    output_dois: ['10.5555/researchos.demo.0004'],
+  },
+  {
+    title: 'Passage-level retrieval metrics rank systems differently from document-level ones',
+    owner_email: 'minh.nguyen@researchos.local',
+    group_code: 'FPTU-VLPR',
+    project_code: 'PRJ-VLPR-RETRIEVAL',
+    topic_external_id: 'https://openalex.org/T10286',
+    problem_statement:
+      'Retrieval over Vietnamese scientific text is evaluated at the document level, while practitioners read passages.',
+    research_questions: [
+      'How much does the metric change when the unit is a passage?',
+      'Do the two levels rank the same systems the same way?',
+    ],
+    claim:
+      'Passage-level metrics reorder the systems that document-level metrics treat as equivalent.',
+    evidence:
+      'Six retrieval systems scored on the annotated corpus at both levels.',
+    methodology:
+      'The same annotated corpus scored at document and passage granularity, with rank correlation between the two.',
+    finding:
+      'The rank correlation between the two levels was 0.6, and the best system at the document level was third at the passage level.',
+    record_status: 'VALIDATED',
+    visibility: 'RESEARCH_GROUP',
+    lineage_predecessor:
+      'Drift repair keeps more accuracy than retraining on the shifted stream',
+    inheritance_type: 'extended_dataset',
+    validation: {
+      validator_email: 'quang.tran@researchos.local',
+      validation_type: 'PEER_REVIEW',
+    },
+    output_dois: ['10.5555/researchos.demo.0008', '10.5555/researchos.demo.0016'],
+  },
+  {
+    title: 'The safety recall of an inspection system is far from an average-score optimum',
+    owner_email: 'dung.tran@researchos.local',
+    group_code: 'FPTU-CVLAB',
+    project_code: 'PRJ-CVLAB-DEFECT',
+    topic_external_id: 'https://openalex.org/T11714',
+    problem_statement:
+      'A safety case needs a recall floor, and a model chosen by average F1 may not meet it.',
+    research_questions: ['What does the recall floor cost in precision on a real line?'],
+    claim:
+      'Choosing the operating point from the recall floor moves it far from the F1 optimum and costs a measurable amount of precision.',
+    evidence: 'Two production lines, with the operating points recorded for each.',
+    methodology:
+      'Operating-point curves on two lines, compared with the point an average F1 would pick.',
+    finding:
+      'The recall floor pushed the operating point to a precision 18 points lower than the F1 optimum on one line and 9 points lower on the other.',
+    record_status: 'VALIDATED',
+    visibility: 'RESEARCH_GROUP',
+    validation: {
+      validator_email: 'quang.tran@researchos.local',
+      validation_type: 'DATA_CHECK',
+      evidence: 'Re-ran the operating-point computation on the released dataset.',
+    },
+    output_dois: ['10.5555/researchos.demo.0005', '10.5555/researchos.demo.0017'],
+  },
+  {
+    title: 'A monthly measurement set is enough for a manufacturer to account for its carbon',
+    owner_email: 'thao.le@researchos.local',
+    group_code: 'FPTU-SUSTAIN',
+    project_code: 'PRJ-SUSTAIN-EMISSIONS',
+    topic_external_id: 'https://openalex.org/T10539',
+    problem_statement:
+      'A mid-sized firm has no sustainability team, so an annual study is the only accounting it can afford.',
+    research_questions: ['Which monthly measurements already taken can carry the accounting?'],
+    claim:
+      'Five measurements a factory already takes every month are enough to account for its emissions within a useful margin.',
+    evidence: 'Four partner firms over one year, compared with their annual figures.',
+    methodology:
+      'Derivation of the monthly figures from existing measurements, checked against the annual accounting of four firms.',
+    finding:
+      'The monthly method agreed with the annual figure within 6% for three firms and 11% for the fourth, whose data had a known gap.',
+    record_status: 'RESEARCHER_CONFIRMED',
+    visibility: 'RESEARCH_GROUP',
+    lineage_predecessor:
+      'The safety recall of an inspection system is far from an average-score optimum',
+    inheritance_type: 'refined_method',
+    output_dois: ['10.5555/researchos.demo.0011', '10.5555/researchos.demo.0018'],
+  },
+  {
+    title: 'Disclosure mandates change the decisions of weakly governed firms most',
+    owner_email: 'hoa.bui@researchos.local',
+    group_code: 'FPTU-GREENFIN',
+    project_code: 'PRJ-GREENFIN-DISCLOSURE',
+    topic_external_id: 'https://openalex.org/T10019',
+    problem_statement:
+      'A disclosure mandate is meant to inform investors, but whether it changes firm behaviour is open.',
+    research_questions: ['Which firms change their decisions after a mandate?'],
+    claim:
+      'The effect of a disclosure mandate concentrates in firms with a weak board rather than in the average firm.',
+    evidence: 'A panel of firms before and after the mandate, with board quality as the split.',
+    methodology:
+      'Difference-in-differences around the mandate, split by a board-quality index.',
+    finding:
+      'The average effect is close to zero, while the weak-board firms moved by a significant margin and the strong-board firms did not.',
+    record_status: 'VALIDATED',
+    visibility: 'FPTU_COMMUNITY',
+    validation: {
+      validator_email: 'thao.le@researchos.local',
+      validation_type: 'REPLICATION',
+      evidence: 'Re-ran the panel regression on the deposited data and got the same sign and magnitude.',
+    },
+    output_dois: ['10.5555/researchos.demo.0006', '10.5555/researchos.demo.0019'],
+  },
+  {
+    title: 'Visibility below the second tier matters more than forecast accuracy',
+    owner_email: 'nam.do@researchos.local',
+    group_code: 'FPTU-FORECAST',
+    topic_external_id: 'https://openalex.org/T10328',
+    problem_statement: 'A planner cannot see a whole supply chain, and the question is which part matters.',
+    research_questions: ['How much does visibility at each tier change replenishment?'],
+    claim:
+      'The visibility a planner gains below the second tier changes the replenishment policy more than any forecast improvement at the same cost.',
+    evidence: 'Simulated multi-tier supply chains with visibility varied tier by tier.',
+    methodology:
+      'A multi-tier simulation with visibility ablated one tier at a time, and the replenishment cost measured for each.',
+    finding:
+      'Second-tier visibility alone accounted for two-thirds of the whole benefit, more than a 20% forecast error improvement.',
+    record_status: 'DRAFT',
+    visibility: 'PRIVATE',
+    output_dois: ['10.5555/researchos.demo.0007', '10.5555/researchos.demo.0020'],
+  },
+  {
+    title: 'A citation graph carries more signal than a bag of words about the same papers',
+    owner_email: 'quang.tran@researchos.local',
+    project_code: 'PRJ-INDEP-GRAPH',
+    topic_external_id: 'https://openalex.org/T11273',
+    problem_statement:
+      'The faculty record is usually searched as text, though the citations between its papers are available.',
+    research_questions: ['How much does the citation graph add over the text alone?'],
+    claim:
+      'A graph representation of the faculty record retrieves related work better than a text-only baseline.',
+    evidence: 'The faculty publication record, evaluated against a held-out set of related pairs.',
+    methodology:
+      'A citation graph embedded with a graph learning method, compared with a text embedding of the same papers.',
+    finding:
+      'The graph model improved recall at ten by a third over the text baseline, with the gain concentrated in older papers.',
+    record_status: 'RESEARCHER_CONFIRMED',
+    visibility: 'FPTU_COMMUNITY',
+    output_dois: [],
+  },
+  {
+    title: 'Delivery-time variance predicts a stock-out better than the demand forecast',
+    owner_email: 'hung.pham@researchos.local',
+    project_code: 'PRJ-INDEP-LOGISTICS',
+    topic_external_id: 'https://openalex.org/T11912',
+    problem_statement: 'A stock-out is blamed on demand, but the delivery may be what actually moves.',
+    research_questions: ['Which signal predicts a stock-out earlier?'],
+    claim: 'The variance of delivery time predicts a stock-out earlier than the demand forecast does.',
+    evidence: 'One year of logistics records from two suppliers.',
+    methodology:
+      'Predictive comparison of delivery variance and demand forecast against the observed stock-outs.',
+    finding:
+      'Delivery variance raised the alarm 4 days earlier on average, with fewer false positives.',
+    record_status: 'RESEARCHER_CONFIRMED',
+    visibility: 'PRIVATE',
+    output_dois: ['10.5555/researchos.demo.0012'],
+  },
+  {
+    title: 'A learned grasp policy fails more safely when the failure is detected mid-motion',
+    owner_email: 'son.nguyen@researchos.local',
+    group_code: 'FPTU-CVLAB',
+    topic_external_id: 'https://openalex.org/T10462',
+    problem_statement: 'A grasp that fails while moving toward a person is the dangerous case.',
+    research_questions: ['Does mid-motion failure detection change the safety behaviour?'],
+    claim:
+      'Detecting a failing grasp mid-motion, rather than at contact, changes the policy into a safe stop.',
+    evidence: 'Hardware trials with the failure injected at several points in the motion.',
+    methodology:
+      'A grasping policy trained in simulation, transferred to hardware, with the failure injected at chosen moments.',
+    finding:
+      'Mid-motion detection let the policy stop before contact in every trial, while contact-time detection did so in half of them.',
+    record_status: 'VALIDATED',
+    visibility: 'FPTU_COMMUNITY',
+    lineage_predecessor:
+      'Visibility below the second tier matters more than forecast accuracy',
+    inheritance_type: 'replicated_result',
+    validation: {
+      validator_email: 'dung.tran@researchos.local',
+      validation_type: 'METHOD_REVIEW',
+    },
+    output_dois: ['10.5555/researchos.demo.0009', '10.5555/researchos.demo.0022'],
   },
 ];
 
@@ -2161,7 +3148,13 @@ async function seedOpportunities(prisma, idsByEmail, idsByCode) {
  * use a partial index as an `ON CONFLICT` target, so the statement would
  * fail with `42P10`.
  */
-async function seedOutputs(prisma, idsByEmail, idsByCode, idsByTopicExternalId) {
+async function seedOutputs(
+  prisma,
+  idsByEmail,
+  idsByCode,
+  idsByProjectCode,
+  idsByTopicExternalId,
+) {
   const now = new Date();
 
   for (const output of OUTPUTS) {
@@ -2177,10 +3170,23 @@ async function seedOutputs(prisma, idsByEmail, idsByCode, idsByTopicExternalId) 
       fail(`The publication "${output.title}" has no group.`);
     }
 
-    const scopeGroupId = output.scope_type === 'GROUP' ? accessGroupId : null;
+    const scopeGroupId =
+      output.scope_type === 'GROUP'
+        ? accessGroupId
+        : output.scope_type === 'PROJECT'
+          ? accessGroupId
+          : null;
 
     if (output.scope_type === 'GROUP' && !scopeGroupId) {
       fail(`The publication "${output.title}" has no group.`);
+    }
+
+    const scopeProjectId = output.project_code
+      ? idsByProjectCode.get(output.project_code)
+      : null;
+
+    if (output.scope_type === 'PROJECT' && !scopeProjectId) {
+      fail(`The publication "${output.title}" has no project.`);
     }
 
     const outputRow = await prisma.research_outputs.upsert({
@@ -2192,6 +3198,7 @@ async function seedOutputs(prisma, idsByEmail, idsByCode, idsByTopicExternalId) 
         sharing_status: 'DRAFT',
         scope_type: output.scope_type,
         scope_group_id: scopeGroupId,
+        scope_project_id: scopeProjectId,
         audience: output.audience,
         access_group_id: accessGroupId,
         provenance_tag: output.provenance_tag,
@@ -2235,7 +3242,7 @@ async function seedOutputs(prisma, idsByEmail, idsByCode, idsByTopicExternalId) 
           publisher: output.publisher,
           publication_year: output.publication_year,
           publication_status: 'PUBLISHED',
-          output_type: OutputType.ARTICLE,
+          output_type: output.output_type ?? OutputType.ARTICLE,
           external_url: output.external_url,
           authors_snapshot: authorsSnapshot,
           created_by: ownerId,
@@ -2515,6 +3522,381 @@ async function seedFollows(prisma, idsByEmail, idsByCode) {
   }
 }
 
+/**
+ * Writes the projects and their members.
+ *
+ * A project has no leader column: leadership is a `project_members` row
+ * whose `membership_role` is `PROJECT_LEADER` (the migration
+ * `20261206130100_lead_in_member_tables` moved it there). The contribution
+ * role and the membership role are two separate axes, and the leader row
+ * carries both.
+ *
+ * The trigger `guard_project_leader_eligibility` refuses a leader who is
+ * not an active researcher, and the primary leader is the oldest
+ * PROJECT_LEADER row, so the leader is written FIRST, with an explicit
+ * `joined_at`, before the other members.
+ *
+ * A group project also writes a milestone, because a record may point at
+ * one through `(milestone_id, project_id)`.
+ */
+async function seedProjects(prisma, idsByEmail, idsByCode) {
+  const idsByCode_ = new Map();
+
+  for (const project of PROJECTS) {
+    const leaderId = idsByEmail.get(project.leader_email);
+
+    if (!leaderId) {
+      fail(`The project ${project.code} has no leader account.`);
+    }
+
+    const groupId = project.group_code ? idsByCode.get(project.group_code) : null;
+
+    if (project.group_code && !groupId) {
+      fail(`The project ${project.code} has no group.`);
+    }
+
+    const data = {
+      code: project.code,
+      title: project.title,
+      description: project.description,
+      project_type: project.project_type,
+      group_id: groupId,
+      funding_source: project.funding_source,
+      budget_amount:
+        project.budget_amount === null || project.budget_amount === undefined
+          ? null
+          : project.budget_amount,
+      start_date: project.start_date ? new Date(project.start_date) : null,
+      end_date: project.end_date ? new Date(project.end_date) : null,
+      status: project.status,
+      archived_at: null,
+    };
+
+    const row = await prisma.research_projects.upsert({
+      where: { code: project.code },
+      create: data,
+      update: {
+        title: data.title,
+        description: data.description,
+        project_type: data.project_type,
+        group_id: data.group_id,
+        funding_source: data.funding_source,
+        budget_amount: data.budget_amount,
+        start_date: data.start_date,
+        end_date: data.end_date,
+        status: data.status,
+        archived_at: null,
+      },
+    });
+
+    idsByCode_.set(project.code, row.id);
+
+    // The leader goes first: the primary leader of a project is the oldest
+    // PROJECT_LEADER row, and the other rows are written after it.
+    const leaderJoinedAt = new Date(Date.UTC(2025, 0, 1, 9, 0, 0));
+
+    await prisma.project_members.upsert({
+      where: { project_id_user_id: { project_id: row.id, user_id: leaderId } },
+      create: {
+        project_id: row.id,
+        user_id: leaderId,
+        role: 'CO_PI',
+        membership_role: 'PROJECT_LEADER',
+        joined_at: leaderJoinedAt,
+      },
+      update: { role: 'CO_PI', membership_role: 'PROJECT_LEADER' },
+    });
+
+    let offset = 0;
+
+    for (const member of project.members) {
+      const userId = idsByEmail.get(member.email);
+
+      if (!userId) {
+        fail(`The member ${member.email} of ${project.code} has no account.`);
+      }
+
+      offset += 1;
+
+      await prisma.project_members.upsert({
+        where: { project_id_user_id: { project_id: row.id, user_id: userId } },
+        create: {
+          project_id: row.id,
+          user_id: userId,
+          role: member.role,
+          membership_role: 'MEMBER',
+          joined_at: new Date(leaderJoinedAt.getTime() + offset * 86400000),
+        },
+        update: { role: member.role, membership_role: 'MEMBER' },
+      });
+    }
+
+    // One milestone per project, so a record can be attached to it.
+    const existingMilestone = await prisma.project_milestones.findFirst({
+      where: { project_id: row.id, title: 'First results' },
+    });
+
+    if (!existingMilestone) {
+      await prisma.project_milestones.create({
+        data: {
+          project_id: row.id,
+          title: 'First results',
+          due_date: new Date(project.end_date ?? '2026-12-31'),
+          status: 'ON_TRACK',
+          stage: 'IN_PROGRESS',
+          owner_id: leaderId,
+          position: 0,
+        },
+      });
+    }
+  }
+
+  return idsByCode_;
+}
+
+/**
+ * Writes the artifact-to-artifact links.
+ *
+ * The two works are resolved by their DOI, because the seed never knows a
+ * uuid. The direction is the one the author asserted, and the row is
+ * written with `created_by` set to the person who made the assertion.
+ *
+ * The pair is unique per link type (`uq_output_link`), so a link that is
+ * already there is skipped.
+ */
+async function seedOutputLinks(prisma, idsByEmail) {
+  for (const link of OUTPUT_LINKS) {
+    const source = await prisma.research_outputs.findUnique({
+      where: { doi: link.source_doi },
+      select: { id: true },
+    });
+
+    const target = await prisma.research_outputs.findUnique({
+      where: { doi: link.target_doi },
+      select: { id: true },
+    });
+
+    if (!source || !target) {
+      fail(
+        `The output link ${link.source_doi} → ${link.target_doi} has a missing work.`,
+      );
+    }
+
+    const createdById = idsByEmail.get(link.created_by_email) ?? null;
+
+    await prisma.output_links.upsert({
+      where: {
+        source_output_id_target_output_id_link_type: {
+          source_output_id: source.id,
+          target_output_id: target.id,
+          link_type: link.link_type,
+        },
+      },
+      create: {
+        source_output_id: source.id,
+        target_output_id: target.id,
+        link_type: link.link_type,
+        created_by: createdById,
+        note: link.note,
+      },
+      update: { note: link.note },
+    });
+  }
+}
+
+/**
+ * Writes the records, their validations, their work links and their
+ * lineage.
+ *
+ * A record has no unique business key, so it is found by its title, which
+ * the demo titles keep unique. The lifecycle is written directly rather
+ * than stepped through the API: the seed writes the state the demo needs,
+ * and the statuses are the ones the API would have reached.
+ *
+ * The order matters:
+ *
+ * 1. Every record is written first, so a lineage edge can name any other
+ *    record.
+ * 2. The validation is written after the record, and the status is the one
+ *    a validation implies (`VALIDATED`).
+ * 3. The lineage is written last, because it points at another record.
+ */
+async function seedRecords(prisma, idsByEmail, idsByCode, idsByProjectCode) {
+  const idsByTitle = new Map();
+
+  for (const record of RECORDS) {
+    const ownerId = idsByEmail.get(record.owner_email);
+
+    if (!ownerId) {
+      fail(`The record "${record.title}" has no owner account.`);
+    }
+
+    const groupId = record.group_code ? idsByCode.get(record.group_code) : null;
+
+    if (record.group_code && !groupId) {
+      fail(`The record "${record.title}" has no group.`);
+    }
+
+    const projectId = record.project_code
+      ? idsByProjectCode.get(record.project_code)
+      : null;
+
+    if (record.project_code && !projectId) {
+      fail(`The record "${record.title}" has no project.`);
+    }
+
+    const milestone = projectId
+      ? await prisma.project_milestones.findFirst({
+          where: { project_id: projectId },
+          orderBy: { position: 'asc' },
+          select: { id: true },
+        })
+      : null;
+
+    let topicId = null;
+
+    if (record.topic_external_id) {
+      const topic = await prisma.research_topics.findUnique({
+        where: {
+          source_external_id: { source: 'OPENALEX', external_id: record.topic_external_id },
+        },
+        select: { id: true },
+      });
+
+      topicId = topic?.id ?? null;
+
+      if (!topicId) {
+        fail(`The topic ${record.topic_external_id} of "${record.title}" was not seeded.`);
+      }
+    }
+
+    /*
+     * The group-scoped visibility names a group, which the check
+     * `ck_record_group_scope` enforces. A record that is group-scoped but
+     * belongs to no group falls back to the project's group.
+     */
+    const visibilityGroupId =
+      record.visibility === 'RESEARCH_GROUP'
+        ? (groupId ?? null)
+        : null;
+
+    if (record.visibility === 'RESEARCH_GROUP' && !visibilityGroupId) {
+      fail(`The record "${record.title}" is group-scoped but has no group.`);
+    }
+
+    const data = {
+      title: record.title,
+      owner_id: ownerId,
+      group_id: groupId,
+      project_id: projectId,
+      milestone_id: milestone?.id ?? null,
+      topic_id: topicId,
+      problem_statement: record.problem_statement ?? null,
+      research_questions: record.research_questions ?? [],
+      claim: record.claim ?? null,
+      evidence: record.evidence ?? null,
+      methodology: record.methodology ?? null,
+      finding: record.finding ?? null,
+      record_status: record.record_status,
+      visibility: record.visibility,
+      pub_status: 'UNPUBLISHED',
+      provenance_tag: 'HUMAN',
+    };
+
+    const existing = await prisma.research_records.findFirst({
+      where: { title: record.title },
+    });
+
+    const row = existing
+      ? await prisma.research_records.update({ where: { id: existing.id }, data })
+      : await prisma.research_records.create({ data });
+
+    idsByTitle.set(record.title, row.id);
+
+    if (record.validation) {
+      const validatorId = idsByEmail.get(record.validation.validator_email);
+
+      if (!validatorId) {
+        fail(`The validation of "${record.title}" has no validator account.`);
+      }
+
+      await prisma.record_validations.upsert({
+        where: {
+          record_id_validator_id_validation_type: {
+            record_id: row.id,
+            validator_id: validatorId,
+            validation_type: record.validation.validation_type,
+          },
+        },
+        create: {
+          record_id: row.id,
+          validator_id: validatorId,
+          validation_type: record.validation.validation_type,
+          evidence: record.validation.evidence ?? null,
+          note: record.validation.note ?? null,
+        },
+        update: {
+          evidence: record.validation.evidence ?? null,
+          note: record.validation.note ?? null,
+        },
+      });
+    }
+
+    for (const doi of record.output_dois ?? []) {
+      const output = await prisma.research_outputs.findUnique({
+        where: { doi },
+        select: { id: true },
+      });
+
+      if (!output) {
+        fail(`The output ${doi} of "${record.title}" was not seeded.`);
+      }
+
+      await prisma.record_output_links.upsert({
+        where: {
+          output_id_record_id: { output_id: output.id, record_id: row.id },
+        },
+        create: {
+          output_id: output.id,
+          record_id: row.id,
+          created_by: ownerId,
+        },
+        update: {},
+      });
+    }
+  }
+
+  // The lineage is written once every record exists, so an edge may name
+  // any other record.
+  for (const record of RECORDS) {
+    if (!record.lineage_predecessor) {
+      continue;
+    }
+
+    const successorId = idsByTitle.get(record.title);
+    const predecessorId = idsByTitle.get(record.lineage_predecessor);
+
+    if (!successorId || !predecessorId) {
+      fail(`The lineage of "${record.title}" names a record that was not seeded.`);
+    }
+
+    const existing = await prisma.record_lineage.findFirst({
+      where: { successor_record_id: successorId, predecessor_record_id: predecessorId },
+    });
+
+    if (!existing) {
+      await prisma.record_lineage.create({
+        data: {
+          successor_record_id: successorId,
+          predecessor_record_id: predecessorId,
+          inheritance_type: record.inheritance_type ?? 'refined_method',
+          rbl_origin_flag: false,
+        },
+      });
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The run
 // ---------------------------------------------------------------------------
@@ -2545,6 +3927,10 @@ export async function seedDemoRecords(prisma, idsByTopicExternalId) {
   const idsByCode = await seedGroups(prisma, idsByEmail);
 
   log('');
+  log('Seeding the demo projects ...');
+  const idsByProjectCode = await seedProjects(prisma, idsByEmail, idsByCode);
+
+  log('');
   log('Seeding the demo research directions ...');
   await seedDirections(prisma, idsByCode, idsByTopicExternalId);
 
@@ -2562,7 +3948,21 @@ export async function seedDemoRecords(prisma, idsByTopicExternalId) {
 
   log('');
   log('Seeding the demo publications ...');
-  await seedOutputs(prisma, idsByEmail, idsByCode, idsByTopicExternalId);
+  await seedOutputs(
+    prisma,
+    idsByEmail,
+    idsByCode,
+    idsByProjectCode,
+    idsByTopicExternalId,
+  );
+
+  log('');
+  log('Seeding the demo output links ...');
+  await seedOutputLinks(prisma, idsByEmail);
+
+  log('');
+  log('Seeding the demo records ...');
+  await seedRecords(prisma, idsByEmail, idsByCode, idsByProjectCode);
 
   log('');
   log('Seeding the demo applications ...');
@@ -2601,6 +4001,12 @@ export async function readDemoTopicIds(prisma) {
     }
   }
 
+  for (const record of RECORDS) {
+    if (record.topic_external_id) {
+      externalIds.add(record.topic_external_id);
+    }
+  }
+
   const topics = await prisma.research_topics.findMany({
     where: { source: 'OPENALEX', external_id: { in: [...externalIds] } },
     select: { id: true, external_id: true },
@@ -2626,10 +4032,15 @@ export async function reportCounts(prisma) {
     users,
     profiles,
     groups,
+    projects,
     directions,
     interests,
     opportunities,
     outputs,
+    outputLinks,
+    records,
+    recordOutputLinks,
+    recordLineage,
     applications,
     follows,
     searchIndex,
@@ -2640,10 +4051,15 @@ export async function reportCounts(prisma) {
     prisma.users.count(),
     prisma.researcher_profiles.count(),
     prisma.research_groups.count(),
+    prisma.research_projects.count(),
     prisma.group_directions.count(),
     prisma.research_interests.count(),
     prisma.research_opportunities.count(),
     prisma.research_outputs.count(),
+    prisma.output_links.count(),
+    prisma.research_records.count(),
+    prisma.record_output_links.count(),
+    prisma.record_lineage.count(),
     prisma.opportunity_applications.count(),
     prisma.user_follows.count(),
     prisma.search_index.count(),
@@ -2657,10 +4073,15 @@ export async function reportCounts(prisma) {
   log(`  users                 ${users}`);
   log(`  researcher_profiles   ${profiles}`);
   log(`  research_groups       ${groups}`);
+  log(`  research_projects     ${projects}`);
   log(`  group_directions      ${directions}`);
   log(`  research_interests    ${interests}`);
   log(`  opportunities         ${opportunities}`);
   log(`  research_outputs      ${outputs}`);
+  log(`  output_links          ${outputLinks}`);
+  log(`  research_records      ${records}`);
+  log(`  record_output_links   ${recordOutputLinks}`);
+  log(`  record_lineage        ${recordLineage}`);
   log(`  applications          ${applications}`);
   log(`  follows               ${follows}`);
   log(`  search_index          ${searchIndex}`);
