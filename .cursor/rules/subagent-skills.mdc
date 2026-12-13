@@ -1,0 +1,20 @@
+---
+description: Remind subagents to read the relevant skills before starting their task
+alwaysApply: true
+---
+
+# Subagents Must Use the Relevant Skills
+
+Whenever you delegate work to a subagent, include an explicit instruction in the
+subagent's prompt to first read and follow the relevant skills from the
+available skills list (e.g. `researchos-api-endpoint`, `researchos-contract`,
+`researchos-ui`, `researchos-forms`, `researchos-localization` for this repo).
+
+Example line to include in every subagent prompt:
+
+> Before starting, check the available skills list and read the SKILL.md of any
+> skill relevant to this task (e.g. researchos-api-endpoint for API changes,
+> researchos-contract for response envelope work), then follow its instructions.
+
+Name the specific skills that apply to the task when you know them, rather than
+leaving it generic.

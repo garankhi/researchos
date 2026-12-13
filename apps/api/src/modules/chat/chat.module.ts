@@ -6,6 +6,7 @@ import { ChatAttachmentsController } from './chat-attachments.controller.js';
 import { ChatAttachmentsService } from './chat-attachments.service.js';
 import { ChatController } from './chat.controller.js';
 import { ChatGateway } from './chat.gateway.js';
+import { ChatProvisioningService } from './chat-provisioning.service.js';
 import { ChatService } from './chat.service.js';
 
 @Module({
@@ -13,10 +14,11 @@ import { ChatService } from './chat.service.js';
   controllers: [ChatController, ChatAttachmentsController],
   providers: [
     ChatService,
+    ChatProvisioningService,
     ChatAttachmentsService,
     ChatAttachmentSweeper,
     ChatGateway,
   ],
-  exports: [ChatService],
+  exports: [ChatService, ChatProvisioningService],
 })
 export class ChatModule {}

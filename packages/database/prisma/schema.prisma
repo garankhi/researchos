@@ -18,6 +18,8 @@ enum notification_type {
   DIRECT_MESSAGE
   GROUP_MEMBER_ADDED
   GROUP_MEMBER_REMOVED
+  PROJECT_MEMBER_ADDED
+  PROJECT_MEMBER_REMOVED
   GROUP_OUTPUT_REQUESTED
   GROUP_OUTPUT_ACCEPTED
   GROUP_OUTPUT_REJECTED
@@ -37,6 +39,7 @@ enum notification_type {
 enum notification_subject_type {
   OUTPUT
   GROUP
+  PROJECT
   OPPORTUNITY
   SEMINAR
   MESSAGE
@@ -908,6 +911,7 @@ model research_groups {
   resource_handovers       resource_handovers[]
   research_outputs_scope   research_outputs[]         @relation("research_outputs_scope_group_id")
   recordFiles              record_files[]
+  chat_conversations       chat_conversations[]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -1045,6 +1049,7 @@ model research_projects {
   research_records       research_records[]
   research_updates       research_updates[]
   research_outputs_scope research_outputs[]       @relation("research_outputs_scope_project_id")
+  chat_conversations     chat_conversations[]
 
   @@index([created_at], map: "idx_research_projects_active", where: raw("(archived_at IS NULL)"))
   @@index([direction_id], map: "idx_research_projects_direction")
@@ -2213,20 +2218,30 @@ enum chat_receipt_status {
   FAILED
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model chat_conversations {
   id                             String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title                          String?                          @db.VarChar(120)
   type                           chat_conversation_type           @default(DIRECT)
   created_by                     String                           @db.Uuid
+  group_id                       String?                          @db.Uuid
+  project_id                     String?                          @db.Uuid
   created_at                     DateTime                         @default(now()) @db.Timestamptz(6)
   updated_at                     DateTime                         @default(now()) @db.Timestamptz(6)
   archived_at                    DateTime?                        @db.Timestamptz(6)
   users                          users                            @relation(fields: [created_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  research_groups                research_groups?                 @relation(fields: [group_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  research_projects              research_projects?               @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   chat_conversation_participants chat_conversation_participants[]
   chat_messages                  chat_messages[]
   chat_message_mentions          chat_message_mentions[]
   chat_message_attachments       chat_message_attachments[]
 
+  /// A group has at most one conversation, and a project has at most one.
+  /// The partial unique indexes keep the direct conversations (both columns
+  /// NULL) out of the constraint.
+  @@unique([group_id], map: "uq_chat_conversations_group", where: raw("(group_id IS NOT NULL)"))
+  @@unique([project_id], map: "uq_chat_conversations_project", where: raw("(project_id IS NOT NULL)"))
   @@index([created_by], map: "idx_chat_conversations_created_by")
   @@index([archived_at], map: "idx_chat_conversations_archived_at")
   @@index([updated_at], map: "idx_chat_conversations_active", where: raw("(archived_at IS NULL)"))
