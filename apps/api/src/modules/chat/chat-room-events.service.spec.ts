@@ -11,9 +11,7 @@ function makeHarness() {
     joinUserToConversation: vi.fn().mockResolvedValue(undefined),
     removeUserFromConversation: vi.fn().mockResolvedValue(undefined),
   };
-  const service = new ChatRoomEventsService(
-    gateway as unknown as ChatGateway,
-  );
+  const service = new ChatRoomEventsService(gateway as unknown as ChatGateway);
   return { service, gateway };
 }
 

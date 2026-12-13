@@ -147,8 +147,7 @@ describe('Project membership notifications', () => {
       recipient,
     );
     expect(
-      (await notify('PROJECT_MEMBER_ADDED', { recipientId: actor }))
-        .recipients,
+      (await notify('PROJECT_MEMBER_ADDED', { recipientId: actor })).recipients,
     ).toEqual([]);
     // An inactive user is skipped, but only once the actor is not the reason.
     db.prepare('UPDATE users SET is_active = 0 WHERE id = ?').run(recipient);

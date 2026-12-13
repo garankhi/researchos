@@ -343,7 +343,9 @@ export class ProjectsService {
           data: {
             code,
             title: dto.title.trim(),
-            description: dto.description?.trim() ? dto.description.trim() : null,
+            description: dto.description?.trim()
+              ? dto.description.trim()
+              : null,
             project_type: dto.projectType,
             group_id: groupId,
             direction_id: dto.directionId ?? null,

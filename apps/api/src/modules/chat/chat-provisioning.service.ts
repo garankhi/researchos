@@ -109,11 +109,7 @@ export class ChatProvisioningService {
     scopeId: string,
     userId: string,
   ): Promise<void> {
-    const conversationId = await this.requireConversationId(
-      tx,
-      scope,
-      scopeId,
-    );
+    const conversationId = await this.requireConversationId(tx, scope, scopeId);
 
     await tx.chat_conversation_participants.createMany({
       data: [
@@ -198,9 +194,7 @@ export class ChatProvisioningService {
   ): Promise<void> {
     const conversation = await this.requireConversation(tx, scope, scopeId);
     const nextRole =
-      role === 'OWNER'
-        ? ChatParticipantRole.OWNER
-        : ChatParticipantRole.MEMBER;
+      role === 'OWNER' ? ChatParticipantRole.OWNER : ChatParticipantRole.MEMBER;
 
     const target = await tx.chat_conversation_participants.findUnique({
       where: {
