@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '@researchos/database';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { GroupDiscoveryScope } from './dto/list-discoverable-groups.query.dto.js';
 import { GroupsService } from './groups.service.js';
@@ -42,6 +43,10 @@ describe('GroupsService.discover', () => {
         {
           provide: AccessService,
           useValue: { effectiveRoles: vi.fn() },
+        },
+        {
+          provide: ChatProvisioningService,
+          useValue: { ensureScopeConversation: vi.fn() },
         },
       ],
     }).compile();

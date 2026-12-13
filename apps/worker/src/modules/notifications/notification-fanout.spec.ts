@@ -39,6 +39,131 @@ describe('Notification locale resolution', () => {
   });
 });
 
+describe('Project membership notifications', () => {
+  const recipient = randomUUID();
+  const actor = randomUUID();
+  const project = randomUUID();
+  const archived = randomUUID();
+  const eventId = randomUUID();
+  let db: DatabaseSync;
+
+  beforeEach(() => {
+    db = new DatabaseSync(':memory:');
+    db.exec(`
+      CREATE TABLE users (id TEXT PRIMARY KEY, is_active INTEGER);
+      CREATE TABLE research_projects (id TEXT PRIMARY KEY, archived_at TEXT);
+      CREATE TABLE project_members (project_id TEXT, user_id TEXT);
+    `);
+    db.prepare('INSERT INTO users VALUES (?, 1)').run(recipient);
+    db.prepare('INSERT INTO users VALUES (?, 1)').run(actor);
+    db.prepare('INSERT INTO research_projects VALUES (?, NULL)').run(project);
+    db.prepare('INSERT INTO research_projects VALUES (?, ?)').run(
+      archived,
+      'today',
+    );
+  });
+
+  afterEach(() => db.close());
+
+  async function notify(
+    eventType: 'PROJECT_MEMBER_ADDED' | 'PROJECT_MEMBER_REMOVED',
+    overrides: Record<string, string | undefined> = {},
+    subjectId = project,
+  ) {
+    const query = vi.fn(
+      (parts: TemplateStringsArray, ...values: SQLInputValue[]) => {
+        const sql = parts.join('?');
+        if (sql.includes('FOR UPDATE')) return [{ id: eventId }];
+        return db
+          .prepare(sql.replaceAll('::uuid', '').replaceAll('::text', ''))
+          .all(...values);
+      },
+    );
+    const create = vi.fn(
+      ({ data }: { data: { recipient_id: string }[] }) => data,
+    );
+    const tx = {
+      $queryRaw: query,
+      notification_events: {
+        findUniqueOrThrow: () => ({
+          event_type: eventType,
+          subject_type: 'PROJECT',
+          subject_id: subjectId,
+          actor_id: actor,
+          payload: {
+            link: `/projects/${project}`,
+            recipientId: recipient,
+            ...overrides,
+          },
+        }),
+        update: vi.fn(),
+      },
+      users: { findUnique: () => null },
+      notification_preferences: { findMany: () => [] },
+      push_devices: { findMany: () => [] },
+      notifications: { createManyAndReturn: create },
+      notification_deliveries: { createMany: vi.fn() },
+    };
+    await fanOutNotification(tx as unknown as Prisma.TransactionClient, {
+      eventId,
+    });
+    expect(create).toHaveBeenCalledOnce();
+    return {
+      recipients: create.mock.calls[0][0].data.map((row) => row.recipient_id),
+      eligibilityQueries: query.mock.calls.length - 1,
+    };
+  }
+
+  it('reaches a member on ADDED and a non-member on REMOVED', async () => {
+    db.prepare('INSERT INTO project_members VALUES (?, ?)').run(
+      project,
+      recipient,
+    );
+    expect(await notify('PROJECT_MEMBER_ADDED')).toEqual({
+      recipients: [recipient],
+      eligibilityQueries: 1,
+    });
+    // The REMOVED event is emitted after the row is gone.
+    db.prepare('DELETE FROM project_members').run();
+    expect(await notify('PROJECT_MEMBER_REMOVED')).toEqual({
+      recipients: [recipient],
+      eligibilityQueries: 1,
+    });
+  });
+
+  it('skips the wrong side of the membership change', async () => {
+    db.prepare('INSERT INTO project_members VALUES (?, ?)').run(
+      project,
+      recipient,
+    );
+    expect((await notify('PROJECT_MEMBER_REMOVED')).recipients).toEqual([]);
+    db.prepare('DELETE FROM project_members').run();
+    expect((await notify('PROJECT_MEMBER_ADDED')).recipients).toEqual([]);
+  });
+
+  it('skips an archived project, an inactive user and the actor', async () => {
+    db.prepare('INSERT INTO project_members VALUES (?, ?)').run(
+      project,
+      recipient,
+    );
+    expect(
+      (await notify('PROJECT_MEMBER_ADDED', { recipientId: actor }))
+        .recipients,
+    ).toEqual([]);
+    db.prepare('UPDATE users SET is_active = 0 WHERE id = ?').run(recipient);
+    expect((await notify('PROJECT_MEMBER_ADDED')).recipients).toEqual([]);
+    db.prepare('UPDATE users SET is_active = 1 WHERE id = ?').run(recipient);
+    // An archived project sends nothing even to an active member.
+    db.prepare('INSERT INTO project_members VALUES (?, ?)').run(
+      archived,
+      recipient,
+    );
+    expect(
+      (await notify('PROJECT_MEMBER_ADDED', {}, archived)).recipients,
+    ).toEqual([]);
+  });
+});
+
 describe('Private file access notifications', () => {
   const owner = randomUUID();
   const requester = randomUUID();
