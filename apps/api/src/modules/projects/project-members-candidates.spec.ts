@@ -3,6 +3,7 @@ import { HttpStatus } from '@nestjs/common';
 import { PrismaService, ProjectStatus } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import { ProjectsService } from './projects.service.js';
 
@@ -63,9 +64,11 @@ function setup() {
       meta: { page: 1, limit: 20, total: 0 },
     }),
   };
+  // The candidate read never touches the chat room, so the double is empty.
   const service = new ProjectsService(
     prisma as unknown as PrismaService,
     discovery as unknown as DiscoveryService,
+    {} as unknown as ChatProvisioningService,
   );
 
   return { service, tx, discovery };
