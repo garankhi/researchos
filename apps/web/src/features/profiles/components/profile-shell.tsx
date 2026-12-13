@@ -17,6 +17,7 @@ import { useProfileGroups } from '../hooks/use-profile-groups';
 import { useProfileInterests } from '../hooks/use-profile-interests';
 import { useProfileOutputs } from '../hooks/use-profile-outputs';
 import { useProfileProjects } from '../hooks/use-profile-projects';
+import { useProfileRecords } from '../hooks/use-profile-records';
 import type { ProfileTab, PublicProfileTab } from '../types';
 import { ProfileEditDialog } from './profile-edit-dialog';
 import { ProfileHeader } from './profile-header';
@@ -29,6 +30,7 @@ import { ProfileOpenAlexTab } from './tabs/profile-openalex-tab';
 import { ProfileOutputsTab } from './tabs/profile-outputs-tab';
 import { ProfileOverviewTab } from './tabs/profile-overview-tab';
 import { ProfileProjectsTab } from './tabs/profile-projects-tab';
+import { ProfileRecordsTab } from './tabs/profile-records-tab';
 
 export function ProfileShell({
   userId,
@@ -58,6 +60,10 @@ export function ProfileShell({
   const hasProfileReady = Boolean(profile && effectiveUserId);
 
   const outputsQuery = useProfileOutputs({
+    userId: effectiveUserId,
+    enabled: hasProfileReady,
+  });
+  const recordsQuery = useProfileRecords({
     userId: effectiveUserId,
     enabled: hasProfileReady,
   });
@@ -159,6 +165,14 @@ export function ProfileShell({
           <ProfileOutputsTab userId={effectiveUserId} isOwner={isOwner} />
         </Tabs.Content>
 
+        <Tabs.Content value="records" pt="0">
+          <ProfileRecordsTab
+            userId={effectiveUserId}
+            ownerName={profile.fullName}
+            ownerAvatarUrl={profile.avatarUrl ?? null}
+          />
+        </Tabs.Content>
+
         <Tabs.Content value="groups" pt="0">
           <ProfileGroupsTab userId={effectiveUserId} isOwner={isOwner} />
         </Tabs.Content>
@@ -239,6 +253,15 @@ export function ProfileShell({
               {profile && outputsQuery.allOutputs.length > 0 ? (
                 <Badge variant="subtle" colorPalette="gray">
                   {outputsQuery.allOutputs.length}
+                </Badge>
+              ) : null}
+            </Tabs.Trigger>
+
+            <Tabs.Trigger value="records" height="12" px="0">
+              {t('tabs.records')}
+              {profile && recordsQuery.records.length > 0 ? (
+                <Badge variant="subtle" colorPalette="gray">
+                  {recordsQuery.records.length}
                 </Badge>
               ) : null}
             </Tabs.Trigger>
