@@ -4453,10 +4453,13 @@ CREATE TABLE "chat_conversations" (
   "title" varchar(120),
   "type" chat_conversation_type NOT NULL DEFAULT 'DIRECT',
   "created_by" uuid NOT NULL,
+  "group_id" uuid,
+  "project_id" uuid,
   "created_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   "updated_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   "archived_at" timestamptz,
-  CONSTRAINT "ck_chat_conversation_title" CHECK (title IS NULL OR btrim(title) <> '')
+  CONSTRAINT "ck_chat_conversation_title" CHECK (title IS NULL OR btrim(title) <> ''),
+  CONSTRAINT "ck_chat_conversations_single_scope" CHECK (group_id IS NULL OR project_id IS NULL)
 );
 
 CREATE TABLE "chat_conversation_participants" (
@@ -4538,6 +4541,14 @@ ALTER TABLE "chat_conversations"
   ADD CONSTRAINT "chat_conversations_created_by_fkey"
   FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
+ALTER TABLE "chat_conversations"
+  ADD CONSTRAINT "chat_conversations_group_id_fkey"
+  FOREIGN KEY ("group_id") REFERENCES "research_groups" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
+
+ALTER TABLE "chat_conversations"
+  ADD CONSTRAINT "chat_conversations_project_id_fkey"
+  FOREIGN KEY ("project_id") REFERENCES "research_projects" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
+
 ALTER TABLE "chat_conversation_participants"
   ADD CONSTRAINT "chat_conversation_participants_conversation_id_fkey"
   FOREIGN KEY ("conversation_id") REFERENCES "chat_conversations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
@@ -4613,6 +4624,8 @@ ALTER TABLE "chat_message_receipts"
 CREATE INDEX "idx_chat_conversations_created_by" ON "chat_conversations" ("created_by");
 CREATE INDEX "idx_chat_conversations_archived_at" ON "chat_conversations" ("archived_at");
 CREATE INDEX "idx_chat_conversations_active" ON "chat_conversations" ("updated_at") WHERE (archived_at IS NULL);
+CREATE UNIQUE INDEX "uq_chat_conversations_group" ON "chat_conversations" ("group_id") WHERE (group_id IS NOT NULL);
+CREATE UNIQUE INDEX "uq_chat_conversations_project" ON "chat_conversations" ("project_id") WHERE (project_id IS NOT NULL);
 
 CREATE INDEX "idx_chat_participants_user_id" ON "chat_conversation_participants" ("user_id");
 CREATE INDEX "idx_chat_participants_user_conversation" ON "chat_conversation_participants" ("user_id", "conversation_id");
@@ -4703,10 +4716,10 @@ CREATE UNIQUE INDEX uq_system_background_job_request
 -- RES-185 notification schema
 
 -- CreateEnum
-CREATE TYPE "notification_type" AS ENUM ('OUTPUT_SHARED', 'REVISION_RELEASED', 'OUTPUT_LINKED', 'OPPORTUNITY_OPENED', 'SEMINAR_PUBLISHED', 'CHAT_MENTION', 'DIRECT_MESSAGE', 'GROUP_MEMBER_ADDED', 'GROUP_MEMBER_REMOVED', 'GROUP_OUTPUT_REQUESTED', 'GROUP_OUTPUT_ACCEPTED', 'GROUP_OUTPUT_REJECTED', 'APPLICATION_RECEIVED', 'APPLICATION_ACCEPTED', 'APPLICATION_DECLINED', 'APPLICATION_WITHDRAWN', 'OPPORTUNITY_EXPIRED', 'FOLLOW', 'CONVERSATION_PARTICIPANT_ADDED', 'FILE_ACCESS_REQUESTED', 'FILE_ACCESS_APPROVED', 'FILE_ACCESS_DECLINED', 'FILE_ACCESS_REVOKED');
+CREATE TYPE "notification_type" AS ENUM ('OUTPUT_SHARED', 'REVISION_RELEASED', 'OUTPUT_LINKED', 'OPPORTUNITY_OPENED', 'SEMINAR_PUBLISHED', 'CHAT_MENTION', 'DIRECT_MESSAGE', 'GROUP_MEMBER_ADDED', 'GROUP_MEMBER_REMOVED', 'GROUP_OUTPUT_REQUESTED', 'GROUP_OUTPUT_ACCEPTED', 'GROUP_OUTPUT_REJECTED', 'APPLICATION_RECEIVED', 'APPLICATION_ACCEPTED', 'APPLICATION_DECLINED', 'APPLICATION_WITHDRAWN', 'OPPORTUNITY_EXPIRED', 'FOLLOW', 'CONVERSATION_PARTICIPANT_ADDED', 'FILE_ACCESS_REQUESTED', 'FILE_ACCESS_APPROVED', 'FILE_ACCESS_DECLINED', 'FILE_ACCESS_REVOKED', 'PROJECT_MEMBER_ADDED', 'PROJECT_MEMBER_REMOVED');
 
 -- CreateEnum
-CREATE TYPE "notification_subject_type" AS ENUM ('OUTPUT', 'GROUP', 'OPPORTUNITY', 'SEMINAR', 'MESSAGE', 'CONVERSATION', 'APPLICATION', 'RESEARCHER');
+CREATE TYPE "notification_subject_type" AS ENUM ('OUTPUT', 'GROUP', 'OPPORTUNITY', 'SEMINAR', 'MESSAGE', 'CONVERSATION', 'APPLICATION', 'RESEARCHER', 'PROJECT');
 
 -- CreateEnum
 CREATE TYPE "notification_channel" AS ENUM ('WEBSOCKET', 'FCM');

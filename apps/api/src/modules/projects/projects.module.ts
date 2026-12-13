@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ChatModule } from '../chat/chat.module.js';
 import { DiscoveryModule } from '../discovery/discovery.module.js';
 import { ProjectMembersController } from './project-members.controller.js';
 import { ProjectMilestonesController } from './project-milestones.controller.js';
@@ -14,7 +15,10 @@ import { ProjectsService } from './projects.service.js';
  * and a split would let the three drift apart.
  */
 @Module({
-  imports: [DiscoveryModule],
+  // ChatModule provides ChatProvisioningService, so a project and its chat
+  // room are written in the same transaction. It does not import this
+  // module, so the dependency stays one-way.
+  imports: [DiscoveryModule, ChatModule],
   controllers: [
     ProjectsController,
     ProjectMembersController,

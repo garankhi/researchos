@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import { PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
 import { AccessService } from '../identity/access.service.js';
 import { CreateResearchGroupDto } from './dto/create-research-group.dto.js';
 import { ListResearchGroupsQueryDto } from './dto/list-research-groups.query.dto.js';
@@ -86,6 +87,13 @@ describe('GroupsController', () => {
         GroupsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: AccessService, useValue: accessServiceMock },
+        {
+          provide: ChatProvisioningService,
+          useValue: {
+            ensureScopeConversation: vi.fn().mockResolvedValue(groupId),
+            archiveScopeConversation: vi.fn(),
+          },
+        },
       ],
     }).compile();
 

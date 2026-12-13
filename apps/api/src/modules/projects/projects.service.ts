@@ -5,6 +5,7 @@ import {
   PrismaService,
   ProjectMemberRole,
   ProjectStatus,
+  stageNotificationEvent,
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { buildPaginationMeta } from '../../common/dto/pagination.dto.js';
@@ -14,6 +15,8 @@ import {
 } from '../../common/errors/database-errors.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import type {
   PaginatedUserCandidatesResponseDto,
@@ -130,6 +133,8 @@ export class ProjectsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly discovery: DiscoveryService,
+    private readonly chatProvisioning: ChatProvisioningService,
+    private readonly chatEvents: ChatRoomEventsService,
   ) {}
 
   /**
@@ -333,38 +338,56 @@ export class ProjectsService {
     }
 
     try {
-      const created = await this.prisma.research_projects.create({
-        data: {
-          code,
-          title: dto.title.trim(),
-          description: dto.description?.trim() ? dto.description.trim() : null,
-          project_type: dto.projectType,
-          group_id: groupId,
-          direction_id: dto.directionId ?? null,
-          funding_source: dto.fundingSource ?? null,
-          budget_amount:
-            dto.budgetAmount === undefined || dto.budgetAmount === null
-              ? null
-              : new Prisma.Decimal(dto.budgetAmount),
-          start_date: dto.startDate ? new Date(dto.startDate) : null,
-          end_date: dto.endDate ? new Date(dto.endDate) : null,
-          status: dto.status ?? ProjectStatus.PROPOSAL_DRAFT,
-          // Leadership lives in the membership table, so the creator is
-          // written as the project's first leader in the same statement.
-          // The contribution role is the closest neutral one.
-          project_members: {
-            create: {
-              user_id: callerId,
-              role: ExpectedRoleType.CO_PI,
-              membership_role: ProjectMemberRole.PROJECT_LEADER,
+      const created = await this.prisma.$transaction(async (tx) => {
+        const project = await tx.research_projects.create({
+          data: {
+            code,
+            title: dto.title.trim(),
+            description: dto.description?.trim()
+              ? dto.description.trim()
+              : null,
+            project_type: dto.projectType,
+            group_id: groupId,
+            direction_id: dto.directionId ?? null,
+            funding_source: dto.fundingSource ?? null,
+            budget_amount:
+              dto.budgetAmount === undefined || dto.budgetAmount === null
+                ? null
+                : new Prisma.Decimal(dto.budgetAmount),
+            start_date: dto.startDate ? new Date(dto.startDate) : null,
+            end_date: dto.endDate ? new Date(dto.endDate) : null,
+            status: dto.status ?? ProjectStatus.PROPOSAL_DRAFT,
+            // Leadership lives in the membership table, so the creator is
+            // written as the project's first leader in the same statement.
+            // The contribution role is the closest neutral one.
+            project_members: {
+              create: {
+                user_id: callerId,
+                role: ExpectedRoleType.CO_PI,
+                membership_role: ProjectMemberRole.PROJECT_LEADER,
+              },
             },
           },
-        },
-        include: {
-          _count: { select: { project_members: true } },
-          research_groups: { select: { name: true } },
-          project_members: projectLeadInclude,
-        },
+          include: {
+            _count: { select: { project_members: true } },
+            research_groups: { select: { name: true } },
+            project_members: projectLeadInclude,
+          },
+        });
+
+        // The project's chat room is provisioned in the same transaction
+        // as the project, so a project never exists without its room and a
+        // failed room rolls the project back. The creator is the only
+        // member at creation, so they are the room's owner.
+        await this.chatProvisioning.ensureScopeConversation(tx, {
+          scope: 'PROJECT',
+          scopeId: project.id,
+          title: `Project: ${project.title}`,
+          ownerIds: [callerId],
+          memberIds: [],
+        });
+
+        return project;
       });
 
       return this.mapToResponse(created, callerId);
@@ -536,6 +559,16 @@ export class ProjectsService {
         },
       });
 
+      // Archiving the project archives its chat room in the same
+      // transaction: an archived project keeps its room and messages but
+      // leaves the active conversation lists, the same way the project
+      // leaves the container list.
+      await this.chatProvisioning.archiveScopeConversation(
+        tx,
+        'PROJECT',
+        projectId,
+      );
+
       return this.mapToResponse(updated, callerId);
     });
   }
@@ -607,7 +640,10 @@ export class ProjectsService {
     dto: AddProjectMemberDto,
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
+    // The room is announced after the transaction commits: a socket event
+    // emitted from inside one would fire even if the membership rolls back.
+    let chatConversationId: string | null = null;
+    const response = await this.prisma.$transaction(async (tx) => {
       await this.requireProject(tx, projectId);
 
       await this.requireLead(tx, projectId, callerId);
@@ -647,8 +683,58 @@ export class ProjectsService {
         include: { users: { include: { researcher_profiles: true } } },
       });
 
+      // The membership and the chat participant commit together: a member
+      // who can read the project is a member of its room. A project leader
+      // is the room's owner, so the role is promoted right after the row
+      // exists.
+      await this.chatProvisioning.addParticipant(
+        tx,
+        'PROJECT',
+        projectId,
+        dto.userId,
+      );
+      if (dto.membershipRole === ProjectMemberRole.PROJECT_LEADER) {
+        await this.chatProvisioning.setRole(
+          tx,
+          'PROJECT',
+          projectId,
+          dto.userId,
+          'OWNER',
+        );
+      }
+
+      // The notification links to the room as well as the project, so a
+      // recipient lands in the conversation the membership just granted.
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
+        tx,
+        'PROJECT',
+        projectId,
+      );
+      await stageNotificationEvent(tx, {
+        // The join timestamp makes the key unique per membership: a person
+        // removed and re-added gets a fresh event, a retried add does not.
+        key: `project-member-added:${projectId}:${dto.userId}:${row.joined_at.toISOString()}`,
+        type: 'PROJECT_MEMBER_ADDED',
+        actorId: callerId,
+        subjectType: 'PROJECT',
+        subjectId: projectId,
+        payload: {
+          recipientId: dto.userId,
+          link: `/projects/${projectId}`,
+          ...(chatConversationId ? { chatConversationId } : {}),
+        },
+      });
+
       return this.mapMember(row);
     });
+
+    // Now that the membership is committed, the new member's sockets join
+    // the room and their conversation list learns about it.
+    if (chatConversationId) {
+      this.chatEvents.announceMemberAdded(dto.userId, chatConversationId);
+    }
+
+    return response;
   }
 
   /**
@@ -701,6 +787,22 @@ export class ProjectsService {
         include: { users: { include: { researcher_profiles: true } } },
       });
 
+      // The chat role mirrors the membership role in the same transaction:
+      // a project leader is an owner of the room, a member is a member. The
+      // last-leader guard above already refused the one demotion the room
+      // would refuse (its last owner), so this cannot throw for that case.
+      if (dto.membershipRole !== undefined) {
+        await this.chatProvisioning.setRole(
+          tx,
+          'PROJECT',
+          projectId,
+          userId,
+          dto.membershipRole === ProjectMemberRole.PROJECT_LEADER
+            ? 'OWNER'
+            : 'MEMBER',
+        );
+      }
+
       return this.mapMember(row);
     });
   }
@@ -717,7 +819,10 @@ export class ProjectsService {
     userId: string,
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
+    // Announced after commit, like the add: the removed member's sockets
+    // leave the room once the membership is really gone.
+    let chatConversationId: string | null = null;
+    const response = await this.prisma.$transaction(async (tx) => {
       await this.requireProject(tx, projectId);
 
       await this.requireLead(tx, projectId, callerId);
@@ -749,8 +854,47 @@ export class ProjectsService {
         include: { users: { include: { researcher_profiles: true } } },
       });
 
+      // The chat participant goes with the membership. The last-leader guard
+      // above already refused the only case removeParticipant would refuse
+      // (the last leader), so this cannot throw for a leader; a plain member
+      // is never the room's last owner.
+      await this.chatProvisioning.removeParticipant(
+        tx,
+        'PROJECT',
+        projectId,
+        userId,
+      );
+
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
+        tx,
+        'PROJECT',
+        projectId,
+      );
+      await stageNotificationEvent(tx, {
+        // The removal has no surviving row to stamp, so the event carries
+        // the wall-clock time: every removal is a distinct event, and a
+        // replayed transaction recomputes the same key only by chance —
+        // which the ON CONFLICT DO NOTHING dedupe tolerates either way.
+        key: `project-member-removed:${projectId}:${userId}:${new Date().toISOString()}`,
+        type: 'PROJECT_MEMBER_REMOVED',
+        actorId: callerId,
+        subjectType: 'PROJECT',
+        subjectId: projectId,
+        payload: {
+          recipientId: userId,
+          link: `/projects/${projectId}`,
+          ...(chatConversationId ? { chatConversationId } : {}),
+        },
+      });
+
       return this.mapMember(removed);
     });
+
+    if (chatConversationId) {
+      this.chatEvents.announceMemberRemoved(userId, chatConversationId);
+    }
+
+    return response;
   }
 
   /**

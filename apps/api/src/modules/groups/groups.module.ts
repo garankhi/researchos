@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ChatModule } from '../chat/chat.module.js';
 import { DiscoveryModule } from '../discovery/discovery.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { GroupsController } from './groups.controller.js';
@@ -14,7 +15,10 @@ import { GroupOutputLinksService } from './group-output-links.service.js';
  * Module providing research group management endpoints (`research_groups`).
  */
 @Module({
-  imports: [IdentityModule, DiscoveryModule],
+  // ChatModule provides ChatProvisioningService, so a group and its chat
+  // room are written in the same transaction. It does not import this
+  // module, so the dependency stays one-way.
+  imports: [IdentityModule, DiscoveryModule, ChatModule],
   controllers: [
     GroupsController,
     GroupMembersController,

@@ -6,10 +6,12 @@ const cwd = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd });
 
 // Load the full Next.js lint configuration outside each five-second assertion.
-// Cold configuration loading is slow under concurrent workspace test runs.
+// Cold configuration loading is slow under concurrent workspace test runs, and
+// in the full turbo run it has exceeded the default 10s hook budget, so the
+// explicit 60s does not always hold either.
 beforeAll(async () => {
   await eslint.calculateConfigForFile('src/example-form.tsx');
-}, 60_000);
+}, 180_000);
 
 describe('form-control-must-be-wired', () => {
   it.each([

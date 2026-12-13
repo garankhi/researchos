@@ -3,6 +3,8 @@ import { HttpStatus } from '@nestjs/common';
 import { PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import { GroupMembersService } from './group-members.service.js';
 
@@ -40,6 +42,8 @@ function setup() {
   const service = new GroupMembersService(
     prisma as unknown as PrismaService,
     discovery as unknown as DiscoveryService,
+    {} as unknown as ChatProvisioningService,
+    {} as unknown as ChatRoomEventsService,
   );
 
   return { service, tx, discovery };

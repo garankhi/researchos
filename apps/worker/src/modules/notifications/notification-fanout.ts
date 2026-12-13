@@ -30,6 +30,14 @@ const copy = {
     'Bạn được gỡ khỏi nhóm nghiên cứu',
     'You were removed from a research group',
   ],
+  PROJECT_MEMBER_ADDED: [
+    'Bạn được thêm vào dự án nghiên cứu',
+    'You were added to a research project',
+  ],
+  PROJECT_MEMBER_REMOVED: [
+    'Bạn được gỡ khỏi dự án nghiên cứu',
+    'You were removed from a research project',
+  ],
   GROUP_OUTPUT_REQUESTED: [
     'Có yêu cầu liên kết công trình',
     'A work link was requested',
@@ -213,6 +221,37 @@ async function eligibleUsers(tx: Prisma.TransactionClient, event: Event) {
         AND u.id IS DISTINCT FROM ${actor}::uuid
         AND is_group_member(u.id, g.id) = ${added}
     `;
+  }
+  if (event.subject_type === 'PROJECT') {
+    const added = event.event_type === 'PROJECT_MEMBER_ADDED';
+    // Membership is read now, at fan-out time: an ADDED event reaches the
+    // recipient only while the row exists, a REMOVED event only once it is
+    // gone. That keeps a stale event from notifying the wrong side.
+    //
+    // The two predicates are separate statements rather than one interpolated
+    // fragment: a fragment binds as an opaque object, which the driver cannot
+    // send, while each statement below binds plain uuid/text values only.
+    return added
+      ? tx.$queryRaw<{ id: string }[]>`
+          SELECT u.id FROM users u
+          JOIN research_projects p ON p.id = ${subject}::uuid
+          WHERE u.id = ${recipientId}::uuid AND u.is_active AND p.archived_at IS NULL
+            AND u.id IS DISTINCT FROM ${actor}::uuid
+            AND EXISTS (
+              SELECT 1 FROM project_members pm
+              WHERE pm.project_id = p.id AND pm.user_id = u.id
+            )
+        `
+      : tx.$queryRaw<{ id: string }[]>`
+          SELECT u.id FROM users u
+          JOIN research_projects p ON p.id = ${subject}::uuid
+          WHERE u.id = ${recipientId}::uuid AND u.is_active AND p.archived_at IS NULL
+            AND u.id IS DISTINCT FROM ${actor}::uuid
+            AND NOT EXISTS (
+              SELECT 1 FROM project_members pm
+              WHERE pm.project_id = p.id AND pm.user_id = u.id
+            )
+        `;
   }
   if (
     event.event_type === 'GROUP_OUTPUT_REQUESTED' ||

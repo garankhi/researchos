@@ -11,6 +11,8 @@ import {
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import { ProjectMilestonesService } from './project-milestones.service.js';
 import { isStageChangeAllowed } from './project-milestone-stage.js';
@@ -23,6 +25,7 @@ const memberId = '44444444-4444-4444-8444-444444444444';
 const outsiderId = '55555555-5555-4555-8555-555555555555';
 const milestoneId = '66666666-6666-4666-8666-666666666666';
 const directionId = '77777777-7777-4777-8777-777777777777';
+const conversationId = '88888888-8888-4888-8888-888888888888';
 
 /**
  * A project row as the service reads it.
@@ -113,6 +116,9 @@ function reachAnswer(overrides: Record<string, unknown> = {}) {
  */
 function setupProjects() {
   const tx = {
+    // The notification staging writes through raw SQL in the same
+    // transaction as the membership change.
+    $executeRaw: vi.fn(),
     research_projects: {
       findUnique: vi.fn().mockResolvedValue(projectRow()),
       findFirst: vi.fn().mockResolvedValue(null),
@@ -157,12 +163,28 @@ function setupProjects() {
     users: tx.users,
   };
 
+  const chat = {
+    ensureScopeConversation: vi.fn().mockResolvedValue(conversationId),
+    addParticipant: vi.fn(),
+    removeParticipant: vi.fn(),
+    setRole: vi.fn(),
+    archiveScopeConversation: vi.fn(),
+    conversationIdFor: vi.fn().mockResolvedValue(null),
+  };
+
+  const chatEvents = {
+    announceMemberAdded: vi.fn(),
+    announceMemberRemoved: vi.fn(),
+  };
+
   const service = new ProjectsService(
     prisma as unknown as PrismaService,
     {} as unknown as DiscoveryService,
+    chat as unknown as ChatProvisioningService,
+    chatEvents as unknown as ChatRoomEventsService,
   );
 
-  return { service, tx, prisma };
+  return { service, tx, prisma, chat, chatEvents };
 }
 
 /**
@@ -241,6 +263,49 @@ describe('the project creation', () => {
         }),
       }),
     );
+  });
+
+  it('provisions the chat room of the project it creates', async () => {
+    const { service, tx, chat } = setupProjects();
+    tx.research_projects.create.mockResolvedValue(projectRow());
+
+    await service.create(
+      {
+        code: 'AI-2026-01',
+        title: 'Federated learning for clinical imaging',
+        projectType: ProjectType.COLLABORATIVE_RESEARCH,
+      },
+      leadId,
+    );
+
+    // The room and the project commit together, and the creator is the
+    // only member, so they own the room.
+    expect(chat.ensureScopeConversation).toHaveBeenCalledWith(tx, {
+      scope: 'PROJECT',
+      scopeId: projectId,
+      title: 'Project: Federated learning for clinical imaging',
+      ownerIds: [leadId],
+      memberIds: [],
+    });
+  });
+
+  it('rolls the project back when its chat room cannot be provisioned', async () => {
+    const { service, tx, chat } = setupProjects();
+    tx.research_projects.create.mockResolvedValue(projectRow());
+    chat.ensureScopeConversation.mockRejectedValue(
+      new Error('chat room failed'),
+    );
+
+    await expect(
+      service.create(
+        {
+          code: 'AI-2026-01',
+          title: 'Federated learning for clinical imaging',
+          projectType: ProjectType.COLLABORATIVE_RESEARCH,
+        },
+        leadId,
+      ),
+    ).rejects.toThrow('chat room failed');
   });
 
   it('refuses a duplicate project code', async () => {
@@ -440,6 +505,101 @@ describe('the project membership', () => {
     });
   });
 
+  it('adds the member to the chat room and stages the notification', async () => {
+    const { service, tx, chat, chatEvents } = setupProjects();
+    tx.project_members.create.mockResolvedValue({
+      project_id: projectId,
+      user_id: memberId,
+      role: ExpectedRoleType.CO_PI,
+      membership_role: ProjectMemberRole.MEMBER,
+      joined_at: new Date('2026-05-01T00:00:00Z'),
+      users: {
+        full_name: 'Nguyễn Văn A',
+        email: 'nguyenvana@fpt.edu.vn',
+        department_unit: 'Software Engineering',
+        researcher_profiles: null,
+      },
+    });
+    chat.conversationIdFor.mockResolvedValue(conversationId);
+
+    await service.addMember(
+      projectId,
+      { userId: memberId, role: ExpectedRoleType.CO_PI },
+      leadId,
+    );
+
+    // The participant and the membership commit together; a plain member
+    // keeps the MEMBER role of the room.
+    expect(chat.addParticipant).toHaveBeenCalledWith(
+      tx,
+      'PROJECT',
+      projectId,
+      memberId,
+    );
+    expect(chat.setRole).not.toHaveBeenCalled();
+    // The socket announcement happens after the transaction commits, so
+    // the new member's sockets join the room only for a real membership.
+    expect(chatEvents.announceMemberAdded).toHaveBeenCalledWith(
+      memberId,
+      conversationId,
+    );
+    // The event key carries the join timestamp, so a re-add is a new event.
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    // A tagged template reaches the client as the strings array followed
+    // by the interpolated values.
+    const [strings, ...values] = tx.$executeRaw.mock.calls[0];
+    expect(strings.join('?')).toContain('notification_events');
+    expect(values).toContain(
+      `project-member-added:${projectId}:${memberId}:2026-05-01T00:00:00.000Z`,
+    );
+    expect(values).toContain('PROJECT_MEMBER_ADDED');
+    // The payload is one JSON string, so the room id is read off it.
+    const payload = values.find(
+      (value): value is string =>
+        typeof value === 'string' && value.includes('recipientId'),
+    );
+    expect(JSON.parse(payload ?? '{}')).toMatchObject({
+      recipientId: memberId,
+      link: `/projects/${projectId}`,
+      chatConversationId: conversationId,
+    });
+  });
+
+  it('promotes a newly added project leader to the room owner', async () => {
+    const { service, tx, chat } = setupProjects();
+    tx.project_members.create.mockResolvedValue({
+      project_id: projectId,
+      user_id: memberId,
+      role: ExpectedRoleType.CO_PI,
+      membership_role: ProjectMemberRole.PROJECT_LEADER,
+      joined_at: new Date('2026-05-01T00:00:00Z'),
+      users: {
+        full_name: 'Nguyễn Văn A',
+        email: 'nguyenvana@fpt.edu.vn',
+        department_unit: 'Software Engineering',
+        researcher_profiles: null,
+      },
+    });
+
+    await service.addMember(
+      projectId,
+      {
+        userId: memberId,
+        role: ExpectedRoleType.CO_PI,
+        membershipRole: ProjectMemberRole.PROJECT_LEADER,
+      },
+      leadId,
+    );
+
+    expect(chat.setRole).toHaveBeenCalledWith(
+      tx,
+      'PROJECT',
+      projectId,
+      memberId,
+      'OWNER',
+    );
+  });
+
   it('adds a member with the authority the payload asks for', async () => {
     const { service, tx } = setupProjects();
     tx.project_members.create.mockResolvedValue({
@@ -556,7 +716,7 @@ describe('the project membership', () => {
   });
 
   it('removes a leader when another leader is left', async () => {
-    const { service, tx } = setupProjects();
+    const { service, tx, chat } = setupProjects();
     tx.project_members.findUnique.mockResolvedValue(leaderRow());
     tx.project_members.count.mockResolvedValue(1);
     tx.project_members.delete.mockResolvedValue(leaderRow());
@@ -565,6 +725,64 @@ describe('the project membership', () => {
       service.removeMember(projectId, leadId, leadId),
     ).resolves.toMatchObject({ userId: leadId });
     expect(tx.project_members.delete).toHaveBeenCalled();
+    // The participant leaves with the membership, and the removal is
+    // staged for the person who just lost access.
+    expect(chat.removeParticipant).toHaveBeenCalledWith(
+      tx,
+      'PROJECT',
+      projectId,
+      leadId,
+    );
+    const [, ...values] = tx.$executeRaw.mock.calls[0];
+    expect(values).toContain('PROJECT_MEMBER_REMOVED');
+    expect(
+      values.some(
+        (value) =>
+          typeof value === 'string' &&
+          value.startsWith(`project-member-removed:${projectId}:${leadId}:`),
+      ),
+    ).toBe(true);
+  });
+
+  it('mirrors a membership role change onto the chat role', async () => {
+    const { service, tx, chat } = setupProjects();
+    tx.project_members.findUnique.mockResolvedValue(
+      leaderRow({ membership_role: ProjectMemberRole.MEMBER }),
+    );
+    tx.project_members.update.mockResolvedValue(
+      leaderRow({ membership_role: ProjectMemberRole.PROJECT_LEADER }),
+    );
+
+    await service.updateMember(
+      projectId,
+      memberId,
+      {
+        role: ExpectedRoleType.CO_PI,
+        membershipRole: ProjectMemberRole.PROJECT_LEADER,
+      },
+      leadId,
+    );
+
+    expect(chat.setRole).toHaveBeenCalledWith(
+      tx,
+      'PROJECT',
+      projectId,
+      memberId,
+      'OWNER',
+    );
+  });
+
+  it('archives the chat room with the project', async () => {
+    const { service, tx, chat } = setupProjects();
+    tx.research_projects.update.mockResolvedValue(projectRow());
+
+    await service.archive(projectId, leadId);
+
+    expect(chat.archiveScopeConversation).toHaveBeenCalledWith(
+      tx,
+      'PROJECT',
+      projectId,
+    );
   });
 
   it('reads the roster of a project the caller reaches', async () => {

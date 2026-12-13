@@ -7,6 +7,8 @@ import {
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import {
   buildPaginationMeta,
   parseSortParam,
@@ -62,6 +64,8 @@ export class GroupMembersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly discovery: DiscoveryService,
+    private readonly chatProvisioning: ChatProvisioningService,
+    private readonly chatEvents: ChatRoomEventsService,
   ) {}
 
   async findAll(
@@ -148,7 +152,10 @@ export class GroupMembersService {
     dto: AddGroupMemberDto,
     callerId: string,
   ): Promise<GroupMemberResponseDto> {
-    return this.write(async (tx) => {
+    // The room is announced after the transaction: a socket event emitted
+    // from inside one would fire even if the membership later rolls back.
+    let chatConversationId: string | null = null;
+    const response = await this.write(async (tx) => {
       await this.authorize(tx, groupId, callerId, 'write');
       if (dto.userId.toLowerCase() === callerId.toLowerCase())
         throw new CodedHttpException(
@@ -189,16 +196,54 @@ export class GroupMembersService {
               users: { include: { researcher_profiles: true } },
             },
           });
+      // The membership and the chat participant commit together: a member
+      // who can read the group is a member of its room. A leader is the
+      // room's owner, so the role is promoted right after the row exists.
+      await this.chatProvisioning.addParticipant(
+        tx,
+        'GROUP',
+        groupId,
+        dto.userId,
+      );
+      if (dto.role === GroupMemberRole.GROUP_LEADER) {
+        await this.chatProvisioning.setRole(
+          tx,
+          'GROUP',
+          groupId,
+          dto.userId,
+          'OWNER',
+        );
+      }
+
+      // The notification links to the room as well as the group, so a
+      // recipient lands in the conversation the membership just granted.
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
+        tx,
+        'GROUP',
+        groupId,
+      );
       await stageNotificationEvent(tx, {
         key: `group-member-added:${groupId}:${dto.userId}:${previous?.archived_at?.toISOString() ?? 'initial'}`,
         type: 'GROUP_MEMBER_ADDED',
         actorId: callerId,
         subjectType: 'GROUP',
         subjectId: groupId,
-        payload: { recipientId: dto.userId, link: `/groups/${groupId}` },
+        payload: {
+          recipientId: dto.userId,
+          link: `/groups/${groupId}`,
+          ...(chatConversationId ? { chatConversationId } : {}),
+        },
       });
       return this.toResponse(row);
     });
+
+    // Now that the membership is committed, the new member's sockets join
+    // the room and their conversation list learns about it.
+    if (chatConversationId) {
+      this.chatEvents.announceMemberAdded(dto.userId, chatConversationId);
+    }
+
+    return response;
   }
 
   async update(
@@ -219,6 +264,15 @@ export class GroupMembersService {
           users: { include: { researcher_profiles: true } },
         },
       });
+      // The chat role mirrors the membership role in the same transaction:
+      // a group leader is an owner of the room, a member is a member.
+      await this.chatProvisioning.setRole(
+        tx,
+        'GROUP',
+        groupId,
+        userId,
+        dto.role === GroupMemberRole.GROUP_LEADER ? 'OWNER' : 'MEMBER',
+      );
       return this.toResponse(row);
     });
   }
@@ -228,6 +282,9 @@ export class GroupMembersService {
     userId: string,
     callerId: string,
   ): Promise<void> {
+    // Announced after commit, like the add: the removed member's sockets
+    // leave the room once the membership is really gone.
+    let chatConversationId: string | null = null;
     await this.write(async (tx) => {
       const group = await this.authorize(tx, groupId, callerId, 'write');
 
@@ -255,15 +312,40 @@ export class GroupMembersService {
         },
         data: { archived_at: archivedAt },
       });
+
+      // The chat participant goes with the membership. The last-owner guard
+      // above already refused the only case removeParticipant would refuse
+      // (the last active leader of an active group), so this cannot throw
+      // for a leader; a plain member is never the room's last owner.
+      await this.chatProvisioning.removeParticipant(
+        tx,
+        'GROUP',
+        groupId,
+        userId,
+      );
+
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
+        tx,
+        'GROUP',
+        groupId,
+      );
       await stageNotificationEvent(tx, {
         key: `group-member-removed:${groupId}:${userId}:${archivedAt.toISOString()}`,
         type: 'GROUP_MEMBER_REMOVED',
         actorId: callerId,
         subjectType: 'GROUP',
         subjectId: groupId,
-        payload: { recipientId: userId, link: `/groups/${groupId}` },
+        payload: {
+          recipientId: userId,
+          link: `/groups/${groupId}`,
+          ...(chatConversationId ? { chatConversationId } : {}),
+        },
       });
     });
+
+    if (chatConversationId) {
+      this.chatEvents.announceMemberRemoved(userId, chatConversationId);
+    }
   }
 
   async restore(
@@ -271,19 +353,34 @@ export class GroupMembersService {
     userId: string,
     callerId: string,
   ): Promise<GroupMemberResponseDto> {
-    return this.write(async (tx) => {
+    // A restore is an add: the room is announced after the transaction.
+    let chatConversationId: string | null = null;
+    const response = await this.write(async (tx) => {
       await this.authorize(tx, groupId, callerId, 'write');
-      return this.toResponse(
-        await tx.group_members.update({
-          where: {
-            group_id_user_id: { group_id: groupId, user_id: userId },
-            archived_at: { not: null },
-          },
-          data: { archived_at: null, role: GroupMemberRole.MEMBER },
-          include: { users: { include: { researcher_profiles: true } } },
-        }),
+      const row = await tx.group_members.update({
+        where: {
+          group_id_user_id: { group_id: groupId, user_id: userId },
+          archived_at: { not: null },
+        },
+        data: { archived_at: null, role: GroupMemberRole.MEMBER },
+        include: { users: { include: { researcher_profiles: true } } },
+      });
+      // A restored member is a member of the room again, with the plain
+      // MEMBER role the restore just wrote on the membership.
+      await this.chatProvisioning.addParticipant(tx, 'GROUP', groupId, userId);
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
+        tx,
+        'GROUP',
+        groupId,
       );
+      return this.toResponse(row);
     });
+
+    if (chatConversationId) {
+      this.chatEvents.announceMemberAdded(userId, chatConversationId);
+    }
+
+    return response;
   }
 
   private async authorize(

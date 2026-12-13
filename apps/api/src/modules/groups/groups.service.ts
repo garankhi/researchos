@@ -15,6 +15,7 @@ import {
   SEARCH_STATEMENT_TIMEOUT_MS,
   searchTerm,
 } from '../../common/search/search-index.js';
+import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
 import { AccessService } from '../identity/access.service.js';
 import type { CreateResearchGroupDto } from './dto/create-research-group.dto.js';
 import type { ListResearchGroupsQueryDto } from './dto/list-research-groups.query.dto.js';
@@ -124,6 +125,7 @@ export class GroupsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessService: AccessService,
+    private readonly chatProvisioning: ChatProvisioningService,
   ) {}
 
   /**
@@ -161,23 +163,39 @@ export class GroupsService {
     }
 
     try {
-      const created = await this.prisma.research_groups.create({
-        data: {
-          code: trimmedCode,
-          name: trimmedName,
-          description:
-            typeof dto.description === 'string'
-              ? dto.description.trim() || null
-              : null,
-          // The leader is a membership row, written with the group.
-          group_members: {
-            create: {
-              user_id: targetLeadId,
-              role: GroupMemberRole.GROUP_LEADER,
+      const created = await this.prisma.$transaction(async (tx) => {
+        const group = await tx.research_groups.create({
+          data: {
+            code: trimmedCode,
+            name: trimmedName,
+            description:
+              typeof dto.description === 'string'
+                ? dto.description.trim() || null
+                : null,
+            // The leader is a membership row, written with the group.
+            group_members: {
+              create: {
+                user_id: targetLeadId,
+                role: GroupMemberRole.GROUP_LEADER,
+              },
             },
           },
-        },
-        include: { group_members: groupLeadInclude },
+          include: { group_members: groupLeadInclude },
+        });
+
+        // The group's chat room is provisioned in the same transaction as
+        // the group, so a group never exists without its room and a failed
+        // room rolls the group back. The leader is the only member at
+        // creation, so they are the room's owner.
+        await this.chatProvisioning.ensureScopeConversation(tx, {
+          scope: 'GROUP',
+          scopeId: group.id,
+          title: `Group: ${trimmedName}`,
+          ownerIds: [targetLeadId],
+          memberIds: [],
+        });
+
+        return group;
       });
 
       return this.mapToResponse(created);
@@ -992,6 +1010,17 @@ export class GroupsService {
         data,
         include: { group_members: groupLeadInclude },
       });
+
+      // Archiving the group archives its chat room in the same transaction:
+      // an archived group keeps its room and messages but leaves the active
+      // conversation lists, the same way the group leaves the active list.
+      if (dto.isActive === false) {
+        await this.chatProvisioning.archiveScopeConversation(
+          tx,
+          'GROUP',
+          groupId,
+        );
+      }
 
       return this.mapToResponse(updated);
     } catch (error) {
