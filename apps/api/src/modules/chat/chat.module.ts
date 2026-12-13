@@ -7,6 +7,7 @@ import { ChatAttachmentsService } from './chat-attachments.service.js';
 import { ChatController } from './chat.controller.js';
 import { ChatGateway } from './chat.gateway.js';
 import { ChatProvisioningService } from './chat-provisioning.service.js';
+import { ChatRoomEventsService } from './chat-room-events.service.js';
 import { ChatService } from './chat.service.js';
 
 @Module({
@@ -15,10 +16,13 @@ import { ChatService } from './chat.service.js';
   providers: [
     ChatService,
     ChatProvisioningService,
+    ChatRoomEventsService,
     ChatAttachmentsService,
     ChatAttachmentSweeper,
     ChatGateway,
   ],
-  exports: [ChatService, ChatProvisioningService],
+  // ChatRoomEventsService is exported so a group or project write can
+  // announce the membership change on the chat socket after it commits.
+  exports: [ChatService, ChatProvisioningService, ChatRoomEventsService],
 })
 export class ChatModule {}

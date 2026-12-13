@@ -445,6 +445,77 @@ describe('ChatAttachmentsService', () => {
   });
 });
 
+describe('ChatGateway membership announcements', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function makeGatewayHarness() {
+    const userSockets = { socketsJoin: vi.fn(), socketsLeave: vi.fn() };
+    const userEmitter = { emit: vi.fn() };
+    const server = {
+      in: vi.fn().mockReturnValue(userSockets),
+      to: vi.fn().mockReturnValue(userEmitter),
+    };
+    const chatService = {
+      getConversation: vi.fn().mockResolvedValue({ id: CONV_ID }),
+    };
+    const gateway = new ChatGateway(
+      {} as SessionResolver,
+      chatService as unknown as ChatService,
+    );
+    gateway.server = server as unknown as ChatGateway['server'];
+    return { gateway, server, userSockets, userEmitter, chatService };
+  }
+
+  it('joins every socket of the user to the room and emits the summary', async () => {
+    const { gateway, server, userSockets, userEmitter, chatService } =
+      makeGatewayHarness();
+
+    await gateway.joinUserToConversation(BOB_ID, CONV_ID);
+
+    expect(server.in).toHaveBeenCalledWith(userRoom(BOB_ID));
+    expect(userSockets.socketsJoin).toHaveBeenCalledWith(
+      conversationRoom(CONV_ID),
+    );
+    expect(chatService.getConversation).toHaveBeenCalledWith(BOB_ID, CONV_ID);
+    expect(userEmitter.emit).toHaveBeenCalledWith(
+      ChatServerEvent.CONVERSATION_UPDATED,
+      { id: CONV_ID },
+    );
+  });
+
+  it('makes every socket of the user leave the room on removal', async () => {
+    const { gateway, userSockets, userEmitter } = makeGatewayHarness();
+
+    await gateway.removeUserFromConversation(BOB_ID, CONV_ID);
+
+    expect(userSockets.socketsLeave).toHaveBeenCalledWith(
+      conversationRoom(CONV_ID),
+    );
+    expect(userSockets.socketsJoin).not.toHaveBeenCalled();
+    expect(userEmitter.emit).toHaveBeenCalledWith(
+      ChatServerEvent.CONVERSATION_UPDATED,
+      { id: CONV_ID },
+    );
+  });
+
+  it('ignores a summary fetch failure and does nothing without a server', async () => {
+    const { gateway, chatService, userEmitter } = makeGatewayHarness();
+    chatService.getConversation.mockRejectedValue(new Error('left'));
+
+    await expect(
+      gateway.joinUserToConversation(BOB_ID, CONV_ID),
+    ).resolves.toBeUndefined();
+    expect(userEmitter.emit).not.toHaveBeenCalled();
+
+    gateway.server = undefined;
+    await expect(
+      gateway.joinUserToConversation(BOB_ID, CONV_ID),
+    ).resolves.toBeUndefined();
+  });
+});
+
 describe('ChatService & ChatGateway', () => {
   afterEach(() => {
     vi.useRealTimers();

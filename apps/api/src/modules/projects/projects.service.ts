@@ -16,6 +16,7 @@ import {
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { avatarUrlFor } from '../profiles/avatar-url.js';
 import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import type {
   PaginatedUserCandidatesResponseDto,
@@ -133,6 +134,7 @@ export class ProjectsService {
     private readonly prisma: PrismaService,
     private readonly discovery: DiscoveryService,
     private readonly chatProvisioning: ChatProvisioningService,
+    private readonly chatEvents: ChatRoomEventsService,
   ) {}
 
   /**
@@ -636,7 +638,10 @@ export class ProjectsService {
     dto: AddProjectMemberDto,
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
+    // The room is announced after the transaction commits: a socket event
+    // emitted from inside one would fire even if the membership rolls back.
+    let chatConversationId: string | null = null;
+    const response = await this.prisma.$transaction(async (tx) => {
       await this.requireProject(tx, projectId);
 
       await this.requireLead(tx, projectId, callerId);
@@ -698,7 +703,7 @@ export class ProjectsService {
 
       // The notification links to the room as well as the project, so a
       // recipient lands in the conversation the membership just granted.
-      const chatConversationId = await this.chatProvisioning.conversationIdFor(
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
         tx,
         'PROJECT',
         projectId,
@@ -720,6 +725,14 @@ export class ProjectsService {
 
       return this.mapMember(row);
     });
+
+    // Now that the membership is committed, the new member's sockets join
+    // the room and their conversation list learns about it.
+    if (chatConversationId) {
+      this.chatEvents.announceMemberAdded(dto.userId, chatConversationId);
+    }
+
+    return response;
   }
 
   /**
@@ -804,7 +817,10 @@ export class ProjectsService {
     userId: string,
     callerId: string,
   ): Promise<ProjectMemberResponseDto> {
-    return this.prisma.$transaction(async (tx) => {
+    // Announced after commit, like the add: the removed member's sockets
+    // leave the room once the membership is really gone.
+    let chatConversationId: string | null = null;
+    const response = await this.prisma.$transaction(async (tx) => {
       await this.requireProject(tx, projectId);
 
       await this.requireLead(tx, projectId, callerId);
@@ -847,7 +863,7 @@ export class ProjectsService {
         userId,
       );
 
-      const chatConversationId = await this.chatProvisioning.conversationIdFor(
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
         tx,
         'PROJECT',
         projectId,
@@ -871,6 +887,12 @@ export class ProjectsService {
 
       return this.mapMember(removed);
     });
+
+    if (chatConversationId) {
+      this.chatEvents.announceMemberRemoved(userId, chatConversationId);
+    }
+
+    return response;
   }
 
   /**

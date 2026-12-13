@@ -456,6 +456,71 @@ export class ChatGateway
     );
   }
 
+  /**
+   * Puts every socket of a user on this instance into a conversation room
+   * and tells them the conversation changed.
+   *
+   * Called after a membership change commits (a group/project member was
+   * added), so the new participant starts receiving room events without
+   * waiting for their next JOIN_CONVERSATION. `server` is optional because
+   * the gateway may not be attached in tests or a worker context.
+   */
+  async joinUserToConversation(
+    userId: string,
+    conversationId: string,
+  ): Promise<void> {
+    if (!this.server) return;
+    this.server
+      .in(userRoom(userId))
+      .socketsJoin(conversationRoom(conversationId));
+    await this.emitConversationUpdated(userId, conversationId);
+  }
+
+  /**
+   * Makes every socket of a user on this instance leave a conversation
+   * room and tells them the conversation changed.
+   *
+   * Called after a membership removal commits, so a removed participant
+   * stops receiving room events immediately instead of on disconnect.
+   */
+  async removeUserFromConversation(
+    userId: string,
+    conversationId: string,
+  ): Promise<void> {
+    if (!this.server) return;
+    this.server
+      .in(userRoom(userId))
+      .socketsLeave(conversationRoom(conversationId));
+    await this.emitConversationUpdated(userId, conversationId);
+  }
+
+  /**
+   * Emits CONVERSATION_UPDATED with a fresh summary.
+   *
+   * The summary is read as the user, so the read is guarded: a participant
+   * removed concurrently no longer has access and the fetch throws, which
+   * is not an error worth surfacing to the caller that just changed the
+   * membership.
+   */
+  private async emitConversationUpdated(
+    userId: string,
+    conversationId: string,
+  ): Promise<void> {
+    try {
+      const summary = await this.chatService.getConversation(
+        userId,
+        conversationId,
+      );
+      this.emitToUser(
+        userId,
+        ChatServerEvent.CONVERSATION_UPDATED,
+        summary as ChatConversationSummaryPayload,
+      );
+    } catch {
+      // Participant may have left concurrently; ignore safely.
+    }
+  }
+
   private setUserTyping(conversationId: string, userId: string): void {
     let userMap = this.typingTimers.get(conversationId);
     if (!userMap) {

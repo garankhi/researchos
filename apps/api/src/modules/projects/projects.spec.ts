@@ -12,6 +12,7 @@ import {
 import { domainErrorCodes } from '@researchos/error-codes';
 import { describe, expect, it, vi } from 'vitest';
 import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import { ProjectMilestonesService } from './project-milestones.service.js';
 import { isStageChangeAllowed } from './project-milestone-stage.js';
@@ -171,13 +172,19 @@ function setupProjects() {
     conversationIdFor: vi.fn().mockResolvedValue(null),
   };
 
+  const chatEvents = {
+    announceMemberAdded: vi.fn(),
+    announceMemberRemoved: vi.fn(),
+  };
+
   const service = new ProjectsService(
     prisma as unknown as PrismaService,
     {} as unknown as DiscoveryService,
     chat as unknown as ChatProvisioningService,
+    chatEvents as unknown as ChatRoomEventsService,
   );
 
-  return { service, tx, prisma, chat };
+  return { service, tx, prisma, chat, chatEvents };
 }
 
 /**
@@ -499,7 +506,7 @@ describe('the project membership', () => {
   });
 
   it('adds the member to the chat room and stages the notification', async () => {
-    const { service, tx, chat } = setupProjects();
+    const { service, tx, chat, chatEvents } = setupProjects();
     tx.project_members.create.mockResolvedValue({
       project_id: projectId,
       user_id: memberId,
@@ -530,6 +537,12 @@ describe('the project membership', () => {
       memberId,
     );
     expect(chat.setRole).not.toHaveBeenCalled();
+    // The socket announcement happens after the transaction commits, so
+    // the new member's sockets join the room only for a real membership.
+    expect(chatEvents.announceMemberAdded).toHaveBeenCalledWith(
+      memberId,
+      conversationId,
+    );
     // The event key carries the join timestamp, so a re-add is a new event.
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     // A tagged template reaches the client as the strings array followed

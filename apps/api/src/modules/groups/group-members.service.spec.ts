@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
 import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import { DiscoveryService } from '../discovery/discovery.service.js';
 import {
   AddGroupMemberDto,
@@ -98,6 +99,10 @@ function setup() {
       setRole: vi.fn(),
       conversationIdFor: vi.fn().mockResolvedValue(null),
     } as unknown as ChatProvisioningService,
+    {
+      announceMemberAdded: vi.fn(),
+      announceMemberRemoved: vi.fn(),
+    } as unknown as ChatRoomEventsService,
   );
   return { service, tx, group };
 }

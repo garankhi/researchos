@@ -8,6 +8,7 @@ import {
 import { domainErrorCodes } from '@researchos/error-codes';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 import { ChatProvisioningService } from '../chat/chat-provisioning.service.js';
+import { ChatRoomEventsService } from '../chat/chat-room-events.service.js';
 import {
   buildPaginationMeta,
   parseSortParam,
@@ -64,6 +65,7 @@ export class GroupMembersService {
     private readonly prisma: PrismaService,
     private readonly discovery: DiscoveryService,
     private readonly chatProvisioning: ChatProvisioningService,
+    private readonly chatEvents: ChatRoomEventsService,
   ) {}
 
   async findAll(
@@ -150,7 +152,10 @@ export class GroupMembersService {
     dto: AddGroupMemberDto,
     callerId: string,
   ): Promise<GroupMemberResponseDto> {
-    return this.write(async (tx) => {
+    // The room is announced after the transaction: a socket event emitted
+    // from inside one would fire even if the membership later rolls back.
+    let chatConversationId: string | null = null;
+    const response = await this.write(async (tx) => {
       await this.authorize(tx, groupId, callerId, 'write');
       if (dto.userId.toLowerCase() === callerId.toLowerCase())
         throw new CodedHttpException(
@@ -212,7 +217,7 @@ export class GroupMembersService {
 
       // The notification links to the room as well as the group, so a
       // recipient lands in the conversation the membership just granted.
-      const chatConversationId = await this.chatProvisioning.conversationIdFor(
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
         tx,
         'GROUP',
         groupId,
@@ -231,6 +236,14 @@ export class GroupMembersService {
       });
       return this.toResponse(row);
     });
+
+    // Now that the membership is committed, the new member's sockets join
+    // the room and their conversation list learns about it.
+    if (chatConversationId) {
+      this.chatEvents.announceMemberAdded(dto.userId, chatConversationId);
+    }
+
+    return response;
   }
 
   async update(
@@ -269,6 +282,9 @@ export class GroupMembersService {
     userId: string,
     callerId: string,
   ): Promise<void> {
+    // Announced after commit, like the add: the removed member's sockets
+    // leave the room once the membership is really gone.
+    let chatConversationId: string | null = null;
     await this.write(async (tx) => {
       const group = await this.authorize(tx, groupId, callerId, 'write');
 
@@ -308,7 +324,7 @@ export class GroupMembersService {
         userId,
       );
 
-      const chatConversationId = await this.chatProvisioning.conversationIdFor(
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
         tx,
         'GROUP',
         groupId,
@@ -326,6 +342,10 @@ export class GroupMembersService {
         },
       });
     });
+
+    if (chatConversationId) {
+      this.chatEvents.announceMemberRemoved(userId, chatConversationId);
+    }
   }
 
   async restore(
@@ -333,7 +353,9 @@ export class GroupMembersService {
     userId: string,
     callerId: string,
   ): Promise<GroupMemberResponseDto> {
-    return this.write(async (tx) => {
+    // A restore is an add: the room is announced after the transaction.
+    let chatConversationId: string | null = null;
+    const response = await this.write(async (tx) => {
       await this.authorize(tx, groupId, callerId, 'write');
       const row = await tx.group_members.update({
         where: {
@@ -346,8 +368,19 @@ export class GroupMembersService {
       // A restored member is a member of the room again, with the plain
       // MEMBER role the restore just wrote on the membership.
       await this.chatProvisioning.addParticipant(tx, 'GROUP', groupId, userId);
+      chatConversationId = await this.chatProvisioning.conversationIdFor(
+        tx,
+        'GROUP',
+        groupId,
+      );
       return this.toResponse(row);
     });
+
+    if (chatConversationId) {
+      this.chatEvents.announceMemberAdded(userId, chatConversationId);
+    }
+
+    return response;
   }
 
   private async authorize(
