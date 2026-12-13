@@ -129,6 +129,22 @@ const outputVisibility: SkeletonResult = {
   bones: [[0, 0, 100, 20, 0]],
 };
 
+const recordCard: SkeletonResult = {
+  name: 'profile-record-card',
+  viewportWidth: 768,
+  width: 640,
+  height: 132,
+  bones: [
+    [0, 0, 14, 16, 0],
+    [16, 2, 18, 14, 0],
+    [0, 26, 74, 18, 0],
+    [0, 54, 92, 14, 0],
+    [0, 76, 62, 14, 0],
+    [0, 100, 40, 14, 0],
+    [44, 100, 30, 14, 0],
+  ],
+};
+
 /**
  * The layout of the outputs list while it loads.
  */
@@ -398,6 +414,7 @@ export function ProfileTabSkeleton({
   const cardLayout = {
     applications: applicationCard,
     outputs: outputCard,
+    records: recordCard,
     interests: interestCard,
     openalex: openAlexCard,
     projects: projectRow,
@@ -405,6 +422,7 @@ export function ProfileTabSkeleton({
   const sideLayout = {
     applications: applicationAction,
     outputs: outputVisibility,
+    records: undefined,
     interests: isOwner ? interestActions : undefined,
     openalex: openAlexActions,
     projects: undefined,

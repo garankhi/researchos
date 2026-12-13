@@ -12,6 +12,7 @@ export {
 export * from './components/tabs/profile-applications-tab';
 export * from './components/tabs/profile-groups-tab';
 export * from './components/tabs/profile-outputs-tab';
+export * from './components/tabs/profile-records-tab';
 export * from './components/profile-output-actions-menu';
 export * from './components/tabs/profile-interests-tab';
 export * from './components/tabs/profile-openalex-tab';
@@ -22,6 +23,7 @@ export * from './hooks/use-avatar-upload';
 export * from './hooks/use-profile-groups';
 export * from './hooks/use-profile-projects';
 export * from './hooks/use-profile-outputs';
+export * from './hooks/use-profile-records';
 export * from './hooks/use-profile-output-capability';
 export * from './hooks/use-output-visibility';
 export * from './hooks/use-profile-interests';

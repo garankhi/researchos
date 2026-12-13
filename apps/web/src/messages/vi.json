@@ -856,6 +856,7 @@
     "tabs": {
       "overview": "Hồ sơ",
       "outputs": "Nghiên cứu",
+      "records": "Bản ghi",
       "groups": "Nhóm nghiên cứu",
       "projects": "Dự án nghiên cứu",
       "interests": "Sở thích nghiên cứu",
@@ -982,6 +983,11 @@
       "visibilityPrivateDesc": "Chỉ chủ sở hữu mới có thể thấy tác phẩm.",
       "visibilityContainerOption": "Chỉ trong nhóm hoặc dự án",
       "visibilityContainerDesc": "Chỉ thành viên của nhóm hoặc dự án mới có thể thấy tác phẩm."
+    },
+    "recordsTab": {
+      "title": "Bản ghi nghiên cứu",
+      "emptyTitle": "Chưa có bản ghi nghiên cứu",
+      "emptyMessage": "Chưa có bản ghi nghiên cứu nào được ghi lại cho hồ sơ này."
     },
     "interestsTab": {
       "title": "Sở thích nghiên cứu",

@@ -856,6 +856,7 @@
     "tabs": {
       "overview": "Profile",
       "outputs": "Research",
+      "records": "Records",
       "groups": "Groups",
       "projects": "Projects",
       "interests": "Research Interests",
@@ -982,6 +983,11 @@
       "visibilityPrivateDesc": "Only the owner may see the work.",
       "visibilityContainerOption": "Group or project only",
       "visibilityContainerDesc": "Only the members of the group or the project may see the work."
+    },
+    "recordsTab": {
+      "title": "Research Records",
+      "emptyTitle": "No research records yet",
+      "emptyMessage": "No research records have been written for this profile yet."
     },
     "interestsTab": {
       "title": "Research Interests",

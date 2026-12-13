@@ -13,6 +13,7 @@ import type {
 export type ProfileTab =
   | 'overview'
   | 'outputs'
+  | 'records'
   | 'groups'
   | 'projects'
   | 'interests'
@@ -21,7 +22,7 @@ export type ProfileTab =
   | 'openalex';
 
 export type PublicProfileTab =
-  'overview' | 'outputs' | 'groups' | 'projects' | 'interests';
+  'overview' | 'outputs' | 'records' | 'groups' | 'projects' | 'interests';
 
 export type {
   ApplicationResponseDto,
