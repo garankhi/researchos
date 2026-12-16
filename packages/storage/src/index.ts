@@ -103,18 +103,52 @@ export function createS3Storage(
         : undefined,
     requestChecksumCalculation: 'WHEN_REQUIRED',
   });
-  return new S3Storage(client, bucket);
+
+  // The API can reach S3 on an internal address (a Docker service name, for
+  // example) while the browser needs a public one. Presigned URLs are signed
+  // for the endpoint the client will actually call, so a second client is
+  // created when S3_PUBLIC_ENDPOINT differs from S3_ENDPOINT.
+  const publicEndpoint = env.S3_PUBLIC_ENDPOINT?.trim() || undefined;
+  let presignClient = client;
+  if (publicEndpoint && publicEndpoint !== endpoint) {
+    const url = URL.parse(publicEndpoint);
+    if (
+      !url ||
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      throw new Error(
+        'S3_PUBLIC_ENDPOINT must be an HTTP(S) URL without credentials, query or fragment',
+      );
+    }
+    presignClient = new S3Client({
+      region,
+      endpoint: publicEndpoint,
+      forcePathStyle: true,
+      credentials:
+        accessKeyId && secretAccessKey
+          ? { accessKeyId, secretAccessKey }
+          : undefined,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+    });
+  }
+  return new S3Storage(client, bucket, presignClient);
 }
 
 class S3Storage implements StorageAdapter {
   constructor(
     private readonly client: S3Client,
     private readonly bucket: string,
+    /** Used only to sign URLs that a browser or other client will call. */
+    private readonly presignClient: S3Client = client,
   ) {}
 
   createDownloadUrl(key: string, fileName: string): Promise<string> {
     return getSignedUrl(
-      this.client,
+      this.presignClient,
       new GetObjectCommand({
         Bucket: this.bucket,
         Key: key,
@@ -146,7 +180,7 @@ class S3Storage implements StorageAdapter {
       IfNoneMatch: '*',
     });
 
-    const url = await getSignedUrl(this.client, command, {
+    const url = await getSignedUrl(this.presignClient, command, {
       expiresIn: uploadUrlTtlSeconds,
       signableHeaders: new Set(['content-length', 'content-type', 'if-none-match']),
       unhoistableHeaders: new Set([checksumHeader]),

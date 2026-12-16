@@ -1,0 +1,18 @@
+# Extra ignores for the Docker build contexts. Keeps the build fast and stops
+# local secrets or build output from entering the images.
+.git
+.github
+.cursor
+.turbo
+docs
+**/node_modules
+**/dist
+**/.next
+**/storybook-static
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.env
+.env.*
+!.env.example

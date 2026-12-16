@@ -1,0 +1,80 @@
+# Fully dockerized ResearchOS stack.
+#
+# Layers on top of compose.yaml (dependencies stay there). Use:
+#   docker compose --profile ocr --profile grobid --profile topic-suggestions up -d --build
+#
+# The containers talk to each other through the compose network, so the
+# service names replace the localhost URLs from the host .env file.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/researchos?schema=public
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:8333}
+      ARTICLE_PDF_GROBID_URL: http://grobid:8070
+      ARTICLE_FULL_TEXT_OCR_URL: http://ocr-proxy:8884
+      OLLAMA_BASE_URL: http://ollama:11434
+    ports:
+      - "127.0.0.1:${API_PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/researchos?schema=public
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:8333}
+      ARTICLE_PDF_GROBID_URL: http://grobid:8070
+      ARTICLE_FULL_TEXT_OCR_URL: http://ocr-proxy:8884
+      OLLAMA_BASE_URL: http://ollama:11434
+      DIGEST_SMTP_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_FCM_API_KEY: ${NEXT_PUBLIC_FCM_API_KEY:-}
+        NEXT_PUBLIC_FCM_PROJECT_ID: ${NEXT_PUBLIC_FCM_PROJECT_ID:-}
+        NEXT_PUBLIC_FCM_SENDER_ID: ${NEXT_PUBLIC_FCM_SENDER_ID:-}
+        NEXT_PUBLIC_FCM_APP_ID: ${NEXT_PUBLIC_FCM_APP_ID:-}
+        NEXT_PUBLIC_FCM_VAPID_KEY: ${NEXT_PUBLIC_FCM_VAPID_KEY:-}
+    environment:
+      NODE_ENV: production
+      # The browser reaches the API on the host port, so keep the published URL.
+      API_URL: http://host.docker.internal:${API_PORT:-4000}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
