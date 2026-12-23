@@ -1953,7 +1953,7 @@ COMMENT ON TABLE "output_topics" IS 'Topics of a specific output revision. Filte
 
 COMMENT ON TABLE "output_files" IS 'Immutable payload metadata; visibility/availability may be restricted immediately. Download requires BOTH output access and file access, plus a released revision attachment unless requester is manager. Group approval never grants file access.';
 
-COMMENT ON TABLE "article_full_text_extractions" IS 'One text extraction of a stored Article PDF per extractor version. The text is for search indexing only and is never returned by the API.';
+COMMENT ON TABLE "article_full_text_extractions" IS 'One extraction of a stored Article PDF per extractor version. Use for search indexing and user-requested Assistant analysis of selected PDFs only. Check current revision and file access before sharing bounded passages with the configured model. Never return raw extracted text via the API.';
 
 COMMENT ON COLUMN "article_full_text_extractions"."search_doc" IS 'Distinct lexemes of every chunk, without positions. NULL when not searchable, when the snapshot has no chunks, or when it exceeds the tsvector size limit; search then falls back to the chunks.';
 
@@ -4910,4 +4910,80 @@ CREATE TABLE "researcher_education" (
 CREATE INDEX "idx_researcher_education_user" ON "researcher_education" ("user_id");
 CREATE INDEX "idx_researcher_education_institution" ON "researcher_education" ("institution_id");
 
+CREATE TYPE "assistant_role" AS ENUM ('user', 'assistant');
+CREATE TYPE "assistant_message_status" AS ENUM ('streaming', 'complete', 'cancelled', 'failed');
+
+CREATE TABLE "assistant_conversations" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "owner_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+  "title" varchar(200) NOT NULL CHECK (length(btrim("title")) > 0),
+  "archived" boolean NOT NULL DEFAULT false,
+  "created_at" timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX "idx_assistant_owner_history"
+  ON "assistant_conversations" ("owner_id", "updated_at", "id");
+
+CREATE TABLE "assistant_messages" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "conversation_id" uuid NOT NULL REFERENCES "assistant_conversations"("id") ON DELETE CASCADE,
+  -- User message and answer share a transaction timestamp. Use insertion order for replay.
+  "position" bigserial NOT NULL,
+  "role" assistant_role NOT NULL,
+  "content" text NOT NULL,
+  "status" assistant_message_status NOT NULL,
+  "reply_to_id" uuid,
+  "created_at" timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "uq_assistant_message_thread" UNIQUE ("conversation_id", "id"),
+  CONSTRAINT "uq_assistant_message_order" UNIQUE ("conversation_id", "position"),
+  CONSTRAINT "assistant_messages_conversation_id_reply_to_id_fkey"
+    FOREIGN KEY ("conversation_id", "reply_to_id") REFERENCES "assistant_messages" ("conversation_id", "id"),
+  CONSTRAINT "ck_assistant_message_role" CHECK (
+    ("role" = 'user' AND "status" = 'complete' AND "reply_to_id" IS NULL)
+    OR ("role" = 'assistant' AND "reply_to_id" IS NOT NULL AND "reply_to_id" <> "id")
+  )
+);
+CREATE UNIQUE INDEX "uq_assistant_active_stream"
+  ON "assistant_messages" ("conversation_id") WHERE "status" = 'streaming';
+
+-- Deleting a transcript detaches its accounting records, retaining no text.
+CREATE TABLE "assistant_usage" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "owner_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+  "request_id" uuid NOT NULL,
+  "message_id" uuid UNIQUE REFERENCES "assistant_messages"("id") ON DELETE SET NULL,
+  "model" text NOT NULL,
+  "input_tokens" integer CHECK ("input_tokens" >= 0),
+  "output_tokens" integer CHECK ("output_tokens" >= 0),
+  "created_at" timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "uq_assistant_request" UNIQUE ("owner_id", "request_id")
+);
+CREATE INDEX "idx_assistant_usage_month" ON "assistant_usage" ("owner_id", "created_at");
+
 COMMIT;
+
+-- One current local-model vector per window. No copy of the source text.
+CREATE TABLE article_pdf_embeddings (
+    extraction_id uuid NOT NULL,
+    page_number integer NOT NULL,
+    chunk_no integer NOT NULL,
+    window_start integer NOT NULL,
+    index_version text NOT NULL,
+    content_hash bytea NOT NULL,
+    vector bytea,
+    lease_token uuid,
+    next_attempt_at timestamptz(6) NOT NULL DEFAULT now(),
+    attempts integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (extraction_id, page_number, chunk_no, window_start),
+    CONSTRAINT fk_article_pdf_embeddings_chunk FOREIGN KEY (extraction_id, page_number, chunk_no)
+        REFERENCES article_full_text_chunks (extraction_id, page_number, chunk_no)
+        ON DELETE CASCADE ON UPDATE NO ACTION,
+    CONSTRAINT ck_pdf_embedding_window CHECK (window_start >= 1 AND attempts >= 0),
+    CONSTRAINT ck_pdf_embedding_hash CHECK (octet_length(content_hash) = 32),
+    CONSTRAINT ck_pdf_embedding_vector CHECK (
+        vector IS NULL OR (octet_length(vector) = 4096 AND lease_token IS NULL)
+    )
+);
+CREATE INDEX idx_pdf_embeddings_pending ON article_pdf_embeddings (next_attempt_at)
+    WHERE vector IS NULL;
+COMMENT ON TABLE article_pdf_embeddings IS 'Private derived search data. Recheck current release and file permissions before ranking. Never expose vectors in API responses.';
