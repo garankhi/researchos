@@ -401,7 +401,11 @@ export function EvidenceResults({
             {comparison ? (
               <AssistantComparison rows={comparison} sources={sources} />
             ) : (
-              <AssistantMarkdown text={answer} sources={sources} />
+              <AssistantMarkdown
+                text={answer}
+                sources={sources}
+                tabs={data.citationTabs}
+              />
             )}
             <Flex align="center" justify="start" pt="0.5">
               <CopyButton text={answer} />

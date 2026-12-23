@@ -62,6 +62,42 @@ export const EmptyWithExplanation: Story = {
   },
 };
 
+const lab = '30000000-0000-4000-8000-000000000001';
+
+/** Each citation of a lab opens the tab that shows what the sentence says. */
+export const LabCitationsOpenTheirTab: Story = {
+  args: {
+    data: {
+      answer:
+        'It has **2 members** [1], see `x[1]`.\n\n| Call | Source |\n| --- | --- |\n| Technician | [1] |\n\n- It is a lab [1]',
+      sources: [{ id: lab, kind: 'GROUP', title: 'Imaging', excerpt: '' }],
+      citationTabs: ['members', 'overview', 'opportunities', 'overview'],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas
+        .getAllByRole('link', { name: '[1] Imaging' })
+        .map((link) => link.getAttribute('href')?.split('/groups/')[1]),
+    ).toEqual([`${lab}?tab=members`, `${lab}?tab=opportunities`, lab]);
+  },
+};
+
+/** Answers saved before the tabs were stored still open the lab. */
+export const LabCitationsWithoutTabs: Story = {
+  args: {
+    data: {
+      answer: 'It has 2 members [1].',
+      sources: LabCitationsOpenTheirTab.args!.data!.sources,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: '[1] Imaging' }),
+    ).toHaveAttribute('href', expect.stringMatching(new RegExp(`${lab}$`)));
+  },
+};
+
 export const EmptyWithoutExplanation: Story = {
   args: {
     data: {

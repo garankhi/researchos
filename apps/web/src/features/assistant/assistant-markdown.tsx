@@ -1,13 +1,17 @@
 'use client';
 
 import { Box, Link } from '@chakra-ui/react';
-import { Children, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import LocalLink from '@/components/ui/link';
 import { PdfPage } from './assistant-pdf';
 import { entityHref } from '@/features/discovery';
-import type { AssistantSourceDto } from '@/lib/api/models';
+import type {
+  AssistantEvidenceDto,
+  AssistantSourceDto,
+} from '@/lib/api/models';
+import { citationNodes } from './citation-nodes';
 
 export function sourceHref({ kind, id }: AssistantSourceDto) {
   return kind === 'RESEARCH_RECORD' ? '/records/' + id : entityHref(kind, id);
@@ -16,41 +20,38 @@ export function sourceHref({ kind, id }: AssistantSourceDto) {
 export function AssistantMarkdown({
   text,
   sources = [],
+  tabs,
 }: {
   text: string;
   sources?: AssistantSourceDto[];
+  /** The tab of a lab page for each “[N]” of the text, in order. */
+  tabs?: AssistantEvidenceDto['citationTabs'];
 }) {
   // Model-authored URLs never become links. Only the current, server-checked
   // source list can supply an internal destination for a citation.
-  function cite(children: ReactNode) {
-    if (!sources.length) return children;
-    return Children.map(children, (child) => {
-      if (typeof child !== 'string') return child;
-      return child.split(/(\[[1-9]\d?\])/g).map((chunk, i) => {
-        if (i % 2 === 0) return chunk;
-        const source = sources[Number(chunk.slice(1, -1)) - 1];
-        const href = source && sourceHref(source);
-        if (!href) return chunk;
-        if (source.kind === 'OUTPUT' && source.fileId && source.page)
-          return (
-            <PdfPage key={i} source={source}>
-              {chunk}
-            </PdfPage>
-          );
-        return (
-          <Link asChild key={i} color="blue.fg" fontWeight="semibold">
-            <LocalLink
-              href={href}
-              prefetch={false}
-              title={source.title}
-              aria-label={chunk + ' ' + source.title}
-            >
-              {chunk}
-            </LocalLink>
-          </Link>
-        );
-      });
-    });
+  function cite(ref: number, place: number, label: ReactNode) {
+    const source = sources[ref - 1];
+    const page = source && sourceHref(source);
+    if (!page) return label;
+    if (source.kind === 'OUTPUT' && source.fileId && source.page)
+      return <PdfPage source={source}>{label}</PdfPage>;
+    const tab = tabs?.[place];
+    const href =
+      source.kind === 'GROUP' && tab && tab !== 'overview'
+        ? `${page}?tab=${tab}`
+        : page;
+    return (
+      <Link asChild color="blue.fg" fontWeight="semibold">
+        <LocalLink
+          href={href}
+          prefetch={false}
+          title={source.title}
+          aria-label={`[${ref}] ${source.title}`}
+        >
+          {label}
+        </LocalLink>
+      </Link>
+    );
   }
   return (
     <Box
@@ -87,17 +88,17 @@ export function AssistantMarkdown({
       }}
     >
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, citationNodes]}
         skipHtml
         disallowedElements={['img', 'a', 'input']}
         unwrapDisallowed
         components={{
-          p: ({ children }) => <p>{cite(children)}</p>,
-          li: ({ children }) => <li>{cite(children)}</li>,
-          strong: ({ children }) => <strong>{cite(children)}</strong>,
-          em: ({ children }) => <em>{cite(children)}</em>,
-          th: ({ children }) => <th>{cite(children)}</th>,
-          td: ({ children }) => <td>{cite(children)}</td>,
+          cite: ({ node, children }) =>
+            cite(
+              Number(node?.properties.dataRef),
+              Number(node?.properties.dataPlace),
+              children,
+            ),
           table: ({ children }) => (
             <Box overflowX="auto" maxW="full">
               <table>{children}</table>
