@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { AssistantAnalyticsDto } from './assistantAnalyticsDto';
+import type { AssistantEvidenceDtoCitationTabsItem } from './assistantEvidenceDtoCitationTabsItem';
 import type { AssistantListDto } from './assistantListDto';
 import type { AssistantPdfClaimDto } from './assistantPdfClaimDto';
 import type { AssistantRecordDraftDto } from './assistantRecordDraftDto';
@@ -36,6 +37,8 @@ export interface AssistantEvidenceDto {
   answer: string;
   /** Sources in citation order, filtered for the current viewer. */
   sources: AssistantSourceDto[];
+  /** For each “[N]” in the answer, in order, the tab of the lab page that shows the statement. “overview” for the page itself and for other kinds of sources. */
+  citationTabs?: AssistantEvidenceDtoCitationTabsItem[];
   /** Reason for a limited answer: quota, unavailable, invalid, changed, empty, noPrevious, unsupported, pdfUnavailable, pdfInsufficient, draftIncomplete, pdfDisabled, partial or local. */
   notice?: string;
 }

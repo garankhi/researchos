@@ -62,6 +62,10 @@ export const limits = Object.freeze({
   calculations: 8,
   repairSteps: 4,
   partialCuts: 6,
+  // Citations of labs in one answer. Beyond this they open the lab page.
+  locatedCitations: 40,
+  // The answer is ready and waits for it, so not longer than a usual call.
+  locateMs: 8000,
   // Eleven papers and the people behind them have to fit in one answer.
   agentSources: 24,
   agentSubPlans: 12,
@@ -73,6 +77,20 @@ export const limits = Object.freeze({
   agentPdfPassages: 16,
   agentTokens: 2400,
 });
+
+// The tabs of a lab page, and its header for anything else.
+export const labTabs = [
+  'overview',
+  'outputs',
+  'members',
+  'directions',
+  'opportunities',
+  'projects',
+] as const;
+export type LabTab = (typeof labTabs)[number];
+export function isLabTab(value: unknown): value is LabTab {
+  return labTabs.some((tab) => tab === value);
+}
 
 // Stable keys for new findings. Existing snapshots have no criterion labels.
 export const pdfAspects = [

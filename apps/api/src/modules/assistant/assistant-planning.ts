@@ -67,6 +67,9 @@ export class AssistantPlanning {
       get classifyNotes() {
         return selected.classifyNotes;
       },
+      get locateCitations() {
+        return selected.locateCitations;
+      },
       route: async (history, signal, force) => {
         const initial = !started;
         started = true;
@@ -145,7 +148,7 @@ export class AssistantPlanning {
         });
       return value;
     };
-    const { route, rewrite, verify, classifyNotes } = model;
+    const { route, rewrite, verify, classifyNotes, locateCitations } = model;
     return {
       name: model.name,
       language: model.language,
@@ -163,6 +166,13 @@ export class AssistantPlanning {
           signal.throwIfAborted();
           check();
           return classifyNotes(sentences, notes, signal).catch(failed);
+        }),
+      locateCitations:
+        locateCitations &&
+        (async (answer, count, signal) => {
+          signal.throwIfAborted();
+          check();
+          return locateCitations(answer, count, signal).catch(failed);
         }),
       route:
         route &&

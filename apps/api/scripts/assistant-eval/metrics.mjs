@@ -161,7 +161,13 @@ export function createMetrics({
     const wrapped = { ...model };
     // AssistantProvider closes over its private model for these entry points.
     // Calls to .language are independent agent, repair and research requests.
-    for (const name of ['route', 'rewrite', 'verify', 'classifyNotes']) {
+    for (const name of [
+      'route',
+      'rewrite',
+      'verify',
+      'classifyNotes',
+      'locateCitations',
+    ]) {
       if (model[name])
         wrapped[name] = (...args) => attempt(name, () => model[name](...args));
     }

@@ -562,6 +562,9 @@ async function investigate(
     restrictToMetadata?: boolean;
     supports?: (claim: string) => boolean;
     classifyNotes?: AssistantModel['classifyNotes'];
+    locateCitations?: AssistantModel['locateCitations'];
+    signal?: AbortSignal;
+    onUsage?: Parameters<typeof runAgentInvestigation>[0]['onUsage'];
     verify?: AssistantModel['verify'];
     discovery?: Partial<ResearchDiscovery>;
     count?: object;
@@ -572,6 +575,7 @@ async function investigate(
   const { supports, classifyNotes, verify } = options;
   if (verify) model.verify = verify;
   if (classifyNotes) model.classifyNotes = classifyNotes;
+  if (options.locateCitations) model.locateCitations = options.locateCitations;
   if (supports)
     model.verify = async (claims) => ({
       verdicts: claims.map(({ text }) =>
@@ -589,7 +593,7 @@ async function investigate(
     count: options.count,
     proposed: options.proposed,
     force: false,
-    signal: new AbortController().signal,
+    signal: options.signal ?? new AbortController().signal,
     actor: 'reader',
     search: search as AssistantSearch,
     discovery: options.discovery as ResearchDiscovery | undefined,
@@ -598,7 +602,7 @@ async function investigate(
     pdf: pdf as AssistantPdf | undefined,
     steps: new StepTracker(() => {}),
     emit: () => {},
-    onUsage: () => {},
+    onUsage: options.onUsage ?? (() => {}),
     result,
   });
   const saved = decodeSnapshot(result.content) ?? decodeReport(result.content);
@@ -726,6 +730,193 @@ it('withholds the answer and draft if only a project inside a visible group disa
   expect(groupDetails).toHaveBeenLastCalledWith('reader', [groupRow]);
   visible = true;
   expect(await replay()).toEqual(original);
+});
+
+describe('the tab of a lab page that a citation opens', () => {
+  const answer =
+    'An Vo leads it [1]. Its paper is Solar Microgrids [2].\n- Hiring a technician [1]';
+  const ask = (
+    locateCitations?: AssistantModel['locateCitations'],
+    verify?: AssistantModel['verify'],
+    replies: StepReply[] = [{ kind: 'text', text: answer }],
+    options: Parameters<typeof investigate>[8] = {},
+    sources = async (): Promise<SearchSource[]> => [groupRow, paperA],
+  ) =>
+    investigate(
+      [
+        {
+          kind: 'tool',
+          toolName: 'searchResearchOS',
+          input: { scope: 'all', q: 'Clean Energy' },
+        },
+        ...replies,
+      ],
+      { sources },
+      {},
+      { available: async () => new Set<string>() },
+      'Who leads the lab and is it hiring?',
+      undefined,
+      undefined,
+      [],
+      { locateCitations, verify, ...options },
+    );
+
+  it('follows what each statement is about', async () => {
+    const locate = vi.fn(async () => ({
+      tabs: ['members' as const, 'opportunities' as const],
+    }));
+    const { replay } = await ask(locate);
+    // Only the lab is asked about, once for each place.
+    expect(locate).toHaveBeenCalledExactlyOnceWith(
+      'An Vo leads it {cite 1}. Its paper is Solar Microgrids [2].\n- Hiring a technician {cite 2}',
+      2,
+      expect.any(AbortSignal),
+    );
+    expect(await replay()).toMatchObject({
+      answer,
+      citationTabs: ['members', 'overview', 'opportunities'],
+    });
+  });
+
+  it.each([
+    ['fails', async () => Promise.reject(new GatewayFailure('quota'))],
+    ['has the wrong number of tabs', async () => ({ tabs: [] })],
+  ])('keeps the answer if the lookup %s', async (_, locate) => {
+    const { replay } = await ask(locate as never);
+    const shown = await replay();
+    expect(shown.answer).toBe(answer);
+    expect(shown.notice).toBeUndefined();
+    expect(shown.citationTabs).toBeUndefined();
+  });
+
+  it('gives references next to each other the same tab', async () => {
+    const other = {
+      id: paperA.id,
+      kind: 'GROUP',
+      title: 'Reef Lab',
+      excerpt: 'Coral monitoring.',
+    };
+    const locate = vi.fn(async () => ({
+      tabs: ['members' as const, 'projects' as const],
+    }));
+    const { replay } = await ask(
+      locate,
+      undefined,
+      [
+        {
+          kind: 'text',
+          text: 'Both have leaders [1] [2]. One has a project [2].',
+        },
+      ],
+      {},
+      async () => [groupRow, other],
+    );
+    // Nothing stands between the two, so the second has no text of its own.
+    expect(locate).toHaveBeenCalledWith(
+      'Both have leaders {cite 1}. One has a project {cite 2}.',
+      2,
+      expect.any(AbortSignal),
+    );
+    expect(await replay()).toMatchObject({
+      citationTabs: ['members', 'members', 'projects'],
+    });
+  });
+
+  it('keeps the verified answer if the turn ends during the lookup', async () => {
+    const turn = new AbortController();
+    const { replay } = await ask(
+      async () => {
+        turn.abort(new Error('assistant_timeout'));
+        throw turn.signal.reason;
+      },
+      undefined,
+      undefined,
+      { signal: turn.signal },
+    );
+    expect(await replay()).toMatchObject({ answer });
+  });
+
+  it('counts unknown usage only for a request that was sent', async () => {
+    const usage = async (failsAt?: number) => {
+      const onUsage = vi.fn();
+      let reads = 0;
+      let before = 0;
+      const { saved } = await ask(
+        async () => {
+          before = reads;
+          throw new Error('gateway down');
+        },
+        undefined,
+        undefined,
+        { onUsage },
+        async () => {
+          if (++reads === failsAt) throw new Error('database down');
+          return [groupRow, paperA];
+        },
+      );
+      expect(saved).toMatchObject({ answer });
+      return {
+        before,
+        unknown: onUsage.mock.calls.some(([u]) => !('inputTokens' in u)),
+      };
+    };
+    const sent = await usage();
+    expect(sent.unknown).toBe(true);
+    // The last read before the request checks access.
+    const unsent = await usage(sent.before);
+    expect(unsent).toEqual({ before: 0, unknown: false });
+  });
+
+  it('hides a stored answer whose tabs do not fit its citations', async () => {
+    const { saved } = await ask(async () => ({
+      tabs: ['members', 'opportunities'],
+    }));
+    const stored = (citationTabs: unknown) =>
+      decodeSnapshot(
+        '\u001eResearchOS:1:' + JSON.stringify({ ...saved, citationTabs }),
+      );
+    expect(stored(['members', 'overview', 'projects'])).toBeDefined();
+    expect(stored(undefined)).toBeDefined();
+    expect(stored(['members'])).toBeUndefined();
+    expect(stored(['members', 'overview', '../x'])).toBeUndefined();
+  });
+
+  it('does not ask about an answer without a lab', async () => {
+    const locate = vi.fn();
+    await ask(locate, undefined, [
+      { kind: 'text', text: 'Its paper is Solar Microgrids [2].' },
+    ]);
+    expect(locate).not.toHaveBeenCalled();
+  });
+
+  it('looks only at the final answer, once it has been verified', async () => {
+    let checks = 0;
+    const locate = vi.fn(async () => {
+      // One reader never takes two slots of the gateway.
+      expect(checks).toBe(2);
+      return { tabs: ['members' as const] };
+    });
+    const { replay } = await ask(
+      locate,
+      async (claims) => ({
+        verdicts: claims.map(() =>
+          checks++ ? 'supported' : ('insufficient' as const),
+        ),
+      }),
+      [
+        { kind: 'text', text: 'Its paper compares 12 villages [2].' },
+        {
+          kind: 'text',
+          text: 'An Vo leads it [1]. Its paper covers 12 villages [2].',
+        },
+      ],
+    );
+    expect(await replay()).toMatchObject({
+      answer: 'An Vo leads it [1]. Its paper covers 12 villages [2].',
+      citationTabs: ['members', 'overview'],
+    });
+    expect(locate).toHaveBeenCalledOnce();
+  });
 });
 
 it.each([

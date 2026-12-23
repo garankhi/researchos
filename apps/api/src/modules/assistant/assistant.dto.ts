@@ -1,5 +1,6 @@
 import { draftResults, type DraftResult } from './assistant-record-draft.js';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { labTabs, type LabTab } from './assistant-limits.js';
 import { stepKinds, stepStatuses } from './assistant-steps.js';
 import { ResearchDiscoveryDto } from './research.dto.js';
 import { Transform, type TransformFnParams } from 'class-transformer';
@@ -422,6 +423,13 @@ export class AssistantEvidenceDto {
     type: [AssistantSourceDto],
   })
   sources: AssistantSourceDto[];
+  @ApiPropertyOptional({
+    description:
+      'For each “[N]” in the answer, in order, the tab of the lab page that shows the statement. “overview” for the page itself and for other kinds of sources.',
+    enum: labTabs,
+    isArray: true,
+  })
+  citationTabs?: LabTab[];
   @ApiPropertyOptional({
     description:
       'Reason for a limited answer: quota, unavailable, invalid, changed, empty, noPrevious, unsupported, pdfUnavailable, pdfInsufficient, draftIncomplete, pdfDisabled, partial or local.',

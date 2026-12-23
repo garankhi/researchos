@@ -1,5 +1,6 @@
 import {
   buildRoutingInstructions,
+  CITATION_TAB_INSTRUCTIONS,
   CLAIM_VERIFIER_INSTRUCTIONS,
   FIRST_QUESTION,
   GENERAL_CHAT_INSTRUCTIONS,
@@ -26,7 +27,12 @@ import {
   parseMore,
   type ListRequest,
 } from './list-plan.js';
-import { limits, pdfAspects } from './assistant-limits.js';
+import {
+  labTabs,
+  limits,
+  pdfAspects,
+  type LabTab,
+} from './assistant-limits.js';
 import { setTimeout as pause } from 'node:timers/promises';
 import { createOpenAI } from '@ai-sdk/openai';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
@@ -112,6 +118,16 @@ export type AssistantModel = {
     signal: AbortSignal,
   ) => Promise<{
     kinds: NoteKind[];
+    inputTokens?: number;
+    outputTokens?: number;
+  }>;
+  // The tab of a lab page for each mark {cite N} in an answer.
+  locateCitations?: (
+    answer: string,
+    count: number,
+    signal: AbortSignal,
+  ) => Promise<{
+    tabs: LabTab[];
     inputTokens?: number;
     outputTokens?: number;
   }>;
@@ -241,6 +257,11 @@ const checks = {
     'kind',
     noteKinds,
   ),
+  locateCitations: decisionTool(
+    'Choose the tab of the lab page for each numbered citation.',
+    'tab',
+    labTabs,
+  ),
 };
 
 // One decision per numbered item. Anything else is an invalid reply.
@@ -334,6 +355,28 @@ function verifier(model: LanguageModel): NonNullable<AssistantModel['verify']> {
       signal,
     );
     return { verdicts: decisions, ...rest };
+  };
+}
+
+function citationLocator(
+  model: LanguageModel,
+): NonNullable<AssistantModel['locateCitations']> {
+  return async (answer, count, signal) => {
+    const {
+      decisions,
+      problems: _,
+      ...usage
+    } = await decide(
+      model,
+      'locateCitations',
+      'tab',
+      labTabs,
+      count,
+      CITATION_TAB_INSTRUCTIONS,
+      { answer },
+      signal,
+    );
+    return { tabs: decisions, ...usage };
   };
 }
 
@@ -790,6 +833,7 @@ export class AssistantProvider {
       language: model,
       verify: verifier(model),
       classifyNotes: noteClassifier(model),
+      locateCitations: citationLocator(model),
       async rewrite(question, signal) {
         try {
           const result = await generateText({

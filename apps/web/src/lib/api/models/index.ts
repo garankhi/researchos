@@ -47,6 +47,7 @@ export * from './assistantConversationDto';
 export * from './assistantConversationDtoEnvelope';
 export * from './assistantDraftResult';
 export * from './assistantEvidenceDto';
+export * from './assistantEvidenceDtoCitationTabsItem';
 export * from './assistantEvidenceDtoEnvelope';
 export * from './assistantIdDto';
 export * from './assistantIdDtoEnvelope';

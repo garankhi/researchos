@@ -17,7 +17,7 @@ import {
   type Prior,
 } from './assistant-evidence.js';
 import { detailEvidence, verifyDetails } from './assistant-details.js';
-import { limits } from './assistant-limits.js';
+import { limits, type LabTab } from './assistant-limits.js';
 import {
   citationConflict,
   citationIssue,
@@ -242,6 +242,49 @@ async function reviewAnswer(
     else checked.passed.add(key);
   }
   return refused();
+}
+
+/**
+ * The tab of the lab page that each “[N]” opens. One source covers a whole lab,
+ * so its number alone does not say what a statement is about. It is only a link:
+ * on any failure the link opens the page itself.
+ */
+async function citedTabs(
+  ctx: AgentContext,
+  text: string,
+  deadline: AbortSignal,
+): Promise<LabTab[] | undefined> {
+  const { locateCitations } = ctx.model;
+  const lab = (ref: string) => ctx.sources[Number(ref) - 1]?.kind === 'GROUP';
+  let count = 0;
+  // The mark of each “[N]”, or 0 if it is no lab. References with nothing
+  // between them are about the same words, so they share one mark.
+  const marks: number[] = [];
+  const marked = text.replace(/\[\d+\](?:[ \t,;]*\[\d+\])*/g, (run) => {
+    const refs = [...run.matchAll(/\[(\d+)\]/g)];
+    const labs = refs.some(([, ref]) => lab(ref));
+    if (labs) count++;
+    marks.push(...refs.map(([, ref]) => (lab(ref) ? count : 0)));
+    return labs ? `{cite ${count}}` : run;
+  });
+  if (!locateCitations || !count || count > limits.locatedCitations) return;
+  let sent = false;
+  try {
+    if (!(await stillAuthorized(ctx))) return;
+    deadline.throwIfAborted();
+    sent = true;
+    const step = await locateCitations(
+      marked,
+      count,
+      AbortSignal.any([deadline, AbortSignal.timeout(limits.locateMs)]),
+    );
+    ctx.onUsage(step);
+    if (step.tabs.length !== count) return;
+    return marks.map((mark) => (mark ? step.tabs[mark - 1] : 'overview'));
+  } catch {
+    // The tokens of a failed request are unknown.
+    if (sent) ctx.onUsage({});
+  }
 }
 
 function buildAgentPdfSnapshot(ctx: AgentContext): Snapshot['agentPdf'] {
@@ -965,6 +1008,9 @@ export async function runAgentInvestigation({
     return;
   }
 
+  // After the review, so that one reader does not take two gateway slots.
+  // The answer is verified by now: save it even if the turn ends meanwhile.
+  const citationTabs = await citedTabs(ctx, answer, deadline);
   const plan = buildPlan(ctx, goal || question);
   const digest = fingerprint(ctx.sources);
   const agentPdf = ctx.sources.length ? buildAgentPdfSnapshot(ctx) : undefined;
@@ -984,6 +1030,7 @@ export async function runAgentInvestigation({
         }
       : {}),
     agentDetails: detailEvidence(ctx.details),
+    ...(citationTabs && { citationTabs }),
     ...(analyticsPlan ? { analyticsChecks: ctx.analyticsChecks } : {}),
     ...(ctx.recordDraft ? { recordDraft: ctx.recordDraft } : {}),
   };

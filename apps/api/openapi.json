@@ -29476,6 +29476,21 @@
               "$ref": "#/components/schemas/AssistantSourceDto"
             }
           },
+          "citationTabs": {
+            "type": "array",
+            "description": "For each “[N]” in the answer, in order, the tab of the lab page that shows the statement. “overview” for the page itself and for other kinds of sources.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "overview",
+                "outputs",
+                "members",
+                "directions",
+                "opportunities",
+                "projects"
+              ]
+            }
+          },
           "notice": {
             "type": "string",
             "description": "Reason for a limited answer: quota, unavailable, invalid, changed, empty, noPrevious, unsupported, pdfUnavailable, pdfInsufficient, draftIncomplete, pdfDisabled, partial or local."

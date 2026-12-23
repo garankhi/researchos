@@ -461,6 +461,31 @@ it.each(['responses', 'chat'] as const)(
     await expect(ask()).rejects.toMatchObject({ reason: 'invalid' });
   },
 );
+it.each(['responses', 'chat'] as const)(
+  'asks for the tab of each lab citation and rejects unknown ones on %s',
+  async (protocol) => {
+    const model = configured(protocol).resolve();
+    const reply = (...tabs: string[]) =>
+      Response.json(
+        toolReply(protocol, 'locateCitations', {
+          decisions: tabs.map((tab, i) => ({ id: i + 1, tab })),
+        }),
+      );
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(reply('members', 'opportunities'))
+        .mockResolvedValueOnce(reply('members', 'settings'))
+        .mockResolvedValueOnce(reply('members')),
+    );
+    const ask = () =>
+      model.locateCitations!('An {cite 1}. Hiring {cite 2}.', 2, signal);
+    expect(await ask()).toMatchObject({ tabs: ['members', 'opportunities'] });
+    await expect(ask()).rejects.toMatchObject({ reason: 'invalid' });
+    await expect(ask()).rejects.toMatchObject({ reason: 'invalid' });
+  },
+);
 const paperCount = {
   metric: 'papers',
   groupBy: 'none',

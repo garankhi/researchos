@@ -395,7 +395,12 @@ it('rechecks the lab before sending its details and around verification', async 
           'checkClaims',
           { decisions: [{ id: 1, verdict: 'supported' }] },
         ] as const)
-      : fakeCalls[calls.length];
+      : options.body.includes('"locateCitations"')
+        ? ([
+            'locateCitations',
+            { decisions: [{ id: 1, tab: 'members' }] },
+          ] as const)
+        : fakeCalls[calls.length];
     calls.push(body.tool_choice);
     return Response.json({
       id: 'chat_fixture',
@@ -445,15 +450,18 @@ it('rechecks the lab before sending its details and around verification', async 
     emit: vi.fn(),
     result: saved,
   });
-  expect(calls).toHaveLength(5);
+  expect(calls).toHaveLength(6);
   expect(calls[1]).toBe('required');
-  expect(calls.at(-3)).toEqual({
+  expect(calls.at(-4)).toEqual({
     type: 'function',
     function: { name: 'getGroupDetails' },
   });
   // One more than the checks: the people of the lab.
-  expect(search.sources).toHaveBeenCalledTimes(6);
+  expect(search.sources).toHaveBeenCalledTimes(7);
   expect(search.sources.mock.calls[1]).toEqual(search.sources.mock.calls[0]);
   expect(search.groupDetails).toHaveBeenCalledWith('reader', [group]);
-  expect(decodeSnapshot(saved.content)?.answer).toBe(answer);
+  expect(decodeSnapshot(saved.content)).toMatchObject({
+    answer,
+    citationTabs: ['members'],
+  });
 });

@@ -20,7 +20,9 @@ import { parseRanked } from './ranked-papers.js';
 import {
   limits,
   isAspectList,
+  isLabTab,
   isPdfAspect,
+  type LabTab,
   type PdfAspect,
 } from './assistant-limits.js';
 import { createHash } from 'node:crypto';
@@ -76,6 +78,8 @@ export type Snapshot = {
   agentAvailability?: boolean[];
   agentDetails?: DetailEvidence;
   analyticsChecks?: AnalyticsCheck[];
+  // One for each “[N]” in the answer, in order. Only links depend on it.
+  citationTabs?: LabTab[];
   recordDraft?: RecordDraftProposal;
   pdf?: {
     indices: number[];
@@ -217,6 +221,15 @@ export function decodeSnapshot(content: string): Snapshot | undefined {
         !value.agentAvailability.length ||
         value.agentAvailability.length > limits.agentSources ||
         !value.agentAvailability.every((flag) => typeof flag === 'boolean'))
+    )
+      return;
+    if (
+      value.citationTabs !== undefined &&
+      (value.pdf !== undefined ||
+        !Array.isArray(value.citationTabs) ||
+        !value.citationTabs.every(isLabTab) ||
+        value.citationTabs.length !==
+          String(value.answer).match(/\[\d+\]/g)?.length)
     )
       return;
     if (value.agentDetails !== undefined) {
@@ -414,6 +427,7 @@ export function viewEvidence(
     answer: snapshot.answer,
     sources: displaySources(rows),
     notice: snapshot.notice,
+    ...(snapshot.citationTabs && { citationTabs: snapshot.citationTabs }),
     ...(snapshot.steps?.length ? { steps: snapshot.steps } : {}),
     ...(snapshot.recordDraft ? { recordDraft: snapshot.recordDraft } : {}),
   };

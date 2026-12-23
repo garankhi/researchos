@@ -246,3 +246,20 @@ it.each([true, false])(
     expect(classifyNotes).toHaveBeenCalledTimes(2);
   },
 );
+
+it.each([true, false])(
+  'looks up citations with the model of the turn (fallback %s)',
+  async (fallback) => {
+    const { model } = fixture();
+    const locateCitations = vi.fn(async () => ({ tabs: ['members' as const] }));
+    const turn = new AssistantPlanning().wrap(
+      'reader',
+      'chat',
+      { ...model, locateCitations },
+      fallback ? { ...model, name: 'backup' } : undefined,
+    );
+    expect(await turn.locateCitations!('An {cite 1}.', 1, signal)).toEqual({
+      tabs: ['members'],
+    });
+  },
+);
