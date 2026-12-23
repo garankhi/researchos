@@ -17,6 +17,7 @@ export * from './notification-devices/notification-devices';
 export * from './notifications/notifications';
 export * from './openalex/openalex';
 export * from './opportunities/opportunities';
+export * from './output-figures/output-figures';
 export * from './output-files/output-files';
 export * from './output-links/output-links';
 export * from './outputs/outputs';

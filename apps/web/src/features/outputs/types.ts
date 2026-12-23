@@ -10,6 +10,7 @@ import {
   mapRequestableFile,
   type RequestableFile,
 } from '@/features/file-access';
+import { toOutputFigures, type OutputFigure } from './utils/output-figure';
 import { toOutputGroup, type OutputGroup } from './utils/output-group';
 
 /**
@@ -104,6 +105,8 @@ export interface OutputDetail {
   revision: OutputRevisionSummary | null;
   authors: OutputAuthor[];
   topics: OutputTopic[];
+  /** The uploaded figures, oldest first. */
+  figures: OutputFigure[];
   /**
    * The records this work reports.
    *
@@ -229,6 +232,7 @@ export function mapOutputDetail(dto: OutputResponseDto): OutputDetail {
       .sort((a, b) => a.authorOrder - b.authorOrder)
       .map(mapAuthor),
     topics: (dto.topics ?? []).map(mapTopic),
+    figures: toOutputFigures(dto.figures),
     sourceRecordIds: [...(dto.sourceRecordIds ?? [])],
     currentReleaseId: asString(dto.currentReleaseId),
   };

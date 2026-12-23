@@ -62,6 +62,7 @@ import {
 } from './dto/output-response.dto.js';
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
 import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
+import { findFiguresByOutput } from './output-figures.js';
 import { diffRevisions } from './output-revision-history.js';
 import {
   isManualOutputType,
@@ -932,6 +933,7 @@ export class OutputsService {
       restrictedFiles,
       groupMap,
       sourceRecordIds,
+      figureMap,
       authorAvatars,
     ] = await Promise.all([
       pinnedRevisionIds.length > 0
@@ -976,6 +978,7 @@ export class OutputsService {
       this.findRestrictedFiles(tx, outputIds, callerId),
       this.findOutputGroups(tx, outputIds, callerId),
       this.findSourceRecordIds(tx, outputIds),
+      findFiguresByOutput(tx, outputIds),
       this.resolveAuthorAvatars(
         tx,
         orderedOutputs.flatMap((o) =>
@@ -1031,12 +1034,14 @@ export class OutputsService {
         restrictedFiles.get(o.id) ?? [],
       );
       const group = groupMap.get(o.id) ?? null;
+      const figures = figureMap.get(o.id) ?? [];
       if (downloadablePdf) {
         return Object.assign(output, { downloadablePdf }, restricted, {
           group,
+          figures,
         });
       }
-      return Object.assign(output, restricted, { group });
+      return Object.assign(output, restricted, { group, figures });
     });
   }
 
@@ -1234,116 +1239,8 @@ export class OutputsService {
     outputId: string,
     callerId: string,
   ): Promise<OutputResponseDto> {
-    const exists = await this.prisma.research_outputs.findUnique({
-      where: { id: outputId },
-      include: {
-        output_authors: {
-          orderBy: { author_order: 'asc' },
-        },
-      },
-    });
-
-    if (!exists) {
-      throw new CodedHttpException(
-        domainErrorCodes.outputs.outputNotFound,
-        HttpStatus.NOT_FOUND,
-      );
-    }
-
-    const [allowed] = await this.prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT can_view_output(${callerId}::uuid, ${outputId}::uuid) AS allowed
-    `;
-
-    if (!allowed?.allowed) {
-      throw new CodedHttpException(
-        domainErrorCodes.outputs.outputAccessDenied,
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
-    // The database decides who may change the audience, so the client does
-    // not have to re-implement the scope rules.
-    const [capability] = await this.prisma.$queryRaw<{ allowed: boolean }[]>`
-      SELECT can_change_output_visibility(${callerId}::uuid, ${outputId}::uuid) AS allowed
-    `;
-
-    let revision = exists.current_release_id
-      ? await this.prisma.output_revisions.findUnique({
-          where: { id: exists.current_release_id },
-        })
-      : null;
-
-    if (!revision && exists.owner_id === callerId) {
-      revision = await this.prisma.output_revisions.findFirst({
-        where: { output_id: outputId, released_at: null },
-      });
-    }
-
-    const outputTopics = revision
-      ? await this.prisma.output_topics.findMany({
-          where: { revision_id: revision.id },
-          include: {
-            research_topics: {
-              include: {
-                research_subfields: { include: { research_fields: true } },
-              },
-            },
-          },
-        })
-      : [];
-
-    const topics: OutputTopicResponseDto[] = outputTopics.map((ot) => ({
-      topicId: ot.research_topics.id,
-      topicName: ot.research_topics.name,
-      subfieldId: ot.research_topics.research_subfields.id,
-      subfieldName: ot.research_topics.research_subfields.name,
-      fieldId: ot.research_topics.research_subfields.research_fields.id,
-      fieldName: ot.research_topics.research_subfields.research_fields.name,
-    }));
-
-    const authorAvatars = await this.resolveAuthorAvatars(
-      this.prisma,
-      exists.output_authors.map((a) => a.user_id ?? ''),
-    );
-
-    const sourceRecordIds = await this.findSourceRecordIds(this.prisma, [
-      outputId,
-    ]);
-
-    const output = this.mapToOutputResponse(
-      exists,
-      revision,
-      exists.output_authors,
-      topics,
-      capability?.allowed ?? false,
-      authorAvatars,
-      sourceRecordIds.get(outputId) ?? [],
-    );
-
-    // The research group the work is affiliated with, so the client can
-    // name it without a second round trip.
-    const groupMap = await this.findOutputGroups(
-      this.prisma,
-      [outputId],
-      callerId,
-    );
-    const group = groupMap.get(outputId) ?? null;
-
-    if (!exists.current_release_id || exists.owner_id === callerId)
-      return Object.assign(output, { group });
-
-    // Private files of the current release the caller may ask for (RES-176),
-    // with the caller's latest request for each.
-    const restricted = await this.findRestrictedFiles(
-      this.prisma,
-      [outputId],
-      callerId,
-    );
-    return Object.assign(
-      output,
-      this.toRestrictedFileFields(restricted.get(outputId) ?? []),
-      { group },
-    );
+    await this.assertCanViewOutput(outputId, callerId);
+    return this.loadResponse(this.prisma, outputId, callerId);
   }
 
   /**
@@ -1558,7 +1455,7 @@ export class OutputsService {
             callerId,
             sourceRecordIds,
           );
-          return this.loadResponse(tx, outputId);
+          return this.loadResponse(tx, outputId, callerId);
         }
 
         if (nothingChanged) {
@@ -1569,7 +1466,7 @@ export class OutputsService {
           // shared work, of any kind.
           const release = await this.lockSharedWork(tx, outputId, callerId);
           this.assertExpectedArticleRevision(release, expectedRevisionId);
-          return this.loadResponse(tx, outputId);
+          return this.loadResponse(tx, outputId, callerId);
         }
 
         const release = await this.lockArticleRelease(tx, outputId, callerId);
@@ -1643,7 +1540,7 @@ export class OutputsService {
           },
         );
         await this.releaseRevision(tx, { outputId, revisionId, callerId });
-        return this.loadResponse(tx, outputId);
+        return this.loadResponse(tx, outputId, callerId);
       });
     } catch (error) {
       if (
@@ -2628,7 +2525,7 @@ export class OutputsService {
       // from this moment on. The state is recomputed from the links as
       // they stand, inside this transaction.
       await this.records.syncPublishedStateForOutput(tx, outputId);
-      return this.loadResponse(tx, outputId);
+      return this.loadResponse(tx, outputId, callerId);
     });
   }
 
@@ -2778,7 +2675,7 @@ export class OutputsService {
         },
       });
 
-      return this.loadResponse(tx, outputId);
+      return this.loadResponse(tx, outputId, callerId);
     });
   }
 
@@ -2842,19 +2739,23 @@ export class OutputsService {
       // one returns to unpublished.
       await this.records.syncPublishedStateForOutput(tx, outputId);
 
-      return this.loadResponse(tx, outputId);
+      return this.loadResponse(tx, outputId, callerId);
     });
   }
 
   /**
-   * Reads the response shape of an output.
+   * Reads the response shape of an output as one caller sees it.
    *
-   * The caller of this helper is the owner (the mutation paths check that
-   * first), so the read needs no second permission check.
+   * The detail read and every mutation that answers with the work share it,
+   * because the client shows a mutation's answer in place of the read.
+   *
+   * It checks no permission: the caller of this helper has already decided
+   * that `callerId` may see the work.
    */
   private async loadResponse(
     tx: Prisma.TransactionClient,
     outputId: string,
+    callerId: string,
   ): Promise<OutputResponseDto> {
     const output = await tx.research_outputs.findUnique({
       where: { id: outputId },
@@ -2868,11 +2769,23 @@ export class OutputsService {
       );
     }
 
-    const revision = output.current_release_id
+    // The database decides who may change the audience, so the client does
+    // not have to re-implement the scope rules.
+    const [capability] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT can_change_output_visibility(${callerId}::uuid, ${outputId}::uuid) AS allowed
+    `;
+
+    let revision = output.current_release_id
       ? await tx.output_revisions.findUnique({
           where: { id: output.current_release_id },
         })
       : null;
+
+    if (!revision && output.owner_id === callerId) {
+      revision = await tx.output_revisions.findFirst({
+        where: { output_id: outputId, released_at: null },
+      });
+    }
 
     const outputTopics = revision
       ? await tx.output_topics.findMany({
@@ -2902,15 +2815,34 @@ export class OutputsService {
     );
 
     const sourceRecordIds = await this.findSourceRecordIds(tx, [outputId]);
+    const figureMap = await findFiguresByOutput(tx, [outputId]);
+    const figures = figureMap.get(outputId) ?? [];
 
-    return this.mapToOutputResponse(
+    const response = this.mapToOutputResponse(
       output,
       revision,
       output.output_authors,
       topics,
-      false,
+      capability?.allowed ?? false,
       authorAvatars,
       sourceRecordIds.get(outputId) ?? [],
+    );
+
+    // The research group the work is affiliated with, so the client can
+    // name it without a second round trip.
+    const groupMap = await this.findOutputGroups(tx, [outputId], callerId);
+    const group = groupMap.get(outputId) ?? null;
+
+    if (!output.current_release_id || output.owner_id === callerId)
+      return Object.assign(response, { group, figures });
+
+    // Private files of the current release the caller may ask for (RES-176),
+    // with the caller's latest request for each.
+    const restricted = await this.findRestrictedFiles(tx, [outputId], callerId);
+    return Object.assign(
+      response,
+      this.toRestrictedFileFields(restricted.get(outputId) ?? []),
+      { group, figures },
     );
   }
 

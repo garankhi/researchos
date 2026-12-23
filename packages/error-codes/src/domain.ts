@@ -188,6 +188,9 @@ export const domainErrorCodes = {
     outputLinkedArticleAccessDenied: 'output_linked_article_access_denied',
     outputRecordLinkNotFound: 'output_record_link_not_found',
     outputRecordLinkExists: 'output_record_link_exists',
+    outputFigureNotFound: 'output_figure_not_found',
+    outputFigureLimitReached: 'output_figure_limit_reached',
+    outputFigureInvalidImage: 'output_figure_invalid_image',
   },
   storage: {
     fileNotFound: 'output_file_not_found',

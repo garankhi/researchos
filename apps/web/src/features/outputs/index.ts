@@ -29,10 +29,10 @@ export {
   type OutputCardData,
   type OutputCardAuthor,
   type OutputCardTopic,
-  type OutputCardFigure,
   type OutputCardDownload,
   type OutputCardRequest,
 } from './components/output-card';
+export { toCardFigures, type OutputCardFigure } from './utils/output-figure';
 export { toOutputGroup, type OutputGroup } from './utils/output-group';
 export type { LinkedWork } from './utils/output-linked-works';
 export {

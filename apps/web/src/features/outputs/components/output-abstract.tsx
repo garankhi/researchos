@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Box,
   Button,
@@ -31,9 +37,12 @@ type SaveAbstract = (value: string) => void | Promise<void>;
 export function OutputAbstract({
   abstract,
   onSaveAbstract,
+  figures,
 }: {
   abstract: string | null;
   onSaveAbstract?: SaveAbstract;
+  /** The figures of the work, shown under the abstract. */
+  figures?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const t = useTranslations('outputs');
@@ -53,7 +62,9 @@ export function OutputAbstract({
           ref={heading}
           tabIndex={-1}
         >
-          {t('detail.abstractTitle')}
+          {t(
+            figures ? 'detail.abstractAndFiguresTitle' : 'detail.abstractTitle',
+          )}
         </Heading>
       </Box>
 
@@ -77,6 +88,7 @@ export function OutputAbstract({
             }}
           />
         )}
+        {figures}
       </Box>
     </Box>
   );

@@ -8,6 +8,7 @@ import {
 } from '@researchos/database';
 import { PaginatedResultDto } from '../../../common/dto/pagination.dto.js';
 import { OutputAuthorResponseDto } from './output-author-response.dto.js';
+import { OutputFigureResponseDto } from './output-figure.dto.js';
 import { OutputRevisionResponseDto } from './output-revision-response.dto.js';
 import { OutputTopicResponseDto } from './output-topic-response.dto.js';
 
@@ -271,6 +272,13 @@ export class OutputResponseDto {
     type: [RequestableFileDto],
   })
   requestableFiles?: RequestableFileDto[];
+
+  @ApiPropertyOptional({
+    description:
+      'On list and detail views, the figures of the work in upload order.',
+    type: [OutputFigureResponseDto],
+  })
+  figures?: OutputFigureResponseDto[];
 }
 
 /**

@@ -1096,6 +1096,22 @@ CREATE TABLE "output_topics" (
   PRIMARY KEY ("revision_id", "topic_id")
 );
 
+CREATE TABLE "output_figures" (
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "output_id" uuid NOT NULL,
+  "uploaded_by" uuid NOT NULL,
+  "storage_key" text UNIQUE NOT NULL,
+  "thumbnail_storage_key" text UNIQUE NOT NULL,
+  "caption" varchar(1000),
+  "size_bytes" integer NOT NULL,
+  "width" integer NOT NULL,
+  "height" integer NOT NULL,
+  "uploaded_at" timestamptz NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  CONSTRAINT "ck_output_figure_size" CHECK (size_bytes BETWEEN 1 AND 20971520),
+  CONSTRAINT "ck_output_figure_dimensions" CHECK (width > 0 AND height > 0),
+  CONSTRAINT "ck_output_figure_caption" CHECK (caption IS NULL OR length(btrim(caption)) > 0)
+);
+
 CREATE TABLE "output_files" (
   "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "output_id" uuid NOT NULL,
@@ -1732,6 +1748,10 @@ CREATE INDEX ON "output_topics" ("topic_id", "revision_id");
 
 CREATE UNIQUE INDEX ON "output_files" ("output_id", "id");
 
+CREATE INDEX "idx_output_figures_output" ON "output_figures" ("output_id", "uploaded_at", "id");
+
+CREATE INDEX "idx_output_figures_uploaded_by" ON "output_figures" ("uploaded_by");
+
 CREATE INDEX ON "group_output_links" ("group_id", "status", "requested_at");
 
 -- The links of one work: the reader follows the chain out of a work in
@@ -1951,6 +1971,8 @@ COMMENT ON COLUMN "publication_claims"."author_id" IS 'Stable authorship identif
 
 COMMENT ON TABLE "output_topics" IS 'Topics of a specific output revision. Filter Discovery only through current released revision; draft tags never affect shared search. SQL freezes links once revision is released.';
 
+COMMENT ON TABLE "output_figures" IS 'Images an author uploads for a published article. Whoever may view the work may view its figures, even when the PDF of the work is private. The API limits each work to 20 figures under a lock on the output row.';
+
 COMMENT ON TABLE "output_files" IS 'Immutable payload metadata; visibility/availability may be restricted immediately. Download requires BOTH output access and file access, plus a released revision attachment unless requester is manager. Group approval never grants file access.';
 
 COMMENT ON TABLE "article_full_text_extractions" IS 'One text extraction of a stored Article PDF per extractor version. The text is for search indexing only and is never returned by the API.';
@@ -2145,6 +2167,10 @@ ALTER TABLE "output_topics" ADD FOREIGN KEY ("output_id", "revision_id") REFEREN
 ALTER TABLE "output_topics" ADD FOREIGN KEY ("topic_id") REFERENCES "research_topics" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "output_topics" ADD FOREIGN KEY ("added_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "output_figures" ADD FOREIGN KEY ("output_id") REFERENCES "research_outputs" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "output_figures" ADD FOREIGN KEY ("uploaded_by") REFERENCES "users" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "output_files" ADD FOREIGN KEY ("output_id") REFERENCES "research_outputs" ("id") ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE;
 

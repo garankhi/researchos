@@ -2,7 +2,11 @@
 
 import { Box, Stack, Text } from '@chakra-ui/react';
 import { useTranslations } from 'next-intl';
-import { OutputCard, toOutputCardData } from '@/features/outputs';
+import {
+  OutputCard,
+  toCardFigures,
+  toOutputCardData,
+} from '@/features/outputs';
 import { apiErrorCode } from '@/lib/api-error';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
@@ -85,6 +89,7 @@ export function ProjectOutputs({
                   audience: output.audience,
                   authors: output.authors,
                   topics: output.topics,
+                  figures: toCardFigures(output.figures),
                   downloadablePdf: output.downloadablePdf,
                   group: output.group,
                 })}
