@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Box,
@@ -35,6 +35,9 @@ import { FigureUpload } from './figure-upload';
 import { OutputTypeBadge } from './output-badges';
 import { OutputFigureImage } from './output-figure-image';
 import { formatOutputPublicationDate } from './output-header';
+
+/** How many thumbnails the page shows before it counts the rest. */
+const visibleFigureCount = 4;
 
 function UploaderLink({
   uploader,
@@ -71,6 +74,8 @@ export function OutputFigures({
   const [isOpen, setIsOpen] = useState(false);
   const [openedFigureId, setOpenedFigureId] = useState<string>();
 
+  const hiddenCount = figures.length - visibleFigureCount;
+
   const open = (figureId?: string) => {
     setOpenedFigureId(figureId);
     setIsOpen(true);
@@ -89,13 +94,14 @@ export function OutputFigures({
           <SimpleGrid
             as="ul"
             listStyle="none"
-            columns={{ base: 4, md: 6 }}
+            columns={visibleFigureCount}
             gap="2"
           >
-            {figures.map((figure, index) => (
+            {figures.slice(0, visibleFigureCount).map((figure, index) => (
               <Box as="li" key={figure.id} minW="0">
                 <chakra.button
                   type="button"
+                  position="relative"
                   display="grid"
                   placeItems="center"
                   w="full"
@@ -105,7 +111,14 @@ export function OutputFigures({
                   bg="bg.muted"
                   cursor="button"
                   focusVisibleRing="outside"
-                  aria-label={t('open', { number: index + 1 })}
+                  aria-label={
+                    index === visibleFigureCount - 1 && hiddenCount > 0
+                      ? t('openMore', {
+                          number: index + 1,
+                          count: hiddenCount,
+                        })
+                      : t('open', { number: index + 1 })
+                  }
                   onClick={() => open(figure.id)}
                 >
                   <OutputFigureImage
@@ -115,6 +128,21 @@ export function OutputFigures({
                     w="full"
                     objectFit="cover"
                   />
+                  {index === visibleFigureCount - 1 && hiddenCount > 0 ? (
+                    <Box
+                      aria-hidden="true"
+                      position="absolute"
+                      inset="0"
+                      display="grid"
+                      placeItems="center"
+                      bg="blackAlpha.600"
+                      color="white"
+                      fontWeight="semibold"
+                      fontSize={{ base: 'lg', md: '2xl' }}
+                    >
+                      +{hiddenCount}
+                    </Box>
+                  ) : null}
                 </chakra.button>
               </Box>
             ))}
@@ -222,7 +250,7 @@ function FiguresDialog({
   manager: ReturnType<typeof useOutputFigures>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The figure to scroll to when the dialog opens. */
+  /** The figure the dialog opens at. */
   openedFigureId?: string;
 }) {
   const t = useTranslations('outputs.figures');
@@ -320,6 +348,7 @@ function FiguresDialog({
                           key={figure.id}
                           figure={figure}
                           number={index + 1}
+                          isOpened={figure.id === openedFigureId}
                           canManage={canManage}
                           onSaveCaption={(caption) =>
                             manager.saveCaption(figure.id, caption)
@@ -358,12 +387,15 @@ function FiguresDialog({
 function FigureRow({
   figure,
   number,
+  isOpened,
   canManage,
   onSaveCaption,
   onRemove,
 }: {
   figure: OutputFigure;
   number: number;
+  /** Whether the reader picked this figure to open the dialog. */
+  isOpened: boolean;
   canManage: boolean;
   onSaveCaption: (caption: string) => Promise<void>;
   onRemove: () => void;
@@ -371,6 +403,13 @@ function FigureRow({
   const t = useTranslations('outputs.figures');
   const [isEditing, setIsEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+
+  // The dialog moves the focus to the picked figure without scrolling to it.
+  useEffect(() => {
+    if (isOpened) row.current?.scrollIntoView({ block: 'start' });
+  }, [isOpened]);
+
   const name = t('figure', { number });
 
   const stopEditing = () => {
@@ -381,7 +420,9 @@ function FigureRow({
   return (
     <Grid
       as="li"
+      ref={row}
       data-figure={figure.id}
+      scrollMarginTop="2"
       tabIndex={-1}
       aria-label={name}
       templateColumns={{
@@ -405,13 +446,11 @@ function FigureRow({
         <OutputFigureImage
           src={figure.imageUrl}
           alt={figure.caption ?? name}
-          width={figure.width}
-          height={figure.height}
-          w="auto"
+          // The final size, known before the image loads, so the images above
+          // the picked figure do not push it away as they arrive.
+          w={`min(100%, ${figure.width}px, calc(28rem * ${figure.width / figure.height}))`}
           h="auto"
-          maxW="full"
-          maxH="28rem"
-          objectFit="contain"
+          aspectRatio={figure.width / figure.height}
         />
       </Link>
 

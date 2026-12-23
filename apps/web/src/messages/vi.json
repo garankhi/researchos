@@ -1324,6 +1324,7 @@
       "title": "Hình minh họa ({count})",
       "figure": "Hình {number}",
       "open": "Xem hình {number}",
+      "openMore": "Xem hình {number} và {count} hình khác",
       "openFullSize": "Mở hình {number} ở kích thước đầy đủ",
       "add": "Thêm hình minh họa",
       "addHint": "Giúp người đọc nắm nhanh các kết quả chính.",

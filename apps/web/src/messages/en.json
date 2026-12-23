@@ -1324,6 +1324,7 @@
       "title": "Figures ({count})",
       "figure": "Figure {number}",
       "open": "Show figure {number}",
+      "openMore": "Show figure {number} and {count} more",
       "openFullSize": "Open figure {number} in full size",
       "add": "Add figures",
       "addHint": "Show readers the main results at a glance.",

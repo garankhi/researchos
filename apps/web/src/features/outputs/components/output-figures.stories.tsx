@@ -221,6 +221,41 @@ export const ReaderOpensAFigure: Story = {
   },
 };
 
+export const ManyFiguresStayInOneRow: Story = {
+  args: { count: 9, canManage: false, canUpload: false },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getAllByRole('button', { name: /^Show figure/ }),
+    ).toHaveLength(4);
+    await expect(canvas.getByText('+5')).toBeVisible();
+
+    const page = within(canvasElement.ownerDocument.body);
+    for (const [button, figure] of [
+      ['Show figure 3', 'Figure 3'],
+      ['Show figure 4 and 5 more', 'Figure 4'],
+    ]) {
+      await userEvent.click(canvas.getByRole('button', { name: button }));
+      const dialog = await page.findByRole('dialog', { name: 'Figures (9)' });
+      const row = within(dialog).getByRole('listitem', { name: figure });
+      const body = dialog.querySelector('.chakra-dialog__body')!;
+      // The picked figure is at the top of what the reader sees.
+      await waitFor(() => {
+        const offset =
+          row.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        expect(offset).toBeGreaterThanOrEqual(0);
+        expect(offset).toBeLessThan(40);
+      });
+      // Its place is kept while the images above it are still loading.
+      for (const image of dialog.querySelectorAll('img')) {
+        image.removeAttribute('src');
+        expect(image.getBoundingClientRect().height).toBeGreaterThan(100);
+      }
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    }
+  },
+};
+
 export const OwnerAddsFigures: Story = {
   args: { count: 0 },
   beforeEach: fakeServer(({ url }) => {
