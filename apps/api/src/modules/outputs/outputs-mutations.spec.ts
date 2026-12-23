@@ -63,7 +63,9 @@ describe('OutputsController mutations', () => {
   };
 
   const createTxMock = () => ({
-    $queryRaw: vi.fn(),
+    // Reading the work back asks the database questions of its own; a test
+    // that does not care gets no rows.
+    $queryRaw: vi.fn().mockResolvedValue([]),
     research_outputs: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -564,7 +566,9 @@ describe('OutputsController mutations', () => {
           scope_type: OutputScopeType.GROUP,
         })
         .mockResolvedValueOnce(mockLoadedOutput);
-      prismaMock.tx.$queryRaw.mockResolvedValueOnce([{ allowed: true }]);
+      prismaMock.tx.$queryRaw
+        .mockResolvedValueOnce([{ allowed: true }]) // can_set_output_audience
+        .mockResolvedValueOnce([{ allowed: true }]); // can_change_output_visibility
       prismaMock.tx.research_outputs.update.mockResolvedValue(mockLoadedOutput);
       prismaMock.tx.output_revisions.findUnique.mockResolvedValue(
         mockDraftRevision,
@@ -572,11 +576,14 @@ describe('OutputsController mutations', () => {
       prismaMock.tx.output_topics.findMany.mockResolvedValue([]);
 
       const controller = await setupController(prismaMock, provenanceMock);
-      await controller.updateVisibility(outputId, otherUserId, {
+      const result = await controller.updateVisibility(outputId, otherUserId, {
         audience: OutputAudience.FPTU_COMMUNITY,
       });
 
       expect(prismaMock.tx.research_outputs.update).toHaveBeenCalled();
+      // The answer is asked for the caller, not for the owner of the work.
+      expect(result.canChangeVisibility).toBe(true);
+      expect(prismaMock.tx.$queryRaw.mock.calls[1]).toContain(otherUserId);
     });
 
     it('refuses a caller who may not manage the container of the work', async () => {
