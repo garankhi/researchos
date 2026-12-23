@@ -1,0 +1,463 @@
+// Fictional people, labs, publications and evidence. No production catalogue.
+function paper(
+  id,
+  title,
+  year,
+  authors,
+  excerpt,
+  venue,
+  topics,
+  outputGroup,
+  passages,
+  acl = {},
+) {
+  return {
+    id,
+    kind: 'OUTPUT',
+    title,
+    year,
+    authors,
+    excerpt,
+    detail: {
+      venue,
+      publisher: 'Northwind Academic',
+      doi: '10.0000/' + id + '.' + year,
+      topics,
+      outputGroup,
+    },
+    pages: passages.map(([page, text]) => ({ page, text })),
+    ...acl,
+  };
+}
+function entity(id, kind, title, excerpt, detail, access) {
+  return { id, kind, title, excerpt, detail, ...(access ? { access } : {}) };
+}
+function person(id, name, groupName, bio) {
+  return entity(id, 'PROFILE', name, bio + ' ' + groupName + '.', {
+    groupName,
+  });
+}
+function lab(
+  id,
+  name,
+  description,
+  directions,
+  activeMemberCount,
+  code,
+  openings = [],
+  projects = [],
+) {
+  return entity(id, 'GROUP', name, description, {
+    code,
+    name,
+    description,
+    directions,
+    activeMemberCount,
+    opportunities: openings.map(({ title, detail }) => ({ title, ...detail })),
+    visibleProjects: projects.map(({ title, excerpt, detail }) => ({
+      title,
+      description: excerpt,
+      status: detail.status,
+    })),
+  });
+}
+function opening(id, title, groupName, status, expectedRole, expertiseTags) {
+  return entity(
+    id,
+    'OPPORTUNITY',
+    title,
+    [groupName, status, expectedRole, ...expertiseTags].join(' '),
+    { groupName, status, expectedRole, expertiseTags, deadline: null },
+  );
+}
+const vision = 'Prism Lab',
+  reef = 'Tide Lab',
+  nlp = 'Echo Lab',
+  civic = 'Delta Lab';
+const inspect = opening(
+  'inspect',
+  'Factory camera internship',
+  vision,
+  'OPEN',
+  'Intern',
+  ['Python', 'OpenCV'],
+);
+const labels = opening(
+  'labels',
+  'Reef annotation fellowship',
+  reef,
+  'FILLED',
+  'Fellow',
+  ['Coral ecology'],
+);
+const linguist = opening(
+  'linguist',
+  'Vietnamese speech annotator',
+  nlp,
+  'CLOSED',
+  'Annotator',
+  ['Phonetics'],
+);
+const sensors = opening(
+  'sensors',
+  'Flood sensor technician',
+  civic,
+  'OPEN',
+  'Technician',
+  ['LoRa', 'GIS'],
+);
+const rover = entity(
+  'rover',
+  'PROJECT',
+  'RoverCam',
+  'Thermal inspection drone for rooftop PV arrays.',
+  { groupName: vision, status: 'ACTIVE' },
+);
+const buoy = entity(
+  'buoy',
+  'PROJECT',
+  'BlueBuoy',
+  'Coastal oxygen sensors for shallow reefs.',
+  { groupName: reef, status: 'ACTIVE' },
+);
+const record = (
+  id,
+  title,
+  problemStatement,
+  methodology,
+  evidence,
+  finding,
+  access,
+) =>
+  entity(
+    id,
+    'RECORD',
+    title,
+    problemStatement,
+    {
+      title,
+      problemStatement,
+      methodology,
+      evidence,
+      finding,
+      researchQuestions: [problemStatement],
+      claim: finding,
+      recordStatus: 'DRAFT',
+      visibility: access ? 'PRIVATE' : 'PUBLIC',
+    },
+    access,
+  );
+
+export const catalogue = [
+  paper(
+    'glass',
+    'SolarGlass',
+    2024,
+    'An Lumen, Eva Flare',
+    'Detecting solar panel cracks with infrared cameras.',
+    'Prism Review',
+    ['Photovoltaics', 'Thermal imaging'],
+    vision,
+    [
+      [
+        3,
+        'The GlassSet dataset has 2400 infrared images. The training, validation and test split was 70/10/20 by panel.',
+      ],
+      [
+        5,
+        'SolarGlass reached 91.2% F1 on GlassSet. Mean inference latency was 18 ms per frame on a CPU.',
+      ],
+      [7, 'Glare caused false alarms. No nighttime tests were performed.'],
+    ],
+  ),
+  paper(
+    'cell',
+    'CellWatch',
+    2022,
+    'Eva Flare',
+    'Electroluminescence imaging for photovoltaic cell cracks.',
+    'Energy Letters',
+    ['Photovoltaics'],
+    vision,
+    [
+      [
+        2,
+        'The CellGrid benchmark contains 600 grayscale images from a laboratory.',
+      ],
+      [
+        4,
+        'CellWatch achieved 94% accuracy on CellGrid. Runtime was measured on a GPU at 11 ms per image.',
+      ],
+    ],
+  ),
+  paper(
+    'steel',
+    'SteelSight',
+    2025,
+    'An Lumen',
+    'Industrial surface defect segmentation on steel coils.',
+    'Prism Review',
+    ['Computer vision'],
+    vision,
+    [
+      [1, 'SteelSight uses the rolling mill dataset CoilX with 850 samples.'],
+      [
+        4,
+        'Dice score rose from 0.71 to 0.79 after adding synthetic scratches.',
+      ],
+      [9, 'Deployment outside the mill remains untested.'],
+    ],
+  ),
+  paper(
+    'coral',
+    'CoralNet',
+    2021,
+    'Linh Reef',
+    'Coral bleaching classification in coastal waters.',
+    'Marine Methods',
+    ['Marine ecology'],
+    reef,
+    [
+      [
+        2,
+        'Divers collected 320 photos at station Tide7. Training used images from 2019.',
+      ],
+      [
+        6,
+        'Bleaching recall was 82% during the wet season and 87% during the dry season.',
+      ],
+    ],
+  ),
+  paper(
+    'reef',
+    'ReefSound',
+    2025,
+    'Bo Wave, Linh Reef',
+    'Acoustic monitoring of shallow reef biodiversity.',
+    'Marine Methods',
+    ['Bioacoustics'],
+    reef,
+    [
+      [3, 'Hydrophones recorded 48 hours at 44 kHz.'],
+      [
+        8,
+        'Recording site coded Azure716 had a median call density of 37 calls per hour.',
+      ],
+    ],
+    { pdfAccess: 'restricted' },
+  ),
+  paper(
+    'tone',
+    'ToneMap',
+    2023,
+    'Mai Quill',
+    'Vietnamese speech recognition for rural dialects.',
+    'Echo Proceedings',
+    ['ASR'],
+    nlp,
+    [
+      [2, 'The VoxDelta corpus contains 120 hours of speech from 60 speakers.'],
+      [
+        5,
+        'The model achieved a word error rate (WER) of 13.4% on held-out speakers.',
+      ],
+      [8, 'The authors did not evaluate code switching.'],
+    ],
+  ),
+  paper(
+    'review',
+    'CafeLens',
+    2024,
+    'Min Finch',
+    'Aspect-based sentiment analysis of Vietnamese cafe reviews.',
+    'Echo Proceedings',
+    ['Sentiment analysis'],
+    nlp,
+    [
+      [
+        3,
+        'The BrewText dataset contains 7400 reviews. Labels include price, service, and ambience.',
+      ],
+      [6, 'Macro F1 reached 0.84. Sarcasm was a frequent source of error.'],
+    ],
+  ),
+  paper(
+    'rain',
+    'RainRoute',
+    2020,
+    'Io Vale',
+    'Urban flood mapping with satellite radar after heavy rainfall.',
+    'Delta Journal',
+    ['GIS'],
+    civic,
+    [
+      [4, 'Flood polygons were mapped at a resolution of 10 m using RadarR.'],
+      [6, 'The test region covered 52 square kilometres. IoU was 0.68.'],
+    ],
+  ),
+  paper(
+    'river',
+    'RiverPulse',
+    2025,
+    'Io Vale, Tia Reed',
+    'River flood alerts with low power sensors.',
+    'Delta Journal',
+    ['IoT'],
+    civic,
+    [
+      [2, 'The authors deployed 14 sensors over 3 months along the riverbank.'],
+      [
+        7,
+        'The median warning lead time was 26 minutes. Two nodes suffered battery failures.',
+      ],
+    ],
+  ),
+  paper(
+    'forest',
+    'ForestCloud',
+    2018,
+    'Tia Reed',
+    'Canopy height estimation with airborne lidar.',
+    'Delta Journal',
+    ['Forestry'],
+    civic,
+    [],
+  ),
+  paper(
+    'salt',
+    'SaltMarsh',
+    2026,
+    'Bo Wave',
+    'Salinity mapping of coastal wetlands.',
+    'Marine Methods',
+    ['Wetlands'],
+    reef,
+    [],
+  ),
+  paper(
+    'hidden',
+    'MoonVault',
+    2024,
+    'Nox Ember',
+    'Confidential lunar dust measurements.',
+    'Orbit Notes',
+    ['Dust'],
+    null,
+    [[2, 'The sample key is Violet923.']],
+    { access: 'restricted' },
+  ),
+  person(
+    'an',
+    'An Lumen',
+    vision,
+    'Thermal imaging and industrial defect segmentation.',
+  ),
+  person(
+    'eva',
+    'Eva Flare',
+    vision,
+    'Electroluminescence and solar cell diagnostics.',
+  ),
+  person('linh', 'Linh Reef', reef, 'Coral bleaching and marine ecology.'),
+  person('bo', 'Bo Wave', reef, 'Bioacoustics and wetland salinity.'),
+  person(
+    'mai',
+    'Mai Quill',
+    nlp,
+    'Speech recognition for Vietnamese dialects.',
+  ),
+  person(
+    'min',
+    'Min Finch',
+    nlp,
+    'Sentiment analysis and opinion mining in cafe reviews.',
+  ),
+  person(
+    'io',
+    'Io Vale',
+    civic,
+    'Satellite radar, urban flooding and flood alerts.',
+  ),
+  person(
+    'tia',
+    'Tia Reed',
+    civic,
+    'Airborne lidar, forestry and river sensors.',
+  ),
+  person(
+    'nox',
+    'Nox Ember',
+    'Orbit Lab',
+    'Confidential lunar dust measurements.',
+  ),
+  lab(
+    'prism',
+    vision,
+    'Industrial computer vision and solar inspection.',
+    ['Thermal imaging', 'Surface defects'],
+    8,
+    'PR8',
+    [inspect],
+    [rover],
+  ),
+  lab(
+    'tide',
+    reef,
+    'Marine ecology and hydrophone studies.',
+    ['Bioacoustics', 'Coral bleaching'],
+    6,
+    'TD6',
+    [labels],
+    [buoy],
+  ),
+  lab(
+    'echo',
+    nlp,
+    'Vietnamese language processing.',
+    ['Speech recognition', 'Opinion mining'],
+    11,
+    'EC11',
+    [linguist],
+  ),
+  lab(
+    'delta',
+    civic,
+    'Flood early warning and satellite mapping.',
+    ['GIS', 'IoT'],
+    5,
+    'DL5',
+    [sensors],
+  ),
+  lab('orbit', 'Orbit Lab', 'Planetary materials.', ['Dust'], 2, 'OR2'),
+  inspect,
+  labels,
+  linguist,
+  sensors,
+  rover,
+  buoy,
+  record(
+    'glare',
+    'GlareCheck',
+    'Can a polarizer reduce glare?',
+    'Matched pairs',
+    '40 panels',
+    'False alarms fell by 12%.',
+  ),
+  record(
+    'accent',
+    'AccentTrial',
+    'Can augmentation help dialects?',
+    'Cross validation',
+    'VoxDelta',
+    'WER dropped by 2 points.',
+  ),
+  record(
+    'secret',
+    'NightProbe',
+    'Can a thermal camera work in darkness?',
+    'Blind trial',
+    'Obsidian431',
+    'Trial incomplete.',
+    'restricted',
+  ),
+];
