@@ -78,6 +78,7 @@ describe('OutputsController mutations', () => {
       findFirst: vi.fn(),
       update: vi.fn(),
     },
+    output_figures: { findMany: vi.fn().mockResolvedValue([]) },
     output_topics: { findMany: vi.fn() },
     output_authors: { findMany: vi.fn().mockResolvedValue([]) },
   });
@@ -104,6 +105,7 @@ describe('OutputsController mutations', () => {
         findMany: vi.fn(),
         update: vi.fn(),
       },
+      output_figures: { findMany: vi.fn().mockResolvedValue([]) },
       output_topics: { findMany: vi.fn() },
     };
   };

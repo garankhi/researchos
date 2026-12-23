@@ -7,6 +7,7 @@
  */
 import type { DownloadablePdfDto } from './downloadablePdfDto';
 import type { OutputAuthorResponseDto } from './outputAuthorResponseDto';
+import type { OutputFigureResponseDto } from './outputFigureResponseDto';
 import type { OutputGroupResponseDto } from './outputGroupResponseDto';
 import type { OutputResponseDtoAccessGroupId } from './outputResponseDtoAccessGroupId';
 import type { OutputResponseDtoAudience } from './outputResponseDtoAudience';
@@ -92,4 +93,6 @@ export interface OutputResponseDto {
   hasRestrictedPdf?: boolean;
   /** On the detail view, Private files of the current release the caller cannot download yet and may request. */
   requestableFiles?: RequestableFileDto[];
+  /** On list and detail views, the figures of the work in upload order. */
+  figures?: OutputFigureResponseDto[];
 }

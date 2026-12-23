@@ -473,6 +473,7 @@ Opt-out/quyền thay đổi sau khi email đã gửi không thể thu hồi emai
 | Publications | `publication_claims` | Xác nhận/từ chối gợi ý tác giả; không cấp quyền sửa |
 | Publications | `output_topics` | Topic của một revision |
 | Publications | `output_files` | File storage bất biến, scope và availability |
+| Publications | `output_figures` | Hình tác giả upload cho bài đã đăng; ai xem được bài thì xem được hình, tối đa 20 hình mỗi bài |
 | Publications | `output_revision_files` | File thuộc revision nào, composite FK cùng công trình |
 | Publications | `group_output_links` | Đề nghị và pin revision đã chấp nhận của từng group |
 | Publications | `output_links` | Quan hệ **giữa hai công trình**: preprint ↔ bản đã xuất bản, dataset bổ trợ, bản dẫn xuất |

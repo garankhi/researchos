@@ -8,19 +8,12 @@ import {
   Flex,
   Heading,
   Icon,
-  Image,
   Link,
   SimpleGrid,
   Stack,
   Text,
 } from '@chakra-ui/react';
-import {
-  BookOpen,
-  ExternalLink,
-  ImageIcon,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { BookOpen, ExternalLink, UserRound, Users } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import NextLink from '@/components/ui/link';
 import { EntityLink } from '@/features/discovery';
@@ -35,6 +28,8 @@ import {
   OutputDraftBadge,
   OutputTypeBadge,
 } from './output-badges';
+import { OutputFigureImage } from './output-figure-image';
+import type { OutputCardFigure } from '../utils/output-figure';
 import { toOutputGroup, type OutputGroup } from '../utils/output-group';
 
 const textActionProps = {
@@ -51,41 +46,18 @@ const textActionProps = {
 const visibleFigureCount = 5;
 
 /**
- * One figure of the work.
- *
- * A figure that fails to load is replaced by a placeholder rather than
- * leaving a broken image behind.
- */
-function FigureThumbnail({ figure }: { figure: OutputCardFigure }) {
-  const [unavailable, setUnavailable] = useState(false);
-
-  return unavailable ? (
-    <Icon as={ImageIcon} boxSize="5" color="fg.muted" aria-hidden />
-  ) : (
-    <Image
-      src={figure.src}
-      alt=""
-      loading="lazy"
-      h="full"
-      w="full"
-      objectFit="cover"
-      onError={() => setUnavailable(true)}
-    />
-  );
-}
-
-/**
  * The strip of figures of a work.
  *
- * The home feed shows the figures of a shared release; the profile and
- * group pages do not, so the strip only appears when the caller has
- * figures to show.
+ * It always has five columns, so a work with one figure shows a thumbnail
+ * and not a picture as wide as the card.
  */
 function CardFigures({
   figures,
+  outputId,
   sourceUrl,
 }: {
   figures: OutputCardFigure[];
+  outputId: string;
   sourceUrl?: string;
 }) {
   const t = useTranslations('outputs.card');
@@ -94,20 +66,43 @@ function CardFigures({
   return (
     <SimpleGrid
       as="ul"
-      columns={Math.min(figures.length, visibleFigureCount)}
+      columns={visibleFigureCount}
       gap={{ base: '1', md: '1.5' }}
       listStyle="none"
     >
       {figures.slice(0, visibleFigureCount).map((figure, index) => {
-        const showMore =
-          index === visibleFigureCount - 1 && extraCount > 0 && sourceUrl;
+        const showMore = index === visibleFigureCount - 1 && extraCount > 0;
+        const content = (
+          <>
+            <OutputFigureImage
+              src={figure.src}
+              alt=""
+              h="full"
+              w="full"
+              objectFit="cover"
+            />
+            {showMore && (
+              <Box
+                aria-hidden="true"
+                position="absolute"
+                inset="0"
+                display="grid"
+                placeItems="center"
+                bg="blackAlpha.600"
+                color="white"
+                fontWeight="semibold"
+                fontSize={{ base: 'md', md: 'xl' }}
+              >
+                +{extraCount}
+              </Box>
+            )}
+          </>
+        );
 
         return (
           <Box as="li" key={figure.src} minW="0">
             <Link
-              href={showMore ? sourceUrl : figure.src}
-              target="_blank"
-              rel="noopener noreferrer"
+              asChild
               aria-label={
                 showMore
                   ? t('moreFigures', { count: extraCount })
@@ -121,21 +116,16 @@ function CardFigures({
               position="relative"
               bg="bg.muted"
             >
-              <FigureThumbnail figure={figure} />
-              {showMore && (
-                <Box
-                  aria-hidden="true"
-                  position="absolute"
-                  inset="0"
-                  display="grid"
-                  placeItems="center"
-                  bg="blackAlpha.600"
-                  color="white"
-                  fontWeight="semibold"
-                  fontSize={{ base: 'md', md: 'xl' }}
+              {showMore && !sourceUrl ? (
+                <NextLink href={`/outputs/${outputId}`}>{content}</NextLink>
+              ) : (
+                <a
+                  href={showMore ? sourceUrl : (figure.href ?? figure.src)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  +{extraCount}
-                </Box>
+                  {content}
+                </a>
               )}
             </Link>
           </Box>
@@ -164,17 +154,6 @@ export interface OutputCardAuthor {
 export interface OutputCardTopic {
   topicId: string;
   topicName: string;
-}
-
-/**
- * One figure of the work.
- *
- * The home feed shows a strip of them; the profile and group pages do
- * not, so the card treats them as optional.
- */
-export interface OutputCardFigure {
-  src: string;
-  number: number;
 }
 
 /**
@@ -416,6 +395,7 @@ export function OutputCard({
         {data.figures && data.figures.length > 0 ? (
           <CardFigures
             figures={data.figures}
+            outputId={data.id}
             sourceUrl={data.figureSourceUrl}
           />
         ) : null}

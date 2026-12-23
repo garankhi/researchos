@@ -62,6 +62,7 @@ import {
 } from './dto/output-response.dto.js';
 import { OutputRevisionResponseDto } from './dto/output-revision-response.dto.js';
 import type { OutputRevisionHistoryResponseDto } from './dto/output-revision-history-response.dto.js';
+import { findFiguresByOutput } from './output-figures.js';
 import { diffRevisions } from './output-revision-history.js';
 import {
   isManualOutputType,
@@ -932,6 +933,7 @@ export class OutputsService {
       restrictedFiles,
       groupMap,
       sourceRecordIds,
+      figureMap,
       authorAvatars,
     ] = await Promise.all([
       pinnedRevisionIds.length > 0
@@ -976,6 +978,7 @@ export class OutputsService {
       this.findRestrictedFiles(tx, outputIds, callerId),
       this.findOutputGroups(tx, outputIds, callerId),
       this.findSourceRecordIds(tx, outputIds),
+      findFiguresByOutput(tx, outputIds),
       this.resolveAuthorAvatars(
         tx,
         orderedOutputs.flatMap((o) =>
@@ -1031,12 +1034,14 @@ export class OutputsService {
         restrictedFiles.get(o.id) ?? [],
       );
       const group = groupMap.get(o.id) ?? null;
+      const figures = figureMap.get(o.id) ?? [];
       if (downloadablePdf) {
         return Object.assign(output, { downloadablePdf }, restricted, {
           group,
+          figures,
         });
       }
-      return Object.assign(output, restricted, { group });
+      return Object.assign(output, restricted, { group, figures });
     });
   }
 
@@ -1328,9 +1333,11 @@ export class OutputsService {
       callerId,
     );
     const group = groupMap.get(outputId) ?? null;
+    const figureMap = await findFiguresByOutput(this.prisma, [outputId]);
+    const figures = figureMap.get(outputId) ?? [];
 
     if (!exists.current_release_id || exists.owner_id === callerId)
-      return Object.assign(output, { group });
+      return Object.assign(output, { group, figures });
 
     // Private files of the current release the caller may ask for (RES-176),
     // with the caller's latest request for each.
@@ -1342,7 +1349,7 @@ export class OutputsService {
     return Object.assign(
       output,
       this.toRestrictedFileFields(restricted.get(outputId) ?? []),
-      { group },
+      { group, figures },
     );
   }
 
@@ -2902,15 +2909,20 @@ export class OutputsService {
     );
 
     const sourceRecordIds = await this.findSourceRecordIds(tx, [outputId]);
+    // The detail page replaces what it shows with this response.
+    const figures = await findFiguresByOutput(tx, [outputId]);
 
-    return this.mapToOutputResponse(
-      output,
-      revision,
-      output.output_authors,
-      topics,
-      false,
-      authorAvatars,
-      sourceRecordIds.get(outputId) ?? [],
+    return Object.assign(
+      this.mapToOutputResponse(
+        output,
+        revision,
+        output.output_authors,
+        topics,
+        false,
+        authorAvatars,
+        sourceRecordIds.get(outputId) ?? [],
+      ),
+      { figures: figures.get(outputId) ?? [] },
     );
   }
 

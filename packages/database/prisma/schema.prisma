@@ -601,6 +601,27 @@ model output_external_ids {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model output_figures {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  output_id             String           @db.Uuid
+  uploaded_by           String           @db.Uuid
+  storage_key           String           @unique
+  thumbnail_storage_key String           @unique
+  caption               String?          @db.VarChar(1000)
+  size_bytes            Int
+  width                 Int
+  height                Int
+  uploaded_at           DateTime         @default(now()) @db.Timestamptz(6)
+  research_outputs      research_outputs @relation(fields: [output_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                 users            @relation(fields: [uploaded_by], references: [id], onUpdate: NoAction)
+
+  @@index([output_id, uploaded_at, id], map: "idx_output_figures_output")
+  @@index([uploaded_by], map: "idx_output_figures_uploaded_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model output_files {
   id                            String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   output_id                     String                          @db.Uuid
@@ -999,6 +1020,7 @@ model research_outputs {
   group_output_links                                                        group_output_links[]
   output_authors                                                            output_authors[]
   output_external_ids                                                       output_external_ids[]
+  output_figures                                                            output_figures[]
   output_files                                                              output_files[]
   output_links_output_links_source_output_idToresearch_outputs              output_links[]             @relation("output_links_source_output_idToresearch_outputs")
   output_links_output_links_target_output_idToresearch_outputs              output_links[]             @relation("output_links_target_output_idToresearch_outputs")
@@ -1693,6 +1715,7 @@ model users {
   opportunity_applications_opportunity_applications_applicant_idTousers opportunity_applications[]       @relation("opportunity_applications_applicant_idTousers")
   opportunity_applications_opportunity_applications_responded_byTousers opportunity_applications[]       @relation("opportunity_applications_responded_byTousers")
   output_authors                                                        output_authors[]
+  output_figures                                                        output_figures[]
   output_files                                                          output_files[]
   output_links_output_links_created_byTousers                           output_links[]                   @relation("output_links_created_byTousers")
   output_revisions_output_revisions_created_byTousers                   output_revisions[]               @relation("output_revisions_created_byTousers")

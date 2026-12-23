@@ -105,6 +105,7 @@ describe('OutputsController & OutputsService', () => {
     record_output_links: { findMany: vi.fn().mockResolvedValue([]) },
     output_revisions: { findMany: vi.fn() },
     output_topics: { findMany: vi.fn() },
+    output_figures: { findMany: vi.fn().mockResolvedValue([]) },
     researcher_profiles: { findMany: vi.fn().mockResolvedValue([]) },
   });
 
@@ -126,6 +127,9 @@ describe('OutputsController & OutputsService', () => {
     },
     output_topics: {
       findMany: tx.output_topics.findMany,
+    },
+    output_figures: {
+      findMany: tx.output_figures.findMany,
     },
     output_authors: {
       findMany: vi.fn(),

@@ -10277,6 +10277,505 @@
         ]
       }
     },
+    "/outputs/{outputId}/figures/uploads": {
+      "post": {
+        "description": "Issues presigned PUT URLs for a WebP image and its thumbnail. Only the owner of a published article may upload, up to 20 figures per work and 20 MiB per figure.",
+        "operationId": "OutputFiguresController_prepareUpload",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the parent research output.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFigureUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The upload targets and the confirmation token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FigureUploadResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the work.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work or the figure does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The work is not a published article, or it already has 20 figures.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upload signing or object storage is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Prepare a figure upload",
+        "tags": [
+          "output-figures"
+        ]
+      }
+    },
+    "/outputs/{outputId}/figures/uploads/confirm": {
+      "post": {
+        "description": "Verifies both uploaded objects and adds the figure to the work. Repeating the confirmation returns the same figure.",
+        "operationId": "OutputFiguresController_confirmUpload",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the parent research output.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmFigureUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The confirmed figure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputFigureResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the work or the upload token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work or the figure does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An object does not match its declaration, the work is not a published article, or it already has 20 figures.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Object storage is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Confirm a figure upload",
+        "tags": [
+          "output-figures"
+        ]
+      }
+    },
+    "/outputs/{outputId}/figures/{figureId}": {
+      "patch": {
+        "operationId": "OutputFiguresController_updateFigure",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the parent research output.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "description": "Figure ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFigureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated figure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputFigureResponseDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the work.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work or the figure does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Change the caption of a figure",
+        "tags": [
+          "output-figures"
+        ]
+      },
+      "delete": {
+        "description": "Removes the figure from the work and deletes its images.",
+        "operationId": "OutputFiguresController_removeFigure",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the parent research output.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "description": "Figure ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The figure was removed."
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not own the work.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work or the figure does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a figure",
+        "tags": [
+          "output-figures"
+        ]
+      }
+    },
+    "/outputs/{outputId}/figures/{figureId}/image": {
+      "get": {
+        "description": "Streams the image to any reader who may view the work, even when the PDF of the work is private.",
+        "operationId": "OutputFiguresController_readImage",
+        "parameters": [
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the parent research output.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "figureId",
+            "required": true,
+            "in": "path",
+            "description": "Figure ID.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "description": "Which copy to read. Defaults to the full image.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The figure image.",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session cookie is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work or the figure does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Object storage is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read the image of a figure",
+        "tags": [
+          "output-figures"
+        ]
+      }
+    },
     "/outputs/{outputId}/links": {
       "get": {
         "description": "Returns the relations of a work in both directions, each labelled with the relation seen from that work. A link is only reported when the caller may read both ends, so a link never reveals a work the caller may not read.",
@@ -21921,6 +22420,80 @@
           "myRequest"
         ]
       },
+      "FigureUploaderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "User identifier.",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name of the uploader."
+          }
+        },
+        "required": [
+          "id",
+          "fullName"
+        ]
+      },
+      "OutputFigureResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Figure identifier.",
+            "format": "uuid"
+          },
+          "caption": {
+            "type": "string",
+            "description": "Caption written by the author, or null.",
+            "nullable": true
+          },
+          "width": {
+            "type": "integer",
+            "description": "Image width in pixels."
+          },
+          "height": {
+            "type": "integer",
+            "description": "Image height in pixels."
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "API path of the full image.",
+            "example": "/outputs/<outputId>/figures/<figureId>/image"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "description": "API path of the thumbnail shown on cards.",
+            "example": "/outputs/<outputId>/figures/<figureId>/image?variant=thumbnail"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "description": "Upload time.",
+            "format": "date-time"
+          },
+          "uploadedBy": {
+            "description": "The account that uploaded the figure.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FigureUploaderDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "caption",
+          "width",
+          "height",
+          "imageUrl",
+          "thumbnailUrl",
+          "uploadedAt",
+          "uploadedBy"
+        ]
+      },
       "OutputResponseDto": {
         "type": "object",
         "properties": {
@@ -22085,6 +22658,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequestableFileDto"
+            }
+          },
+          "figures": {
+            "description": "On list and detail views, the figures of the work in upload order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputFigureResponseDto"
             }
           }
         },
@@ -22852,6 +23432,179 @@
         },
         "required": [
           "audience"
+        ]
+      },
+      "FigureImageDto": {
+        "type": "object",
+        "properties": {
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type. The client re-encodes every figure to WebP before uploading it.",
+            "enum": [
+              "image/webp"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes. A figure may not exceed 20 MiB.",
+            "minimum": 1,
+            "maximum": 20971520
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the bytes as a 64-character hex digest.",
+            "minLength": 64,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "mimeType",
+          "sizeBytes",
+          "sha256"
+        ]
+      },
+      "FigureThumbnailDto": {
+        "type": "object",
+        "properties": {
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type. The client re-encodes every figure to WebP before uploading it.",
+            "enum": [
+              "image/webp"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes. A thumbnail may not exceed 512 KiB.",
+            "minimum": 1,
+            "maximum": 524288
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the bytes as a 64-character hex digest.",
+            "minLength": 64,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "mimeType",
+          "sizeBytes",
+          "sha256"
+        ]
+      },
+      "CreateFigureUploadDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "description": "The full image.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FigureImageDto"
+              }
+            ]
+          },
+          "thumbnail": {
+            "description": "The small copy that cards show.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FigureThumbnailDto"
+              }
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "description": "Width of the full image in pixels.",
+            "minimum": 1,
+            "maximum": 16383
+          },
+          "height": {
+            "type": "integer",
+            "description": "Height of the full image in pixels.",
+            "minimum": 1,
+            "maximum": 16383
+          }
+        },
+        "required": [
+          "image",
+          "thumbnail",
+          "width",
+          "height"
+        ]
+      },
+      "FigureUploadTargetDto": {
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string",
+            "description": "Presigned PUT URL."
+          },
+          "headers": {
+            "type": "object",
+            "description": "Headers the PUT request must carry.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "headers"
+        ]
+      },
+      "FigureUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "description": "Where to send the full image.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FigureUploadTargetDto"
+              }
+            ]
+          },
+          "thumbnail": {
+            "description": "Where to send the thumbnail.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FigureUploadTargetDto"
+              }
+            ]
+          },
+          "uploadToken": {
+            "type": "string",
+            "description": "Token for the confirmation call."
+          }
+        },
+        "required": [
+          "image",
+          "thumbnail",
+          "uploadToken"
+        ]
+      },
+      "ConfirmFigureUploadDto": {
+        "type": "object",
+        "properties": {
+          "uploadToken": {
+            "type": "string",
+            "description": "Token issued by the API for this upload."
+          }
+        },
+        "required": [
+          "uploadToken"
+        ]
+      },
+      "UpdateFigureDto": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "description": "The new caption. A null or blank value removes it.",
+            "nullable": true,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "caption"
         ]
       },
       "OutputLinkResponseDto": {
@@ -28617,6 +29370,54 @@
           },
           "data": {
             "$ref": "#/components/schemas/OutputFileResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "FigureUploadResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/FigureUploadResponseDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "OutputFigureResponseDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/OutputFigureResponseDto"
           },
           "message": {
             "type": "string",

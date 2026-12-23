@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/identity';
 import {
   OutputCard,
+  toCardFigures,
   toOutputCardData,
   toRequestablePdf,
 } from '@/features/outputs';
@@ -111,6 +112,7 @@ function GroupOutputCard({
             audience: output.data?.audience,
             authors: output.data?.authors,
             topics: output.data?.topics,
+            figures: toCardFigures(output.data?.figures),
             downloadablePdf: output.data?.downloadablePdf,
             requestablePdf: toRequestablePdf(output.data?.requestableFiles),
             group: output.data?.group,

@@ -5,6 +5,7 @@ import { useOutputsControllerFindOne } from '@/lib/api';
 import { ErrorState } from '@/components/ui/feedback';
 import { toRequestablePdf } from '../utils/requestable-file';
 import type { LinkedWork } from '../utils/output-linked-works';
+import { toCardFigures } from '../utils/output-figure';
 import { OutputCard, toOutputCardData } from './output-card';
 import { OutputLinkedWorkCardSkeleton } from './output-skeletons';
 
@@ -76,6 +77,7 @@ export function OutputLinkedWorkCard({
         audience: output.audience,
         authors: output.authors,
         topics: output.topics,
+        figures: toCardFigures(output.figures),
         downloadablePdf: output.downloadablePdf,
         requestablePdf: toRequestablePdf(output.requestableFiles),
         group: output.group,

@@ -20,6 +20,7 @@ import { useOutputFileAccess } from '../hooks/use-output-file-access';
 import { useOutputFiles } from '../hooks/use-output-files';
 import { useUpdateArticleAbstract } from '../hooks/use-update-article-abstract';
 import { OutputAbstract } from './output-abstract';
+import { OutputFigures } from './output-figures';
 import { OutputFullTextSection } from './output-full-text-section';
 import {
   OutputDownloadPrimaryButton,
@@ -250,6 +251,15 @@ export function OutputDetailShell({ outputId }: { outputId?: string }) {
                             );
                           }
                         : undefined
+                    }
+                    figures={
+                      canManageArticle || output.figures.length > 0 ? (
+                        <OutputFigures
+                          output={output}
+                          canManage={capability.isOwner}
+                          canUpload={canManageArticle}
+                        />
+                      ) : null
                     }
                   />
                 </Box>

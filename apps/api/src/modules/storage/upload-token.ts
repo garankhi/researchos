@@ -51,8 +51,26 @@ export interface AvatarUploadIntent {
   expiresAt: number;
 }
 
+interface FigureUploadObject {
+  key: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
+/** One figure upload: the image and the thumbnail the cards show. */
+export interface FigureUploadIntent {
+  kind: 'figure';
+  userId: string;
+  outputId: string;
+  image: FigureUploadObject;
+  thumbnail: FigureUploadObject;
+  width: number;
+  height: number;
+  expiresAt: number;
+}
+
 export type SignedUploadIntent =
-  UploadIntent | ChatUploadIntent | AvatarUploadIntent;
+  UploadIntent | ChatUploadIntent | AvatarUploadIntent | FigureUploadIntent;
 
 export function signUploadIntent(intent: SignedUploadIntent): string {
   const payload = Buffer.from(JSON.stringify(intent)).toString('base64url');
@@ -116,6 +134,17 @@ export function readChatUploadIntent(token: string): ChatUploadIntent {
 export function readAvatarUploadIntent(token: string): AvatarUploadIntent {
   const parsed = decodeAndVerifyUploadIntent(token);
   if (parsed.kind !== 'avatar') {
+    throw new CodedHttpException(
+      domainErrorCodes.storage.uploadIntentInvalid,
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+  return parsed;
+}
+
+export function readFigureUploadIntent(token: string): FigureUploadIntent {
+  const parsed = decodeAndVerifyUploadIntent(token);
+  if (parsed.kind !== 'figure') {
     throw new CodedHttpException(
       domainErrorCodes.storage.uploadIntentInvalid,
       HttpStatus.BAD_REQUEST,

@@ -2,6 +2,7 @@
 
 import {
   OutputCard,
+  toCardFigures,
   toOutputCardData,
   toRequestablePdf,
 } from '@/features/outputs';
@@ -43,6 +44,7 @@ export function ProfileOutputItem({
     audience: output.audience,
     authors: output.authors,
     topics: output.topics,
+    figures: toCardFigures(output.figures),
     downloadablePdf: output.downloadablePdf,
     requestablePdf: toRequestablePdf(output.requestableFiles),
     group: output.group,
