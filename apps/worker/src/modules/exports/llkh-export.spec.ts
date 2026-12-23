@@ -45,10 +45,17 @@ const data: LlkhData = {
   ],
 };
 
+async function loadWorkbook(input: LlkhData, formatted: boolean) {
+  const bytes = await renderLlkh(input, 'xlsx', formatted);
+  const workbook = new ExcelJS.Workbook();
+  // ExcelJS expects an ArrayBuffer containing only this view's bytes.
+  await workbook.xlsx.load(Uint8Array.from(bytes).buffer);
+  return workbook;
+}
+
 describe('LLKH export', () => {
   it('keeps publication metadata readable and the DOI clickable in Excel', async () => {
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(await renderLlkh(data, 'xlsx', true));
+    const workbook = await loadWorkbook(data, true);
     const sheet = workbook.getWorksheet('LLKH')!;
     const rows: ExcelJS.Row[] = [];
     sheet.eachRow((row) => {
@@ -83,13 +90,9 @@ describe('LLKH export', () => {
         type: 'CONFERENCE_PAPER',
         title: 'Bài hội nghị',
       };
-      const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(
-        await renderLlkh(
-          { ...data, outputs: [conference, journal] },
-          'xlsx',
-          formatted,
-        ),
+      const workbook = await loadWorkbook(
+        { ...data, outputs: [conference, journal] },
+        formatted,
       );
       const titles: string[] = [];
       workbook.getWorksheet('LLKH')!.eachRow((row) => {

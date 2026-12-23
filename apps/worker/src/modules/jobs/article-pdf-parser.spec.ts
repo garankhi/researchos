@@ -62,6 +62,7 @@ describe('extractArticlePdfMetadata', () => {
     try {
       const { metadata } = await inspectArticlePdf(
         pdf([[12, 720, 'Abstract: Results of a water-quality study.']]),
+        false,
       );
       expect(metadata.abstract).toBe('Results of a water-quality study.');
       expect(warning).not.toHaveBeenCalledWith(
