@@ -10,6 +10,7 @@ const config: StorybookConfig = {
     config.optimizeDeps.include = [
       ...(config.optimizeDeps.include ?? []),
       'next-intl/navigation',
+      '@assistant-ui/react',
       'react-hook-form',
       // The group's flow reaches the taxonomy picker, which virtualizes
       // its rows. A dep that is discovered mid-run makes Vite reload the

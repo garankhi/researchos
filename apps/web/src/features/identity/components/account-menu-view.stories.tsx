@@ -94,8 +94,17 @@ export const KeyboardNavigation: Story = {
 
     await openMenuWithKeyboard();
 
-    // The focus starts on the first item, so the logout item is reached
-    // with one more key press.
+    await userEvent.keyboard('{ArrowDown}');
+    const assistant = body.getByRole('menuitem', {
+      name: /Research Assistant|Trợ lý nghiên cứu/,
+    });
+    await expect(assistant).toHaveAttribute('href', '/assistant');
+    await waitFor(() =>
+      expect(body.getByRole('menu')).toHaveAttribute(
+        'aria-activedescendant',
+        assistant.id,
+      ),
+    );
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(args.onLogout).toHaveBeenCalledTimes(1));
