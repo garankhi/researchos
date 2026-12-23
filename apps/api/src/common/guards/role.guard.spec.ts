@@ -52,17 +52,19 @@ function contextWith(attached: AuthPrincipal | undefined): ExecutionContext {
 describe('RoleGuard', () => {
   let guard: RoleGuard;
   let reflector: Reflector;
-  let effectiveRoles: ReturnType<typeof vi.fn>;
+  let effectiveRoles: ReturnType<
+    typeof vi.fn<SessionResolver['effectiveRoles']>
+  >;
 
   beforeEach(async () => {
     effectiveRoles = vi
-      .fn()
+      .fn<SessionResolver['effectiveRoles']>()
       .mockResolvedValue({ isResearcher: true, isAdmin: false });
 
     const resolver: SessionResolver = {
       resolve: vi.fn().mockResolvedValue(principal),
       refresh: vi.fn().mockResolvedValue(undefined),
-      effectiveRoles: vi.fn(async (userId: string) => effectiveRoles(userId)),
+      effectiveRoles,
     };
 
     const app: TestingModule = await Test.createTestingModule({

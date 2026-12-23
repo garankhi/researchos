@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
 import { describe, expect, it } from 'vitest';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import {
@@ -27,6 +28,12 @@ function documentWith(
     },
     components: { schemas: {} },
   } as unknown as OpenAPIObject;
+}
+
+function schemasOf(doc: OpenAPIObject) {
+  const schemas = doc.components?.schemas;
+  if (!schemas) throw new Error('Missing transformed OpenAPI schemas');
+  return schemas as Record<string, any>;
 }
 
 const jsonResponse = (schema: unknown) => ({
@@ -58,12 +65,10 @@ async function captureErrorBody(
     },
   };
 
-  const host = {
-    switchToHttp: () => ({
-      getResponse: () => response,
-      getRequest: () => ({ url: '/opportunities/abc' }),
-    }),
-  } as never;
+  const host = new ExecutionContextHost([
+    { url: '/opportunities/abc' },
+    response,
+  ]);
 
   filter.catch(exception, host);
 
@@ -82,7 +87,7 @@ describe('applyEnvelopeTransform', () => {
       }),
     );
 
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
 
     expect(schemas.HealthStatusDtoEnvelope).toBeDefined();
     expect(schemas.HealthStatusDtoEnvelope.properties.data).toEqual({
@@ -116,7 +121,7 @@ describe('applyEnvelopeTransform', () => {
       }),
     );
 
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
 
     // A primitive must not be promoted to its own component: a component
     // named `String` would shadow the global type in the frontend models
@@ -180,7 +185,7 @@ describe('applyEnvelopeTransform', () => {
 
   it('registers the error envelope schema', () => {
     const doc = applyEnvelopeTransform(documentWith({}));
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
 
     expect(schemas[ERROR_ENVELOPE_SCHEMA]).toBeDefined();
     expect(schemas[ERROR_ENVELOPE_SCHEMA].required).toContain('statusCode');
@@ -188,7 +193,7 @@ describe('applyEnvelopeTransform', () => {
 
   it('describes the error data field as nullable, not as a null type', () => {
     const doc = applyEnvelopeTransform(documentWith({}));
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
 
     // OpenAPI 3.0 has no `null` type. A null type here makes the Orval
     // validation fail.
@@ -206,7 +211,7 @@ describe('applyEnvelopeTransform', () => {
 
     expect(twice).toEqual(once);
 
-    const schemas = twice.components.schemas as Record<string, any>;
+    const schemas = schemasOf(twice);
     const envelope = schemas.HealthStatusDtoEnvelope;
 
     // The data field must point at the payload, not at the envelope itself.
@@ -234,7 +239,7 @@ describe('applyEnvelopeTransform', () => {
       }),
     );
 
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
 
     expect(schemas.HealthStatusDtoEnvelope).toBeDefined();
     expect(schemas.JobDtoEnvelope).toBeDefined();
@@ -242,7 +247,7 @@ describe('applyEnvelopeTransform', () => {
 
   it('describes the error envelope the way the filter sends it', () => {
     const doc = applyEnvelopeTransform(documentWith({}));
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
     const errorSchema = schemas[ERROR_ENVELOPE_SCHEMA];
 
     // These must match `HttpExceptionFilter` exactly. The filter builds the
@@ -281,7 +286,7 @@ describe('applyEnvelopeTransform', () => {
 
   it('describes the same fields the exception filter sends', async () => {
     const doc = applyEnvelopeTransform(documentWith({}));
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
     const described = Object.keys(schemas[ERROR_ENVELOPE_SCHEMA].properties);
 
     // The filter builds the error body by hand. Its actual output is the
@@ -298,7 +303,7 @@ describe('applyEnvelopeTransform', () => {
 
   it('describes the validation errors the filter sends on a bad request', async () => {
     const doc = applyEnvelopeTransform(documentWith({}));
-    const schemas = doc.components.schemas as Record<string, any>;
+    const schemas = schemasOf(doc);
     const errorSchema = schemas[ERROR_ENVELOPE_SCHEMA];
 
     const body = await captureErrorBody(

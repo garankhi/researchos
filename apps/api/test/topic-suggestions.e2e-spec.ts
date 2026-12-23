@@ -539,7 +539,7 @@ describe('Article Topic suggestions: HTTP, outbox, worker and active taxonomy', 
     process.env.OLLAMA_EMBEDDING_DIGEST = digest;
     const invalidVector = randomUUID();
     const rejectedInput = randomUUID();
-    const invalidIds = [invalidVector, rejectedInput];
+    const invalidIds: string[] = [invalidVector, rejectedInput];
     await seedTopic(invalidVector, 'Invalid embedding Topic');
     await seedTopic(rejectedInput, 'Rejected input Topic');
     worker = await NestFactory.createApplicationContext(WorkerModule, {
