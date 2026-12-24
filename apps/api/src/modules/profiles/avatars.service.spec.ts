@@ -17,6 +17,16 @@ const otherUserId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 const sha256 = 'a'.repeat(64);
 
+/** A WebP file with the given chunks after its header. */
+function webp(chunks: string): Buffer {
+  const file = Buffer.from(`RIFF\0\0\0\0WEBP${chunks}`, 'latin1');
+  file.writeUInt32LE(file.length - 8, 4);
+  return file;
+}
+
+const picture = 'VP8 \x04\0\0\0data';
+const cleanAvatar = webp(picture);
+
 function createUpload(
   overrides: Partial<CreateAvatarUploadDto> = {},
 ): CreateAvatarUploadDto {
@@ -49,7 +59,7 @@ function setup() {
       contentType: 'image/webp',
       sha256,
     }),
-    getObject: vi.fn().mockResolvedValue(Readable.from([Buffer.from('img')])),
+    getObject: vi.fn(async () => Readable.from([cleanAvatar])),
     deleteObject: vi.fn().mockResolvedValue(undefined),
   };
   const storage = { adapter } as unknown as ObjectStorageService;
@@ -127,6 +137,31 @@ describe('Avatar uploads', () => {
         },
       }),
     );
+  });
+
+  it.each([
+    [
+      'carries the place a photo was taken',
+      webp(`${picture}EXIF\x04\0\0\0GPS `),
+    ],
+    ['is not a WebP image', Buffer.from('\x89PNG\r\n\x1a\n', 'latin1')],
+  ])('refuses and deletes an object that %s', async (_, object) => {
+    const { service, profiles, adapter } = setup();
+    adapter.getObject.mockResolvedValue(Readable.from([object]));
+
+    const prepared = await service.prepareUpload(userId, createUpload());
+    await expect(
+      service.confirmUpload(userId, {
+        uploadToken: prepared.uploadToken,
+      } as ConfirmAvatarUploadDto),
+    ).rejects.toMatchObject({
+      status: HttpStatus.BAD_REQUEST,
+      message: domainErrorCodes.profiles.avatarInvalidType,
+    });
+
+    const { key } = adapter.createUploadUrl.mock.calls[0][0];
+    expect(adapter.deleteObject).toHaveBeenCalledWith(key);
+    expect(profiles.upsert).not.toHaveBeenCalled();
   });
 
   it('refuses a confirmation whose token belongs to another researcher', async () => {

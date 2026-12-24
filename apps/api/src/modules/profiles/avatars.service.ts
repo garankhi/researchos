@@ -18,6 +18,7 @@ import {
   type AvatarUploadIntent,
 } from '../storage/upload-token.js';
 import {
+  isCleanWebpObject,
   verifyUploadedS3Object,
   withStorageAdapter,
 } from '../storage/verify-stored-object.js';
@@ -130,6 +131,9 @@ export class AvatarsService {
   /**
    * Verifies the uploaded object and records it as the caller's avatar.
    *
+   * An object that is not a WebP image, or that carries metadata such as the
+   * place a photo was taken, is refused and deleted.
+   *
    * The previous avatar is deleted after the new one is recorded, so a
    * replaced avatar does not leave an orphan in the bucket. The delete is
    * best-effort: a leftover object costs storage, while failing the whole
@@ -159,6 +163,18 @@ export class AvatarsService {
       mimeType: intent.mimeType,
       sha256: intent.sha256,
     });
+    const isClean = await isCleanWebpObject(
+      this.storage.adapter,
+      this.logger,
+      intent.key,
+    );
+    if (!isClean) {
+      await this.deleteObjectBestEffort(intent.key);
+      throw new CodedHttpException(
+        domainErrorCodes.profiles.avatarInvalidType,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
 
     const previous = await this.prisma.researcher_profiles.findUnique({
       where: { user_id: userId },
@@ -273,7 +289,7 @@ export class AvatarsService {
     } catch (error) {
       if (error instanceof StorageObjectNotFoundError) return;
       this.logger.warn(
-        `Could not delete replaced avatar object: ${error instanceof Error ? error.name : 'unknown error'}`,
+        `Could not delete avatar object: ${error instanceof Error ? error.name : 'unknown error'}`,
       );
     }
   }
