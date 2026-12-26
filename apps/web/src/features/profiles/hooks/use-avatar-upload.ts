@@ -11,8 +11,16 @@ import {
   getProfilesControllerGetProfileByIdQueryKey,
 } from '@/lib/api';
 import { apiErrorCode } from '@/lib/api-error';
-import { prepareImageForUpload } from '@/lib/image-prepare';
-import { uploadBytesToPresignedUrl } from '@/lib/presigned-upload';
+import {
+  computeSha256Hex,
+  uploadBytesToPresignedUrl,
+} from '@/lib/presigned-upload';
+import {
+  openImage,
+  redrawAsWebp,
+  UnreadableImageError,
+  webpMimeType,
+} from '@/lib/webp-image';
 
 /**
  * The largest avatar the API accepts, in bytes.
@@ -23,17 +31,28 @@ import { uploadBytesToPresignedUrl } from '@/lib/presigned-upload';
  */
 export const maxAvatarBytes = 2 * 1024 * 1024;
 
-/**
- * The type the API accepts for an avatar.
- *
- * The browser re-encodes every avatar to WebP before sending it, so the
- * file the user picked may be a JPEG or a PNG — but the bytes that reach
- * the bucket are always WebP.
- */
-export const avatarMimeType = 'image/webp';
-
 export type AvatarUploadPhase =
   'idle' | 'preparing' | 'uploading' | 'confirming' | 'removing';
+
+/**
+ * Draws the picked image again as a WebP of at most 1024 pixels.
+ *
+ * This happens even when the file is a small WebP already, because the
+ * original may carry the place and time a photo was taken. The API accepts
+ * nothing but WebP without such data.
+ */
+async function prepareAvatar(file: File): Promise<Blob> {
+  const bitmap = await openImage(file);
+  try {
+    const { blob } = await redrawAsWebp(bitmap, {
+      maxSide: 1024,
+      quality: 0.86,
+    });
+    return blob;
+  } finally {
+    bitmap.close();
+  }
+}
 
 /**
  * Narrows the signed headers of a prepared upload to strings.
@@ -110,19 +129,9 @@ export function useAvatarUpload() {
         setPhase('preparing');
         setProgress(0);
 
-        const prepared = await prepareImageForUpload(file, {
-          maxDimension: 1024,
-          quality: 0.86,
-          targetMimeType: avatarMimeType,
-        });
+        const avatar = await prepareAvatar(file);
 
-        if (prepared.mimeType !== avatarMimeType) {
-          setErrorCode('profile_avatar_invalid_type');
-          setPhase('idle');
-          return false;
-        }
-
-        if (prepared.sizeBytes > maxAvatarBytes) {
+        if (avatar.size > maxAvatarBytes) {
           setErrorCode('profile_avatar_size_exceeded');
           setPhase('idle');
           return false;
@@ -132,16 +141,16 @@ export function useAvatarUpload() {
         setProgress(5);
 
         const ticket = await avatarsControllerPrepareUpload({
-          fileName: prepared.fileName,
-          mimeType: prepared.mimeType,
-          sizeBytes: prepared.sizeBytes,
-          sha256: prepared.sha256,
+          fileName: 'avatar.webp',
+          mimeType: webpMimeType,
+          sizeBytes: avatar.size,
+          sha256: await computeSha256Hex(await avatar.arrayBuffer()),
         });
 
         await uploadBytesToPresignedUrl(
           ticket.uploadUrl,
           stringHeaders(ticket.headers),
-          prepared.blob,
+          avatar,
           (percent) => setProgress(percent),
         );
 
@@ -157,7 +166,14 @@ export function useAvatarUpload() {
         setProgress(0);
         return true;
       } catch (error) {
-        setErrorCode(apiErrorCode(error) ?? 'server_error');
+        setErrorCode(
+          error instanceof UnreadableImageError
+            ? 'profile_avatar_invalid_type'
+            : // Without an answer from the API the server is not to blame. This
+              // code has no message of its own, so the editor shows that the
+              // avatar could not be uploaded.
+              (apiErrorCode(error) ?? 'avatar_upload_failed'),
+        );
         setPhase('idle');
         setProgress(0);
         return false;

@@ -16,6 +16,12 @@ const config: StorybookConfig = {
       // page under the test, which fails the story for no reason.
       '@tanstack/react-virtual',
     ];
+    // The encoder finds its .wasm file next to its own module, so Vite must
+    // not move that module into the bundle of optimized dependencies.
+    config.optimizeDeps.exclude = [
+      ...(config.optimizeDeps.exclude ?? []),
+      '@jsquash/webp',
+    ];
     return config;
   },
 };

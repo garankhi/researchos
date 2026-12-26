@@ -1,18 +1,9 @@
 /**
- * Normalizes an image in the browser before it is uploaded.
+ * Makes a chat image smaller in the browser before it is uploaded.
  *
- * The platform stores an avatar as a WebP image of at most 2 MiB. Rather
- * than re-encoding on the server, the browser does the work with a canvas:
- * the image is decoded, scaled down, and drawn back into a canvas, which
- * produces a new file with no metadata attached to it.
- *
- * That last part matters. A photograph taken on a phone carries its
- * location, its device and its capture time in the file; re-encoding
- * drops all of it. Normalizing on the client keeps the original file out
- * of the platform's storage entirely.
- *
- * The chat attachments use the same normalization, which is why the two
- * share one implementation.
+ * The image is decoded, scaled down and encoded again. A file that would not
+ * get smaller is sent as it is. An upload that must never carry the metadata
+ * of the original uses `redrawAsWebp` instead.
  */
 
 import { computeSha256Hex } from './presigned-upload';
@@ -22,15 +13,6 @@ export interface ImageCompressionOptions {
   maxDimension?: number;
   /** The encoder quality, between 0 and 1. */
   quality?: number;
-  /**
-   * The type the image is re-encoded to.
-   *
-   * A chat attachment may stay a JPEG, but an avatar may not: the API
-   * accepts `image/webp` only, so the browser has to hand over exactly
-   * that type. Leaving it unset keeps the source type when it is already
-   * an acceptable one.
-   */
-  targetMimeType?: string;
 }
 
 /**
@@ -82,7 +64,6 @@ export async function prepareImageForUpload(
 ): Promise<PreparedImageBytes> {
   const maxDimension = options.maxDimension ?? 1920;
   const quality = options.quality ?? 0.84;
-  const targetMime = options.targetMimeType?.toLowerCase();
   const lowerMime = file.type.toLowerCase();
 
   let finalBlob: Blob = file;
@@ -90,13 +71,6 @@ export async function prepareImageForUpload(
   let finalMime = lowerMime || 'application/octet-stream';
   let width: number | null = null;
   let height: number | null = null;
-
-  /*
-   * A target type is a requirement, not a preference: the avatar path
-   * accepts `image/webp` only, so the file has to be re-encoded even
-   * when the compressed result happens to be larger than the original.
-   */
-  const mustReencode = Boolean(targetMime && targetMime !== lowerMime);
 
   const canCompress =
     (compressibleImageMimeTypes as readonly string[]).includes(lowerMime) &&
@@ -125,16 +99,12 @@ export async function prepareImageForUpload(
         bitmap.close?.();
 
         const preferredMime =
-          targetMime ??
-          (lowerMime === 'image/jpeg' ? 'image/jpeg' : normalizedImageMimeType);
+          lowerMime === 'image/jpeg' ? 'image/jpeg' : normalizedImageMimeType;
         const compressed = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob((b) => resolve(b), preferredMime, quality),
         );
 
-        if (
-          compressed &&
-          (mustReencode || compressed.size < file.size || scale < 1)
-        ) {
+        if (compressed && (compressed.size < file.size || scale < 1)) {
           finalBlob = compressed;
           finalMime = compressed.type || preferredMime;
           finalName = replaceFileExtension(

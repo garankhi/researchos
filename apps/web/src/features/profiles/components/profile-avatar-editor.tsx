@@ -17,6 +17,7 @@ import { FieldError } from '@/components/ui/feedback';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { useSnackbar } from '@/components/providers/snackbar-provider';
 import { resolveApiUrl } from '@/lib/api-url';
+import { redrawableImageTypes } from '@/lib/webp-image';
 import { resolveErrorCode } from '@/utils/error-messages';
 import { useAvatarUpload } from '../hooks/use-avatar-upload';
 
@@ -173,7 +174,7 @@ export function ProfileAvatarEditor({
       <Input
         hidden
         type="file"
-        accept="image/*"
+        accept={redrawableImageTypes.join(',')}
         ref={fileInput}
         aria-label={t('select')}
         onChange={(event) => {

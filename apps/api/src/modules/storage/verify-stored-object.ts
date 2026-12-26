@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { domainErrorCodes } from '@researchos/error-codes';
-import type { StorageAdapter } from '@researchos/storage';
+import { inspectWebp, type StorageAdapter } from '@researchos/storage';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
 
 export interface ExpectedStoredObject {
@@ -83,4 +83,25 @@ export async function verifyUploadedS3Object(
       HttpStatus.CONFLICT,
     );
   }
+}
+
+/**
+ * Tells whether an uploaded object is a WebP image without metadata.
+ *
+ * The browser redraws an image to drop the place and time it was taken, but
+ * only the stored bytes prove that it did.
+ */
+export async function isCleanWebpObject(
+  adapter: StorageAdapter,
+  logger: Logger,
+  key: string,
+): Promise<boolean> {
+  return withStorageAdapter(adapter, logger, async (storage) => {
+    const body = await storage.getObject(key);
+    try {
+      return (await inspectWebp(body as AsyncIterable<Buffer>)) === 'clean';
+    } finally {
+      body.destroy();
+    }
+  });
 }
