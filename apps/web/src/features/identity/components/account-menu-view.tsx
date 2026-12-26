@@ -145,6 +145,16 @@ export function AccountMenuView({
             >
               <NextLink href="/profile/my-profile">{t('yourProfile')}</NextLink>
             </Menu.Item>
+            <Menu.Item
+              value="assistant"
+              asChild
+              layerStyle="interactiveRow"
+              px="6"
+              py="4"
+              textStyle="sm"
+            >
+              <NextLink href="/assistant">{t('assistant')}</NextLink>
+            </Menu.Item>
             <Menu.Item value="saved-list" disabled px="6" py="4" textStyle="sm">
               {t('savedList')}
             </Menu.Item>

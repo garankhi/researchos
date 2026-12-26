@@ -388,7 +388,11 @@ describe('OutputsController & OutputsService', () => {
       const { controller } = await setupController(prismaMock);
 
       await expect(
-        controller.findAll(callerId, { sort: 'invalidSort' }),
+        controller.findAll(callerId, {
+          page: 1,
+          limit: 10,
+          sort: 'invalidSort',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 

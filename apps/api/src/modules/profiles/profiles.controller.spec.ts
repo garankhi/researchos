@@ -1,3 +1,5 @@
+import { AcademicDegreeEnum } from './dto/academic-degree.enum.js';
+import { AcademicRankEnum } from './dto/academic-rank.enum.js';
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma, PrismaService } from '@researchos/database';
@@ -426,8 +428,8 @@ describe('ProfilesController', () => {
       await controller.updateMyProfile(callerId, {
         fullName: 'Nguyễn Văn A',
         departmentUnit: 'Software Engineering',
-        academicRank: 'ASSOC_PROF',
-        academicDegree: 'NONE',
+        academicRank: AcademicRankEnum.ASSOC_PROF,
+        academicDegree: AcademicDegreeEnum.NONE,
       });
 
       expect(prismaMock.users.update).toHaveBeenCalledWith({

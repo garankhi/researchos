@@ -35,7 +35,7 @@ import {
   articleFullTextScope,
   createQueueOptions,
 } from '@researchos/queue';
-import { createS3Storage } from '@researchos/storage';
+import { createS3Storage, type StorageAdapter } from '@researchos/storage';
 import { Queue } from 'bullmq';
 import cookieParser from 'cookie-parser';
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'vitest';
@@ -321,7 +321,8 @@ export function articleOcrFixture() {
   }
 
   async function seed(
-    queueName: string,
+    queueName:
+      typeof ARTICLE_FULL_TEXT_QUEUE | typeof ARTICLE_FULL_TEXT_V2_QUEUE,
     extractor: (typeof ARTICLE_FULL_TEXT_EXTRACTORS)['v1' | 'v2'],
     fileIds: string[],
   ) {
@@ -437,7 +438,7 @@ export function articleOcrFixture() {
     get db() {
       return db;
     },
-    get storage() {
+    get storage(): StorageAdapter {
       return storage;
     },
     owner,

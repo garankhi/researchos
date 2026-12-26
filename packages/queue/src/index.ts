@@ -22,6 +22,26 @@ export const ARTICLE_FULL_TEXT_BACKOFF_MS = 10_000;
 export const DEAD_LETTER_QUEUE = 'dead-letter-jobs';
 export const DURABLE_PROBE_JOB = 'diagnostic-probe';
 export const LLKH_EXPORT_JOB = 'llkh-export';
+export const RESEARCH_EXPORT_QUEUE = 'research-document-v1';
+export const RESEARCH_EXPORT_JOB = 'render-docx';
+export const RESEARCH_EXPORT_TTL_MS = 12_000;
+export const RESEARCH_EXPORT_MAX_BYTES = 512 * 1024;
+// The queue job carries only a random transport ID. Store request and response
+// separately with a TTL so BullMQ's event stream never retains report content.
+export function researchExportKeys(
+  queue: { toKey(key: string): string },
+  token: string,
+) {
+  return {
+    input: queue.toKey('input:' + token),
+    output: queue.toKey('output:' + token),
+  };
+}
+
+export type ResearchDocumentLine = {
+  kind: 'title' | 'heading' | 'body' | 'reference';
+  text: string;
+};
 export const LLKH_FORMATS = ['docx', 'xlsx'] as const;
 export type LlkhFormat = (typeof LLKH_FORMATS)[number];
 export const LLKH_CONTENT_TYPES: Record<LlkhFormat, string> = {

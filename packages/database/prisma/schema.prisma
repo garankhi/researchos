@@ -229,6 +229,7 @@ model article_full_text_extractions {
 }
 
 model article_full_text_chunks {
+  pdf_embeddings                article_pdf_embeddings[]
   extraction_id                 String                        @db.Uuid
   page_number                   Int
   chunk_no                      Int
@@ -239,6 +240,24 @@ model article_full_text_chunks {
 
   @@id([extraction_id, page_number, chunk_no])
   @@index([content_tsv], map: "idx_full_text_chunk_tsv", type: Gin)
+}
+
+/// Vector length, hash and lease invariants are enforced by SQL check constraints.
+model article_pdf_embeddings {
+  extraction_id   String                   @db.Uuid
+  page_number     Int
+  chunk_no        Int
+  window_start    Int
+  index_version   String
+  content_hash    Bytes
+  vector          Bytes?
+  lease_token     String?                  @db.Uuid
+  next_attempt_at DateTime                 @default(now()) @db.Timestamptz(6)
+  attempts        Int                      @default(0)
+  chunk           article_full_text_chunks @relation(fields: [extraction_id, page_number, chunk_no], references: [extraction_id, page_number, chunk_no], onDelete: Cascade, onUpdate: NoAction, map: "fk_article_pdf_embeddings_chunk")
+
+  @@id([extraction_id, page_number, chunk_no, window_start])
+  @@index([next_attempt_at], map: "idx_pdf_embeddings_pending", where: raw("(vector IS NULL)"))
 }
 
 /// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
@@ -1656,6 +1675,9 @@ model user_sessions {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model users {
+  assistant_workspaces                                                  assistant_workspaces[]
+  assistant_conversations                                               assistant_conversations[]
+  assistant_usage                                                       assistant_usage[]
   notification_events                                                   notification_events[]
   received_notifications                                                notifications[]                  @relation("NotificationRecipient")
   acted_notifications                                                   notifications[]                  @relation("NotificationActor")
@@ -2216,6 +2238,124 @@ enum chat_receipt_status {
   SENT
   DELIVERED
   FAILED
+}
+
+enum assistant_role {
+  user
+  assistant
+}
+
+model assistant_workspaces {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id   String            @db.Uuid
+  title      String            @db.VarChar(200)
+  updated_at DateTime          @default(now()) @db.Timestamptz(6)
+  owner      users             @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  papers     assistant_pins[]
+  notes      assistant_notes[]
+  runs       assistant_runs[]
+
+  @@index([owner_id, updated_at, id], map: "idx_assistant_workspaces_owner")
+}
+
+// Keep opaque references for unavailable works. Never substitute a later release.
+model assistant_pins {
+  workspace_id String               @db.Uuid
+  output_id    String               @db.Uuid
+  revision_id  String               @db.Uuid
+  created_at   DateTime             @default(now()) @db.Timestamptz(6)
+  workspace    assistant_workspaces @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  notes        assistant_notes[]
+
+  @@id([workspace_id, output_id])
+}
+
+model assistant_notes {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id String               @db.Uuid
+  output_id    String?              @db.Uuid
+  file_id      String?              @db.Uuid
+  extraction   String?              @db.Uuid
+  stamp        String?              @db.Char(32)
+  page         Int?
+  text         String               @db.VarChar(4000)
+  created_at   DateTime             @default(now()) @db.Timestamptz(6)
+  workspace    assistant_workspaces @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  paper        assistant_pins?      @relation(fields: [workspace_id, output_id], references: [workspace_id, output_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([workspace_id, output_id])
+}
+
+model assistant_runs {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id String               @db.Uuid
+  request_id   String               @db.Uuid
+  question     String               @db.VarChar(2000)
+  locale       String               @db.VarChar(8)
+  status       String               @default("pending") @db.VarChar(16)
+  version      Int                  @default(0)
+  state        Json
+  created_at   DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime             @default(now()) @db.Timestamptz(6)
+  workspace    assistant_workspaces @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([workspace_id, request_id])
+  @@index([workspace_id, created_at])
+}
+
+enum assistant_message_status {
+  streaming
+  complete
+  cancelled
+  failed
+}
+
+model assistant_conversations {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id   String               @db.Uuid
+  title      String               @db.VarChar(200)
+  archived   Boolean              @default(false)
+  created_at DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at DateTime             @default(now()) @db.Timestamptz(6)
+  owner      users                @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  messages   assistant_messages[]
+
+  @@index([owner_id, updated_at, id], map: "idx_assistant_owner_history")
+}
+
+model assistant_messages {
+  id              String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id String                   @db.Uuid
+  position        BigInt                   @default(autoincrement())
+  role            assistant_role
+  content         String
+  status          assistant_message_status
+  reply_to_id     String?                  @db.Uuid
+  created_at      DateTime                 @default(now()) @db.Timestamptz(6)
+  conversation    assistant_conversations  @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reply_to        assistant_messages?      @relation("assistant_reply", fields: [conversation_id, reply_to_id], references: [conversation_id, id], onDelete: NoAction, onUpdate: NoAction)
+  replies         assistant_messages[]     @relation("assistant_reply")
+  usage           assistant_usage?
+
+  @@unique([conversation_id, id], map: "uq_assistant_message_thread")
+  @@unique([conversation_id, position], map: "uq_assistant_message_order")
+  @@unique([conversation_id], map: "uq_assistant_active_stream", where: raw("(status = 'streaming'::assistant_message_status)"))
+}
+
+model assistant_usage {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id      String              @db.Uuid
+  request_id    String              @db.Uuid
+  message_id    String?             @unique @db.Uuid
+  model         String
+  input_tokens  Int?
+  output_tokens Int?
+  created_at    DateTime            @default(now()) @db.Timestamptz(6)
+  owner         users               @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message       assistant_messages? @relation(fields: [message_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([owner_id, request_id], map: "uq_assistant_request")
+  @@index([owner_id, created_at], map: "idx_assistant_usage_month")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

@@ -154,6 +154,8 @@ describe('UsersController', () => {
 
       const controller = await setupController(prismaMock);
       const result = await controller.findAll({
+        page: 1,
+        limit: 10,
         search: 'Nguyễn',
         isActive: true,
         userType: UserTypeEnum.FACULTY,
@@ -177,7 +179,7 @@ describe('UsersController', () => {
       prismaMock.users.findMany.mockResolvedValue([]);
 
       const controller = await setupController(prismaMock);
-      await controller.findAll({ sort: 'fullName' });
+      await controller.findAll({ page: 1, limit: 10, sort: 'fullName' });
 
       expect(prismaMock.users.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -186,7 +188,7 @@ describe('UsersController', () => {
       );
 
       await expect(
-        controller.findAll({ sort: 'unknownSortKey' }),
+        controller.findAll({ page: 1, limit: 10, sort: 'unknownSortKey' }),
       ).rejects.toThrow(BadRequestException);
     });
   });

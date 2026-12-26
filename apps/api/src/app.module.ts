@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { resolveEnvFilePaths } from '@researchos/config';
 import { PrismaModule } from '@researchos/database';
+import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { DemoModule } from './modules/demo/demo.module.js';
@@ -92,6 +93,7 @@ import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
     ReferenceModule,
     StorageModule,
     TaxonomyModule,
+    AssistantModule,
   ],
 })
 export class AppModule {}

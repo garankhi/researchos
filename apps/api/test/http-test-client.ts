@@ -6,7 +6,7 @@ export function createHttpTestClient() {
   const agent = new Agent({ keepAlive: true, timeout: 2_000 });
   return {
     request(server: Parameters<typeof supertest>[0]) {
-      return supertest.agent(server).use((req) => {
+      return supertest.agent(server).use((req: supertest.Test) => {
         req.agent(agent);
       });
     },

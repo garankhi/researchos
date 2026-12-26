@@ -49,16 +49,16 @@ function contextWith(
 describe('SessionGuard', () => {
   let guard: SessionGuard;
   let reflector: Reflector;
-  let resolve: ReturnType<typeof vi.fn>;
-  let refresh: ReturnType<typeof vi.fn>;
+  let resolve: ReturnType<typeof vi.fn<SessionResolver['resolve']>>;
+  let refresh: ReturnType<typeof vi.fn<SessionResolver['refresh']>>;
 
   beforeEach(async () => {
-    resolve = vi.fn().mockResolvedValue(principal);
-    refresh = vi.fn().mockResolvedValue(undefined);
+    resolve = vi.fn<SessionResolver['resolve']>().mockResolvedValue(principal);
+    refresh = vi.fn<SessionResolver['refresh']>().mockResolvedValue(undefined);
 
     const resolver: SessionResolver = {
-      resolve: vi.fn(async (token: string) => resolve(token)),
-      refresh: vi.fn(async (sessionId: string) => refresh(sessionId)),
+      resolve,
+      refresh,
       effectiveRoles: vi
         .fn()
         .mockResolvedValue({ isResearcher: true, isAdmin: false }),

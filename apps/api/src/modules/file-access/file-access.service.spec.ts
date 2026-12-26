@@ -263,7 +263,7 @@ describe('FileAccessService', () => {
       });
     });
 
-    it.each([
+    it.each<[string, () => void, string, string]>([
       [
         'a missing file',
         () => (world.file = null),
@@ -380,7 +380,7 @@ describe('FileAccessService', () => {
       expect(tx.file_access_requests.update).not.toHaveBeenCalled();
     });
 
-    it.each([
+    it.each<[string, () => void, string]>([
       [
         'a declined request',
         () => (world.requestStatus = 'DECLINED'),

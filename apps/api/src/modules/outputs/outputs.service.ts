@@ -1147,6 +1147,123 @@ export class OutputsService {
     );
   }
 
+  // Recheck the pinned version and its group in one snapshot. Never enrich
+  // an older search hit with fields taken from a newer release or a draft.
+  async visibleReleaseDetails(callerId: string, outputIds: string[]) {
+    if (!outputIds.length) return [];
+    const ids = Prisma.join(outputIds.map((id) => Prisma.sql`${id}::uuid`));
+    return this.prisma.$transaction(
+      async (tx) => {
+        const rows = await tx.$queryRaw<
+          { id: string; revision: string; year: number | null }[]
+        >(Prisma.sql`
+          SELECT o.id, r.id AS revision, r.publication_year AS year
+          FROM research_outputs o
+          JOIN output_revisions r ON r.id = o.current_release_id AND r.output_id = o.id
+          WHERE o.id IN (${ids}) AND r.released_at IS NOT NULL
+            AND can_view_output(${callerId}::uuid, o.id)
+        `);
+        const groups = await this.findOutputGroups(
+          tx,
+          rows.map((row) => row.id),
+          callerId,
+        );
+        return rows.map((row) => ({
+          ...row,
+          outputGroup: groups.get(row.id)?.name,
+        }));
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  /**
+   * Returns full released metadata for visible outputs in a single
+   * permission-checked RepeatableRead snapshot so the assistant can inspect
+   * complete abstracts, venues, identifiers, authors, topics, and affiliation.
+   */
+  async visibleOutputDetails(callerId: string, outputIds: string[]) {
+    if (!outputIds.length) return [];
+    const ids = Prisma.join(outputIds.map((id) => Prisma.sql`${id}::uuid`));
+    return this.prisma.$transaction(
+      async (tx) => {
+        const rows = await tx.$queryRaw<
+          {
+            id: string;
+            revision: string;
+            title: string;
+            abstract: string | null;
+            venue: string | null;
+            publisher: string | null;
+            doi: string | null;
+            year: number | null;
+            outputType: string;
+            publicationStatus: string;
+            projectTitle: string | null;
+          }[]
+        >(Prisma.sql`
+          SELECT
+            o.id,
+            r.id AS revision,
+            r.title,
+            r.abstract,
+            r.venue,
+            r.publisher,
+            o.doi,
+            r.publication_year AS year,
+            r.output_type::text AS "outputType",
+            r.publication_status::text AS "publicationStatus",
+            p.title AS "projectTitle"
+          FROM research_outputs o
+          JOIN output_revisions r ON r.id = o.current_release_id AND r.output_id = o.id
+          LEFT JOIN research_projects p ON p.id = o.scope_project_id AND p.archived_at IS NULL
+            AND (is_group_member(${callerId}::uuid, p.group_id)
+              OR EXISTS (SELECT FROM project_members pm
+                         WHERE pm.project_id = p.id AND pm.user_id = ${callerId}::uuid))
+          WHERE o.id IN (${ids}) AND r.released_at IS NOT NULL
+            AND can_view_output(${callerId}::uuid, o.id)
+        `);
+        if (!rows.length) return [];
+        const visibleIds = rows.map((row) => row.id);
+        const revisionIds = rows.map((row) => row.revision);
+        const [authorRows, topicRows, groups] = await Promise.all([
+          tx.output_authors.findMany({
+            where: { output_id: { in: visibleIds } },
+            orderBy: [{ output_id: 'asc' }, { author_order: 'asc' }],
+            select: { output_id: true, author_name_string: true },
+          }),
+          tx.$queryRaw<{ revision_id: string; name: string }[]>(Prisma.sql`
+            SELECT ot.revision_id, t.name
+            FROM output_topics ot
+            JOIN research_topics t ON t.id = ot.topic_id
+            WHERE ot.revision_id IN (${Prisma.join(revisionIds.map((id) => Prisma.sql`${id}::uuid`))})
+            ORDER BY t.name ASC
+          `),
+          this.findOutputGroups(tx, visibleIds, callerId),
+        ]);
+        const authorsByOutput = new Map<string, string[]>();
+        for (const a of authorRows) {
+          const list = authorsByOutput.get(a.output_id) ?? [];
+          list.push(a.author_name_string);
+          authorsByOutput.set(a.output_id, list);
+        }
+        const topicsByRevision = new Map<string, string[]>();
+        for (const t of topicRows) {
+          const list = topicsByRevision.get(t.revision_id) ?? [];
+          list.push(t.name);
+          topicsByRevision.set(t.revision_id, list);
+        }
+        return rows.map((row) => ({
+          ...row,
+          authors: authorsByOutput.get(row.id) ?? [],
+          topics: topicsByRevision.get(row.revision) ?? [],
+          outputGroup: groups.get(row.id)?.name ?? null,
+        }));
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
   /**
    * Finds the Private files of each work's current release that the caller
    * may not download yet but may ask for (RES-176).

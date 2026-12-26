@@ -55,11 +55,11 @@ function memberRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function setup() {
+function setup(archivedAt: Date | null = null) {
   const group = {
     id: groupId,
     is_active: true,
-    archived_at: null,
+    archived_at: archivedAt,
   };
   const row = memberRow();
   const tx = {
@@ -499,8 +499,7 @@ describe('Group membership policies', () => {
   });
 
   it('denies an outsider the roster of an archived group', async () => {
-    const { service, tx, group } = setup();
-    group.archived_at = new Date('2026-11-09T00:00:00Z');
+    const { service, tx } = setup(new Date('2026-11-09T00:00:00Z'));
     await expect(
       service.findAll(groupId, new PaginationQueryDto(), callerId),
     ).rejects.toMatchObject({
