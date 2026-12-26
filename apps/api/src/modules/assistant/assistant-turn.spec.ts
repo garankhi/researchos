@@ -589,6 +589,25 @@ describe('grounded turns', () => {
     ]);
     expect(shown).toMatchObject({ plan, answer: '', notice: 'invalid' });
   });
+  it('names Vietnamese to every writer of a Vietnamese question', async () => {
+    const { shown, payloads, prompts } = await rejectedTurn(
+      'Bài Paper đạt độ chính xác bao nhiêu?',
+      [
+        'Paper đạt recall 81% [1].',
+        'Paper báo cáo recall 81% [1].',
+        'Recall của Paper là 81% [1].',
+      ],
+    );
+    expect(shown?.answer).toBe('Recall của Paper là 81% [1].');
+    expect(JSON.parse(payloads[0]!)).toMatchObject({
+      answerLanguage: 'Vietnamese',
+    });
+    const [agent, repair] = prompts;
+    expect(agent!.find((m) => m.role === 'system')?.content).toContain(
+      'in Vietnamese',
+    );
+    expect(JSON.stringify(repair)).toContain('answerLanguage\\":\\"Vietnamese');
+  });
   it.each([
     ['groupName', 0, 0, true],
     ['groupName', 3, 3, false],

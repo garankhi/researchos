@@ -45,6 +45,7 @@ import { routingContext } from './assistant-planning.js';
 import {
   AGENT_INVESTIGATION_INSTRUCTIONS,
   CITATION_REPAIR_INSTRUCTIONS,
+  answerLanguage,
   FIRST_QUESTION,
 } from './assistant-prompts.js';
 import {
@@ -407,6 +408,7 @@ async function repairCitations(
       system: CITATION_REPAIR_INSTRUCTIONS,
       prompt: JSON.stringify({
         question: ctx.question,
+        answerLanguage: answerLanguage(ctx.question),
         draft: draft.slice(0, limits.answerChars),
         sources,
         details: [...details].map(([ref, detail]) =>
@@ -772,11 +774,13 @@ export async function runAgentInvestigation({
     const initial = found
       ? [{ toolResults: [{ toolName: 'searchResearchOS', output: found }] }]
       : [];
+    const language = answerLanguage(question);
     const response = await generateText({
       model: model.language,
       system:
         AGENT_INVESTIGATION_INSTRUCTIONS +
         ` Current year: ${currentYear()}.` +
+        (language ? ` Write the whole answer in ${language}.` : '') +
         (restrictToMetadata
           ? ' Use metadata only for this turn. Do not call readPaperPdf.'
           : '') +

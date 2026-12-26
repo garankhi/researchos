@@ -8,6 +8,7 @@ import { continuation } from './list-plan.js';
 import { randomUUID } from 'node:crypto';
 import { normalizeArticleDoi } from '@researchos/publication-metadata';
 import { limits } from './assistant-limits.js';
+import { answerLanguage } from './assistant-prompts.js';
 import {
   GatewayFailure,
   type AssistantModel,
@@ -565,6 +566,7 @@ export async function runTurn({
     const sources = modelSources(rows);
     const payload = JSON.stringify({
       question,
+      answerLanguage: answerLanguage(question),
       previousQuestions: reuse
         ? history
             .slice(0, -1)
