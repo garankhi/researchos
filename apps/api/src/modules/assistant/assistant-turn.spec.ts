@@ -526,6 +526,69 @@ describe('grounded turns', () => {
       );
     },
   );
+  // The single answer is rejected, so the agent writes it again.
+  async function rejectedTurn(question: string, texts: (string | null)[]) {
+    const { args, sources } = setup();
+    sources.mockResolvedValue([{ ...rows[0], excerpt: 'Recall 81%' }]);
+    args.history = [{ role: 'user', content: question }];
+    args.analytics = {} as NonNullable<typeof args.analytics>;
+    const [single, ...replies] = texts;
+    const payloads: string[] = [];
+    const prompts: Array<Array<{ role: string; content: unknown }>> = [];
+    let checks = 0;
+    const generate = vi.fn(
+      async (options: { prompt: (typeof prompts)[number] }) => {
+        prompts.push(options.prompt);
+        const text = replies.shift();
+        // null stands for a gateway that fails.
+        if (!text) throw new Error('gateway');
+        return {
+          content: [{ type: 'text', text }],
+          finishReason: { unified: 'stop', raw: undefined },
+          usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+          warnings: [],
+        };
+      },
+    );
+    args.model = {
+      ...gateway,
+      route: async () => ({ plan, sourceMode: 'standard' }),
+      // Every text but the last one is contradicted.
+      verify: async (claims) => {
+        const verdict = ++checks < texts.length ? 'contradicted' : 'supported';
+        return { verdicts: claims.map(() => verdict) };
+      },
+      async *stream(history) {
+        payloads.push(history[0]!.content);
+        yield { type: 'delta', text: single! };
+        yield { type: 'finish', complete: true };
+      },
+      language: {
+        specificationVersion: 'v4',
+        provider: 'fixture',
+        modelId: 'fixture',
+        supportedUrls: {},
+        doGenerate: generate,
+      } as unknown as AssistantModel['language'],
+    } as AssistantModel;
+    await runTurn(args);
+    return { shown: decodeSnapshot(args.result.content), payloads, prompts };
+  }
+  it('shows the answer of the agent when the single answer is rejected', async () => {
+    const { shown } = await rejectedTurn('What recall does Paper report?', [
+      'Paper reports a recall of 81% [1].',
+      'The recall of Paper is 81% [1].',
+    ]);
+    expect(shown?.notice).toBeUndefined();
+    expect(shown?.answer).toBe('The recall of Paper is 81% [1].');
+  });
+  it('keeps the sources and the notice if the agent fails', async () => {
+    const { shown } = await rejectedTurn('What recall does Paper report?', [
+      'Paper reports a recall of 81% [1].',
+      null,
+    ]);
+    expect(shown).toMatchObject({ plan, answer: '', notice: 'invalid' });
+  });
   it.each([
     ['groupName', 0, 0, true],
     ['groupName', 3, 3, false],

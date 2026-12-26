@@ -577,7 +577,7 @@ export async function runTurn({
     // Never stream an unchecked citation or a partial source-dependent answer to the client.
     let buffer = '';
     let complete = false;
-    let calculates = false;
+    let escalates = false;
     try {
       const deadline = AbortSignal.any([
         signal,
@@ -618,13 +618,9 @@ export async function runTurn({
         if (!(await current())) throw changed;
         supported = !rejected.length;
       }
-      // Only the agent can calculate. It starts from the rows already found.
-      calculates =
-        complete &&
-        !force &&
-        /^(?:unsupported_|missing_citation|(?:percentage|measurement)_mismatch)/u.test(
-          issue ?? '',
-        );
+      // Only the agent can calculate, and only it rewrites a rejected answer or
+      // drops the statement at fault. It starts from the rows already found.
+      escalates = complete && !force && !supported;
       if (supported) answer = buffer.trim();
       if (!answer) {
         notice = 'invalid';
@@ -642,27 +638,33 @@ export async function runTurn({
             ? error.notice
             : 'unavailable';
     }
-    if (calculates && model.language && analyticsService) {
+    if (escalates && model.language && analyticsService) {
       signal.throwIfAborted();
-      return runAgentInvestigation({
-        model,
-        history,
-        question,
-        goal: question.slice(0, 300),
-        restrictToMetadata,
-        lookup: { plan, rows },
-        force: false,
-        signal,
-        actor,
-        search,
-        discovery,
-        analytics: analyticsService,
-        pdf,
-        steps,
-        emit,
-        result,
-        onUsage: (step) => addUsage(result, step, false),
-      });
+      try {
+        return await runAgentInvestigation({
+          model,
+          history,
+          question,
+          goal: question.slice(0, 300),
+          restrictToMetadata,
+          lookup: { plan, rows },
+          force: false,
+          signal,
+          actor,
+          search,
+          discovery,
+          analytics: analyticsService,
+          pdf,
+          steps,
+          emit,
+          result,
+          onUsage: (step) => addUsage(result, step, false),
+        });
+      } catch (error) {
+        signal.throwIfAborted();
+        // The sources and the notice of the single answer still stand.
+        if (!(error instanceof GatewayFailure)) throw error;
+      }
     }
   }
   signal.throwIfAborted();
