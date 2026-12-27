@@ -984,6 +984,43 @@ it('pins list continuation and omits internal state from subsequent model histor
   expect(prior).not.toContain('private summary');
 });
 
+it('follows up on the last page with items, not on an empty page past the end', async () => {
+  const { store, messages } = setup();
+  const listing = {
+    entity: 'papers',
+    order: 'newest',
+    limit: 6,
+    offset: 0,
+    seed: 'b574f42c-c5e7-43ff-b1ed-edeb20306188',
+    keyword: 'Prism Lab',
+    hasPdf: true,
+    status: null,
+    fromYear: null,
+    toYear: null,
+  };
+  const shown = { scope: 'list', q: '', listing };
+  const pastEnd = {
+    scope: 'list',
+    q: '',
+    listing: { ...listing, offset: 6 },
+  };
+  const page = (id: string, plan: object, digest: string) => ({
+    id,
+    content: EVIDENCE_PREFIX + JSON.stringify({ plan, digest, answer: '' }),
+    reply_to: { content: 'Tìm bài của Prism Lab có PDF.' },
+  });
+  messages.create.mockResolvedValue({ id: 'next', content: send.content });
+  // Newest first: "show more" found nothing after the first page.
+  messages.findMany.mockResolvedValueOnce([
+    page('empty', pastEnd, fingerprint([])),
+    page('first', shown, 'a'.repeat(64)),
+  ]);
+
+  const turn = await store.start('reader', 'thread', send, 'model');
+
+  expect(turn.previous).toMatchObject({ plan: shown, digest: 'a'.repeat(64) });
+});
+
 it('keeps ranked filters but never forwards identifiers or evidence to follow-up planning', async () => {
   const { store, messages } = setup();
   const id = 'ba6b62d8-1757-4ac1-8eea-64954b61a900';

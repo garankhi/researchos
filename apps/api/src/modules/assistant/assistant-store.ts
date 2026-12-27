@@ -539,8 +539,14 @@ export class AssistantStore {
             : pair.content;
         remaining -= reply.length + pair.reply_to.content.length;
         if (remaining < 0) break;
+        // A follow-up is about the items last shown, not a page past the end.
+        const pastEnd =
+          saved?.plan.scope === 'list' &&
+          saved.plan.listing.offset > 0 &&
+          !itemsShown;
         const reusable =
           saved &&
+          !pastEnd &&
           (saved.plan.scope !== 'agent' || saved.plan.subPlans.length > 0);
         if (!reportSeen && !previous && reusable) {
           if (pdfRequest?.messageId && pdfRequest.messageId !== pair.id)
