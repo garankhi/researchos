@@ -403,7 +403,7 @@ it('lets a draft look up everything it names before reading the first paper', as
     excerpt: 'Pump test.',
   };
   // Only the first steps matter here.
-  const run = runAgentInvestigation({
+  await runAgentInvestigation({
     restrictToMetadata: false,
     model,
     history: [{ role: 'user', content: question }],
@@ -431,7 +431,6 @@ it('lets a draft look up everything it names before reading the first paper', as
     onUsage: () => {},
     result: { status: 'failed', content: '' },
   });
-  await expect(run).rejects.toThrow();
   // The record can be read before the paper.
   for (const call of calls.slice(0, 2))
     expect(call).toMatchObject({ toolChoice: { type: 'required' } });
@@ -1753,6 +1752,44 @@ it('still lists the items if their details cannot be read', async () => {
     'Which papers are there?',
   );
   expect(saved).toMatchObject({ answer: 'It covers villages [1].' });
+});
+
+describe('when the model fails after a lookup', () => {
+  const ask = (error: unknown, rows: SearchSource[]) =>
+    investigate(
+      [searchLab, { kind: 'text', text: 'Never sent.' }],
+      { sources: async () => rows },
+      {},
+      undefined,
+      'What does the lab study?',
+      (call) => {
+        if (call > 1) throw error;
+      },
+    );
+
+  it.each([
+    ['breaks', new Error('gateway down')],
+    ['runs out of time', new DOMException('timeout', 'TimeoutError')],
+  ])('shows the sources already found if it %s', async (_, error) => {
+    const { saved, replay } = await ask(error, [groupRow]);
+    expect(saved).toMatchObject({ answer: '', notice: 'unavailable' });
+    expect(await replay()).toMatchObject({
+      notice: 'unavailable',
+      sources: [{ id: groupRow.id }],
+    });
+  });
+
+  it('reports the failure if nothing was found', async () => {
+    await expect(ask(new Error('gateway down'), [])).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
+  });
+
+  it('reports a used-up quota, which the user can act on', async () => {
+    await expect(
+      ask(new Error('insufficient_quota'), [groupRow]),
+    ).rejects.toMatchObject({ reason: 'quota' });
+  });
 });
 
 it('finds the people of a lab together with its details', async () => {

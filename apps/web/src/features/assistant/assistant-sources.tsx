@@ -3,9 +3,9 @@
 import { Box, Button, Flex, Link, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import type { SkeletonResult } from 'boneyard-js';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { DelayedSkeleton } from '@/components/ui/delayed-skeleton';
 import LocalLink from '@/components/ui/link';
 import { useSession } from '@/features/identity';
@@ -26,6 +26,13 @@ import { SavePaper } from './workspace-library';
 import { RankedPapers } from './ranked-papers';
 import { AssistantThinking, CopyButton } from './assistant-thinking';
 import { RecordDraftCard } from './record-draft-card';
+
+// The server stores these replies as complete, so they have no stored retry.
+// Only the last question can be asked again.
+export const AskAgain = createContext<{
+  messageId: string;
+  ask: () => void;
+} | null>(null);
 
 const sourceLayout: SkeletonResult = {
   name: 'assistant-sources',
@@ -175,6 +182,7 @@ export function EvidenceResults({
 }) {
   const t = useTranslations('assistant');
   const selection = useContext(PdfSelection);
+  const askAgain = useContext(AskAgain);
   const {
     answer,
     sources,
@@ -387,6 +395,20 @@ export function EvidenceResults({
           {note}
         </Text>
       )}
+      {askAgain?.messageId === id &&
+        (notice === 'invalid' ||
+          notice === 'unavailable' ||
+          notice === 'quota') && (
+          <Button
+            size="sm"
+            variant="outline"
+            alignSelf="start"
+            onClick={askAgain.ask}
+          >
+            <RotateCcw />
+            {t('retry')}
+          </Button>
+        )}
       {pdf && !notice && (
         <Text fontSize="sm" color="fg.muted" role="status">
           {t(partialAnswer ? 'pdf.partialAnswer' : 'pdf.scope')}

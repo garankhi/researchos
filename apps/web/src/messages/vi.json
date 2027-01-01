@@ -338,7 +338,7 @@
     "unavailableChat": "AI đang gián đoạn. Hãy thử lại sau hoặc bật Tra cứu ResearchOS và chỉ nhập từ khóa.",
     "quotaChat": "Đã hết hạn mức AI. Hãy thử lại sau hoặc bật Tra cứu ResearchOS và chỉ nhập từ khóa.",
     "quota": "Đã hết hạn mức AI. Trợ lý đã chuyển sang tìm theo từ khóa trong ResearchOS.",
-    "unavailable": "AI đang gián đoạn. Trợ lý đã chuyển sang tìm theo từ khóa trong ResearchOS.",
+    "unavailable": "AI đang gián đoạn nên chưa có câu trả lời. Trợ lý chỉ hiện kết quả tìm được trong ResearchOS.",
     "invalid": "Chưa thể xác minh câu trả lời. Bạn có thể kiểm tra các nguồn bên dưới.",
     "local": "Tìm theo từ khóa nội bộ. Chưa có bản tổng hợp từ AI.",
     "planLocal": "Tìm từ khóa nội bộ. Thử “năng lượng mặt trời”.",

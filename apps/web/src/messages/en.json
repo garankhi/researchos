@@ -338,7 +338,7 @@
     "unavailableChat": "AI is unavailable. Try again later or turn on Search ResearchOS and enter keywords only.",
     "quotaChat": "AI quota reached. Try again later or turn on Search ResearchOS and enter keywords only.",
     "quota": "AI quota reached. Showing keyword results from ResearchOS.",
-    "unavailable": "AI is unavailable. Showing keyword results from ResearchOS.",
+    "unavailable": "AI is unavailable, so there is no written answer. Only results from ResearchOS are shown.",
     "invalid": "The answer could not be verified. Check the sources below.",
     "local": "Local keyword search. No AI summary.",
     "planLocal": "Local keyword search. Try “solar energy”.",

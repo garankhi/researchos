@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
-import { normalizeArticleDoi } from '@researchos/publication-metadata';
 import { limits } from './assistant-limits.js';
 import {
   hasKeyword,
-  taggedTopic,
+  paperKeyword,
+  paperLab,
   visibleRecords,
 } from './assistant-analytics.js';
 import { publishedOpportunities } from './assistant-opportunities.js';
@@ -84,15 +84,12 @@ function candidates(actor: string, p: ListPlan) {
   return sql`
     SELECT o.id, r.title, r.abstract AS body, r.id AS revision,
            r.publication_year AS year, r.released_at AS stamp,
-           v.authors_text AS authors, g.name AS "outputGroup",
+           v.authors_text AS authors, lab.name AS "outputGroup",
            r.venue, r.publisher, o.doi
     FROM visible_search_index(${actor}::uuid) v
     JOIN research_outputs o ON o.id = v.entity_id
     JOIN output_revisions r ON r.id = o.current_release_id AND r.output_id = o.id
-    LEFT JOIN research_groups g ON g.id = coalesce(o.access_group_id, o.scope_group_id)
-      AND ((g.is_active AND g.archived_at IS NULL)
-           OR EXISTS (SELECT FROM group_members gm WHERE gm.group_id = g.id
-                      AND gm.user_id = ${actor}::uuid AND gm.archived_at IS NULL))
+    ${paperLab(actor)}
     WHERE v.entity_type = 'OUTPUT' AND v.revision_id = r.id
       AND o.sharing_status = 'SHARED' AND r.released_at IS NOT NULL
       AND r.output_type = 'ARTICLE' AND r.publication_status = 'PUBLISHED'
@@ -112,28 +109,11 @@ function ordering(p: ListPlan) {
 
 function keywordFilter({ entity, keyword }: ListPlan) {
   if (keyword === null) return Prisma.empty;
-  const doi = entity === 'papers' && normalizeArticleDoi(keyword);
-  // An identifier selects its own release, not papers citing it in the abstract.
-  if (doi) return sql`AND doi = ${doi}`;
-  // “Which DOI ends in .2025?” needs a part of an identifier.
-  // A bare “4.0” is a version, not an identifier.
-  const partOfDoi = /^(?:[./]|10\.\d{4})\S*\d/u.test(keyword.trim());
+  if (entity === 'papers') return paperKeyword(sql`eligible`, keyword);
   const has = (field: Prisma.Sql) => hasKeyword(field, keyword);
-  const metadata =
-    entity === 'papers'
-      ? sql`${partOfDoi ? sql`OR strpos(lower(doi), lower(${keyword.trim()})) > 0` : Prisma.empty}
-          OR ${has(sql`venue`)}
-          OR ${has(sql`publisher`)}
-          OR ${has(sql`authors`)}
-          OR ${has(sql`"outputGroup"`)}
-          OR year::text = ${keyword}
-          OR ${taggedTopic(sql`eligible.revision`, keyword)}`
-      : entity === 'opportunities'
-        ? sql`OR ${has(sql`creator_name`)}`
-        : Prisma.empty;
   return sql`AND (${has(sql`title`)}
            OR ${has(sql`body`)}
-           ${metadata})`;
+           ${entity === 'opportunities' ? sql`OR ${has(sql`creator_name`)}` : Prisma.empty})`;
 }
 
 type OpportunitySearch = {

@@ -701,6 +701,37 @@ describe('AssistantStore', () => {
     expect(JSON.stringify([history, next])).not.toContain('Protected');
   });
 
+  it.each([
+    ['which of them is newest?', 'unavailable', 'flood'],
+    ['which of them is newest?', 'invalid', 'flood'],
+    // Another question may be about the sources that are shown.
+    ['Who wrote them?', 'unavailable', 'other'],
+    // An answered question asked twice is an ordinary follow-up.
+    ['which of them is newest?', undefined, 'other'],
+  ])(
+    'asked %s after a reply with notice %s, reads “them” as the items of %s',
+    async (content, notice, q) => {
+      const { store, messages } = setup();
+      const reply = (topic: string, question: string, rest: object) => ({
+        content:
+          EVIDENCE_PREFIX +
+          JSON.stringify({
+            plan: { scope: 'research', q: topic },
+            digest: 'a'.repeat(64),
+            ...rest,
+          }),
+        reply_to: { content: question },
+      });
+      messages.findMany.mockResolvedValueOnce([
+        reply('other', 'which of them is newest?', { answer: '', notice }),
+        reply('flood', 'Find flood papers', { answer: 'Ten papers [1]' }),
+      ]);
+      messages.create.mockResolvedValueOnce({ id: 'q3', content });
+      const turn = await store.start('reader', 'thread', send, 'model');
+      expect(turn.previous?.plan).toMatchObject({ q });
+    },
+  );
+
   it('rejects a replayed nonce before the transaction can commit', async () => {
     const { store, usage, conversations, messages } = setup();
     messages.create.mockResolvedValueOnce({

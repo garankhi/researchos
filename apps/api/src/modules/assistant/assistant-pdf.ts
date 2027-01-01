@@ -572,9 +572,10 @@ export class AssistantPdf {
   ) {
     const works = rows.filter((w) => w.kind === 'OUTPUT' && w.revision);
     if (!works.length) return new Map<string, { pageCount: number | null }>();
-    const files = await this.db.$queryRaw<
-      { id: string; pageCount: number | null }[]
-    >(Prisma.sql`
+    const files = await this.readRows<{
+      id: string;
+      pageCount: number | null;
+    }>(Prisma.sql`
       ${permittedFiles(actor, works)}, readable AS (
         SELECT id, extraction FROM permitted p
         WHERE EXISTS (SELECT FROM article_full_text_chunks c

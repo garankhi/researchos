@@ -699,6 +699,7 @@ export async function runAgentInvestigation({
   ]);
   let synthesisStep: string | undefined;
   let rawAnswer = '';
+  let interrupted: Notice | undefined;
   const changed = (prior?: Pick<Snapshot, 'plan' | 'digest'>) => {
     const saved: Snapshot = {
       plan:
@@ -842,10 +843,18 @@ export async function runAgentInvestigation({
     rawAnswer = response.text.trim();
   } catch (error) {
     signal.throwIfAborted();
-    if (ctx.fatalError) throw ctx.fatalError;
     if (error === revoked) return changed();
+    const failure = ctx.fatalError ?? classify(error);
     if (synthesisStep) steps.fail(synthesisStep, 'agent_failed');
-    throw classify(error);
+    // What was found or drafted so far is useful without an answer. A quota or
+    // a busy gateway is reported, because waiting is what helps then.
+    if (
+      failure.reason !== 'unavailable' ||
+      !(ctx.sources.length || ctx.recordDraft)
+    )
+      throw failure;
+    interrupted = failure.notice;
+    synthesisStep = undefined;
   }
   if (!synthesisStep && rawAnswer) {
     synthesisStep = steps.start('synthesizing', {
@@ -891,7 +900,7 @@ export async function runAgentInvestigation({
         !(await reviewAnswer(ctx, normalized, deadline, checked, true))
       )
         answer = normalized;
-      if (!ctx.recordDraft) notice = 'draftIncomplete';
+      if (!ctx.recordDraft) notice = interrupted ?? 'draftIncomplete';
       if (synthesisStep)
         steps.finish(synthesisStep, { resultCount: ctx.sources.length });
     } else if (normalized) {
@@ -921,7 +930,7 @@ export async function runAgentInvestigation({
         }
       }
     } else if (ctx.sources.length) {
-      notice = 'invalid';
+      notice = interrupted ?? 'invalid';
       if (synthesisStep) steps.finish(synthesisStep, { note: 'empty_answer' });
     } else {
       // Without a source, a number may only restate a count or the question.

@@ -79,6 +79,20 @@ describe('AssistantAnalytics', () => {
     expect(q.text).toContain("r.output_type = 'ARTICLE'");
   });
 
+  // The database test compares the results of a count and a list.
+  it('matches a keyword on the fields that a list of papers matches', async () => {
+    const byName = await query({ keyword: 'Nguyen An' });
+    for (const field of ['authors', '"outputGroup"', 'venue', 'publisher'])
+      expect(byName.text).toContain(`lower(e.${field}) ~`);
+    expect(byName.text).toContain('e.year::text =');
+    const byDoi = await query({ keyword: 'https://doi.org/10.1234/a.2023' });
+    expect(byDoi.text).toContain('AND e.doi =');
+    expect(byDoi.text).not.toContain('lower(e.title)');
+    expect(byDoi.values).toContain('10.1234/a.2023');
+    // Without a keyword nothing has to be joined for it.
+    expect((await query({})).text).not.toContain('"outputGroup"');
+  });
+
   it('counts distinct works after filtering author buckets, before pagination', async () => {
     const q = await query({
       metric: 'outputs',

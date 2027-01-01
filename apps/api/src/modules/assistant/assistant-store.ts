@@ -437,6 +437,15 @@ export class AssistantStore {
           content: parseNoPdf(pair.reply_to.content).content,
         },
       }));
+      // Asking a question again skips its unanswered attempts, like a retry of a
+      // failed reply. “Which of them” still means the items shown before it.
+      while (
+        pairs[0]?.reply_to?.content === prompt.content &&
+        ['unavailable', 'invalid', 'quota'].includes(
+          decodeSnapshot(pairs[0].content)?.notice ?? '',
+        )
+      )
+        pairs.shift();
       const history: Turn[] = [{ role: 'user', content: prompt.content }];
       if (/^\/pdf(?:\s|$)/i.test(prompt.content) && !pdfRequest)
         throw new BadRequestException();

@@ -1228,7 +1228,7 @@ export function createAgentTools(ctx: AgentContext): ToolSet {
       description: [
         'Count distinct visible items and rank groups by count. Totals: groupBy none. Only requested filters as strings, otherwise [].',
         'papers=published articles, outputs=released works. Both allow year/type/group/author, authorName, groupName, keyword, and inclusive publication years.',
-        'projects allow group or researcher. Projects and opportunities cannot be counted by status, only listed. keyword matches one phrase in a title, description, topic, journal or publisher. One value per filter. For either of several values, list the items of each value and count each item once.',
+        'projects allow group or researcher. Projects and opportunities cannot be counted by status, only listed. keyword matches one phrase in a title, description, topic, author, lab, journal or publisher. One value per filter. For either of several values, list the items of each value and count each item once.',
       ].join(' '),
       strict: true,
       inputSchema: jsonSchema<Record<string, unknown>>(analyticsSchema),

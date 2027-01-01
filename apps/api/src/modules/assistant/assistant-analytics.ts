@@ -2,6 +2,7 @@ import { limits } from './assistant-limits.js';
 import { publishedOpportunities } from './assistant-opportunities.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
+import { normalizeArticleDoi } from '@researchos/publication-metadata';
 import type { AnalyticsPlan, AnalyticsResult } from './analytics-plan.js';
 
 const sql = Prisma.sql;
@@ -45,9 +46,11 @@ function entities(actor: string, p: AnalyticsPlan) {
         SELECT o.id, r.id AS revision, r.title, r.abstract AS body, r.publication_year AS year,
                r.venue, r.publisher,
                r.output_type AS work_type, o.scope_group_id AS group_id
+               ${p.keyword === null ? Prisma.empty : sql`, v.authors, lab.name AS "outputGroup", o.doi`}
         FROM visible v
         JOIN research_outputs o ON o.id = v.entity_id
         JOIN output_revisions r ON r.id = o.current_release_id AND r.output_id = o.id
+        ${p.keyword === null ? Prisma.empty : paperLab(actor)}
         WHERE v.entity_type = 'OUTPUT' AND v.revision_id = r.id
           AND r.released_at IS NOT NULL AND can_view_output(${actor}::uuid, o.id)
           ${p.metric === 'papers' ? sql`AND r.output_type = 'ARTICLE' AND r.publication_status = 'PUBLISHED'` : Prisma.empty}
@@ -84,6 +87,36 @@ export const taggedTopic = (revision: Prisma.Sql, keyword: string) => sql`
           WHERE ot.revision_id = ${revision}
             AND (${hasKeyword(sql`t.name`, keyword)}
                  OR ${hasKeyword(sql`t.name_vi`, keyword)}))`;
+
+// The lab shown with a paper, if this user may see it.
+export const paperLab = (actor: string) => sql`
+  LEFT JOIN research_groups lab ON lab.id = coalesce(o.access_group_id, o.scope_group_id)
+    AND ((lab.is_active AND lab.archived_at IS NULL)
+         OR EXISTS (SELECT FROM group_members gm WHERE gm.group_id = lab.id
+                    AND gm.user_id = ${actor}::uuid AND gm.archived_at IS NULL))`;
+
+/** Whether a paper has the keyword, with the same fields for lists and counts. */
+export function paperKeyword(row: Prisma.Sql, keyword: string) {
+  // An identifier selects its own release, not papers citing it in the abstract.
+  const doi = normalizeArticleDoi(keyword);
+  if (doi) return sql`AND ${row}.doi = ${doi}`;
+  const text = keyword.trim();
+  // “Which DOI ends in .2025?” needs a part of an identifier.
+  // A bare “4.0” is a version, not an identifier.
+  const partOfDoi = /^(?:[./]|10\.\d{4})\S*\d/u.test(text);
+  const fields = [
+    sql`title`,
+    sql`body`,
+    sql`venue`,
+    sql`publisher`,
+    sql`authors`,
+    sql`"outputGroup"`,
+  ].map((field) => hasKeyword(sql`${row}.${field}`, keyword));
+  return sql`AND (${Prisma.join(fields, ' OR ')}
+    ${partOfDoi ? sql`OR strpos(lower(${row}.doi), lower(${text})) > 0` : Prisma.empty}
+    OR ${row}.year::text = ${keyword}
+    OR ${taggedTopic(sql`${row}.revision`, keyword)})`;
+}
 
 function dimension(p: AnalyticsPlan) {
   switch (p.groupBy) {
@@ -138,17 +171,12 @@ function relations(p: AnalyticsPlan) {
     ${
       p.keyword === null
         ? Prisma.empty
-        : sql`AND (
+        : kinds[p.metric] === 'OUTPUT'
+          ? paperKeyword(sql`e`, p.keyword)
+          : sql`AND (
       ${hasKeyword(sql`e.title`, p.keyword)} OR
       ${hasKeyword(sql`e.body`, p.keyword)}
       ${p.metric === 'opportunities' ? sql`OR ${hasKeyword(sql`e.creator_name`, p.keyword)}` : Prisma.empty}
-      ${
-        kinds[p.metric] === 'OUTPUT'
-          ? sql`OR ${hasKeyword(sql`e.venue`, p.keyword)}
-                OR ${hasKeyword(sql`e.publisher`, p.keyword)}
-                OR ${taggedTopic(sql`e.revision`, p.keyword)}`
-          : Prisma.empty
-      }
     )`
     }
     ${
@@ -185,6 +213,7 @@ function statement(actor: string, p: AnalyticsPlan) {
     WITH visible AS MATERIALIZED (
       SELECT entity_id, entity_type, revision_id, title, ${searchBody ? sql`body` : sql`NULL::text AS body`}
              ${p.authorName === null ? Prisma.empty : sql`, CASE WHEN entity_type = 'RESEARCHER' THEN authors_text END AS full_name`}
+             ${p.keyword !== null && kinds[p.metric] === 'OUTPUT' ? sql`, authors_text AS authors` : Prisma.empty}
       FROM visible_search_index(${actor}::uuid)
       WHERE entity_type IN (${Prisma.join([...requiredKinds].map((kind) => sql`${kind}::search_entity_type`))})
     ), projects AS (

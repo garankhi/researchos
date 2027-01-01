@@ -52,6 +52,7 @@ import {
 import { SelectedPapers, validPdfChoices } from './pdf-selection';
 import { WorkspaceTransfer } from './workspace-transfer';
 import {
+  AskAgain,
   AssistantSources,
   useSourceQuery,
   sourceQueryKey,
@@ -520,12 +521,15 @@ export function AssistantThread({
       ? { content: composePrompt(question, { search: false, noPdf }) }
       : { retryOf };
   };
+  const idle = !running && !blocked && !overLimit && !suspended;
   const retry =
-    !running &&
-    !blocked &&
-    !overLimit &&
-    !suspended &&
-    (last?.status === 'cancelled' || last?.status === 'failed');
+    idle && (last?.status === 'cancelled' || last?.status === 'failed');
+  // The server retries only failed replies, so a completed one is asked anew.
+  // A question about selected PDFs needs its selection, so it is left out.
+  const answered =
+    idle && last?.status === 'complete' && !last.pdf
+      ? data.find((row) => row.id === last.replyToId)?.content
+      : undefined;
   const basket = suspended ? (
     <Button
       type="button"
@@ -695,9 +699,26 @@ export function AssistantThread({
                         : null
                     }
                   >
-                    <ThreadPrimitive.Messages
-                      components={{ Message: Bubble }}
-                    />
+                    <AskAgain.Provider
+                      value={
+                        last && answered
+                          ? {
+                              messageId: last.id,
+                              ask: () =>
+                                void send({
+                                  content: composePrompt(answered, {
+                                    search: false,
+                                    noPdf,
+                                  }),
+                                }),
+                            }
+                          : null
+                      }
+                    >
+                      <ThreadPrimitive.Messages
+                        components={{ Message: Bubble }}
+                      />
+                    </AskAgain.Provider>
                   </ListContinuation.Provider>
                 </PdfSelection.Provider>
                 {retry && (

@@ -95,17 +95,17 @@ describe('AssistantList', () => {
       ]),
     );
     expect(q.text).not.toContain(keyword);
-    expect(q.text).toContain('lower(title) ~ lower(');
-    expect(q.text).toContain('lower(body) ~ lower(');
+    expect(q.text).toContain('lower(eligible.title) ~ lower(');
+    expect(q.text).toContain('lower(eligible.body) ~ lower(');
     // “BERT” is a word of “PhoBERT”.
-    expect(q.text).toContain('lower(regexp_replace(title, ');
+    expect(q.text).toContain('lower(regexp_replace(eligible.title, ');
     expect(q.text).toContain('ORDER BY year DESC NULLS LAST, stamp DESC, id');
     expect(q.text).not.toContain('md5(');
   });
 
   it('finds a word written without spaces anywhere in the text', async () => {
     const { q } = await query({ keyword: '学习' });
-    expect(q.text).toContain('strpos(lower(title), lower(');
+    expect(q.text).toContain('strpos(lower(eligible.title), lower(');
     expect(q.values).toContain('学习');
   });
 
@@ -158,7 +158,7 @@ describe('AssistantList', () => {
     expect(q.text).toContain('can_view_output_file(');
     expect(q.text).toContain('can_view_output(');
     for (const field of ['venue', 'publisher', 'authors', '"outputGroup"'])
-      expect(q.text).toContain(`lower(${field}) ~ lower(`);
+      expect(q.text).toContain(`lower(eligible.${field}) ~ lower(`);
     expect(q.text).toContain('year::text = ');
     expect(q.values).toEqual(expect.arrayContaining([2024, true]));
     expect(q.text).not.toContain(keyword);
@@ -176,7 +176,7 @@ describe('AssistantList', () => {
     async (keyword) => {
       const { q } = await query({ keyword });
       expect(q.values).toContain('10.1000/test');
-      expect(q.text).toMatch(/AND doi = \$\d+/);
+      expect(q.text).toMatch(/AND eligible\.doi = \$\d+/);
       expect(q.text).not.toContain(keyword);
       expect(q.text).not.toContain('strpos');
       expect(q.text).toContain('can_view_output(');
@@ -192,7 +192,7 @@ describe('AssistantList', () => {
     ['reef', false],
   ] as const)('finds papers by a part of a DOI: %s', async (keyword, part) => {
     const { q } = await query({ keyword });
-    expect(q.text.includes('strpos(lower(doi)')).toBe(part);
+    expect(q.text.includes('strpos(lower(eligible.doi)')).toBe(part);
   });
 
   it('labels the role and the expertise of an opportunity', async () => {

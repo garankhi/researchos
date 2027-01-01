@@ -582,12 +582,12 @@ describe('grounded turns', () => {
     expect(shown?.notice).toBeUndefined();
     expect(shown?.answer).toBe('The recall of Paper is 81% [1].');
   });
-  it('keeps the sources and the notice if the agent fails', async () => {
+  it('keeps the sources and says that AI is unavailable if the agent fails', async () => {
     const { shown } = await rejectedTurn('What recall does Paper report?', [
       'Paper reports a recall of 81% [1].',
       null,
     ]);
-    expect(shown).toMatchObject({ plan, answer: '', notice: 'invalid' });
+    expect(shown).toMatchObject({ plan, answer: '', notice: 'unavailable' });
   });
   it('names Vietnamese to every writer of a Vietnamese question', async () => {
     const { shown, payloads, prompts } = await rejectedTurn(

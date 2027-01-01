@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, mocked, spyOn, waitFor, within } from 'storybook/test';
+import { useSessionStore } from '@/features/identity';
+import { AXIOS_INSTANCE } from '@/lib/axios-instance';
 import type { Message } from './assistant-client';
 import { AssistantThread } from './assistant-thread';
 
@@ -135,5 +137,76 @@ export const RetryAfterTurningPdfsOff: Story = {
         expect.objectContaining({ content: '/nopdf /search Who wrote it?' }),
       ]),
     );
+  },
+};
+
+const reply = (notice?: 'unavailable') => ({
+  messages: [
+    row({ id: 'q', role: 'user', content: '/nopdf Who wrote it?' }),
+    row({
+      id: 'a',
+      role: 'assistant',
+      replyToId: 'q',
+      searchScope: 'agent',
+      evidence: true,
+    }),
+  ],
+  evidence: { answer: notice ? '' : 'Nobody [1].', notice, sources: [paper] },
+});
+const paper = {
+  id: '30000000-0000-4000-8000-000000000001',
+  kind: 'OUTPUT',
+  title: 'Tidal gauges',
+  excerpt: '',
+};
+// Sources are read through Axios, not through the mocked fetch.
+const serveEvidence = (evidence: object) => {
+  useSessionStore.setState({ user: { id: 'reader' } as never });
+  const interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => ({
+    ...config,
+    adapter: async () => {
+      if (!config.url?.includes('evidence')) throw new Error('offline');
+      return {
+        data: evidence,
+        status: 200,
+        statusText: '',
+        headers: {},
+        config,
+      };
+    },
+  }));
+  return () => {
+    AXIOS_INSTANCE.interceptors.request.eject(interceptor);
+    useSessionStore.setState({ user: null });
+  };
+};
+
+/** The reply was saved as complete, so the question is asked again. */
+export const AskAgainWithoutAnAnswer: Story = {
+  parameters: reply('unavailable'),
+  beforeEach: ({ parameters }) => serveEvidence(parameters.evidence),
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByRole('link', { name: 'Tidal gauges' }),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole('button', { name: /^(Retry|Thử lại)$/ }),
+    );
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        expect.objectContaining({ content: '/nopdf Who wrote it?' }),
+      ]),
+    );
+  },
+};
+
+export const NoAskAgainAfterAnAnswer: Story = {
+  parameters: reply(),
+  beforeEach: ({ parameters }) => serveEvidence(parameters.evidence),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Nobody/)).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: /^(Retry|Thử lại)$/ }),
+    ).not.toBeInTheDocument();
   },
 };

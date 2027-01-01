@@ -366,7 +366,9 @@ async function check(client, db) {
   for (const keyword of [
     'Estuary Letters',
     'Northwind Press',
+    'Test Owner',
     '2023',
+    '.2023',
     'https://doi.org/' + doi,
     '10.1234/other',
   ]) {
@@ -386,6 +388,19 @@ async function check(client, db) {
       matches.map((m) => m.id),
       keyword.endsWith('other') ? [] : [output],
     );
+    const { total } = await new AssistantAnalytics(db).run(reader, {
+      metric: 'papers',
+      groupBy: 'none',
+      keyword,
+      fromYear: null,
+      toYear: null,
+      minimum: 1,
+      limit: 5,
+      activeProject: false,
+      groupName: null,
+      authorName: null,
+    });
+    assert.equal(total, matches.length, 'count and list differ: ' + keyword);
   }
   console.log('PASS released metadata and exact DOI filtering');
   const passages = await pdf.readPassages(

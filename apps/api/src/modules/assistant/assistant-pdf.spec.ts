@@ -118,8 +118,10 @@ describe('AssistantPdf', () => {
     const read = vi.fn((_query: Prisma.Sql) => [
       { id: first.id, pageCount: 12 },
     ]);
+    const execute = vi.fn();
+    const tx = { $queryRaw: read, $executeRaw: execute };
     const pdf = new AssistantPdf({
-      $queryRaw: read,
+      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
     } as unknown as PrismaService);
     expect(
       await pdf.available('reader', [{ ...first, kind: 'PROJECT' }]),
@@ -134,6 +136,11 @@ describe('AssistantPdf', () => {
     const query = read.mock.calls[0][0];
     expect(query.text).toContain('can_view_output_file');
     expect(query.text).toContain('SELECT DISTINCT ON (p.id) p.id');
+    // A slow catalogue must not hold the turn.
+    expect(execute.mock.calls[1]).toEqual([
+      ["SELECT set_config('statement_timeout', ", ', true)'],
+      limits.sqlMs + 'ms',
+    ]);
     expect(query.values).toContain('reader');
   });
   it('authorizes and ranks only available indexed files of the selected release', async () => {
