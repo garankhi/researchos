@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import {
   Badge,
   Box,
@@ -10,11 +9,12 @@ import {
   Stack,
   Tabs,
 } from '@chakra-ui/react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { groupsControllerUpdate } from '@/lib/api';
 import { FollowButton } from '@/features/follow';
 import { useGroupArchiveViews, useGroupHub } from '../hooks/use-group-hub';
-import type { GroupTab } from '../types';
+import { groupTabFrom, type GroupShellTab, type GroupTab } from '../types';
 import { GroupApplications } from './group-applications';
 import { GroupDirections } from './group-directions';
 import { GroupHeader } from './group-header';
@@ -24,15 +24,6 @@ import { GroupOutputs } from './group-outputs';
 import { GroupProjects } from './group-projects';
 import { GroupSidebar } from './group-sidebar';
 import { HubAction, HubEditor, HubMenu } from './hub-controls';
-
-/**
- * The tabs of the group workspace.
- *
- * The projects tab is added here rather than to the feature's own union,
- * because it is read from the projects endpoint rather than from the
- * group's own hub.
- */
-type GroupShellTab = GroupTab | 'projects';
 
 /**
  * The group's workspace.
@@ -54,7 +45,27 @@ export function GroupShell({
   hub: ReturnType<typeof useGroupHub>;
 }) {
   const t = useTranslations('groups');
-  const [activeTab, setActiveTab] = useState<GroupShellTab>('outputs');
+  /*
+   * The address holds the tab. The page keeps its state after the user leaves
+   * it, so with local state a second link to a tab would open the last one.
+   */
+  const params = useSearchParams();
+  const activeTab = groupTabFrom(
+    params.get('tab'),
+    permissions.manageOpportunities,
+  );
+  const setActiveTab = (tab: GroupShellTab) =>
+    window.history.replaceState(null, '', `?tab=${tab}`);
+
+  /*
+   * `hidden` comes from the address too. The tab can change while the router
+   * keeps the page hidden. Without this, the old panel was seen to stay open.
+   */
+  const panel = (tab: GroupShellTab) => ({
+    value: tab,
+    hidden: tab !== activeTab,
+    pt: '0',
+  });
 
   const active = group.isActive && !group.archivedAt;
   /*
@@ -235,7 +246,7 @@ export function GroupShell({
           gap="4"
         >
           <Box minW="0">
-            <Tabs.Content value="outputs" pt="0">
+            <Tabs.Content {...panel('outputs')}>
               <GroupOutputs
                 groupId={groupId}
                 canManage={permissions.manageOutputs}
@@ -244,7 +255,7 @@ export function GroupShell({
               />
             </Tabs.Content>
 
-            <Tabs.Content value="members" pt="0">
+            <Tabs.Content {...panel('members')}>
               <GroupMembers
                 groupId={groupId}
                 active={active}
@@ -254,7 +265,7 @@ export function GroupShell({
               />
             </Tabs.Content>
 
-            <Tabs.Content value="directions" pt="0">
+            <Tabs.Content {...panel('directions')}>
               <GroupDirections
                 groupId={groupId}
                 canPublish={permissions.publishDirections}
@@ -264,7 +275,7 @@ export function GroupShell({
               />
             </Tabs.Content>
 
-            <Tabs.Content value="opportunities" pt="0">
+            <Tabs.Content {...panel('opportunities')}>
               <GroupOpportunities
                 groupId={groupId}
                 canManage={permissions.manageOpportunities}
@@ -273,12 +284,12 @@ export function GroupShell({
               />
             </Tabs.Content>
 
-            <Tabs.Content value="projects" pt="0">
+            <Tabs.Content {...panel('projects')}>
               <GroupProjects groupId={groupId} query={hub.projects} />
             </Tabs.Content>
 
             {permissions.manageOpportunities ? (
-              <Tabs.Content value="applications" pt="0">
+              <Tabs.Content {...panel('applications')}>
                 <GroupApplications groupId={groupId} query={hub.applications} />
               </Tabs.Content>
             ) : null}

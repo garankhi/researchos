@@ -310,7 +310,10 @@ describe('GroupsController', () => {
       const controller = await setupController(prismaMock);
 
       await expect(
-        controller.findAll({ sort: 'unknownColumn' }, leadId),
+        controller.findAll(
+          { page: 1, limit: 10, sort: 'unknownColumn' },
+          leadId,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       const pipe = new ValidationPipe({

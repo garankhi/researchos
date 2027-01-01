@@ -150,10 +150,11 @@ export class DiscoveryService {
   async search(
     actorId: string,
     query: SearchQueryDto,
+    options?: { metadataOnly: true },
   ): Promise<PaginatedSearchResultsResponseDto> {
     switch (query.tab) {
       case SearchTab.RESEARCH:
-        return this.searchResearchOutputs(actorId, query);
+        return this.searchResearchOutputs(actorId, query, options);
       case SearchTab.PEOPLE:
         return this.searchResearchers(actorId, query);
       case SearchTab.GROUP:
@@ -339,8 +340,14 @@ export class DiscoveryService {
   async searchResearchOutputs(
     actorId: string,
     query: SearchQueryDto,
+    options?: { metadataOnly: true },
   ): Promise<PaginatedSearchResultsResponseDto> {
-    return this.executeSliceQuery(actorId, SearchEntityType.OUTPUT, query);
+    return this.executeSliceQuery(
+      actorId,
+      SearchEntityType.OUTPUT,
+      query,
+      options,
+    );
   }
 
   /**
@@ -388,6 +395,7 @@ export class DiscoveryService {
     actorId: string,
     entityType: SearchEntityType,
     query: SearchQueryDto,
+    options?: { metadataOnly: true },
   ): Promise<PaginatedSearchResultsResponseDto> {
     const term = searchTerm(query.q);
     const from = visibleSearchFrom(actorId, term);
@@ -426,9 +434,10 @@ export class DiscoveryService {
         );
 
         // The research tab also matches Article PDFs; the other tabs do not.
-        const fullText = isResearch
-          ? await prepareFullTextQuery(tx, term)
-          : null;
+        const fullText =
+          isResearch && !options?.metadataOnly
+            ? await prepareFullTextQuery(tx, term)
+            : null;
         const join = fullText ? FULL_TEXT_JOIN : Prisma.empty;
         const where = visibleSearchWhere(
           actorId,

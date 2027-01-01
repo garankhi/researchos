@@ -200,7 +200,7 @@ describe('Output scope resolution', () => {
     scopeProjectId?: string;
   }) => ({
     title: 'A scoped work',
-    authors: [{ name: 'Author', order: 1 }],
+    authors: [{ displayName: 'Author' }],
     abstract: 'An abstract.',
     publicationDate: '2026-01-01',
     outputType: OutputType.ARTICLE,

@@ -7,6 +7,7 @@ import {
   BACKGROUND_QUEUE,
   NOTIFICATION_QUEUE,
   RESEARCH_UPDATES_QUEUE,
+  RESEARCH_EXPORT_QUEUE,
   TOPIC_SUGGESTION_QUEUE,
   ARTICLE_PDF_METADATA_QUEUE,
   ARTICLE_FULL_TEXT_QUEUE,
@@ -16,6 +17,7 @@ import { ArticlePdfMetadataProcessor } from '../../processors/article-pdf-metada
 import { ArticleFullTextOcrProcessor } from '../../processors/article-full-text-ocr.processor.js';
 import { ArticleFullTextProcessor } from '../../processors/article-full-text.processor.js';
 import { ProbeProcessor } from '../../processors/probe.processor.js';
+import { ResearchExportProcessor } from '../../processors/research-export.processor.js';
 import {
   BackgroundJobProcessor,
   BackgroundJobRunner,
@@ -35,6 +37,7 @@ import {
 import { TopicSuggestionProcessor } from '../../processors/topic-suggestion.processor.js';
 import { TopicEmbeddingIndexService } from './topic-embedding-index.service.js';
 import { TopicEmbeddingModel } from './topic-embedding-model.js';
+import { PdfEmbeddingIndexService } from './pdf-embedding-index.service.js';
 
 @Module({
   imports: [
@@ -52,6 +55,7 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
     BullModule.registerQueue({ name: BACKGROUND_QUEUE }),
     BullModule.registerQueue({ name: NOTIFICATION_QUEUE }),
     BullModule.registerQueue({ name: RESEARCH_UPDATES_QUEUE }),
+    BullModule.registerQueue({ name: RESEARCH_EXPORT_QUEUE }),
     BullModule.registerQueue({ name: TOPIC_SUGGESTION_QUEUE }),
     BullModule.registerQueue({ name: ARTICLE_PDF_METADATA_QUEUE }),
     BullModule.registerQueue({ name: ARTICLE_FULL_TEXT_QUEUE }),
@@ -60,6 +64,7 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
   ],
   providers: [
     ProbeProcessor,
+    ResearchExportProcessor,
     BackgroundJobRunner,
     NotificationFanoutProcessor,
     ArticlePdfMetadataService,
@@ -76,6 +81,7 @@ import { TopicEmbeddingModel } from './topic-embedding-model.js';
     TopicSuggestionProcessor,
     TopicEmbeddingIndexService,
     TopicEmbeddingModel,
+    PdfEmbeddingIndexService,
   ],
 })
 export class JobsModule {}

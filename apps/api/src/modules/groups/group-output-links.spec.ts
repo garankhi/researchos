@@ -40,7 +40,7 @@ const policy = {
   is_member: true,
   can_view: true,
   can_manage_output: true,
-  sharing_status: 'SHARED',
+  sharing_status: 'SHARED' as string | null,
   revision_released: true,
 };
 
@@ -424,7 +424,7 @@ describe('Group output links HTTP contract', () => {
         accepted_revision_id: null,
       }),
     });
-    expect(tx.group_output_links.delete).toBeUndefined();
+    expect(tx.group_output_links).not.toHaveProperty('delete');
   });
 
   it('refuses a removal by anybody but the group lead, or of a link that is not accepted', async () => {

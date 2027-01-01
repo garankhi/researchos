@@ -18,6 +18,28 @@ export type Application = GroupApplicationResponseDto;
 export type GroupTab =
   'outputs' | 'members' | 'directions' | 'opportunities' | 'applications';
 
+/** Every tab of the group page, including the one that has no archive. */
+export const groupShellTabs = [
+  'outputs',
+  'members',
+  'directions',
+  'opportunities',
+  'projects',
+  'applications',
+] as const satisfies readonly (GroupTab | 'projects')[];
+export type GroupShellTab = (typeof groupShellTabs)[number];
+
+/** The tab named in the address, or the first one if this viewer lacks it. */
+export function groupTabFrom(
+  value: string | null,
+  canManageOpportunities: boolean,
+): GroupShellTab {
+  const tab = groupShellTabs.find((known) => known === value);
+  return !tab || (tab === 'applications' && !canManageOpportunities)
+    ? 'outputs'
+    : tab;
+}
+
 export function groupPermissions(
   group: Group,
   user: { id: string; roles: string[] },

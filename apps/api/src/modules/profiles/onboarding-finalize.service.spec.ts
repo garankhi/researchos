@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { Prisma, PrismaService } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ResolvedInstitution } from './affiliation-lookups.js';
 import { AvailabilityStatusEnum } from './dto/availability-status.enum.js';
 import { OnboardingFinalizeService } from './onboarding-finalize.service.js';
 
@@ -66,7 +67,13 @@ describe('OnboardingFinalizeService', () => {
         create: vi.fn(),
       },
       institutions: {
-        findFirst: vi.fn(async () => null),
+        findFirst: vi
+          .fn<
+            (args: {
+              where: { ror?: string; id?: string };
+            }) => Promise<ResolvedInstitution | null>
+          >()
+          .mockResolvedValue(null),
       },
       departments: {
         findFirst: vi.fn(async () => null),
@@ -611,22 +618,20 @@ describe('OnboardingFinalizeService', () => {
       const { prismaMock, rows } = createStatefulPrismaMock();
       seedInterests(prismaMock);
 
-      prismaMock.institutions.findFirst.mockImplementation(
-        async (args: { where: { ror?: string; id?: string } }) => {
-          if (args.where.ror !== '03esj4g97') {
-            return null;
-          }
+      prismaMock.institutions.findFirst.mockImplementation(async (args) => {
+        if (args.where.ror !== '03esj4g97') {
+          return null;
+        }
 
-          return {
-            id: 'institution-1',
-            ror: '03esj4g97',
-            name: 'FPT University',
-            name_vi: null,
-            country_code: 'VN',
-            city: 'Ha Noi',
-          };
-        },
-      );
+        return {
+          id: 'institution-1',
+          ror: '03esj4g97',
+          name: 'FPT University',
+          name_vi: null,
+          country_code: 'VN',
+          city: 'Ha Noi',
+        };
+      });
 
       const { service } = setupService(prismaMock);
 

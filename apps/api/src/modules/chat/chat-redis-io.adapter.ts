@@ -4,6 +4,7 @@ import { createQueueOptions } from '@researchos/queue';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Redis } from 'ioredis';
 import type { Server, ServerOptions } from 'socket.io';
+import { resolveCorsOrigins } from '../../common/cors-origins.js';
 
 /**
  * Socket.IO adapter backed by Redis pub/sub (`@socket.io/redis-adapter`) so
@@ -72,7 +73,7 @@ export class ChatRedisIoAdapter extends IoAdapter {
     const serverOptions = {
       ...options,
       cors: {
-        origin: process.env.WEB_ORIGIN?.split(',') ?? true,
+        origin: resolveCorsOrigins(),
         credentials: true,
       },
       connectionStateRecovery: {

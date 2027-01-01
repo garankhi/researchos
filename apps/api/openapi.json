@@ -16225,6 +16225,1945 @@
           "taxonomy"
         ]
       }
+    },
+    "/assistant/conversations": {
+      "get": {
+        "operationId": "AssistantController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "My conversations, most recent first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantControllerListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List my conversations including archived conversations",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "post": {
+        "operationId": "AssistantController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssistantConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New conversation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a private conversation",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/conversations/{id}": {
+      "patch": {
+        "operationId": "AssistantController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of a conversation owned by the caller.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssistantConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated conversation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conversation unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A reply is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Rename, archive or restore a conversation",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "delete": {
+        "operationId": "AssistantController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of a conversation owned by the caller.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted conversation ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conversation unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A reply is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Delete a conversation and its messages",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/conversations/{id}/messages": {
+      "get": {
+        "operationId": "AssistantController_messages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of a conversation owned by the caller.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages in insertion order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantControllerMessagesEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conversation unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read the messages in chronological order",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "post": {
+        "description": "POST with exactly one of content and retryOf. SSE frames contain start, phase, step, delta, done or error. A busy gateway emits assistant_busy. Quota exhaustion emits assistant_quota. Disconnect to stop.",
+        "operationId": "AssistantController_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of a conversation owned by the caller.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendAssistantMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stream of JSON events, ending in done or error.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "User outside the assistant pilot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conversation unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate request, active stream, archived conversation or stale retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "User or system monthly turn limit, or request rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Assistant disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Send a prompt or retry the last incomplete answer",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/messages/{messageId}/sources": {
+      "get": {
+        "operationId": "AssistantController_sources",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "description": "Completed search reply in a conversation owned by the caller.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current matches, restricted to visible metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantControllerSourcesEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Search reply unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Refresh visible ResearchOS sources for a search reply",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/messages/{messageId}/evidence": {
+      "get": {
+        "operationId": "AssistantController_evidence",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "description": "Completed grounded reply owned by the caller.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer and matching current sources, or a reason it was withheld.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantEvidenceDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reply unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Recheck visibility and return a grounded answer with its ordered citations",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/usage": {
+      "get": {
+        "operationId": "AssistantController_usage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Monthly usage and current availability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantUsageDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read my current UTC month token totals and assistant availability",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces": {
+      "get": {
+        "operationId": "ResearchWorkspaceController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List my private research workspaces.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchWorkspaceControllerListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List my private research workspaces",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "post": {
+        "operationId": "ResearchWorkspaceController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssistantConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Create a private research workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchWorkspaceSummaryDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a private research workspace",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/from-selection": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_createFromSelection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFromSelectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Workspace containing all selected papers in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source list, access or an existing selection changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Save selected search results in a new private workspace without running a review",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}": {
+      "get": {
+        "operationId": "ResearchWorkspaceController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recheck access and open a workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchWorkspaceDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Recheck access and open a workspace",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "delete": {
+        "operationId": "ResearchWorkspaceController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete a workspace and all saved research.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Delete a workspace and all saved research",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/papers": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_pin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinResearchPaperDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Save the current published revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Save the current published revision",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/papers/{outputId}": {
+      "delete": {
+        "operationId": "ResearchWorkspaceController_unpin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "outputId",
+            "required": true,
+            "in": "path",
+            "description": "Publication identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Remove a paper and its notes and invalidate dependent reviews.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a paper and its notes and invalidate dependent reviews",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/notes": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_addNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddResearchNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Add a private note or page citation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Add a private note or page citation",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/notes/{noteId}": {
+      "patch": {
+        "operationId": "ResearchWorkspaceController_editNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "description": "Note identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditResearchNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Edit a private note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Edit a private note",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "delete": {
+        "operationId": "ResearchWorkspaceController_removeNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "description": "Note identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete a private note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchIdDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Delete a private note",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/discover": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_discover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoverResearchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan, retrieve and rank visible research with evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchDiscoveryDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Monthly turn limit, provider quota or request rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Assistant disabled or model temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Plan, retrieve and rank visible research with evidence",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/runs": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_createRun",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResearchRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirm selected PDFs and start a resumable review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchRunDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Confirm selected PDFs and start a resumable review",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/runs/{runId}/advance": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_advance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "description": "Review identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Process one review stage or resume an interrupted review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchRunDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Process one review stage or resume an interrupted review",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/runs/{runId}/cancel": {
+      "post": {
+        "operationId": "ResearchWorkspaceController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "description": "Review identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancel a pending or active review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchRunDtoEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Cancel a pending or active review",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/assistant/workspaces/{id}/runs/{runId}/export/{format}": {
+      "get": {
+        "operationId": "ResearchWorkspaceController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Workspace identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "description": "Review identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": true,
+            "in": "path",
+            "description": "Report file format.",
+            "schema": {
+              "enum": [
+                "md",
+                "docx"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report file.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to Assistant is restricted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or resource unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Download a completed report with citations",
+        "tags": [
+          "assistant"
+        ]
+      }
     }
   },
   "info": {
@@ -26817,6 +28756,1258 @@
           "suggestions"
         ]
       },
+      "AssistantConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of this resource.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title displayed in the history."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Archived conversations are read-only until restored."
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last conversation change in UTC."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "archived",
+          "updatedAt"
+        ]
+      },
+      "CreateAssistantConversationDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title displayed in the conversation list.",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateAssistantConversationDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Replacement title.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "True to archive, false to restore."
+          }
+        }
+      },
+      "AssistantIdDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of this resource.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AssistantMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of this resource.",
+            "format": "uuid"
+          },
+          "analytics": {
+            "type": "boolean",
+            "description": "The evidence endpoint returns live statistics for this turn."
+          },
+          "pdf": {
+            "type": "boolean",
+            "description": "This reply refers to selected PDF passages."
+          },
+          "evidence": {
+            "type": "boolean",
+            "description": "Fetch the answer and citations together from the evidence endpoint."
+          },
+          "searchScope": {
+            "type": "string",
+            "description": "For a completed search, the collection to query again under current permissions."
+          },
+          "role": {
+            "type": "string",
+            "description": "Author of the message.",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "Plain text, possibly partial for interrupted replies."
+          },
+          "status": {
+            "type": "string",
+            "description": "Whether the reply is final or retryable.",
+            "enum": [
+              "complete",
+              "streaming",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Message creation time in UTC."
+          },
+          "replyToId": {
+            "type": "string",
+            "description": "Original prompt ID for a reply, otherwise null.",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "status",
+          "createdAt",
+          "replyToId"
+        ]
+      },
+      "AssistantSourceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of this resource.",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "ResearchOS entity type for the detail link."
+          },
+          "title": {
+            "type": "string",
+            "description": "Current title visible to the caller."
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Up to 400 characters of visible metadata, never PDF text."
+          },
+          "pdfAvailable": {
+            "type": "boolean",
+            "description": "An indexed PDF is available to analyze for the current viewer."
+          },
+          "fileId": {
+            "type": "string",
+            "description": "Authorized PDF file for this passage.",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "number",
+            "description": "One-based page number in the selected PDF."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Only part of the PDF was indexed."
+          },
+          "ocr": {
+            "type": "boolean",
+            "description": "This page uses OCR text."
+          },
+          "highlights": {
+            "description": "Fingerprints for locating verified citations on this authorized page. No PDF text.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "excerpt"
+        ]
+      },
+      "AssistantDraftResult": {
+        "type": "string",
+        "enum": [
+          "claim",
+          "evidence",
+          "finding"
+        ],
+        "description": "Results left out because they could not be verified."
+      },
+      "AssistantRecordDraftDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Proposed title for the draft research record.",
+            "maxLength": 500
+          },
+          "problemStatement": {
+            "type": "string",
+            "description": "Proposed problem statement.",
+            "maxLength": 4000
+          },
+          "researchQuestions": {
+            "description": "Proposed research questions.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim": {
+            "type": "string",
+            "description": "Proposed core claim.",
+            "maxLength": 4000
+          },
+          "methodology": {
+            "type": "string",
+            "description": "Proposed methodology, datasets, or protocols.",
+            "maxLength": 4000
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Proposed supporting evidence summary.",
+            "maxLength": 4000
+          },
+          "finding": {
+            "type": "string",
+            "description": "Proposed main finding.",
+            "maxLength": 4000
+          },
+          "omitted": {
+            "type": "array",
+            "description": "Results left out because they could not be verified.",
+            "items": {
+              "$ref": "#/components/schemas/AssistantDraftResult"
+            }
+          },
+          "shortened": {
+            "type": "array",
+            "description": "Results that are shorter than proposed, because a part of them could not be verified.",
+            "items": {
+              "$ref": "#/components/schemas/AssistantDraftResult"
+            }
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "AssistantStepDetailDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "description": "Target collection or entity scope."
+          },
+          "resultCount": {
+            "type": "number",
+            "description": "Count of visible items or distinct entities returned."
+          },
+          "semantic": {
+            "type": "boolean",
+            "description": "Whether local semantic vector retrieval contributed."
+          },
+          "metric": {
+            "type": "string",
+            "description": "Counted analytics metric."
+          },
+          "groupBy": {
+            "type": "string",
+            "description": "Analytics grouping dimension."
+          },
+          "verifiedClaims": {
+            "type": "number",
+            "description": "Claims verified against PDF passages."
+          },
+          "rejectedClaims": {
+            "type": "number",
+            "description": "Claims rejected during verification."
+          },
+          "note": {
+            "type": "string",
+            "description": "Machine-friendly status note without private data."
+          }
+        }
+      },
+      "AssistantStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable step identifier within this turn."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Step category for icons and localized labels.",
+            "enum": [
+              "thinking",
+              "searching",
+              "discovering",
+              "listing",
+              "analyzing",
+              "reading",
+              "synthesizing",
+              "verifying",
+              "repairing"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "Execution outcome for this step.",
+            "enum": [
+              "running",
+              "done",
+              "skipped",
+              "error"
+            ]
+          },
+          "durationMs": {
+            "type": "number",
+            "description": "Step duration in milliseconds."
+          },
+          "detail": {
+            "description": "Privacy-safe execution metadata for expandable details.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantStepDetailDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ]
+      },
+      "ResearchPaperDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pinned output identifier."
+          },
+          "title": {
+            "type": "string",
+            "description": "Visible publication title, empty when access changed."
+          },
+          "year": {
+            "type": "number",
+            "description": "Publication year."
+          },
+          "authors": {
+            "type": "string",
+            "description": "Author line on the visible release."
+          },
+          "pdfAvailable": {
+            "type": "boolean",
+            "description": "An indexed, readable PDF is available."
+          },
+          "unavailable": {
+            "type": "boolean",
+            "description": "Release changed or permission was revoked."
+          },
+          "fileId": {
+            "type": "string",
+            "description": "Accessible PDF for page navigation."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "pdfAvailable",
+          "unavailable"
+        ]
+      },
+      "ResearchAuthorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Linked researcher account."
+          },
+          "name": {
+            "type": "string",
+            "description": "Visible researcher name."
+          },
+          "works": {
+            "type": "number",
+            "description": "Count of accessible works."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "works"
+        ]
+      },
+      "ResearchCandidateDto": {
+        "type": "object",
+        "properties": {
+          "paper": {
+            "description": "Candidate work.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResearchPaperDto"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Evidence supporting this choice."
+          },
+          "researchers": {
+            "description": "Confirmed visible profiles linked to the work.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchAuthorDto"
+            }
+          }
+        },
+        "required": [
+          "paper",
+          "reason",
+          "researchers"
+        ]
+      },
+      "ResearchDiscoveryDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "description": "Research steps taken for the question.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "candidates": {
+            "description": "Ranked works and evidence.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "steps",
+          "candidates"
+        ]
+      },
+      "AssistantListDto": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string",
+            "description": "Collection of visible publications, research projects, groups, or opportunities.",
+            "enum": [
+              "papers",
+              "projects",
+              "groups",
+              "opportunities"
+            ]
+          },
+          "order": {
+            "type": "string",
+            "description": "Chronological order or a stable shuffle for this list.",
+            "enum": [
+              "newest",
+              "oldest",
+              "random"
+            ]
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of sources on this page."
+          },
+          "offset": {
+            "type": "number",
+            "description": "Number of matching items skipped before this page."
+          },
+          "keyword": {
+            "type": "string",
+            "description": "Literal topic in the title or summary."
+          },
+          "fromYear": {
+            "type": "number",
+            "description": "Earliest publication or project creation year, inclusive."
+          },
+          "toYear": {
+            "type": "number",
+            "description": "Latest publication or project creation year, inclusive."
+          },
+          "hasPdf": {
+            "type": "boolean",
+            "description": "Accessible PDF with indexed passages."
+          },
+          "status": {
+            "type": "string",
+            "description": "Requested project status or effective recruitment status."
+          }
+        },
+        "required": [
+          "entity",
+          "order",
+          "limit",
+          "offset"
+        ]
+      },
+      "AssistantPdfClaimDto": {
+        "type": "object",
+        "properties": {
+          "aspect": {
+            "type": "string",
+            "description": "Comparison criterion for the finding. Absent on legacy answers."
+          },
+          "text": {
+            "type": "string",
+            "description": "Paraphrased finding after citation verification."
+          },
+          "refs": {
+            "description": "One-based references to the current sources.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "refs"
+        ]
+      },
+      "AssistantAnalyticsRowDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Visible dimension label."
+          },
+          "count": {
+            "type": "number",
+            "description": "Distinct entity count within this row."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Entity category for the linked dimension."
+          },
+          "id": {
+            "type": "string",
+            "description": "Visible entity identifier for the linked dimension.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "label",
+          "count"
+        ]
+      },
+      "AssistantAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "description": "Counted entity category."
+          },
+          "groupBy": {
+            "type": "string",
+            "description": "Dimension for grouping distinct entities."
+          },
+          "keyword": {
+            "type": "string",
+            "description": "Literal text filter."
+          },
+          "fromYear": {
+            "type": "number",
+            "description": "First publication year, inclusive."
+          },
+          "toYear": {
+            "type": "number",
+            "description": "Last publication year, inclusive."
+          },
+          "minimum": {
+            "type": "number",
+            "description": "Minimum distinct entities per group."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of displayed rows."
+          },
+          "activeProject": {
+            "type": "boolean",
+            "description": "Require authors to participate in an ongoing visible project."
+          },
+          "groupName": {
+            "type": "string",
+            "description": "Work group name filter."
+          },
+          "authorName": {
+            "type": "string",
+            "description": "Linked author name filter."
+          },
+          "total": {
+            "type": "number",
+            "description": "Distinct matching entities. With a minimum or an active project filter, only those of the qualifying groups."
+          },
+          "ungrouped": {
+            "type": "number",
+            "description": "Entities of the total that are in no group, such as papers without a visible lab. Absent if the total does not cover them."
+          },
+          "groupCount": {
+            "type": "number",
+            "description": "Qualifying groups before applying the row limit."
+          },
+          "rows": {
+            "description": "Ranked visible dimensions, empty for totals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantAnalyticsRowDto"
+            }
+          }
+        },
+        "required": [
+          "metric",
+          "groupBy",
+          "minimum",
+          "limit",
+          "activeProject",
+          "total",
+          "groupCount",
+          "rows"
+        ]
+      },
+      "AssistantEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "recordDraft": {
+            "description": "Structured Research Record draft proposed for explicit researcher review and confirmation. Nothing is saved until the user confirms.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantRecordDraftDto"
+              }
+            ]
+          },
+          "steps": {
+            "description": "Privacy-safe ordered execution steps captured during this turn.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantStepDto"
+            }
+          },
+          "discovery": {
+            "description": "Ranked papers with live, permission-checked reasons and author links in source order.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResearchDiscoveryDto"
+              }
+            ]
+          },
+          "listing": {
+            "description": "Validated filters and pagination for a live list.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantListDto"
+              }
+            ]
+          },
+          "pdfAspects": {
+            "description": "Requested PDF comparison criteria, including those with missing evidence.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pdfClaims": {
+            "description": "Verified findings for comparing two or three currently accessible PDFs.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantPdfClaimDto"
+            }
+          },
+          "partialAnswer": {
+            "type": "boolean",
+            "description": "Some PDF claims or works could not be substantiated. Only verified claims are shown."
+          },
+          "pdf": {
+            "type": "boolean",
+            "description": "Answer based on passages from explicitly selected PDFs."
+          },
+          "analytics": {
+            "description": "Live counts recomputed with the current permissions.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantAnalyticsDto"
+              }
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "description": "Grounded Markdown after rechecking all supporting sources. Empty if unavailable."
+          },
+          "sources": {
+            "description": "Sources in citation order, filtered for the current viewer.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantSourceDto"
+            }
+          },
+          "citationTabs": {
+            "type": "array",
+            "description": "For each “[N]” in the answer, in order, the tab of the lab page that shows the statement. “overview” for the page itself and for other kinds of sources.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "overview",
+                "outputs",
+                "members",
+                "directions",
+                "opportunities",
+                "projects"
+              ]
+            }
+          },
+          "notice": {
+            "type": "string",
+            "description": "Reason for a limited answer: quota, unavailable, invalid, changed, empty, noPrevious, unsupported, pdfUnavailable, pdfInsufficient, draftIncomplete, pdfDisabled, partial or local."
+          }
+        },
+        "required": [
+          "answer",
+          "sources"
+        ]
+      },
+      "AssistantUsageDto": {
+        "type": "object",
+        "properties": {
+          "monthlyLimit": {
+            "type": "number",
+            "description": "Per-user monthly turn ceiling, when configured."
+          },
+          "monthlyUsed": {
+            "type": "number",
+            "description": "Accepted requests this UTC month, including retries."
+          },
+          "blockedReason": {
+            "type": "string",
+            "enum": [
+              "pilot",
+              "monthly_limit",
+              "system_limit"
+            ],
+            "description": "Reason new requests are blocked by rollout policy."
+          },
+          "costAlertUsd": {
+            "type": "number",
+            "description": "Personal monthly cost warning threshold in USD."
+          },
+          "costAlertReached": {
+            "type": "boolean",
+            "description": "Known costs reached the threshold. Omitted if no estimate is available."
+          },
+          "gatewayRetryAfterSeconds": {
+            "type": "number",
+            "description": "Suggested wait for the primary model on this server, in seconds."
+          },
+          "pdfWorks": {
+            "type": "number",
+            "description": "Maximum number of PDFs per analysis."
+          },
+          "reviewWorks": {
+            "type": "number",
+            "description": "Maximum papers transferable from one search to a workspace review."
+          },
+          "inputTokens": {
+            "type": "number",
+            "description": "Known monthly input tokens."
+          },
+          "outputTokens": {
+            "type": "number",
+            "description": "Known monthly output tokens."
+          },
+          "unknownCalls": {
+            "type": "number",
+            "description": "Calls without complete billing data, including pending responses."
+          },
+          "unpricedCalls": {
+            "type": "number",
+            "description": "Fully metered requests with tokens but no configured model price."
+          },
+          "estimatedUsd": {
+            "type": "number",
+            "description": "Estimated USD at current rates for fully metered, priced requests this UTC month. Omitted when no estimate is available."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the server accepts new prompts."
+          },
+          "mode": {
+            "type": "string",
+            "description": "How the server generates replies.",
+            "enum": [
+              "disabled",
+              "demo",
+              "gateway"
+            ]
+          }
+        },
+        "required": [
+          "pdfWorks",
+          "inputTokens",
+          "outputTokens",
+          "unknownCalls",
+          "unpricedCalls",
+          "enabled",
+          "mode"
+        ]
+      },
+      "SendAssistantMessageDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Fresh v4 UUID for each intentional turn. Reusing a key returns 409."
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "description": "Prompt. Omit for a retry."
+          },
+          "retryOf": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Latest failed or cancelled reply. Omit for a new turn."
+          }
+        },
+        "required": [
+          "requestId"
+        ]
+      },
+      "ResearchWorkspaceSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Private workspace identifier."
+          },
+          "title": {
+            "type": "string",
+            "description": "Workspace title."
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last change to this workspace."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updatedAt"
+        ]
+      },
+      "CreateFromSelectionDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Idempotency key for this selection.",
+            "format": "uuid"
+          },
+          "messageId": {
+            "type": "string",
+            "description": "Owned search reply whose positions are selected.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Private workspace title.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "indices": {
+            "description": "Distinct one-based source positions in selection order. No model call.",
+            "minItems": 2,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "messageId",
+          "title",
+          "indices"
+        ]
+      },
+      "ResearchIdDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of the affected workspace, paper or note."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ResearchNoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Private note identifier."
+          },
+          "text": {
+            "type": "string",
+            "description": "Note body, hidden when its source becomes unavailable."
+          },
+          "outputId": {
+            "type": "string",
+            "description": "Pinned publication referenced by the note."
+          },
+          "page": {
+            "type": "number",
+            "description": "Cited page of the authorized PDF."
+          },
+          "unavailable": {
+            "type": "boolean",
+            "description": "Whether this citation can no longer be checked."
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "unavailable"
+        ]
+      },
+      "ResearchClaimDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Verified statement about the selected corpus."
+          },
+          "refs": {
+            "description": "One-based indices into the bibliography.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "refs"
+        ]
+      },
+      "ResearchSectionDto": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string",
+            "description": "Localized section heading."
+          },
+          "claims": {
+            "description": "Supported statements in this section.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchClaimDto"
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "claims"
+        ]
+      },
+      "ResearchReferenceDto": {
+        "type": "object",
+        "properties": {
+          "outputId": {
+            "type": "string",
+            "description": "Publication referenced in the report."
+          },
+          "title": {
+            "type": "string",
+            "description": "Publication title."
+          },
+          "page": {
+            "type": "number",
+            "description": "Cited PDF page."
+          },
+          "year": {
+            "type": "number",
+            "description": "Publication year."
+          },
+          "authors": {
+            "type": "string",
+            "description": "Visible author line."
+          },
+          "fileId": {
+            "type": "string",
+            "description": "Accessible PDF for the cited page."
+          }
+        },
+        "required": [
+          "outputId",
+          "title",
+          "page"
+        ]
+      },
+      "ResearchRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of this review."
+          },
+          "question": {
+            "type": "string",
+            "description": "Research question provided by the owner."
+          },
+          "locale": {
+            "type": "string",
+            "description": "Report language."
+          },
+          "status": {
+            "type": "string",
+            "description": "Review state, including unavailable when evidence changed."
+          },
+          "processed": {
+            "type": "number",
+            "description": "Number of papers processed."
+          },
+          "total": {
+            "type": "number",
+            "description": "Number of papers selected."
+          },
+          "sections": {
+            "description": "Verified review sections.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchSectionDto"
+            }
+          },
+          "references": {
+            "description": "Bibliography with page references.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchReferenceDto"
+            }
+          },
+          "warning": {
+            "type": "string",
+            "description": "Reason for a partial or interrupted review, including busy, quota or system_limit. Retry resumes from the last completed batch."
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "locale",
+          "status",
+          "processed",
+          "total",
+          "sections",
+          "references"
+        ]
+      },
+      "ResearchWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Private workspace identifier."
+          },
+          "title": {
+            "type": "string",
+            "description": "Workspace title."
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last change to this workspace."
+          },
+          "minPapers": {
+            "type": "number",
+            "description": "Minimum number of papers required per review."
+          },
+          "maxPapers": {
+            "type": "number",
+            "description": "Maximum number of papers allowed per review."
+          },
+          "papers": {
+            "description": "Pinned publications.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchPaperDto"
+            }
+          },
+          "notes": {
+            "description": "Private notes and page citations.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchNoteDto"
+            }
+          },
+          "runs": {
+            "description": "Saved reviews and work in progress.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchRunDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updatedAt",
+          "minPapers",
+          "maxPapers",
+          "papers",
+          "notes",
+          "runs"
+        ]
+      },
+      "PinResearchPaperDto": {
+        "type": "object",
+        "properties": {
+          "outputId": {
+            "type": "string",
+            "description": "Published work to save.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "outputId"
+        ]
+      },
+      "AddResearchNoteDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Personal note text, never sent to the model.",
+            "maxLength": 4000
+          },
+          "outputId": {
+            "type": "string",
+            "description": "Pinned work for this citation.",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "number",
+            "description": "Indexed page on the pinned work."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "EditResearchNoteDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Personal note text, never sent to the model.",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "DiscoverResearchDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Client-generated idempotency key.",
+            "format": "uuid"
+          },
+          "question": {
+            "type": "string",
+            "description": "Research question.",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "requestId",
+          "question"
+        ]
+      },
+      "CreateResearchRunDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Client-generated idempotency key.",
+            "format": "uuid"
+          },
+          "question": {
+            "type": "string",
+            "description": "Research question.",
+            "maxLength": 2000
+          },
+          "outputIds": {
+            "description": "Distinct pinned papers selected for analysis.",
+            "minItems": 2,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "consent": {
+            "type": "boolean",
+            "description": "Consent to process bounded passages from the selected PDFs via the configured provider."
+          },
+          "locale": {
+            "type": "string",
+            "description": "Requested review language.",
+            "enum": [
+              "vi",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "question",
+          "outputIds",
+          "consent",
+          "locale"
+        ]
+      },
       "ApiErrorResponseDto": {
         "type": "object",
         "properties": {
@@ -29679,6 +32870,330 @@
           },
           "data": {
             "$ref": "#/components/schemas/TopicSuggestionStatusDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantControllerListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantConversationDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantConversationDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssistantConversationDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantIdDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssistantIdDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantControllerMessagesEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantControllerSourcesEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantSourceDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantEvidenceDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssistantEvidenceDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "AssistantUsageDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssistantUsageDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ResearchWorkspaceControllerListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchWorkspaceSummaryDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ResearchWorkspaceSummaryDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchWorkspaceSummaryDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ResearchIdDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchIdDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ResearchWorkspaceDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchWorkspaceDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ResearchDiscoveryDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchDiscoveryDto"
+          },
+          "message": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "message"
+        ]
+      },
+      "ResearchRunDtoEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResearchRunDto"
           },
           "message": {
             "type": "string",

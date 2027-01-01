@@ -4,6 +4,7 @@ import {
   HttpStatus,
   NotFoundException,
 } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodedHttpException, domainErrorCodes } from '../errors/error-codes.js';
 import { HttpExceptionFilter } from './http-exception.filter.js';
@@ -20,12 +21,10 @@ function hostFor(
   const status = vi.fn(() => ({ json }));
 
   return {
-    host: {
-      switchToHttp: () => ({
-        getResponse: () => ({ status, json }),
-        getRequest: () => ({ url, method }),
-      }),
-    },
+    host: new ExecutionContextHost([
+      { url, method },
+      { status, json },
+    ]),
     status,
     json,
   };

@@ -18,6 +18,7 @@ import {
 } from '@researchos/database';
 import { domainErrorCodes } from '@researchos/error-codes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthPrincipal } from '../../common/auth/auth-principal.js';
 import type { SessionResolver } from '../../common/auth/session-resolver.js';
 import { SESSION_COOKIE_NAME } from '../../common/auth/session-cookie.js';
 import { CodedHttpException } from '../../common/errors/error-codes.js';
@@ -690,6 +691,18 @@ describe('ChatService & ChatGateway', () => {
     };
   }
 
+  function principal(userId: string, sessionId: string): AuthPrincipal {
+    return {
+      sessionId,
+      userId,
+      authMethod: 'LOCAL',
+      mustChangePassword: false,
+      roles: ['RESEARCHER'],
+      email: userId + '@example.invalid',
+      fullName: 'Test participant',
+    };
+  }
+
   function makeMockSocket(
     cookie?: string,
     auth?: Record<string, unknown>,
@@ -721,11 +734,9 @@ describe('ChatService & ChatGateway', () => {
     expect(anonSocket.disconnect).toHaveBeenCalledWith(true);
 
     // Valid session joins personal user room and emits CONNECTED
-    (sessionResolver.resolve as ReturnType<typeof vi.fn>).mockResolvedValue({
-      sessionId: 'sess-1',
-      userId: ALICE_ID,
-      mustChangePassword: false,
-    });
+    (sessionResolver.resolve as ReturnType<typeof vi.fn>).mockResolvedValue(
+      principal(ALICE_ID, 'sess-1'),
+    );
     const authSocket = makeMockSocket(
       `${SESSION_COOKIE_NAME}=valid-opaque-token`,
     );
@@ -740,11 +751,7 @@ describe('ChatService & ChatGateway', () => {
   it('enforces room membership before joining, sending, or reacting', async () => {
     const { gateway, prisma } = makeChatHarness();
     const outsiderSocket = makeMockSocket();
-    outsiderSocket.data.principal = {
-      sessionId: 'sess-out',
-      userId: OUTSIDER_ID,
-      mustChangePassword: false,
-    };
+    outsiderSocket.data.principal = principal(OUTSIDER_ID, 'sess-out');
 
     const joinAck = await gateway.onJoinConversation(outsiderSocket, {
       conversationId: CONV_ID,
@@ -760,11 +767,7 @@ describe('ChatService & ChatGateway', () => {
 
     // Valid participant joins room
     const aliceSocket = makeMockSocket();
-    aliceSocket.data.principal = {
-      sessionId: 'sess-alice',
-      userId: ALICE_ID,
-      mustChangePassword: false,
-    };
+    aliceSocket.data.principal = principal(ALICE_ID, 'sess-alice');
     const okJoin = await gateway.onJoinConversation(aliceSocket, {
       conversationId: CONV_ID,
     });
@@ -779,11 +782,7 @@ describe('ChatService & ChatGateway', () => {
   it('validates inbound Socket.IO payloads, persists messages idempotently, and broadcasts mentions', async () => {
     const { gateway, prisma, roomEmitter, hydratedMsg } = makeChatHarness();
     const aliceSocket = makeMockSocket();
-    aliceSocket.data.principal = {
-      sessionId: 'sess-alice',
-      userId: ALICE_ID,
-      mustChangePassword: false,
-    };
+    aliceSocket.data.principal = principal(ALICE_ID, 'sess-alice');
 
     // Malformed payload rejected by DTO validation before service call
     const badAck = await gateway.onSendMessage(aliceSocket, {
@@ -867,11 +866,7 @@ describe('ChatService & ChatGateway', () => {
     const { gateway, roomEmitter } = makeChatHarness();
 
     const bobSocket = makeMockSocket();
-    bobSocket.data.principal = {
-      sessionId: 'sess-bob',
-      userId: BOB_ID,
-      mustChangePassword: false,
-    };
+    bobSocket.data.principal = principal(BOB_ID, 'sess-bob');
 
     const ack = await gateway.onTypingStart(bobSocket, {
       conversationId: CONV_ID,
@@ -908,11 +903,7 @@ describe('ChatService & ChatGateway', () => {
     });
 
     const bobSocket = makeMockSocket();
-    bobSocket.data.principal = {
-      sessionId: 'sess-bob',
-      userId: BOB_ID,
-      mustChangePassword: false,
-    };
+    bobSocket.data.principal = principal(BOB_ID, 'sess-bob');
 
     const reactAck = await gateway.onToggleReaction(bobSocket, {
       conversationId: CONV_ID,

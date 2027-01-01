@@ -4,6 +4,7 @@ import { PassThrough, Readable } from 'node:stream';
 import { HttpStatus, ServiceUnavailableException } from '@nestjs/common';
 import { domainErrorCodes } from '@researchos/error-codes';
 import type { PrismaService } from '@researchos/database';
+import type { StorageAdapter } from '@researchos/storage';
 import { describe, expect, it, vi } from 'vitest';
 import { ObjectStorageService } from './object-storage.service.js';
 import { OutputDownloadService } from './output-download.service.js';
@@ -22,13 +23,9 @@ function setup() {
   const queryRaw = vi.fn().mockResolvedValueOnce([file]);
   const getObject = vi.fn().mockResolvedValue(Readable.from([body]));
   const storage = new ObjectStorageService();
-  vi.spyOn(storage, 'adapter', 'get').mockReturnValue({
-    createUploadUrl: vi.fn(),
-    deleteObject: vi.fn(),
-    getObject,
-    headObject: vi.fn(),
-    putObject: vi.fn(),
-  });
+  const source: { readonly adapter: Pick<StorageAdapter, 'getObject'> } =
+    storage;
+  vi.spyOn(source, 'adapter', 'get').mockReturnValue({ getObject });
   const service = new OutputDownloadService(
     { $queryRaw: queryRaw } as unknown as PrismaService,
     new VerifiedObjectStagingService(storage),

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, type UUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
@@ -74,7 +74,7 @@ describe('API producer → Redis → standalone worker', () => {
     });
   });
 
-  async function completed(requestId: string, failures = 0) {
+  async function completed(requestId: UUID, failures = 0) {
     const job = await producer.enqueueProbe(requestId, failures);
     const result = await job
       .waitUntilFinished(events!, 20_000)

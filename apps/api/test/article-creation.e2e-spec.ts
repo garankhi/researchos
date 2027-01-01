@@ -44,6 +44,7 @@ import { Queue, UnrecoverableError, Worker } from 'bullmq';
 import cookieParser from 'cookie-parser';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FPT_UNIVERSITY_AFFILIATION } from '../src/modules/openalex/openalex.client.js';
+import type { OutputResponseDto } from '../src/modules/outputs/dto/output-response.dto.js';
 import { createHttpTestClient } from './http-test-client.js';
 
 const { Client } = createRequire(import.meta.resolve('@researchos/database'))(
@@ -357,7 +358,8 @@ describe('Article creation', () => {
     }
     storage = useLocalS3 ? createS3Storage() : createTestStorage();
     const objectStorage = new ObjectStorageService();
-    vi.spyOn(objectStorage, 'adapter', 'get').mockReturnValue(storage);
+    const service: { readonly adapter: StorageAdapter } = objectStorage;
+    vi.spyOn(service, 'adapter', 'get').mockReturnValue(storage);
     const fixture = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
@@ -2386,8 +2388,11 @@ describe('Article creation', () => {
       ],
     }).expect(201);
     const { outputId, revisionId } = body.data;
-    const article = (await detail(outputId).expect(200)).body.data;
-    const readByline = async () =>
+    const article: OutputResponseDto = (await detail(outputId).expect(200)).body
+      .data;
+    const readByline = async (): Promise<
+      { id: string; name: string; row_version: string }[]
+    > =>
       (
         await db.query(
           `SELECT id, author_name_string AS name, ctid::text AS row_version

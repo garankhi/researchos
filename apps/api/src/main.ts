@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
+import { resolveCorsOrigins } from './common/cors-origins.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ApiResponseInterceptor } from './common/interceptors/api-response.interceptor.js';
 import { ChatRedisIoAdapter } from './modules/chat/chat-redis-io.adapter.js';
@@ -17,7 +18,7 @@ async function bootstrap() {
   app.useWebSocketAdapter(chatIoAdapter);
 
   app.enableCors({
-    origin: process.env.WEB_ORIGIN?.split(',') ?? true,
+    origin: resolveCorsOrigins(),
     // The session rides an opaque cookie, so the browser has to be allowed
     // to send it cross-origin. Without this the cookie never reaches the
     // API and every request is signed out.

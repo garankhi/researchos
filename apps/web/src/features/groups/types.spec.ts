@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupPermissions, type Group } from './types';
+import { groupPermissions, groupTabFrom, type Group } from './types';
 
 const group: Group = {
   id: 'group',
@@ -104,5 +104,19 @@ describe('group hub management visibility', () => {
       manageOutputs: false,
       manageOpportunities: false,
     });
+  });
+});
+
+describe('the tab named in the address of a group', () => {
+  it.each(['members', 'opportunities', 'directions', 'projects', 'outputs'])(
+    'opens %s',
+    (tab) => expect(groupTabFrom(tab, false)).toBe(tab),
+  );
+  it.each([null, '', 'settings', 'applications', 'toString'])(
+    'falls back to the first tab for %s',
+    (tab) => expect(groupTabFrom(tab, false)).toBe('outputs'),
+  );
+  it('opens the applications only for those who manage them', () => {
+    expect(groupTabFrom('applications', true)).toBe('applications');
   });
 });

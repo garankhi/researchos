@@ -1,4 +1,5 @@
 export * from './applications/applications';
+export * from './assistant/assistant';
 export * from './auth/auth';
 export * from './chat/chat';
 export * from './digest/digest';

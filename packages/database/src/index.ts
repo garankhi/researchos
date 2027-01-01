@@ -94,3 +94,11 @@ export type {
   chat_message_reads as ChatMessageRead,
   chat_message_receipts as ChatMessageReceipt,
 } from './generated/prisma/client.js';
+export {
+  PdfEmbeddings,
+  encodePdfVector,
+  decodePdfVector,
+  pdfIndexVersion,
+  pdfWindowChars,
+  pdfWindowOverlap,
+} from './pdf-embeddings.js';
