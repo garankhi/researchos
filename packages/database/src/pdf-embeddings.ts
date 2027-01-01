@@ -96,7 +96,8 @@ export class PdfEmbeddings {
     this.endpoint =
       url &&
       ['http:', 'https:'].includes(url.protocol) &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+      // “ollama” is the Compose service. Passages never leave our own hosts.
+      ['localhost', '127.0.0.1', '[::1]', 'ollama'].includes(url.hostname) &&
       !url.username &&
       !url.password &&
       !url.search &&

@@ -333,7 +333,19 @@ export class AssistantPdf {
     filter: PaperFilter,
   ): Promise<string[]> {
     signal.throwIfAborted();
-    if (filter.hasPdf === false || this.scanningPapers) return [];
+    if (filter.hasPdf === false) return [];
+    // Keyword results still answer, so only the log shows that this was skipped.
+    const lexicalOnly = (reason: string) =>
+      this.logger.log({
+        event: 'assistant.retrieval',
+        scope: 'papers',
+        mode: 'lexical',
+        reason,
+      });
+    if (this.scanningPapers) {
+      lexicalOnly('busy');
+      return [];
+    }
     // Bound memory before fetching vectors, not just while the CPU is busy.
     this.scanningPapers = true;
     try {
@@ -351,6 +363,7 @@ export class AssistantPdf {
           ${vectors ? Prisma.sql`, v.vector` : Prisma.empty}
         ${windowSource(true)}
         LIMIT ${take}`),
+        lexicalOnly,
       );
     } finally {
       this.scanningPapers = false;

@@ -118,9 +118,19 @@ it.each([[], [0, 0], [1], [NaN, 0]].map((v) => ({ v })))(
   },
 );
 
+it('reaches Ollama by its service name inside Docker', async () => {
+  const { send } = fixture();
+  await new PdfEmbeddings({
+    ...options,
+    baseURL: 'http://ollama:11434',
+  }).scores('q', rows, signal);
+  expect(send).toHaveBeenCalled();
+});
+
 it.each([
   'https://example.invalid',
   'http://localhost.example.invalid',
+  'http://ollama.example.invalid',
   'http://user@localhost',
   'file:///tmp',
   'bad',

@@ -26,6 +26,7 @@ export async function rankPaperVectors(
   signal: AbortSignal,
   embeddings: PdfEmbeddings,
   read: (vectors: boolean, take: number) => Promise<PaperWindow[]>,
+  lexicalOnly: (reason: string) => void,
 ): Promise<string[]> {
   signal.throwIfAborted();
   if (
@@ -34,19 +35,26 @@ export async function rankPaperVectors(
     !question.trim()
   )
     return [];
-  const deadline = AbortSignal.any([signal, embeddingTimeout()]);
+  const timeout = embeddingTimeout();
+  const deadline = AbortSignal.any([signal, timeout]);
+  const skip = (reason: string) => {
+    lexicalOnly(reason);
+    return [];
+  };
   try {
     const rows = await read(true, maxWindows + 1);
     deadline.throwIfAborted();
-    if (!rows.length || rows.length > maxWindows) return [];
+    if (!rows.length) return [];
+    if (rows.length > maxWindows) return skip('oversize');
     const version = rows[0].indexVersion;
     const vectors: Uint8Array[] = [];
     for (const row of rows) {
-      if (!row.vector || !version || row.indexVersion !== version) return [];
+      if (!row.vector || !version || row.indexVersion !== version)
+        return skip('index_pending');
       vectors.push(row.vector);
     }
     const digest = await embeddings.digest(deadline);
-    if (version !== pdfIndexVersion(digest)) return [];
+    if (version !== pdfIndexVersion(digest)) return skip('index_version');
     const scores = await embeddings.storedScores(
       question,
       vectors,
@@ -55,7 +63,7 @@ export async function rankPaperVectors(
     );
     deadline.throwIfAborted();
     if (scores.length !== rows.length || !scores.every(Number.isFinite))
-      return [];
+      return skip('unavailable');
 
     // Inference is outside the transaction. Discard stale rankings on any
     // permission, version or content change, irrespective of SQL row order.
@@ -68,7 +76,7 @@ export async function rankPaperVectors(
         (row) => row.indexVersion !== version || !keys.delete(row.key),
       )
     )
-      return [];
+      return skip('sources_changed');
 
     // One vote per publication so long PDFs do not dominate rank fusion.
     const best = new Map<string, number>();
@@ -83,6 +91,6 @@ export async function rankPaperVectors(
     // A busy CPU, missing optional index, or failed local model is recoverable.
     // Explicit cancellation always propagates to the caller.
     signal.throwIfAborted();
-    return [];
+    return skip(timeout.aborted ? 'timeout' : 'unavailable');
   }
 }

@@ -3,6 +3,7 @@ import {
   type PrismaService,
   pdfIndexVersion,
 } from '@researchos/database';
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssistantPdf } from './assistant-pdf.js';
 import { limits } from './assistant-limits.js';
@@ -91,6 +92,34 @@ describe('local published paper discovery', () => {
     expect(await run()).toEqual([]);
     expect(read).not.toHaveBeenCalled();
     expect(getDigest).not.toHaveBeenCalled();
+  });
+  it('says why it ranked by keywords only, without the question', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockReturnValue();
+    const { run, read, score, getDigest } = setup();
+    const reason = async () => {
+      log.mockClear();
+      expect(await run()).toEqual([]);
+      expect(log).toHaveBeenCalledTimes(1);
+      const [entry] = log.mock.calls[0] as [Record<string, unknown>];
+      expect(JSON.stringify(entry)).not.toContain('query');
+      expect(entry).toMatchObject({
+        event: 'assistant.retrieval',
+        scope: 'papers',
+        mode: 'lexical',
+      });
+      return entry.reason;
+    };
+    read.mockReturnValueOnce(Array(10000).fill(sample[0]));
+    expect(await reason()).toBe('oversize');
+    read.mockReturnValueOnce([{ ...sample[0], vector: null as never }]);
+    expect(await reason()).toBe('index_pending');
+    getDigest.mockResolvedValueOnce('2'.repeat(64));
+    expect(await reason()).toBe('index_version');
+    read.mockReturnValueOnce(sample).mockReturnValueOnce(sample.slice(1));
+    expect(await reason()).toBe('sources_changed');
+    score.mockRejectedValueOnce(new Error('query failed'));
+    expect(await reason()).toBe('unavailable');
+    log.mockRestore();
   });
   it('bounds concurrent scans and releases capacity after a failure', async () => {
     const { run, read, score } = setup();
